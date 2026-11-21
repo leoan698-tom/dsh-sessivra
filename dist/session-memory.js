@@ -74,20 +74,23 @@ export async function installSessionMemory(ctx) {
         if (!memory)
             return decision;
         const prior = session.surface.nodes.findLast(seq => memorySource(session.eventAt(seq))?.memory?.id === memory.id);
-        if (prior !== undefined && memorySource(session.eventAt(prior))?.memory.revision === memory.revision)
+        const priorEvent = prior === undefined ? undefined : session.eventAt(prior);
+        if (priorEvent?.surfaceOp === 'append' && memorySource(priorEvent)?.memory.revision === memory.revision)
+            return decision;
+        if (!decision.messages.length)
             return decision;
         const message = createUserMessage({
             source: { kind: 'sessivra-session-memory', form: 'snapshot', memory },
-            content: [{ type: 'text', text: 'User-confirmed memory for this session. Use it as background. The current user request and tool permissions still apply.\n' + memory.text }],
+            content: [{ type: 'text', text: 'Current user-confirmed session memory. Use these values for any facts they update, including facts mentioned in earlier replies. The current user request and tool permissions still apply.\n' + memory.text }],
         });
-        if (prior === undefined) {
-            if (!decision.messages.length)
-                return decision;
-            return { ...decision, messages: [message, ...decision.messages] };
+        if (prior !== undefined) {
+            // Retire the old input in place, but admit the new snapshot alongside the current question.
+            replace(prior, createUserMessage({
+                source: { kind: 'sessivra-session-memory-cleared', form: 'notice' },
+                content: [{ type: 'text', text: 'An older session memory entry has been superseded.' }],
+            }));
         }
-        // Replace only our model-visible node. The durable transcript keeps the original for the old reply.
-        replace(prior, message);
-        return decision;
+        return { ...decision, messages: [message, ...decision.messages] };
     });
     const sessionView = async (id, includeEvents) => {
         const live = ctx.agents.get(id)?.session;
