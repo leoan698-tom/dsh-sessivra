@@ -5,6 +5,7 @@ import { archiveDomainSpec, taskDomainSpec } from './task-schema.js';
 import { Tasks, taskIdFor } from './tasks.js';
 import { TaskTransport } from './task-transport.js';
 import { persistWithContentionRetry } from './storage-write.js';
+import { installSessionMemory } from './session-memory.js';
 const id = z.string().trim().min(1).max(160);
 const text = z.string().trim().min(1).max(8000);
 const short = z.string().trim().min(1).max(500);
@@ -28,7 +29,7 @@ export async function installTasks(ctx, messenger, collaboration, references) {
     const domain = await ctx.storageDomain.open(taskDomainSpec);
     const history = await ctx.storageDomain.open(archiveDomainSpec).catch(async (error) => { await domain.close(); throw error; });
     const tasks = new Tasks({ read: () => domain.global.get(), write: state => persistWithContentionRetry(() => domain.global.set(state)) }, new TaskTransport(ctx, messenger), Date.now, history.table('history'));
-    new SessivraPanel(ctx, tasks, collaboration, messenger);
+    new SessivraPanel(ctx, tasks, collaboration, messenger, await installSessionMemory(ctx));
     await tasks.recover();
     ctx.effect(() => async () => { await tasks.close(); await history.close(); await domain.close(); });
     collaboration.taskSummary = id => tasks.treeSummary(id);

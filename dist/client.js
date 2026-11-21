@@ -1942,7 +1942,7 @@ function NativeSessionChildren({ sessionId, store, openSession, currentId, statu
   ] });
 }
 
-// node_modules/zod/v4/classic/external.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -2185,7 +2185,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// node_modules/zod/v4/core/index.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -2464,7 +2464,7 @@ __export(core_exports2, {
   version: () => version
 });
 
-// node_modules/zod/v4/core/core.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -2541,7 +2541,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/util.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -3237,7 +3237,7 @@ var Class = class {
   }
 };
 
-// node_modules/zod/v4/core/errors.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/errors.js
 var initializer = (inst, def) => {
   inst.name = "$ZodError";
   Object.defineProperty(inst, "_zod", {
@@ -3376,7 +3376,7 @@ function prettifyError(error51) {
   return lines3.join("\n");
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/parse.js
 var _parse = (_Err) => (schema, value, _ctx, _params) => {
   const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
   const result2 = schema._zod.run({ value, issues: [] }, ctx);
@@ -3464,7 +3464,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// node_modules/zod/v4/core/regexes.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   base64: () => base64,
@@ -3623,7 +3623,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// node_modules/zod/v4/core/checks.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -4171,7 +4171,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// node_modules/zod/v4/core/doc.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = []) {
     this.content = [];
@@ -4207,14 +4207,14 @@ var Doc = class {
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 4,
   patch: 3
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -6307,7 +6307,7 @@ function handleRefineResult(result2, payload, input, inst) {
   }
 }
 
-// node_modules/zod/v4/locales/index.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -6364,7 +6364,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// node_modules/zod/v4/locales/ar.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -6471,7 +6471,7 @@ function ar_default() {
   };
 }
 
-// node_modules/zod/v4/locales/az.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -6577,7 +6577,7 @@ function az_default() {
   };
 }
 
-// node_modules/zod/v4/locales/be.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -6734,7 +6734,7 @@ function be_default() {
   };
 }
 
-// node_modules/zod/v4/locales/bg.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -6855,7 +6855,7 @@ function bg_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ca.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ca.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -6964,7 +6964,7 @@ function ca_default() {
   };
 }
 
-// node_modules/zod/v4/locales/cs.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/cs.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -7076,7 +7076,7 @@ function cs_default() {
   };
 }
 
-// node_modules/zod/v4/locales/da.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/da.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -7192,7 +7192,7 @@ function da_default() {
   };
 }
 
-// node_modules/zod/v4/locales/de.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/de.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -7301,7 +7301,7 @@ function de_default() {
   };
 }
 
-// node_modules/zod/v4/locales/el.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/el.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -7411,7 +7411,7 @@ function el_default() {
   };
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/en.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -7524,7 +7524,7 @@ function en_default() {
   };
 }
 
-// node_modules/zod/v4/locales/eo.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/eo.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -7634,7 +7634,7 @@ function eo_default() {
   };
 }
 
-// node_modules/zod/v4/locales/es.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/es.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -7767,7 +7767,7 @@ function es_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fa.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fa.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -7882,7 +7882,7 @@ function fa_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fi.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fi.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -7995,7 +7995,7 @@ function fi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fr.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fr.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -8121,7 +8121,7 @@ function fr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fr-CA.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fr-CA.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -8229,7 +8229,7 @@ function fr_CA_default() {
   };
 }
 
-// node_modules/zod/v4/locales/he.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/he.js
 var error17 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -8424,7 +8424,7 @@ function he_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hr.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/hr.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -8547,7 +8547,7 @@ function hr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hu.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/hu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -8656,7 +8656,7 @@ function hu_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hy.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -8804,7 +8804,7 @@ function hy_default() {
   };
 }
 
-// node_modules/zod/v4/locales/id.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/id.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -8911,7 +8911,7 @@ function id_default() {
   };
 }
 
-// node_modules/zod/v4/locales/is.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/is.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -9021,7 +9021,7 @@ function is_default() {
   };
 }
 
-// node_modules/zod/v4/locales/it.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/it.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -9130,7 +9130,7 @@ function it_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ja.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ja.js
 var error24 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -9238,7 +9238,7 @@ function ja_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ka.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ka.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -9351,7 +9351,7 @@ function ka_default() {
   };
 }
 
-// node_modules/zod/v4/locales/km.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/km.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -9462,12 +9462,12 @@ function km_default() {
   };
 }
 
-// node_modules/zod/v4/locales/kh.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// node_modules/zod/v4/locales/ko.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ko.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -9579,7 +9579,7 @@ function ko_default() {
   };
 }
 
-// node_modules/zod/v4/locales/lt.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text2) => {
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
@@ -9783,7 +9783,7 @@ function lt_default() {
   };
 }
 
-// node_modules/zod/v4/locales/mk.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/mk.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -9893,7 +9893,7 @@ function mk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ms.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ms.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -10001,7 +10001,7 @@ function ms_default() {
   };
 }
 
-// node_modules/zod/v4/locales/nl.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/nl.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -10112,7 +10112,7 @@ function nl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/no.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/no.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -10221,7 +10221,7 @@ function no_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ota.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ota.js
 var error33 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -10331,7 +10331,7 @@ function ota_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ps.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ps.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -10446,7 +10446,7 @@ function ps_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pl.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/pl.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -10556,7 +10556,7 @@ function pl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pt.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/pt.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "ter" },
@@ -10665,7 +10665,7 @@ function pt_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ro.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ro.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -10785,7 +10785,7 @@ function ro_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ru.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -10942,7 +10942,7 @@ function ru_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sl.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/sl.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -11052,7 +11052,7 @@ function sl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sv.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/sv.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -11163,7 +11163,7 @@ function sv_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ta.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ta.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -11274,7 +11274,7 @@ function ta_default() {
   };
 }
 
-// node_modules/zod/v4/locales/th.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/th.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -11385,7 +11385,7 @@ function th_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tr.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/tr.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -11491,7 +11491,7 @@ function tr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/uk.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/uk.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -11600,12 +11600,12 @@ function uk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ua.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// node_modules/zod/v4/locales/ur.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ur.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -11716,7 +11716,7 @@ function ur_default() {
   };
 }
 
-// node_modules/zod/v4/locales/uz.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/uz.js
 var error46 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -11827,7 +11827,7 @@ function uz_default() {
   };
 }
 
-// node_modules/zod/v4/locales/vi.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/vi.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -11936,7 +11936,7 @@ function vi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/zh-CN.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/zh-CN.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -12046,7 +12046,7 @@ function zh_CN_default() {
   };
 }
 
-// node_modules/zod/v4/locales/zh-TW.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/zh-TW.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -12154,7 +12154,7 @@ function zh_TW_default() {
   };
 }
 
-// node_modules/zod/v4/locales/yo.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/yo.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -12262,7 +12262,7 @@ function yo_default() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -12312,7 +12312,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// node_modules/zod/v4/core/api.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/api.js
 // @__NO_SIDE_EFFECTS__
 function _string(Class2, params) {
   return new Class2({
@@ -13351,7 +13351,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/to-json-schema.js
 function initializeContext(params) {
   let target2 = params?.target ?? "draft-2020-12";
   if (target2 === "draft-4")
@@ -13710,7 +13710,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/json-schema-processors.js
 var formatMap = {
   guid: "uuid",
   url: "uri",
@@ -14254,7 +14254,7 @@ function toJSONSchema(input, params) {
   return finalize(ctx, input);
 }
 
-// node_modules/zod/v4/core/json-schema-generator.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -14329,10 +14329,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// node_modules/zod/v4/core/json-schema.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -14503,7 +14503,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// node_modules/zod/v4/classic/checks.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -14537,7 +14537,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// node_modules/zod/v4/classic/iso.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -14578,7 +14578,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/zod/v4/classic/errors.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/errors.js
 var initializer2 = (inst, issues) => {
   $ZodError.init(inst, issues);
   inst.name = "ZodError";
@@ -14618,7 +14618,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, {
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -14632,7 +14632,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/schemas.js
 var _installedGroups = /* @__PURE__ */ new WeakMap();
 function _installLazyMethods(inst, group, methods) {
   const proto = Object.getPrototypeOf(inst);
@@ -15922,7 +15922,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/zod/v4/classic/compat.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -15948,7 +15948,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// node_modules/zod/v4/classic/from-json-schema.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -16428,7 +16428,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/zod/v4/classic/coerce.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -16453,7 +16453,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/zod/v4/classic/external.js
+// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/external.js
 config(en_default());
 
 // src/import-contract.ts
@@ -16769,7 +16769,7 @@ function PreviewText({ title, text: text2 }) {
   ] });
 }
 
-// node_modules/@deepseek-ai/cosmokit/lib/index.js
+// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/cosmokit/lib/index.js
 function isNullable(value) {
   return value === null || value === void 0;
 }
@@ -16994,7 +16994,7 @@ var Time;
   Time2.template = template;
 })(Time || (Time = {}));
 
-// node_modules/@deepseek-ai/schemastery/lib/index.mjs
+// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/schemastery/lib/index.mjs
 var kSchema = /* @__PURE__ */ Symbol.for("schemastery");
 var kValidationError = /* @__PURE__ */ Symbol.for("ValidationError");
 globalThis.__schemastery_index__ ??= 0;
@@ -17635,10 +17635,10 @@ defineMethod("transform", [
   "preserve"
 ], ({ inner }, isInner) => inner.toString(isInner));
 
-// node_modules/@deepseek-ai/dsh-storage/lib/index.js
+// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/dsh-storage/lib/index.js
 var UNIT_NAME_RE = /^[a-z][a-z0-9_]*$/;
 
-// node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
+// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
 function defineDomain(spec) {
   if (!UNIT_NAME_RE.test(spec.name)) throw new Error(`domain name '${spec.name}' must match ${UNIT_NAME_RE}`);
   if (!Number.isInteger(spec.version) || spec.version < 0) throw new Error(`domain '${spec.name}' version must be a non-negative integer, got ${spec.version}`);
@@ -17755,6 +17755,19 @@ var panelQuery = external_exports.object({
 // src/validation.ts
 var policyInput = external_exports.object({ mode: external_exports.enum(["accept", "hold", "refuse"]), senders: external_exports.array(external_exports.string()).max(64), operatorSources: external_exports.array(external_exports.string()).max(64).optional(), crossWorkspace: external_exports.boolean(), alias: external_exports.string().max(80) }).strict();
 
+// src/session-memory-contract.ts
+var memorySessionId = external_exports.string().min(1).max(256);
+var memoryTurns = external_exports.array(external_exports.number().int().nonnegative()).max(100);
+var memoryMaxLength = 2e3;
+var memoryText = external_exports.string().trim().min(1).max(memoryMaxLength);
+var memoryEdit = external_exports.object({ revision: external_exports.number().int().nonnegative(), text: memoryText }).strict();
+var memoryRecord = external_exports.object({
+  id: external_exports.string().uuid(),
+  revision: external_exports.number().int().positive(),
+  text: memoryText,
+  updatedAt: external_exports.number().int().nonnegative()
+}).strict();
+
 // src/contract.ts
 var codec2 = (name, schema) => ({ mode: "strict", typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
 var parameter = (name, schema) => ({ name, wire: name, source: "json", codec: codec2(name, schema) });
@@ -17796,7 +17809,9 @@ var descriptors = [
     { method: "locateMessage", parameters: [parameter("location", messageLocation), parameter("expectedId", external_exports.string().max(256))] },
     { method: "bookmarkedTurns", parameters: [parameter("sessionId", external_exports.string().min(1).max(256)), parameter("turns", bookmarkedTurnNumbers)] },
     { method: "bookmarkReference", parameters: [parameter("origin", messageOrigin), parameter("turn", bookmarkedTurn)] },
-    { method: "locateLegacyBookmark", parameters: [parameter("quote", legacyBookmarkQuote)] }
+    { method: "locateLegacyBookmark", parameters: [parameter("quote", legacyBookmarkQuote)] },
+    { method: "sessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("turns", memoryTurns)] },
+    { method: "saveSessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryEdit)] }
   ].map((e) => ({ ...e, id: "dsh-plugin-sessivra#sessivraTaskPanel/" + e.method, service: "sessivraTaskPanel", namespace: "sessivraTaskPanel", invocation: { kind: "direct" }, result: codec2("panel-result", external_exports.json()) })),
   ...endpoints.map((e) => ({ ...e, id: `dsh-session-messenger#sessionMessenger/${e.method}`, service: "sessionMessenger", namespace: "sessionMessenger", invocation: { kind: "direct" }, result: codec2("result", external_exports.json()) })),
   { method: "tree", parameters: [], id: "dsh-session-messenger#sessionCollaboration/tree", service: "sessionCollaboration", namespace: "sessionCollaboration", invocation: { kind: "direct" }, result: codec2("tree-result", external_exports.json()) },
@@ -19037,6 +19052,191 @@ function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, curre
   ] });
 }
 
+// src/session-memory-card.ts
+var css3 = `
+.sessivra-memory {min-width:0;margin:.25rem 0 .65rem;padding:.35rem .65rem;border-inline-start:2px solid var(--dsw-alias-border-l2,#999);color:var(--dsw-alias-label-primary);font-size:.8125rem}
+.sessivra-memory summary,.sessivra-memory button {cursor:pointer}
+.sessivra-memory p {margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sessivra-memory form:not([hidden]) {display:grid;gap:.35rem;margin:.35rem 0}
+.sessivra-memory textarea {box-sizing:border-box;width:100%;min-height:4rem;resize:vertical;font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#999);border-radius:.25rem;padding:.45rem}
+.sessivra-memory button {font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#999);border-radius:.25rem;padding:.2rem .55rem;margin-inline-end:.3rem}
+.sessivra-memory :focus-visible {outline:2px solid var(--dsw-focus-ring-color,#3578db);outline-offset:2px}
+`;
+function unwrap(result2) {
+  if (!result2.ok) throw new Error(result2.error.message);
+  return result2.value;
+}
+var editorId = 0;
+function memoryCard(doc, api, sessionId, current, observed) {
+  const card = doc.createElement("details");
+  card.className = "sessivra-memory";
+  const summary = doc.createElement("summary");
+  summary.textContent = observed ? `\u672C\u8F6E\u8BB0\u5FC6 \xB7 v${observed.revision}` : current ? "\u4F1A\u8BDD\u8BB0\u5FC6" : "\u6DFB\u52A0\u4F1A\u8BDD\u8BB0\u5FC6";
+  card.append(summary);
+  if (observed) {
+    const body = doc.createElement("p");
+    body.textContent = observed.text;
+    card.append(body);
+  }
+  const status = doc.createElement("p");
+  status.setAttribute("role", "status");
+  const form = doc.createElement("form");
+  form.hidden = true;
+  form.setAttribute("aria-label", "\u7F16\u8F91\u4F1A\u8BDD\u8BB0\u5FC6");
+  const label = doc.createElement("label");
+  const input = doc.createElement("textarea");
+  input.id = `sessivra-memory-editor-${++editorId}`;
+  label.htmlFor = input.id;
+  label.textContent = "\u5F53\u524D\u4F1A\u8BDD\u8BB0\u5FC6";
+  input.required = true;
+  input.maxLength = memoryMaxLength;
+  const actions2 = doc.createElement("div");
+  const save = doc.createElement("button");
+  save.type = "submit";
+  save.textContent = "\u4FDD\u5B58\u8BB0\u5FC6";
+  const cancel = doc.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "\u53D6\u6D88";
+  actions2.append(save, cancel);
+  form.append(label, input, actions2);
+  const edit = doc.createElement("button");
+  edit.type = "button";
+  edit.textContent = observed || current ? "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6" : "\u586B\u5199\u8BB0\u5FC6";
+  card.append(edit, form, status);
+  let revision = 0;
+  const closeEditor = () => {
+    form.hidden = true;
+    edit.hidden = false;
+    edit.focus();
+  };
+  edit.onclick = async () => {
+    edit.disabled = true;
+    status.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7248\u672C\u2026";
+    try {
+      const { current: current2 } = unwrap(await api.sessionMemory(sessionId, []));
+      if (!card.isConnected) return;
+      revision = current2?.revision ?? 0;
+      input.value = current2?.text ?? "";
+      status.textContent = "";
+      form.hidden = false;
+      edit.hidden = true;
+      input.focus();
+    } catch {
+      status.textContent = "\u6682\u65F6\u65E0\u6CD5\u6253\u5F00\u8BB0\u5FC6\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+    } finally {
+      edit.disabled = false;
+    }
+  };
+  cancel.onclick = () => {
+    status.textContent = "";
+    closeEditor();
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const text2 = input.value.trim();
+    if (!text2) {
+      status.textContent = "\u8BF7\u8F93\u5165\u8BB0\u5FC6\u5185\u5BB9\u3002";
+      input.focus();
+      return;
+    }
+    save.disabled = cancel.disabled = input.readOnly = true;
+    status.textContent = "\u6B63\u5728\u4FDD\u5B58\u2026";
+    try {
+      const updated = unwrap(await api.saveSessionMemory(sessionId, { revision, text: text2 }));
+      status.textContent = `\u5DF2\u4FDD\u5B58 v${updated.revision}\uFF0C\u4E0B\u8F6E\u751F\u6548\u3002`;
+      if (!observed) {
+        summary.textContent = "\u4F1A\u8BDD\u8BB0\u5FC6";
+        edit.textContent = "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6";
+      }
+      closeEditor();
+    } catch (error51) {
+      status.textContent = String(error51).includes("MEMORY_VERSION_CONFLICT") ? "\u8BB0\u5FC6\u5DF2\u5728\u522B\u5904\u66F4\u65B0\u3002\u8BF7\u590D\u5236\u8349\u7A3F\uFF0C\u53D6\u6D88\u540E\u91CD\u65B0\u6253\u5F00\u3002" : "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u8BF7\u91CD\u8BD5\u3002";
+    } finally {
+      save.disabled = cancel.disabled = input.readOnly = false;
+    }
+  };
+  return card;
+}
+function mountSessionMemory(host, api) {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView;
+  if (!win) return;
+  const style = doc.createElement("style");
+  style.textContent = css3;
+  host.append(style);
+  const cards = /* @__PURE__ */ new Map();
+  const views = /* @__PURE__ */ new Map();
+  let frame = 0;
+  let mounted = true;
+  const scan = () => {
+    frame = 0;
+    const chats = /* @__PURE__ */ new Set();
+    const seen = /* @__PURE__ */ new Set();
+    for (const chat of host.querySelectorAll("[data-conversation-content][data-conversation-session]")) {
+      const sessionId = chat.dataset.conversationSession;
+      if (!sessionId) continue;
+      const tails = [...chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")].filter((tail) => tail.closest("[data-conversation-content]") === chat && /^\d+$/.test(tail.dataset.turnTail ?? "")).slice(-100);
+      if (!tails.length) continue;
+      chats.add(chat);
+      const turns = tails.map((tail) => Number(tail.dataset.turnTail));
+      const key = JSON.stringify([sessionId, turns]);
+      let loading = views.get(chat);
+      if (loading?.key !== key) {
+        const request2 = { key, view: void 0 };
+        views.set(chat, request2);
+        loading = request2;
+        void api.sessionMemory(sessionId, turns).then((result2) => {
+          if (!mounted || views.get(chat) !== request2 || !result2.ok) return;
+          request2.view = result2.value;
+          schedule();
+        }).catch(() => {
+        });
+      }
+      for (const [index, tail] of tails.entries()) {
+        const turn = turns[index];
+        const cardKey = JSON.stringify([sessionId, turn]);
+        const card = cards.get(tail);
+        const observed = loading.view?.turns[turn];
+        const canManage = loading.view && index === tails.length - 1;
+        if (card?.key === cardKey && card.element.parentElement === tail.parentElement) {
+          seen.add(tail);
+          continue;
+        }
+        if (!observed && !canManage) continue;
+        card?.element.remove();
+        const element = memoryCard(doc, api, sessionId, loading.view?.current ?? null, observed);
+        tail.after(element);
+        cards.set(tail, { key: cardKey, element });
+        seen.add(tail);
+      }
+    }
+    for (const [tail, card] of cards) if (!seen.has(tail)) {
+      card.element.remove();
+      cards.delete(tail);
+    }
+    for (const chat of views.keys()) if (!chats.has(chat)) views.delete(chat);
+  };
+  const schedule = () => {
+    if (!frame) frame = win.requestAnimationFrame(scan);
+  };
+  const observer = new win.MutationObserver(schedule);
+  observer.observe(host, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-conversation-session", "data-turn-tail", "data-actions-reveal"]
+  });
+  schedule();
+  return () => {
+    mounted = false;
+    observer.disconnect();
+    win.cancelAnimationFrame(frame);
+    for (const { element } of cards.values()) element.remove();
+    style.remove();
+  };
+}
+
 // src/session-views.tsx
 var import_jsx_runtime13 = require("react/jsx-runtime");
 function SessionViewContent(props) {
@@ -19131,8 +19331,9 @@ function SessionViews(props) {
   const current = listedCurrent ?? nativeCurrent;
   const panel = props.usePanelInfo((info) => info.activePanelId);
   const [host, setHost] = (0, import_react12.useState)();
-  const { fish } = props;
+  const { fish, memoryApi } = props;
   (0, import_react12.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
+  (0, import_react12.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
   const [canvas, setCanvas] = (0, import_react12.useState)(null);
   const [size, setSize] = (0, import_react12.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
   const [layout, setLayout] = (0, import_react12.useState)(mainLayout);
@@ -19706,6 +19907,7 @@ async function apply(ctx) {
       let showTask;
       let searchHistory;
       let openMessage;
+      let memoryApi;
       let taskAction;
       treeCtx.inject(["remote.sessivraImport", "layout"], (importCtx) => {
         const panelId = "sessivra-import";
@@ -19764,6 +19966,10 @@ async function apply(ctx) {
         const panelId = "sessivra-tasks";
         const listeners = /* @__PURE__ */ new Set();
         const api = panelCtx.remote.sessivraTaskPanel;
+        memoryApi = api;
+        panelCtx.effect(() => () => {
+          memoryApi = void 0;
+        });
         const show = (selection) => {
           requested = { key: requested.key + 1, ...selection };
           panelCtx.layout.selectPanel(panelId);
@@ -19909,7 +20115,7 @@ async function apply(ctx) {
         name: "shell.overlay",
         id: "sessivra-session-views",
         children: { "sessivra.conversation.pane": { kind: "single", scope: "session" }, "sessivra.conversation.header": { kind: "single", scope: "session" } },
-        inject: () => ({ views, store, referenceDrop, headerViews, Menu: import_dsh_client_ui_primitives3.Menu, fish: bookmarkFish, selectSession: (target2) => treeCtx.uiWorkspace.openSession(target2), startSession: () => treeCtx.uiWorkspace.startSession() })
+        inject: () => ({ views, store, referenceDrop, headerViews, Menu: import_dsh_client_ui_primitives3.Menu, fish: bookmarkFish, memoryApi, selectSession: (target2) => treeCtx.uiWorkspace.openSession(target2), startSession: () => treeCtx.uiWorkspace.startSession() })
       }, SessionViews));
       treeSlots.inject("sessivra.conversation.pane", () => treeSlots.register({ name: "sessivra.conversation.pane" }, SessionViewContent));
       treeSlots.inject("sessivra.conversation.header", () => mirrorNativePaneHeader(treeCtx.slots));

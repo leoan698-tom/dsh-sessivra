@@ -12,6 +12,8 @@ import type { Tasks } from './tasks.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery, type PanelCommand } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
+import { memoryEdit, memorySessionId, memoryTurns, type MemoryEdit } from './session-memory-contract.js';
+import type { installSessionMemory } from './session-memory.js';
 
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export const labels: Record<Item['status'], string> = {
@@ -35,6 +37,7 @@ export class SessivraPanel extends TypertRemoteService {
     private tasks: Tasks,
     private collaboration: Collaboration,
     private messenger: Messenger,
+    private memory: Awaited<ReturnType<typeof installSessionMemory>>,
   ) {
     super(ctx, 'sessivraTaskPanel');
     this.history = new MessageHistory(ctx);
@@ -42,6 +45,14 @@ export class SessivraPanel extends TypertRemoteService {
   }
   private owner() {
     if (this.ctx.invocation?.peer.principal.kind !== 'owner') throw new Error('PANEL_OWNER_REQUIRED');
+  }
+  @Remote async sessionMemory(sessionId: string, turns: number[]) {
+    this.owner();
+    return this.memory.read(memorySessionId.parse(sessionId), memoryTurns.parse(turns));
+  }
+  @Remote async saveSessionMemory(sessionId: string, input: MemoryEdit) {
+    this.owner();
+    return this.memory.save(memorySessionId.parse(sessionId), memoryEdit.parse(input));
   }
   @Remote async searchHistory(query: string) {
     this.owner();

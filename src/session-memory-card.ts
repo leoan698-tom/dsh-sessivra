@@ -1,0 +1,168 @@
+import { memoryMaxLength, type MemoryRecord, type MemoryView, type SessionMemoryApi } from './session-memory-contract.js';
+
+const css = `
+.sessivra-memory {min-width:0;margin:.25rem 0 .65rem;padding:.35rem .65rem;border-inline-start:2px solid var(--dsw-alias-border-l2,#999);color:var(--dsw-alias-label-primary);font-size:.8125rem}
+.sessivra-memory summary,.sessivra-memory button {cursor:pointer}
+.sessivra-memory p {margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sessivra-memory form:not([hidden]) {display:grid;gap:.35rem;margin:.35rem 0}
+.sessivra-memory textarea {box-sizing:border-box;width:100%;min-height:4rem;resize:vertical;font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#999);border-radius:.25rem;padding:.45rem}
+.sessivra-memory button {font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#999);border-radius:.25rem;padding:.2rem .55rem;margin-inline-end:.3rem}
+.sessivra-memory :focus-visible {outline:2px solid var(--dsw-focus-ring-color,#3578db);outline-offset:2px}
+`;
+
+function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: { message: string } }) {
+  if (!result.ok) throw new Error(result.error.message);
+  return result.value;
+}
+
+let editorId = 0;
+function memoryCard(doc: Document, api: SessionMemoryApi, sessionId: string, current: MemoryRecord | null, observed?: MemoryRecord) {
+  const card = doc.createElement('details');
+  card.className = 'sessivra-memory';
+  const summary = doc.createElement('summary');
+  summary.textContent = observed ? `本轮记忆 · v${observed.revision}` : current ? '会话记忆' : '添加会话记忆';
+  card.append(summary);
+  if (observed) {
+    const body = doc.createElement('p');
+    body.textContent = observed.text;
+    card.append(body);
+  }
+  const status = doc.createElement('p');
+  status.setAttribute('role', 'status');
+  const form = doc.createElement('form');
+  form.hidden = true;
+  form.setAttribute('aria-label', '编辑会话记忆');
+  const label = doc.createElement('label');
+  const input = doc.createElement('textarea');
+  input.id = `sessivra-memory-editor-${++editorId}`;
+  label.htmlFor = input.id;
+  label.textContent = '当前会话记忆';
+  input.required = true;
+  input.maxLength = memoryMaxLength;
+  const actions = doc.createElement('div');
+  const save = doc.createElement('button');
+  save.type = 'submit';
+  save.textContent = '保存记忆';
+  const cancel = doc.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = '取消';
+  actions.append(save, cancel);
+  form.append(label, input, actions);
+  const edit = doc.createElement('button');
+  edit.type = 'button';
+  edit.textContent = observed || current ? '编辑当前记忆' : '填写记忆';
+  card.append(edit, form, status);
+  let revision = 0;
+  const closeEditor = () => {
+    form.hidden = true;
+    edit.hidden = false;
+    edit.focus();
+  };
+  edit.onclick = async () => {
+    edit.disabled = true;
+    status.textContent = '正在读取当前版本…';
+    try {
+      const { current } = unwrap(await api.sessionMemory(sessionId, []));
+      if (!card.isConnected) return;
+      revision = current?.revision ?? 0;
+      input.value = current?.text ?? '';
+      status.textContent = '';
+      form.hidden = false;
+      edit.hidden = true;
+      input.focus();
+    } catch {
+      status.textContent = '暂时无法打开记忆，请重试。';
+    } finally { edit.disabled = false; }
+  };
+  cancel.onclick = () => { status.textContent = ''; closeEditor(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const text = input.value.trim();
+    if (!text) { status.textContent = '请输入记忆内容。'; input.focus(); return; }
+    save.disabled = cancel.disabled = input.readOnly = true;
+    status.textContent = '正在保存…';
+    try {
+      const updated = unwrap(await api.saveSessionMemory(sessionId, { revision, text }));
+      status.textContent = `已保存 v${updated.revision}，下轮生效。`;
+      if (!observed) {
+        summary.textContent = '会话记忆';
+        edit.textContent = '编辑当前记忆';
+      }
+      closeEditor();
+    } catch (error) {
+      status.textContent = String(error).includes('MEMORY_VERSION_CONFLICT')
+        ? '记忆已在别处更新。请复制草稿，取消后重新打开。'
+        : '保存失败，草稿仍在。请重试。';
+    } finally { save.disabled = cancel.disabled = input.readOnly = false; }
+  };
+  return card;
+}
+
+export function mountSessionMemory(host: HTMLElement, api: SessionMemoryApi) {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView;
+  if (!win) return;
+  const style = doc.createElement('style');
+  style.textContent = css;
+  host.append(style);
+  const cards = new Map<Element, { key: string; element: HTMLElement }>();
+  const views = new Map<Element, { key: string; view?: MemoryView }>();
+  let frame = 0;
+  let mounted = true;
+  const scan = () => {
+    frame = 0;
+    const chats = new Set<Element>();
+    const seen = new Set<Element>();
+    for (const chat of host.querySelectorAll<HTMLElement>('[data-conversation-content][data-conversation-session]')) {
+      const sessionId = chat.dataset.conversationSession;
+      if (!sessionId) continue;
+      const tails = [...chat.querySelectorAll<HTMLElement>('[data-turn-tail][data-actions-reveal]')]
+        .filter(tail => tail.closest('[data-conversation-content]') === chat && /^\d+$/.test(tail.dataset.turnTail ?? ''))
+        .slice(-100);
+      if (!tails.length) continue;
+      chats.add(chat);
+      const turns = tails.map(tail => Number(tail.dataset.turnTail));
+      const key = JSON.stringify([sessionId, turns]);
+      let loading = views.get(chat);
+      if (loading?.key !== key) {
+        const request = { key, view: undefined as MemoryView | undefined };
+        views.set(chat, request);
+        loading = request;
+        void api.sessionMemory(sessionId, turns).then(result => {
+          if (!mounted || views.get(chat) !== request || !result.ok) return;
+          request.view = result.value;
+          schedule();
+        }).catch(() => {});
+      }
+      for (const [index, tail] of tails.entries()) {
+        const turn = turns[index];
+        const cardKey = JSON.stringify([sessionId, turn]);
+        const card = cards.get(tail);
+        const observed = loading.view?.turns[turn];
+        const canManage = loading.view && index === tails.length - 1;
+        if (card?.key === cardKey && card.element.parentElement === tail.parentElement) { seen.add(tail); continue; }
+        if (!observed && !canManage) continue;
+        card?.element.remove();
+        const element = memoryCard(doc, api, sessionId, loading.view?.current ?? null, observed);
+        tail.after(element);
+        cards.set(tail, { key: cardKey, element });
+        seen.add(tail);
+      }
+    }
+    for (const [tail, card] of cards) if (!seen.has(tail)) { card.element.remove(); cards.delete(tail); }
+    for (const chat of views.keys()) if (!chats.has(chat)) views.delete(chat);
+  };
+  const schedule = () => { if (!frame) frame = win.requestAnimationFrame(scan); };
+  const observer = new win.MutationObserver(schedule);
+  observer.observe(host, { subtree: true, childList: true, attributes: true,
+    attributeFilter: ['data-conversation-session', 'data-turn-tail', 'data-actions-reveal'] });
+  schedule();
+  return () => {
+    mounted = false;
+    observer.disconnect();
+    win.cancelAnimationFrame(frame);
+    for (const { element } of cards.values()) element.remove();
+    style.remove();
+  };
+}

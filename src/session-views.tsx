@@ -13,6 +13,8 @@ import { CompactHeaders } from './compact-headers.js';
 import { promotePane } from './split-layout.js';
 import type { HeaderViews } from './header-views.js';
 import { mountTurnBookmarks } from './turn-bookmarks.js';
+import { mountSessionMemory } from './session-memory-card.js';
+import type { SessionMemoryApi } from './session-memory-contract.js';
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
@@ -71,6 +73,7 @@ type ViewProps = PropsRuntime<'shell.overlay'> & PropsRenderSlots<'sessivra.conv
   Menu: typeof HostMenu; selectSession(target: SessionTarget): void; startSession(): void;
   headerViews: HeaderViews;
   fish?: Parameters<typeof mountTurnBookmarks>[1];
+  memoryApi?: SessionMemoryApi;
 };
 const styles = `
 [data-sessivra-views]{display:flex!important;flex-direction:column;position:relative!important;min-height:0;isolation:isolate;overflow:hidden}
@@ -113,8 +116,9 @@ export function SessionViews(props: ViewProps) {
   const current = listedCurrent ?? nativeCurrent;
   const panel = props.usePanelInfo(info => info.activePanelId);
   const [host, setHost] = useState<HTMLElement>();
-  const { fish } = props;
+  const { fish, memoryApi } = props;
   useEffect(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : undefined, [host, fish, panel]);
+  useEffect(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : undefined, [host, memoryApi, panel]);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0, x: 0, y: 0, header: 0 });
   const [layout, setLayout] = useState<SplitLayout>(mainLayout);

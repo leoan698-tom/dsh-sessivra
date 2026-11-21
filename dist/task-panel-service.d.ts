@@ -4,15 +4,25 @@ import { type LegacyBookmarkQuote, type MessageLocation, type MessageOrigin } fr
 import type { Collaboration } from './collaboration.js';
 import { type Messenger } from './core.js';
 import type { Tasks } from './tasks.js';
+import { type MemoryEdit } from './session-memory-contract.js';
+import type { installSessionMemory } from './session-memory.js';
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export declare const labels: Record<Item['status'], string>;
 export declare class SessivraPanel extends TypertRemoteService {
     private tasks;
     private collaboration;
     private messenger;
+    private memory;
     private history;
-    constructor(ctx: Context, tasks: Tasks, collaboration: Collaboration, messenger: Messenger);
+    constructor(ctx: Context, tasks: Tasks, collaboration: Collaboration, messenger: Messenger, memory: Awaited<ReturnType<typeof installSessionMemory>>);
     private owner;
+    sessionMemory(sessionId: string, turns: number[]): Promise<import("./session-memory-contract.js").MemoryView>;
+    saveSessionMemory(sessionId: string, input: MemoryEdit): Promise<{
+        id: string;
+        revision: number;
+        text: string;
+        updatedAt: number;
+    }>;
     searchHistory(query: string): Promise<{
         items: {
             sessionId: string;

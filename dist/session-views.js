@@ -5,6 +5,7 @@ import { MAIN_PANE, mainLayout, paneIds, dockPane, removePane, resizeSplit, spli
 import { CompactHeaders } from './compact-headers.js';
 import { promotePane } from './split-layout.js';
 import { mountTurnBookmarks } from './turn-bookmarks.js';
+import { mountSessionMemory } from './session-memory-card.js';
 // Reuse the same content factory as the Host's embedded subagent chat. Each
 // occurrence inherits the explicit SessionProvider, including its composer.
 export function SessionViewContent(props) {
@@ -91,8 +92,9 @@ export function SessionViews(props) {
     const current = listedCurrent ?? nativeCurrent;
     const panel = props.usePanelInfo(info => info.activePanelId);
     const [host, setHost] = useState();
-    const { fish } = props;
+    const { fish, memoryApi } = props;
     useEffect(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : undefined, [host, fish, panel]);
+    useEffect(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : undefined, [host, memoryApi, panel]);
     const [canvas, setCanvas] = useState(null);
     const [size, setSize] = useState({ width: 0, height: 0, x: 0, y: 0, header: 0 });
     const [layout, setLayout] = useState(mainLayout);

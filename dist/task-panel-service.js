@@ -42,6 +42,7 @@ import { workspace } from './core.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
+import { memoryEdit, memorySessionId, memoryTurns } from './session-memory-contract.js';
 export const labels = {
     queued: '排队',
     dispatched: '待接手',
@@ -59,6 +60,8 @@ export const labels = {
 let SessivraPanel = (() => {
     let _classSuper = TypertRemoteService;
     let _instanceExtraInitializers = [];
+    let _sessionMemory_decorators;
+    let _saveSessionMemory_decorators;
     let _searchHistory_decorators;
     let _locateMessage_decorators;
     let _bookmarkedTurns_decorators;
@@ -73,6 +76,8 @@ let SessivraPanel = (() => {
     return class SessivraPanel extends _classSuper {
         static {
             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            _sessionMemory_decorators = [Remote];
+            _saveSessionMemory_decorators = [Remote];
             _searchHistory_decorators = [Remote];
             _locateMessage_decorators = [Remote];
             _bookmarkedTurns_decorators = [Remote];
@@ -84,6 +89,8 @@ let SessivraPanel = (() => {
             _preview_decorators = [Remote];
             _detail_decorators = [Remote];
             _command_decorators = [Remote];
+            __esDecorate(this, null, _sessionMemory_decorators, { kind: "method", name: "sessionMemory", static: false, private: false, access: { has: obj => "sessionMemory" in obj, get: obj => obj.sessionMemory }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _saveSessionMemory_decorators, { kind: "method", name: "saveSessionMemory", static: false, private: false, access: { has: obj => "saveSessionMemory" in obj, get: obj => obj.saveSessionMemory }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _searchHistory_decorators, { kind: "method", name: "searchHistory", static: false, private: false, access: { has: obj => "searchHistory" in obj, get: obj => obj.searchHistory }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _locateMessage_decorators, { kind: "method", name: "locateMessage", static: false, private: false, access: { has: obj => "locateMessage" in obj, get: obj => obj.locateMessage }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _bookmarkedTurns_decorators, { kind: "method", name: "bookmarkedTurns", static: false, private: false, access: { has: obj => "bookmarkedTurns" in obj, get: obj => obj.bookmarkedTurns }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -100,18 +107,28 @@ let SessivraPanel = (() => {
         tasks = __runInitializers(this, _instanceExtraInitializers);
         collaboration;
         messenger;
+        memory;
         history;
-        constructor(ctx, tasks, collaboration, messenger) {
+        constructor(ctx, tasks, collaboration, messenger, memory) {
             super(ctx, 'sessivraTaskPanel');
             this.tasks = tasks;
             this.collaboration = collaboration;
             this.messenger = messenger;
+            this.memory = memory;
             this.history = new MessageHistory(ctx);
             ctx.effect(() => () => this.history.close());
         }
         owner() {
             if (this.ctx.invocation?.peer.principal.kind !== 'owner')
                 throw new Error('PANEL_OWNER_REQUIRED');
+        }
+        async sessionMemory(sessionId, turns) {
+            this.owner();
+            return this.memory.read(memorySessionId.parse(sessionId), memoryTurns.parse(turns));
+        }
+        async saveSessionMemory(sessionId, input) {
+            this.owner();
+            return this.memory.save(memorySessionId.parse(sessionId), memoryEdit.parse(input));
         }
         async searchHistory(query) {
             this.owner();

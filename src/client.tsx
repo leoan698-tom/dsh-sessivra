@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-api-remotes/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
+import type { SessionMemoryApi } from './session-memory-contract.js';
 import { TaskPanel, taskPanelTitle, type TaskHistoryApi, type TaskPanelApi } from './task-panel.js';
 import { createMessageNavigator, MessageJumpNotice } from './message-navigation.js';
 import { BookmarkLibrary } from './bookmark-library.js';
@@ -37,7 +38,7 @@ const reportLabels = { code: { copyLabel: '复制代码', copiedLabel: '已复�
 const renderReport = (text: string) => <MarkdownText text={text} labels={reportLabels}/>;
 const bookmarkFish = { path: FISH_LOGO_PATH, ...FISH_LOGO_VIEWBOX };
 
-declare module '@deepseek-ai/dsh-typert-protocol' { interface TypertRemoteNamespaceMap { sessionMessenger: Api; sessivraTaskPanel: TaskPanelApi & TaskHistoryApi; sessionCollaboration: TreeApi; sessivraImport: ImportApi } }
+declare module '@deepseek-ai/dsh-typert-protocol' { interface TypertRemoteNamespaceMap { sessionMessenger: Api; sessivraTaskPanel: TaskPanelApi & TaskHistoryApi & SessionMemoryApi; sessionCollaboration: TreeApi; sessivraImport: ImportApi } }
 export const inject = ['slots', 'remote'];
 export async function apply(ctx: Context) {
   await ctx.remote.$mount(remoteContribution);
@@ -64,6 +65,7 @@ export async function apply(ctx: Context) {
       let showTask: ((id:string) => void) | undefined;
       let searchHistory: ((query: string) => Promise<HistoryResults>) | undefined;
       let openMessage: ((location: MessageLocation) => void) | undefined;
+      let memoryApi: SessionMemoryApi | undefined;
       let taskAction: { Button: typeof Button; open(location: MessageLocation, signal: AbortSignal): Promise<void> } | undefined;
       treeCtx.inject(['remote.sessivraImport', 'layout'], importCtx => {
         const panelId = 'sessivra-import' as MainPanelId;
@@ -101,6 +103,8 @@ export async function apply(ctx: Context) {
         const panelId = 'sessivra-tasks' as MainPanelId;
         const listeners = new Set<()=>void>();
         const api = panelCtx.remote.sessivraTaskPanel;
+        memoryApi = api;
+        panelCtx.effect(() => () => { memoryApi = undefined; });
         const show = (selection: Omit<typeof requested, 'key'>) => {
           requested = { key: requested.key + 1, ...selection };
           panelCtx.layout.selectPanel(panelId);
@@ -203,7 +207,7 @@ export async function apply(ctx: Context) {
       treeSlots.inject('shell.overlay', () => treeSlots.register({
         name: 'shell.overlay', id: 'sessivra-session-views',
         children: { 'sessivra.conversation.pane': { kind: 'single', scope: 'session' }, 'sessivra.conversation.header': { kind: 'single', scope: 'session' } },
-        inject: () => ({ views, store, referenceDrop, headerViews, Menu, fish: bookmarkFish, selectSession: (target: Parameters<typeof treeCtx.uiWorkspace.openSession>[0]) => treeCtx.uiWorkspace.openSession(target), startSession: () => treeCtx.uiWorkspace.startSession() }),
+        inject: () => ({ views, store, referenceDrop, headerViews, Menu, fish: bookmarkFish, memoryApi, selectSession: (target: Parameters<typeof treeCtx.uiWorkspace.openSession>[0]) => treeCtx.uiWorkspace.openSession(target), startSession: () => treeCtx.uiWorkspace.startSession() }),
       }, SessionViews));
       treeSlots.inject('sessivra.conversation.pane', () => treeSlots.register({ name: 'sessivra.conversation.pane' }, SessionViewContent));
       treeSlots.inject('sessivra.conversation.header', () => mirrorNativePaneHeader(treeCtx.slots));

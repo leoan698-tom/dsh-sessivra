@@ -1,0 +1,132 @@
+import { randomUUID } from 'node:crypto';
+import { createUserMessage } from '@deepseek-ai/dsh-llm';
+import { defineDomain } from '@deepseek-ai/dsh-storage-domain';
+import { managedBySuperagent } from './session-ownership.js';
+import { persistWithContentionRetry } from './storage-write.js';
+import { memoryRecord } from './session-memory-contract.js';
+const domainSpec = defineDomain({
+    name: 'dsh_sessivra_session_memory', version: 1, layout: 'per-record',
+    tables: { sessions: { valueSchema: memoryRecord } },
+});
+const eligible = (header) => !header.parentSession && !managedBySuperagent(header);
+const memorySource = (event) => {
+    if (event?.type === 'user/message' && event.data.source.kind === 'sessivra-session-memory')
+        return event.data.source;
+};
+function readTurns(events, turns, id) {
+    const requested = new Set(turns);
+    const result = {};
+    let visible;
+    for (const event of events) {
+        const op = event.surfaceOp;
+        if (visible && op && typeof op === 'object' && op.startSeq <= visible.seq && visible.seq <= op.endSeq)
+            visible = undefined;
+        const source = memorySource(event);
+        if (op && source && source.memory?.id === id)
+            visible = { seq: Number(event.seq), memory: source.memory };
+        if (event.type === 'assistant/message' && requested.has(event.data.turn) &&
+            event.data.message.content.some(block => block.type === 'text' && block.text.trim())) {
+            if (visible)
+                result[event.data.turn] = visible.memory;
+            else
+                delete result[event.data.turn];
+        }
+    }
+    return result;
+}
+export async function installSessionMemory(ctx) {
+    const domain = await ctx.storageDomain.open(domainSpec);
+    const table = domain.table('sessions');
+    let writes = Promise.resolve();
+    ctx.effect(() => async () => { await writes; await domain.close(); });
+    const pinned = new WeakMap();
+    ctx.on('agent/pre-step', async ({ agent, turn, signal }, next) => {
+        const decision = await next();
+        const session = agent.session;
+        if (decision.kind === 'reject')
+            return decision;
+        const replace = (seq, message) => {
+            signal.throwIfAborted();
+            session.append('user/message', message, { surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq }, sourceEventSeqs: [seq] });
+        };
+        if (!eligible(session.header) || !table.get(session.id)) {
+            // A native fork copies its parent's surface. Remove inherited active memory before this agent uses it.
+            if (session.header.isSeeded && decision.messages.length > 0) {
+                for (const seq of session.surface.nodes) {
+                    if (!memorySource(session.eventAt(seq)))
+                        continue;
+                    replace(seq, createUserMessage({
+                        source: { kind: 'sessivra-session-memory-cleared', form: 'notice' },
+                        content: [{ type: 'text', text: 'The previous session memory does not apply to this session.' }],
+                    }));
+                }
+            }
+            return decision;
+        }
+        let active = pinned.get(session);
+        if (active?.turn !== turn) {
+            if (!decision.messages.length)
+                return decision;
+            active = { turn, memory: table.get(session.id) };
+            pinned.set(session, active);
+        }
+        const memory = active.memory;
+        if (!memory)
+            return decision;
+        const prior = session.surface.nodes.findLast(seq => memorySource(session.eventAt(seq))?.memory?.id === memory.id);
+        if (prior !== undefined && memorySource(session.eventAt(prior))?.memory.revision === memory.revision)
+            return decision;
+        const message = createUserMessage({
+            source: { kind: 'sessivra-session-memory', form: 'snapshot', memory },
+            content: [{ type: 'text', text: 'User-confirmed memory for this session. Use it as background. The current user request and tool permissions still apply.\n' + memory.text }],
+        });
+        if (prior === undefined) {
+            if (!decision.messages.length)
+                return decision;
+            return { ...decision, messages: [message, ...decision.messages] };
+        }
+        // Replace only our model-visible node. The durable transcript keeps the original for the old reply.
+        replace(prior, message);
+        return decision;
+    });
+    const sessionView = async (id, includeEvents) => {
+        const live = ctx.agents.get(id)?.session;
+        if (live)
+            return { header: live.header, events: includeEvents ? live.snapshotEvents() : [] };
+        const observation = await ctx.get('sessionQuery')?.observeSession(id, { projectionMode: 'none' });
+        if (!observation)
+            throw new Error('SESSION_UNAVAILABLE');
+        try {
+            return { header: observation.header, events: includeEvents ? observation.events : [] };
+        }
+        finally {
+            observation[Symbol.dispose]();
+        }
+    };
+    return {
+        async read(id, turns) {
+            const { header, events } = await sessionView(id, turns.length > 0);
+            if (header.id !== id || !eligible(header))
+                throw new Error('SESSION_MEMORY_UNAVAILABLE');
+            const current = table.get(id) ?? null;
+            return { current, turns: current && turns.length ? readTurns(events, turns, current.id) : {} };
+        },
+        save(id, input) {
+            const saved = writes.then(async () => {
+                const { header } = await sessionView(id, false);
+                if (header.id !== id || !eligible(header))
+                    throw new Error('SESSION_MEMORY_UNAVAILABLE');
+                const current = table.get(id);
+                if ((current?.revision ?? 0) !== input.revision)
+                    throw new Error('MEMORY_VERSION_CONFLICT');
+                if (current?.text === input.text)
+                    return current;
+                const record = { id: current?.id ?? randomUUID(), revision: input.revision + 1, text: input.text, updatedAt: Date.now() };
+                await persistWithContentionRetry(() => table.put(id, record));
+                return record;
+            });
+            writes = saved.catch(() => { });
+            return saved;
+        },
+    };
+}
