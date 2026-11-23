@@ -242,6 +242,7 @@ let SessivraPanel = (() => {
                 child: s.subagent,
                 parent: s.parentId ?? null,
                 memoryEligible: memoryEligible.has(s.id),
+                projectId: this.memory.projectFor(s.id),
             }));
         }
         list(raw) {

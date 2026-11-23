@@ -16,11 +16,26 @@ export declare const memoryRecord: z.ZodObject<{
 }, z.core.$strict>;
 export type MemoryRecord = z.infer<typeof memoryRecord>;
 export type MemoryEdit = z.infer<typeof memoryEdit>;
+export declare const memoryScope: z.ZodDiscriminatedUnion<[z.ZodObject<{
+    kind: z.ZodLiteral<"session">;
+    sessionId: z.ZodString;
+}, z.core.$strict>, z.ZodObject<{
+    kind: z.ZodLiteral<"project">;
+    workspaceId: z.ZodString;
+}, z.core.$strict>], "kind">;
+export type MemoryScope = z.infer<typeof memoryScope>;
 export declare const memoryEntryEdit: z.ZodObject<{
     revision: z.ZodNumber;
     text: z.ZodString;
     id: z.ZodOptional<z.ZodString>;
     turn: z.ZodOptional<z.ZodNumber>;
+    scope: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{
+        kind: z.ZodLiteral<"session">;
+        sessionId: z.ZodString;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"project">;
+        workspaceId: z.ZodString;
+    }, z.core.$strict>], "kind">>;
 }, z.core.$strict>;
 export declare const memoryStateChange: z.ZodObject<{
     id: z.ZodString;
@@ -42,6 +57,13 @@ export declare const memoryEntry: z.ZodObject<{
         reply: "reply";
         library: "library";
     }>;
+    scope: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{
+        kind: z.ZodLiteral<"session">;
+        sessionId: z.ZodString;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"project">;
+        workspaceId: z.ZodString;
+    }, z.core.$strict>], "kind">>;
     origin: z.ZodOptional<z.ZodObject<{
         seq: z.ZodNumber;
         messageId: z.ZodString;
@@ -58,12 +80,18 @@ export interface MemoryLibraryEntry extends MemoryEntry {
         id: string;
         label: string;
     } | null;
+    shareProject: {
+        id: string;
+        label: string;
+    } | null;
+    scopeSessionTitle: string | null;
     lastUsedAt: number | null;
 }
 export interface MemoryView {
     current: MemoryRecord | null;
     turns: Record<number, MemoryRecord>;
     records: MemoryEntry[];
+    owners: Record<string, string>;
     snapshots: Record<number, MemoryRecord[]>;
 }
 export interface SessionMemoryApi {

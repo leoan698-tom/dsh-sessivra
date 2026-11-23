@@ -5,6 +5,7 @@ type SessionChoice = {
     id: string;
     label: string;
     workspace?: string | null;
+    projectId?: string;
 };
 export declare function MemoryLibrary({ api, sessions, open, jump }: {
     api: SessionMemoryApi;

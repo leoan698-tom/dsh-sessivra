@@ -31,10 +31,12 @@ function memoryCard(doc, api, sessionId, turn, observed) {
     form.hidden = true;
     form.setAttribute('aria-label', '编辑会话记忆');
     const label = doc.createElement('label');
+    const scope = doc.createElement('p');
+    scope.hidden = true;
     const input = doc.createElement('textarea');
     input.id = `sessivra-memory-editor-${++editorId}`;
     label.htmlFor = input.id;
-    label.textContent = '当前会话记忆';
+    label.textContent = '记忆正文';
     input.required = true;
     input.maxLength = memoryMaxLength;
     const actions = doc.createElement('div');
@@ -45,12 +47,13 @@ function memoryCard(doc, api, sessionId, turn, observed) {
     cancel.type = 'button';
     cancel.textContent = '取消';
     actions.append(save, cancel);
-    form.append(label, input, actions);
+    form.append(scope, label, input, actions);
     const edit = doc.createElement('button');
     edit.type = 'button';
     edit.textContent = observed ? '编辑当前记忆' : '填写记忆';
     card.append(edit, form, status);
     let revision = 0;
+    let ownerId = sessionId;
     const closeEditor = () => {
         form.hidden = true;
         edit.hidden = false;
@@ -60,15 +63,17 @@ function memoryCard(doc, api, sessionId, turn, observed) {
         edit.disabled = true;
         status.textContent = '正在读取当前版本…';
         try {
-            const current = observed
-                ? unwrap(await api.sessionMemory(sessionId, [])).records.find(entry => entry.id === observed.id)
-                : undefined;
+            const view = observed ? unwrap(await api.sessionMemory(sessionId, [])) : undefined;
+            const current = observed && view?.records.find(entry => entry.id === observed.id);
             if (!card.isConnected)
                 return;
             if (observed && !current) {
-                status.textContent = '这条记忆已删除。此处显示历史快照。';
+                status.textContent = '这条记忆已删除或移出当前会话范围。此处显示历史快照。';
                 return;
             }
+            ownerId = observed ? view?.owners?.[observed.id] ?? sessionId : sessionId;
+            scope.hidden = !current || current.scope?.kind !== 'project';
+            scope.textContent = scope.hidden ? '' : '项目共享记忆。同项目会话会使用保存后的版本。';
             revision = current?.revision ?? 0;
             input.value = current?.text ?? '';
             status.textContent = '';
@@ -97,7 +102,7 @@ function memoryCard(doc, api, sessionId, turn, observed) {
         save.disabled = cancel.disabled = input.readOnly = true;
         status.textContent = '正在保存…';
         try {
-            const updated = unwrap(await api.saveMemoryEntry(sessionId, { revision, text, ...(observed ? { id: observed.id } : { turn }) }));
+            const updated = unwrap(await api.saveMemoryEntry(ownerId, { revision, text, ...(observed ? { id: observed.id } : { turn }) }));
             status.textContent = updated.enabled ? `已保存 v${updated.revision}，下轮生效。` : `已保存 v${updated.revision}。该记忆已停用。`;
             closeEditor();
         }

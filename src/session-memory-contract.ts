@@ -15,9 +15,15 @@ export const memoryRecord = z.object({
 
 export type MemoryRecord = z.infer<typeof memoryRecord>;
 export type MemoryEdit = z.infer<typeof memoryEdit>;
+export const memoryScope = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('session'), sessionId: memorySessionId }).strict(),
+  z.object({ kind: z.literal('project'), workspaceId: z.string().min(1).max(256) }).strict(),
+]);
+export type MemoryScope = z.infer<typeof memoryScope>;
 export const memoryEntryEdit = memoryEdit.extend({
   id: z.string().uuid().optional(),
   turn: z.number().int().positive().optional(),
+  scope: memoryScope.optional(),
 }).strict();
 export const memoryStateChange = z.object({
   id: z.string().uuid(), revision: z.number().int().positive(), action: z.enum(['disable', 'restore', 'delete']),
@@ -25,6 +31,7 @@ export const memoryStateChange = z.object({
 export const memoryEntry = memoryRecord.extend({
   enabled: z.boolean(),
   source: z.enum(['legacy', 'reply', 'library']),
+  scope: memoryScope.optional(),
   origin: z.object({ seq: z.number().int().nonnegative(), messageId: z.string(), turn: z.number().int().positive() }).optional(),
 }).strict();
 export type MemoryEntry = z.infer<typeof memoryEntry>;
@@ -34,12 +41,15 @@ export interface MemoryLibraryEntry extends MemoryEntry {
   sessionId: string;
   sessionTitle: string;
   project: { id: string; label: string } | null;
+  shareProject: { id: string; label: string } | null;
+  scopeSessionTitle: string | null;
   lastUsedAt: number | null;
 }
 export interface MemoryView {
   current: MemoryRecord | null;
   turns: Record<number, MemoryRecord>;
   records: MemoryEntry[];
+  owners: Record<string, string>;
   snapshots: Record<number, MemoryRecord[]>;
 }
 export interface SessionMemoryApi {

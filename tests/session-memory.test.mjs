@@ -7,6 +7,77 @@ import { tmpdir } from 'node:os';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { taskHost, until } from './support/tasks-host.mjs';
 
+test('project memory follows durable workspace membership and preserves receipts after narrowing', async t => {
+  const h = await taskHost(t);
+  const a = (await h.create(randomUUID())).agent;
+  const b = (await h.create(randomUUID())).agent;
+  const c = (await h.create(randomUUID())).agent;
+  const north = { id: 'workspace-north', title: 'North', sessionIds: [a.id, b.id] };
+  const south = { id: 'workspace-south', title: 'South', sessionIds: [c.id] };
+  h.ctx.provide('workspaceRegistry', { list: () => [north, south] });
+  const rpc = (method, args = {}) => h.ctx.typertGateway.invoke({
+    namespace: 'sessivraTaskPanel', method, args, peer: h.peer,
+  });
+  const save = input => rpc('saveMemoryEntry', { sessionId: a.id, input });
+  const change = (entry, action) => rpc('changeMemoryState', {
+    sessionId: a.id, input: { id: entry.id, revision: entry.revision, action },
+  });
+  const read = (agent, turns) => rpc('sessionMemory', { sessionId: agent.id, turns });
+  const ask = async (agent, turn) => {
+    await agent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: '项目代号是什么？' }] }));
+    await until(() => agent.session.snapshotEvents().some(event => event.type === 'turn/end' && event.data.turn === turn), 'DSH did not end the turn');
+    const messages = h.adapter.calls.at(-1).messages;
+    const memories = messages.filter(message => message.source.kind === 'sessivra-session-memory');
+    assert.ok(memories.every(memory => messages.indexOf(memory) < messages.findLastIndex(message => message.source.kind === 'user')));
+    return memories.map(message => message.source.memory.revision);
+  };
+
+  const v1 = await save({ revision: 0, text: '项目代号是 Spruce-826。' });
+  const publish = workspaceId => save({ id: v1.id, revision: v1.revision, text: v1.text, scope: { kind: 'project', workspaceId } });
+  await assert.rejects(publish(south.id), /MEMORY_SCOPE_UNAVAILABLE/);
+  assert.deepEqual(await ask(b, 1), []);
+  const v2 = await publish(north.id);
+  assert.equal(v2.id, v1.id);
+  north.title = 'North renamed';
+  assert.deepEqual(await ask(a, 1), [2]);
+  assert.deepEqual(await ask(b, 2), [2]);
+  assert.deepEqual(await ask(c, 1), []);
+  const bView = await read(b, [2]);
+  assert.equal(bView.owners[v2.id], a.id);
+  assert.equal(bView.snapshots[2][0].revision, 2);
+  assert.equal((await rpc('listSessionMemories'))[0].project.label, north.title);
+  assert.ok((await rpc('listSessionMemories'))[0].lastUsedAt);
+  const edited = await save({ id: v2.id, revision: v2.revision, text: '项目代号是 Maple-514。' });
+  assert.deepEqual(await ask(b, 3), [3]);
+  await assert.rejects(save({ id: v2.id, revision: v2.revision, text: v2.text, scope: { kind: 'session', sessionId: a.id } }), /MEMORY_VERSION_CONFLICT/);
+  await assert.rejects(save({ id: edited.id, revision: edited.revision, text: edited.text, scope: { kind: 'session', sessionId: c.id } }), /MEMORY_SCOPE_UNAVAILABLE/);
+  north.sessionIds = [b.id];
+  south.sessionIds.push(a.id);
+  await assert.rejects(save({ id: edited.id, revision: edited.revision, text: edited.text, scope: { kind: 'session', sessionId: a.id } }), /MEMORY_SCOPE_UNAVAILABLE/);
+  north.sessionIds.unshift(a.id);
+  south.sessionIds.pop();
+
+  const narrowed = await save({ id: edited.id, revision: edited.revision, text: edited.text, scope: { kind: 'session', sessionId: a.id } });
+  assert.deepEqual(await ask(b, 4), []);
+  assert.deepEqual(await ask(a, 2), [4]);
+  const sharedAgain = await save({ id: narrowed.id, revision: narrowed.revision, text: narrowed.text, scope: { kind: 'project', workspaceId: north.id } });
+  assert.deepEqual(await ask(b, 5), [5]);
+  const disabled = await change(sharedAgain, 'disable');
+  assert.deepEqual(await ask(b, 6), []);
+  const enabled = await change(disabled, 'restore');
+  assert.deepEqual(await ask(b, 7), [7]);
+  await change(enabled, 'delete');
+  assert.deepEqual(await ask(b, 8), []);
+  const retained = await read(b, [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(Object.fromEntries(Object.entries(retained.snapshots).map(([turn, [value]]) => [turn, value.revision])),
+    { 2: 2, 3: 3, 5: 5, 7: 7 });
+  assert.deepEqual(retained.records, []);
+  const direct = await save({ revision: 0, text: '这条仅交给 B。', scope: { kind: 'session', sessionId: b.id } });
+  assert.deepEqual(await ask(a, 3), []);
+  assert.deepEqual(await ask(b, 9), [direct.revision]);
+  assert.equal((await read(b, [9])).owners[direct.id], a.id);
+});
+
 test('an owner edits one session memory and the next request uses its new revision', async t => {
   const root = await mkdtemp(join(tmpdir(), 'sessivra-memory-'));
   let h = await taskHost(undefined, root);

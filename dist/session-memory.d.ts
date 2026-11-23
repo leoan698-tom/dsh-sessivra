@@ -14,6 +14,7 @@ declare module '@deepseek-ai/dsh-llm' {
     }
 }
 export declare function installSessionMemory(ctx: Context): Promise<{
+    projectFor: (id: string) => import("@deepseek-ai/dsh-workspace/types").WorkspaceId | undefined;
     read(id: string, turns: number[]): Promise<MemoryView>;
     save(id: string, input: MemoryEdit): Promise<MemoryRecord>;
     saveEntry: (id: string, input: MemoryEntryEdit, useFirst?: boolean) => Promise<{
@@ -23,6 +24,13 @@ export declare function installSessionMemory(ctx: Context): Promise<{
         updatedAt: number;
         enabled: boolean;
         source: "legacy" | "reply" | "library";
+        scope?: {
+            kind: "session";
+            sessionId: string;
+        } | {
+            kind: "project";
+            workspaceId: string;
+        } | undefined;
         origin?: {
             seq: number;
             messageId: string;

@@ -14566,9 +14566,14 @@ var memoryRecord = external_exports.object({
   text: memoryText,
   updatedAt: external_exports.number().int().nonnegative()
 }).strict();
+var memoryScope = external_exports.discriminatedUnion("kind", [
+  external_exports.object({ kind: external_exports.literal("session"), sessionId: memorySessionId }).strict(),
+  external_exports.object({ kind: external_exports.literal("project"), workspaceId: external_exports.string().min(1).max(256) }).strict()
+]);
 var memoryEntryEdit = memoryEdit.extend({
   id: external_exports.string().uuid().optional(),
-  turn: external_exports.number().int().positive().optional()
+  turn: external_exports.number().int().positive().optional(),
+  scope: memoryScope.optional()
 }).strict();
 var memoryStateChange = external_exports.object({
   id: external_exports.string().uuid(),
@@ -14578,6 +14583,7 @@ var memoryStateChange = external_exports.object({
 var memoryEntry = memoryRecord.extend({
   enabled: external_exports.boolean(),
   source: external_exports.enum(["legacy", "reply", "library"]),
+  scope: memoryScope.optional(),
   origin: external_exports.object({ seq: external_exports.number().int().nonnegative(), messageId: external_exports.string(), turn: external_exports.number().int().positive() }).optional()
 }).strict();
 
@@ -14591,6 +14597,9 @@ var styles = `
 .sessivra-memory-library .memory-filters{margin:18px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
 .sessivra-memory-library .memory-field,.sessivra-memory-library form{display:grid;gap:5px;min-width:0}
 .sessivra-memory-library form{gap:10px}
+.sessivra-memory-library fieldset{margin:0;padding:8px 10px;min-inline-size:0;border:1px solid var(--dsw-alias-border-l2,#888);border-radius:6px}
+.sessivra-memory-library .memory-scope-choices{display:flex;flex-wrap:wrap;gap:5px 16px}
+.sessivra-memory-library .memory-scope-choices label{display:flex;align-items:center;gap:5px}
 .sessivra-memory-library button,.sessivra-memory-library input,.sessivra-memory-library select,.sessivra-memory-library textarea{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#888);border-radius:6px;padding:7px;max-width:100%;min-width:0;box-sizing:border-box}
 .sessivra-memory-library button{cursor:pointer}
 .sessivra-memory-library button:disabled{cursor:default;opacity:.6}
@@ -14608,8 +14617,12 @@ var sourceLabel = { legacy: "\u65E7\u7248\u4F1A\u8BDD\u8BB0\u5FC6", reply: "\u56
 function failure(error51) {
   const text2 = String(error51);
   if (text2.includes("MEMORY_VERSION_CONFLICT")) return "\u5DF2\u6709\u66F4\u65B0\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u53EF\u5148\u590D\u5236\u8349\u7A3F\uFF0C\u518D\u53D6\u6D88\u3001\u5237\u65B0\u5E76\u91CD\u65B0\u6253\u5F00\u3002";
-  if (text2.includes("MEMORY_ACTIVE_LIMIT")) return "\u672C\u4F1A\u8BDD\u5DF2\u6709 12 \u6761\u542F\u7528\u8BB0\u5FC6\u3002\u8BF7\u5148\u505C\u7528\u4E00\u6761\u3002";
+  if (text2.includes("MEMORY_ACTIVE_LIMIT")) return "\u6B64\u8303\u56F4\u5DF2\u6709 12 \u6761\u542F\u7528\u8BB0\u5FC6\u3002\u8BF7\u5148\u505C\u7528\u4E00\u6761\u3002";
+  if (text2.includes("MEMORY_SCOPE_UNAVAILABLE")) return "\u9002\u7528\u8303\u56F4\u5DF2\u4E0D\u53EF\u7528\u3002\u8BF7\u5237\u65B0\u540E\u9009\u62E9\u6709\u6548\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002";
   return error51 instanceof Error ? error51.message : "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+}
+function targets(row, choices) {
+  return choices.filter((choice) => choice.id === (row.scope?.kind === "session" ? row.scope.sessionId : void 0) || (row.shareProject ? choice.projectId === row.shareProject.id : choice.id === row.sessionId));
 }
 function MemoryLibrary({ api, sessions, open, jump }) {
   const id2 = (0, import_react.useId)();
@@ -14622,6 +14635,7 @@ function MemoryLibrary({ api, sessions, open, jump }) {
   const [creating, setCreating] = (0, import_react.useState)(false);
   const [confirm, setConfirm] = (0, import_react.useState)();
   const [selected, setSelected] = (0, import_react.useState)("");
+  const [scopeKind, setScopeKind] = (0, import_react.useState)("session");
   const [draft, setDraft] = (0, import_react.useState)("");
   const [busy, setBusy] = (0, import_react.useState)(false);
   const [notice, setNotice] = (0, import_react.useState)("");
@@ -14651,7 +14665,7 @@ function MemoryLibrary({ api, sessions, open, jump }) {
   }, [refresh]);
   const projects = [...new Map(rows.flatMap((row) => row.project ? [[row.project.id, row.project.label]] : [])).entries()];
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const visible = rows.filter((row) => (!project || project === (row.project?.id ?? "unassigned")) && (!source2 || row.source === source2) && terms.every((term) => [row.text, row.sessionTitle, row.project?.label, sourceLabel[row.source]].join(" ").toLocaleLowerCase().includes(term)));
+  const visible = rows.filter((row) => (!project || project === (row.project?.id ?? "unassigned")) && (!source2 || row.source === source2) && terms.every((term) => [row.text, row.sessionTitle, row.scopeSessionTitle, row.project?.label, sourceLabel[row.source]].join(" ").toLocaleLowerCase().includes(term)));
   const perform = async (action) => {
     setBusy(true);
     setError("");
@@ -14679,11 +14693,24 @@ function MemoryLibrary({ api, sessions, open, jump }) {
     setCreating(true);
     return "";
   });
+  const edit = (row) => void perform(async () => {
+    const available = await sessions();
+    const target2 = targets(row, available);
+    setChoices(available);
+    setSelected(row.scope?.kind === "session" ? row.scope.sessionId : target2.find((choice) => choice.id === row.sessionId)?.id ?? target2[0]?.id ?? (!row.shareProject ? row.sessionId : ""));
+    setScopeKind(row.scope?.kind ?? "session");
+    close();
+    setDraft(row.text);
+    setEditing(row);
+    return "";
+  });
   const save = () => void perform(async () => {
+    const workspaceId = editing?.shareProject?.id ?? (editing?.scope?.kind === "project" ? editing.scope.workspaceId : void 0);
+    const scope = !editing ? void 0 : scopeKind === "project" ? workspaceId ? { kind: "project", workspaceId } : void 0 : { kind: "session", sessionId: selected };
     const result2 = await api.saveMemoryEntry(editing?.sessionId ?? selected, {
       text: draft,
       revision: editing?.revision ?? 0,
-      ...editing ? { id: editing.id } : {}
+      ...editing ? { id: editing.id, scope } : {}
     });
     if (!result2.ok) throw new Error(result2.error.message);
     close();
@@ -14702,17 +14729,42 @@ function MemoryLibrary({ api, sessions, open, jump }) {
     close();
     const updated = result2.value;
     setRows((previous) => previous.flatMap((entry) => entry.id !== row.id ? [entry] : updated ? [{ ...entry, ...updated }] : []));
-    return action === "delete" ? "\u8BB0\u5FC6\u5DF2\u5220\u9664\uFF0C\u5386\u53F2\u56DE\u590D\u4E2D\u7684\u5FEB\u7167\u4FDD\u7559\u3002" : action === "disable" ? "\u5DF2\u505C\u7528\uFF0C\u540E\u7EED\u56DE\u590D\u5C06\u4E0D\u518D\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002" : "\u5DF2\u6062\u590D\uFF0C\u4E0B\u4E00\u8F6E\u5C06\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002";
+    return action === "delete" ? "\u8BB0\u5FC6\u5DF2\u5220\u9664\uFF0C\u5386\u53F2\u56DE\u590D\u4E2D\u7684\u5FEB\u7167\u4FDD\u7559\u3002" : action === "disable" ? "\u5DF2\u505C\u7528\uFF0C\u540E\u7EED\u56DE\u590D\u5C06\u4E0D\u518D\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002" : "\u5DF2\u6062\u590D\u542F\u7528\u3002";
   });
+  const targetChoices = editing ? targets(editing, choices) : choices;
   const editor = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { "aria-label": editing ? "\u7F16\u8F91\u8BB0\u5FC6" : "\u65B0\u589E\u8BB0\u5FC6", onSubmit: (event) => {
     event.preventDefault();
     save();
   }, children: [
-    creating && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+    editing && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("fieldset", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("legend", { children: "\u9002\u7528\u8303\u56F4" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-scope-choices", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "radio", name: id2 + "-scope", checked: scopeKind === "session", onChange: () => setScopeKind("session") }),
+          "\u4EC5\u6307\u5B9A\u4F1A\u8BDD"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "input",
+            {
+              type: "radio",
+              name: id2 + "-scope",
+              checked: scopeKind === "project",
+              onChange: () => setScopeKind("project"),
+              disabled: !editing.shareProject && scopeKind !== "project"
+            }
+          ),
+          "\u6B64\u9879\u76EE",
+          editing.shareProject ? ` \xB7 ${editing.shareProject.label}` : ""
+        ] })
+      ] })
+    ] }),
+    (creating || scopeKind === "session") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id2 + "-session", children: "\u4F1A\u8BDD" }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id2 + "-session", required: true, value: selected, onChange: (event) => setSelected(event.target.value), children: [
-        !choices.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u6682\u65E0\u53EF\u7528\u4F1A\u8BDD" }),
-        choices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: choice.id, children: [
+        selected && !targetChoices.some((choice) => choice.id === selected) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: selected, children: editing?.scopeSessionTitle ?? editing?.sessionTitle ?? selected }),
+        !selected && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u8BF7\u9009\u62E9\u4F1A\u8BDD" }),
+        targetChoices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: choice.id, children: [
           choice.label,
           choice.workspace ? ` \xB7 ${choice.workspace}` : ""
         ] }, choice.id))
@@ -14723,7 +14775,7 @@ function MemoryLibrary({ api, sessions, open, jump }) {
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { ref: textarea, id: id2 + "-text", maxLength: memoryMaxLength, required: true, value: draft, onChange: (event) => setDraft(event.target.value) })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", disabled: busy || !draft.trim() || creating && !selected, children: "\u4FDD\u5B58\u8BB0\u5FC6" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", disabled: busy || !draft.trim() || (creating || scopeKind === "session") && !selected, children: "\u4FDD\u5B58\u8BB0\u5FC6" }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: close, children: "\u53D6\u6D88" })
     ] })
   ] });
@@ -14767,11 +14819,8 @@ function MemoryLibrary({ api, sessions, open, jump }) {
       !visible.length && loaded && !creating && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: rows.length ? "\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u6761\u4EF6\u7684\u8BB0\u5FC6\u3002" : "\u8FD8\u6CA1\u6709\u8BB0\u5FC6\u3002\u53EF\u5728\u8FD9\u91CC\u65B0\u589E\uFF0C\u4E5F\u53EF\u4ECE\u56DE\u590D\u4E0B\u65B0\u589E\u3002" }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { children: visible.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-            "\u4EC5\u6B64\u4F1A\u8BDD \xB7 ",
-            row.sessionTitle
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.project?.label ?? "\u672A\u5F52\u5C5E\u9879\u76EE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.scope?.kind === "project" ? `\u6B64\u9879\u76EE \xB7 ${row.project?.label}` : `\u4EC5\u6B64\u4F1A\u8BDD \xB7 ${row.scopeSessionTitle ?? row.sessionTitle}` }),
+          row.scope?.kind !== "project" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.project?.label ?? "\u672A\u5F52\u5C5E\u9879\u76EE" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: sourceLabel[row.source] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
             row.enabled ? "\u5DF2\u542F\u7528" : "\u5DF2\u505C\u7528",
@@ -14791,11 +14840,7 @@ function MemoryLibrary({ api, sessions, open, jump }) {
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: close, children: "\u53D6\u6D88" })
           ] })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id2 + "-edit-" + row.id, type: "button", disabled: busy, onClick: () => {
-            close();
-            setDraft(row.text);
-            setEditing(row);
-          }, children: "\u7F16\u8F91" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id2 + "-edit-" + row.id, type: "button", disabled: busy, onClick: () => edit(row), children: "\u7F16\u8F91" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => change(row, row.enabled ? "disable" : "restore"), children: row.enabled ? "\u505C\u7528" : "\u6062\u590D" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id2 + "-delete-" + row.id, type: "button", disabled: busy, onClick: () => {
             close();
@@ -17084,9 +17129,9 @@ function createCliMentionSource(load) {
       if (quoted || signal.aborted) return [];
       const providers = await load().catch(() => []);
       if (!providers.length || signal.aborted) return [];
-      const targets = ["auto", ...providers, "deepseek"];
+      const targets2 = ["auto", ...providers, "deepseek"];
       const search = query.trim().toLowerCase();
-      return targets.filter((target2) => cliChatNames[target2].toLowerCase().includes(search)).map((target2) => ({
+      return targets2.filter((target2) => cliChatNames[target2].toLowerCase().includes(search)).map((target2) => ({
         name: cliChatNames[target2],
         value: target2,
         section: "\u804A\u5929\u5BF9\u8C61",
@@ -19600,10 +19645,12 @@ function memoryCard(doc, api, sessionId, turn, observed) {
   form.hidden = true;
   form.setAttribute("aria-label", "\u7F16\u8F91\u4F1A\u8BDD\u8BB0\u5FC6");
   const label = doc.createElement("label");
+  const scope = doc.createElement("p");
+  scope.hidden = true;
   const input = doc.createElement("textarea");
   input.id = `sessivra-memory-editor-${++editorId}`;
   label.htmlFor = input.id;
-  label.textContent = "\u5F53\u524D\u4F1A\u8BDD\u8BB0\u5FC6";
+  label.textContent = "\u8BB0\u5FC6\u6B63\u6587";
   input.required = true;
   input.maxLength = memoryMaxLength;
   const actions2 = doc.createElement("div");
@@ -19614,12 +19661,13 @@ function memoryCard(doc, api, sessionId, turn, observed) {
   cancel.type = "button";
   cancel.textContent = "\u53D6\u6D88";
   actions2.append(save, cancel);
-  form.append(label, input, actions2);
+  form.append(scope, label, input, actions2);
   const edit = doc.createElement("button");
   edit.type = "button";
   edit.textContent = observed ? "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6" : "\u586B\u5199\u8BB0\u5FC6";
   card.append(edit, form, status);
   let revision = 0;
+  let ownerId = sessionId;
   const closeEditor = () => {
     form.hidden = true;
     edit.hidden = false;
@@ -19629,12 +19677,16 @@ function memoryCard(doc, api, sessionId, turn, observed) {
     edit.disabled = true;
     status.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7248\u672C\u2026";
     try {
-      const current = observed ? unwrap(await api.sessionMemory(sessionId, [])).records.find((entry) => entry.id === observed.id) : void 0;
+      const view = observed ? unwrap(await api.sessionMemory(sessionId, [])) : void 0;
+      const current = observed && view?.records.find((entry) => entry.id === observed.id);
       if (!card.isConnected) return;
       if (observed && !current) {
-        status.textContent = "\u8FD9\u6761\u8BB0\u5FC6\u5DF2\u5220\u9664\u3002\u6B64\u5904\u663E\u793A\u5386\u53F2\u5FEB\u7167\u3002";
+        status.textContent = "\u8FD9\u6761\u8BB0\u5FC6\u5DF2\u5220\u9664\u6216\u79FB\u51FA\u5F53\u524D\u4F1A\u8BDD\u8303\u56F4\u3002\u6B64\u5904\u663E\u793A\u5386\u53F2\u5FEB\u7167\u3002";
         return;
       }
+      ownerId = observed ? view?.owners?.[observed.id] ?? sessionId : sessionId;
+      scope.hidden = !current || current.scope?.kind !== "project";
+      scope.textContent = scope.hidden ? "" : "\u9879\u76EE\u5171\u4EAB\u8BB0\u5FC6\u3002\u540C\u9879\u76EE\u4F1A\u8BDD\u4F1A\u4F7F\u7528\u4FDD\u5B58\u540E\u7684\u7248\u672C\u3002";
       revision = current?.revision ?? 0;
       input.value = current?.text ?? "";
       status.textContent = "";
@@ -19663,7 +19715,7 @@ function memoryCard(doc, api, sessionId, turn, observed) {
     save.disabled = cancel.disabled = input.readOnly = true;
     status.textContent = "\u6B63\u5728\u4FDD\u5B58\u2026";
     try {
-      const updated = unwrap(await api.saveMemoryEntry(sessionId, { revision, text: text2, ...observed ? { id: observed.id } : { turn } }));
+      const updated = unwrap(await api.saveMemoryEntry(ownerId, { revision, text: text2, ...observed ? { id: observed.id } : { turn } }));
       status.textContent = updated.enabled ? `\u5DF2\u4FDD\u5B58 v${updated.revision}\uFF0C\u4E0B\u8F6E\u751F\u6548\u3002` : `\u5DF2\u4FDD\u5B58 v${updated.revision}\u3002\u8BE5\u8BB0\u5FC6\u5DF2\u505C\u7528\u3002`;
       closeEditor();
     } catch (error51) {

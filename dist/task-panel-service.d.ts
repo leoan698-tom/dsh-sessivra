@@ -33,6 +33,13 @@ export declare class SessivraPanel extends TypertRemoteService {
         updatedAt: number;
         enabled: boolean;
         source: "legacy" | "reply" | "library";
+        scope?: {
+            kind: "session";
+            sessionId: string;
+        } | {
+            kind: "project";
+            workspaceId: string;
+        } | undefined;
         origin?: {
             seq: number;
             messageId: string;
@@ -46,6 +53,13 @@ export declare class SessivraPanel extends TypertRemoteService {
         updatedAt: number;
         enabled: boolean;
         source: "legacy" | "reply" | "library";
+        scope?: {
+            kind: "session";
+            sessionId: string;
+        } | {
+            kind: "project";
+            workspaceId: string;
+        } | undefined;
         origin?: {
             seq: number;
             messageId: string;
@@ -103,6 +117,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         child: boolean;
         parent: string | null;
         memoryEligible: boolean;
+        projectId: import("@deepseek-ai/dsh-workspace/types").WorkspaceId | undefined;
     }[]>;
     list(raw: unknown): {
         attention: {
