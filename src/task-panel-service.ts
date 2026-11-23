@@ -15,6 +15,7 @@ import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from '
 import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns,
   type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
+import type { LocalCli, LocalCliStatus } from './local-cli.js';
 
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export const labels: Record<Item['status'], string> = {
@@ -39,6 +40,7 @@ export class SessivraPanel extends TypertRemoteService {
     private collaboration: Collaboration,
     private messenger: Messenger,
     private memory: Awaited<ReturnType<typeof installSessionMemory>>,
+    private localCli: LocalCli,
   ) {
     super(ctx, 'sessivraTaskPanel');
     this.history = new MessageHistory(ctx);
@@ -66,6 +68,22 @@ export class SessivraPanel extends TypertRemoteService {
   @Remote async changeMemoryState(sessionId: string, input: MemoryStateChange) {
     this.owner();
     return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+  }
+  @Remote async cliStatus() {
+    this.owner();
+    return this.localCli.status();
+  }
+  @Remote async refreshCliStatus() {
+    this.owner();
+    return this.localCli.status(true);
+  }
+  @Remote cliChatProviders() {
+    this.owner();
+    return this.localCli.chatProviders();
+  }
+  @Remote async cliLogin(provider: LocalCliStatus['provider']) {
+    this.owner();
+    return this.localCli.login(provider);
   }
   @Remote async searchHistory(query: string) {
     this.owner();

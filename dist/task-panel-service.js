@@ -65,6 +65,10 @@ let SessivraPanel = (() => {
     let _listSessionMemories_decorators;
     let _saveMemoryEntry_decorators;
     let _changeMemoryState_decorators;
+    let _cliStatus_decorators;
+    let _refreshCliStatus_decorators;
+    let _cliChatProviders_decorators;
+    let _cliLogin_decorators;
     let _searchHistory_decorators;
     let _locateMessage_decorators;
     let _bookmarkedTurns_decorators;
@@ -84,6 +88,10 @@ let SessivraPanel = (() => {
             _listSessionMemories_decorators = [Remote];
             _saveMemoryEntry_decorators = [Remote];
             _changeMemoryState_decorators = [Remote];
+            _cliStatus_decorators = [Remote];
+            _refreshCliStatus_decorators = [Remote];
+            _cliChatProviders_decorators = [Remote];
+            _cliLogin_decorators = [Remote];
             _searchHistory_decorators = [Remote];
             _locateMessage_decorators = [Remote];
             _bookmarkedTurns_decorators = [Remote];
@@ -100,6 +108,10 @@ let SessivraPanel = (() => {
             __esDecorate(this, null, _listSessionMemories_decorators, { kind: "method", name: "listSessionMemories", static: false, private: false, access: { has: obj => "listSessionMemories" in obj, get: obj => obj.listSessionMemories }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _saveMemoryEntry_decorators, { kind: "method", name: "saveMemoryEntry", static: false, private: false, access: { has: obj => "saveMemoryEntry" in obj, get: obj => obj.saveMemoryEntry }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _changeMemoryState_decorators, { kind: "method", name: "changeMemoryState", static: false, private: false, access: { has: obj => "changeMemoryState" in obj, get: obj => obj.changeMemoryState }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliStatus_decorators, { kind: "method", name: "cliStatus", static: false, private: false, access: { has: obj => "cliStatus" in obj, get: obj => obj.cliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _refreshCliStatus_decorators, { kind: "method", name: "refreshCliStatus", static: false, private: false, access: { has: obj => "refreshCliStatus" in obj, get: obj => obj.refreshCliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliChatProviders_decorators, { kind: "method", name: "cliChatProviders", static: false, private: false, access: { has: obj => "cliChatProviders" in obj, get: obj => obj.cliChatProviders }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliLogin_decorators, { kind: "method", name: "cliLogin", static: false, private: false, access: { has: obj => "cliLogin" in obj, get: obj => obj.cliLogin }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _searchHistory_decorators, { kind: "method", name: "searchHistory", static: false, private: false, access: { has: obj => "searchHistory" in obj, get: obj => obj.searchHistory }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _locateMessage_decorators, { kind: "method", name: "locateMessage", static: false, private: false, access: { has: obj => "locateMessage" in obj, get: obj => obj.locateMessage }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _bookmarkedTurns_decorators, { kind: "method", name: "bookmarkedTurns", static: false, private: false, access: { has: obj => "bookmarkedTurns" in obj, get: obj => obj.bookmarkedTurns }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -117,13 +129,15 @@ let SessivraPanel = (() => {
         collaboration;
         messenger;
         memory;
+        localCli;
         history;
-        constructor(ctx, tasks, collaboration, messenger, memory) {
+        constructor(ctx, tasks, collaboration, messenger, memory, localCli) {
             super(ctx, 'sessivraTaskPanel');
             this.tasks = tasks;
             this.collaboration = collaboration;
             this.messenger = messenger;
             this.memory = memory;
+            this.localCli = localCli;
             this.history = new MessageHistory(ctx);
             ctx.effect(() => () => this.history.close());
         }
@@ -150,6 +164,22 @@ let SessivraPanel = (() => {
         async changeMemoryState(sessionId, input) {
             this.owner();
             return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+        }
+        async cliStatus() {
+            this.owner();
+            return this.localCli.status();
+        }
+        async refreshCliStatus() {
+            this.owner();
+            return this.localCli.status(true);
+        }
+        cliChatProviders() {
+            this.owner();
+            return this.localCli.chatProviders();
+        }
+        async cliLogin(provider) {
+            this.owner();
+            return this.localCli.login(provider);
         }
         async searchHistory(query) {
             this.owner();

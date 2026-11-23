@@ -6,6 +6,7 @@ import { type Messenger } from './core.js';
 import type { Tasks } from './tasks.js';
 import { type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
+import type { LocalCli, LocalCliStatus } from './local-cli.js';
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export declare const labels: Record<Item['status'], string>;
 export declare class SessivraPanel extends TypertRemoteService {
@@ -13,8 +14,9 @@ export declare class SessivraPanel extends TypertRemoteService {
     private collaboration;
     private messenger;
     private memory;
+    private localCli;
     private history;
-    constructor(ctx: Context, tasks: Tasks, collaboration: Collaboration, messenger: Messenger, memory: Awaited<ReturnType<typeof installSessionMemory>>);
+    constructor(ctx: Context, tasks: Tasks, collaboration: Collaboration, messenger: Messenger, memory: Awaited<ReturnType<typeof installSessionMemory>>, localCli: LocalCli);
     private owner;
     sessionMemory(sessionId: string, turns: number[]): Promise<import("./session-memory-contract.js").MemoryView>;
     saveSessionMemory(sessionId: string, input: MemoryEdit): Promise<{
@@ -50,6 +52,10 @@ export declare class SessivraPanel extends TypertRemoteService {
             turn: number;
         } | undefined;
     } | null>;
+    cliStatus(): Promise<LocalCliStatus[]>;
+    refreshCliStatus(): Promise<LocalCliStatus[]>;
+    cliChatProviders(): ("codex" | "grok")[];
+    cliLogin(provider: LocalCliStatus['provider']): Promise<"started" | "already-running" | "terminal-required" | "missing">;
     searchHistory(query: string): Promise<{
         items: {
             sessionId: string;
@@ -209,7 +215,7 @@ export declare class SessivraPanel extends TypertRemoteService {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "result" | "decision" | "update" | "attention" | "resume";
+            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -319,7 +325,7 @@ export declare class SessivraPanel extends TypertRemoteService {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "result" | "decision" | "update" | "attention" | "resume";
+            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
