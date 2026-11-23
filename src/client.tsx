@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessionMemoryApi } from './session-memory-contract.js';
+import { MemoryLibrary } from './memory-library.js';
 import { TaskPanel, taskPanelTitle, type TaskHistoryApi, type TaskPanelApi } from './task-panel.js';
 import { createMessageNavigator, MessageJumpNotice } from './message-navigation.js';
 import { BookmarkLibrary } from './bookmark-library.js';
@@ -131,6 +132,17 @@ export async function apply(ctx: Context) {
         } };
         panelCtx.effect(() => () => { showTask=undefined; searchHistory=undefined; openMessage=undefined; taskAction=undefined; navigator.dismiss(); });
         const panelSlots = panelCtx.slots as unknown as typeof treeSlots;
+        const memoryPanelId = 'sessivra-memory-library' as MainPanelId;
+        panelSlots.inject('sidebar.panellist', () => panelSlots.register({
+          name: 'sidebar.panellist', id: memoryPanelId, order: 23, label: () => '记忆库',
+        }, ({ size }: { size: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>));
+        panelSlots.inject('main', () => panelSlots.register({ name: 'main', key: memoryPanelId }, () =>
+          <MemoryLibrary api={api} sessions={async () => {
+            const result = await api.participants();
+            if (!result.ok) throw new Error(result.error.message);
+            return result.value.filter(row => row.memoryEligible);
+          }} open={id => panelCtx.uiWorkspace.openSession(id as Parameters<typeof panelCtx.uiWorkspace.openSession>[0])}
+          jump={origin => { void navigator.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId); }}/>));
         const bookmarkPanelId = 'sessivra-bookmarks' as MainPanelId;
         const loadBookmarks = async (sessionId: string, turns: number[]) => {
           const result = await api.bookmarkedTurns(sessionId, turns);

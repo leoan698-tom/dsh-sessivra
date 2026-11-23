@@ -35,1912 +35,10 @@ __export(client_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(client_exports);
-var import_react15 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 
-// src/task-panel.tsx
-var import_react = require("react");
-
-// src/task-panel-styles.ts
-var css = `
-.sessivra-tasks {
-  --paper: var(--dsw-alias-bg-base, Canvas);
-  --text: var(--dsw-alias-label-primary, CanvasText);
-  --secondary: var(--dsw-alias-label-secondary, var(--text));
-  --muted: var(--dsw-alias-label-tertiary, GrayText);
-  --caption: var(--dsw-alias-label-caption, var(--muted));
-  --stroke: var(--dsw-alias-border-l3, color-mix(in srgb, CanvasText 18%, transparent));
-  --divider: var(--dsw-alias-border-l4, var(--stroke));
-  --hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, CanvasText 6%, transparent));
-  --fill: var(--dsw-alias-button-primary-fill, CanvasText);
-  --on-fill: var(--dsw-alias-label-primary-foreground, Canvas);
-  --focus: var(--dsw-focus-ring-color, Highlight);
-  --success: var(--dsw-alias-state-success-primary, var(--secondary));
-  --warning: var(--dsw-alias-state-warn-label, var(--secondary));
-  --radius: var(--dsw-radius-md, 10px);
-  box-sizing: border-box;
-  display: flex;
-  container-type: inline-size;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-start-start-radius: var(--dsw-radius-xl, 16px);
-  background: var(--paper);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: start;
-
-  & *, & *::before, & *::after { box-sizing: border-box; }
-  & svg { flex: none; }
-  & :is(h2,h3,h4,p,ul,ol,pre) { margin: 0; }
-  & :is(h2,h3) { color: var(--text); font-size: 20px; font-weight: 500; line-height: 28px; }
-  & h4 { font-size: 14px; font-weight: 500; line-height: 22px; }
-  & :is(ul,ol) { padding-inline-start: 20px; }
-  & :is(p,li) { white-space: pre-wrap; overflow-wrap: anywhere; }
-  & :is(input,textarea,select,button) { min-width: 0; max-width: 100%; color: inherit; font: inherit; }
-  & :is(input:not([type=checkbox]),textarea,select) {
-    border: .5px solid var(--stroke); border-radius: var(--radius);
-    background: var(--paper); padding: 7px 10px; line-height: 22px;
-  }
-  & input::placeholder, & textarea::placeholder { color: var(--caption); }
-  & textarea { resize: vertical; }
-  & select { text-overflow: ellipsis; }
-  & button {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    min-height: 32px; padding: 0 12px; border: .5px solid var(--stroke);
-    border-radius: var(--radius); background: transparent; cursor: pointer;
-    font-size: 14px; font-weight: 400; line-height: 22px;
-  }
-  & button:hover:not(:disabled) { background: var(--hover); }
-  & button:disabled { cursor: default; opacity: .4; }
-  & :is(button,summary,input,textarea,select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  & :is(.st-primary,button[type=submit]) { border: 0; background: var(--fill); color: var(--on-fill); }
-  & :is(.st-primary,button[type=submit]):hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, var(--fill)); }
-
-  & .st-master, & .st-detail { min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
-  & .st-master { flex: 1; }
-  & .st-shell { max-width: 1056px; margin: 0 auto; padding: 28px clamp(24px,4vw,48px) 48px; }
-  & .st-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-  & .st-head .st-primary { flex: none; height: 32px; border-radius: 16px; font-size: 13px; line-height: 20px; }
-  & nav { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
-  & nav button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 14px; color: var(--muted); }
-  & nav button[aria-pressed=true] { color: var(--text); background: var(--hover); }
-
-  & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-  & .st-search {
-    flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px;
-    padding: 0 10px; border: .5px solid var(--stroke); border-radius: 12px; color: var(--muted);
-  }
-  & .st-search svg { width: 14px; height: 14px; }
-  & .st-search input { flex: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text); outline: none; }
-  & .st-search:focus-within { border-color: var(--focus); }
-  & .st-bar > button { flex: none; border: 0; color: var(--secondary); }
-  & .st-bar > button[aria-expanded=true], & .st-chipbar button { background: var(--hover); }
-  & .st-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin: 0 0 16px; }
-  & .st-filters label, & form label { min-width: 0; display: grid; gap: 5px; color: var(--secondary); font-size: 13px; }
-  & .st-chipbar, & .st-actions, & .st-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-  & .st-chipbar { margin-bottom: 12px; }
-  & .st-chipbar button { min-height: 25px; border: 0; font-size: 12px; border-radius: 14px; }
-  & .st-listhead, & .st-blocktitle { display: flex; align-items: center; gap: 7px; }
-  & .st-listhead, & .st-groupname { margin: 0 8px 6px; font-size: 12px; color: var(--muted); }
-  & .st-items:has(.st-empty) .st-listhead { display: none; }
-  & .st-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
-  & .st-row {
-    display: grid; justify-content: stretch; gap: 2px; width: 100%; text-align: start;
-    padding: 8px 10px; border: 0; border-radius: 12px; overflow-wrap: anywhere;
-  }
-  & .st-row + .st-row { margin-top: 2px; }
-  & .st-row[aria-pressed=true] { background: var(--hover); }
-  & .st-row strong, & .st-question strong, & .st-verdict strong { font-weight: 500; }
-  & .st-row small, & .st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-  & .st-row small { justify-content: space-between; }
-  & .st-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--secondary); }
-  & .st-pill i { width: 5px; height: 5px; background: var(--caption); border-radius: 50%; }
-  & .st-green i { background: var(--success); }
-  & .st-amber i { background: var(--warning); }
-  & .st-blue i { background: var(--dsw-alias-state-business-primary, var(--secondary)); }
-  & .st-groupname { margin-top: 10px; }
-  & .st-listfoot { text-align: center; padding-top: 8px; }
-  & .st-empty { display: grid; justify-items: center; text-align: center; padding: 48px 20px; color: var(--muted); }
-  & .st-emptyicon { display: flex; margin-bottom: 12px; color: var(--caption); }
-  & .st-emptyicon svg { width: 20px; height: 20px; }
-  & .st-empty h4 { font-size: 14px; font-weight: 400; }
-  & .st-empty p { margin-top: 4px; }
-  & .st-empty button { margin-top: 16px; color: var(--text); }
-
-  & .st-detail {
-    flex: 0 0 47%; border-inline-start: .5px solid var(--divider);
-    padding: 28px 24px 40px; overflow-wrap: anywhere;
-  }
-  & .st-detail > * + * { margin-block-start: 22px; }
-  & .st-detailtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  & .st-detailtop button { flex: none; width: 28px; min-height: 28px; padding: 0; border: 0; color: var(--muted); }
-  & .st-meta { margin-top: 5px; gap: 6px; }
-  & .st-meta > span + span::before { content: "\xB7"; margin-inline-end: 6px; }
-  & .st-blocktitle { margin-bottom: 6px; }
-  & .st-blocktitle svg { color: var(--muted); }
-  & .st-outcome { display: grid; gap: 12px; padding-block: 14px; border-block: .5px solid var(--divider); }
-  & .st-outcome h4 { color: var(--secondary); margin-bottom: 4px; }
-  & .st-figures { font-size: 18px; font-weight: 550; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-  & .st-review-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-  & .st-review-state :is(span,small), & .st-question p { color: var(--secondary); font-size: 13px; }
-  & .st-review-state strong { font-weight: 550; }
-
-  & .st-file { border: .5px solid var(--stroke); border-radius: var(--radius); overflow: hidden; }
-  & .st-file + .st-file { margin-top: 6px; }
-  & .st-file-toggle { justify-content: flex-start; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 0; text-align: start; }
-  & .st-file-toggle:focus-visible { outline-offset: -2px; }
-  & .st-file-toggle span { flex: 1; }
-  & .st-file-toggle :is(small,svg) { color: var(--muted); }
-  & .st-file-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
-  & .st-preview { border-top: .5px solid var(--divider); }
-  & .st-readtools { display: flex; justify-content: flex-end; gap: 4px; padding: 4px 8px; }
-  & .st-readtools button { min-height: 26px; padding: 0 8px; border: none; color: var(--secondary); font-size: 12px; }
-  & .st-readbody { max-height: min(50vh, 440px); overflow: auto; padding: 2px 14px 14px; }
-  & .st-readbody[data-expanded=true] { max-height: none; }
-  & .st-readbody pre { white-space: pre-wrap; font-family: var(--dsw-font-mono,monospace); font-size: 13px; }
-  & .st-readbody table { border-collapse: collapse; width: max-content; min-width: 100%; font-variant-numeric: tabular-nums; }
-  & .st-readbody :is(th,td) { padding: 5px 9px; border: 1px solid var(--divider); white-space: nowrap; }
-  & .st-readbody th { background: var(--hover); font-weight: 550; }
-  & .st-question + .st-question { margin-top: 10px; }
-  & .st-question p { margin: 4px 0; }
-  & .st-answer { margin-inline-end: 8px; color: var(--text); }
-  & .st-folds { border-top: .5px solid var(--divider); }
-  & .st-folds details { border-bottom: .5px solid var(--divider); }
-  & details > summary { padding: 10px 0; color: var(--secondary); cursor: pointer; }
-  & .st-foldbody { display: grid; gap: 12px; padding-bottom: 12px; }
-  & .st-formpage { max-width: 680px; }
-  & form { display: grid; gap: 14px; }
-  & form h3 { font-size: 16px; }
-  & form > p { font-size: 13px; color: var(--muted); }
-  & form fieldset { min-width: 0; border: .5px solid var(--stroke); border-radius: var(--radius); }
-  & input[type=checkbox] { accent-color: var(--fill); width: 16px; height: 16px; }
-  & form details { border-block: .5px solid var(--divider); }
-  & form details label { margin: 10px 0; }
-  & [role=alert] { margin-block: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--hover); color: var(--dsw-alias-state-error-primary,var(--text)); }
-}
-
-@container (max-width: 730px) {
-  .sessivra-tasks[data-detail] .st-master { display: none; }
-  .sessivra-tasks .st-detail { flex: 1; border-inline-start: 0; padding: 22px 18px; }
-  .sessivra-tasks .st-shell { padding: 22px 18px 32px; }
-}
-`;
-
-// src/task-panel-visual.tsx
-var import_jsx_runtime = require("react/jsx-runtime");
-var paths = {
-  mark: "M4 6h3m4 0h9M4 12l2 2 3-4m3 2h8M4 18h3m4 0h9",
-  plus: "M12 5v14M5 12h14",
-  inbox: "m3 13 4-8h10l4 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm0 0h5l2 3h4l2-3h5",
-  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
-  archive: "M4 4h16v4H4zM6 8v12h12V8M10 12h4",
-  search: "m16 16 4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
-  filter: "M3 7h10m4 0h4M3 17h4m4 0h10M13 4v6M7 14v6",
-  check: "m5 12 4 4L19 6",
-  file: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6",
-  chevron: "m9 6 6 6-6 6",
-  close: "M6 6l12 12M18 6 6 18",
-  back: "m10 5-7 7 7 7M4 12h17",
-  group: "M4 7h7m4 0h5M4 17h2m4 0h10M11 4h4v6h-4zM6 14h4v6H6z",
-  chat: "M4 4h16v12H9l-5 4zM8 8h8m-8 4h5",
-  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v5l3 2",
-  folder: "M3 6h6l2 2h10v11H3z",
-  external: "m8 16 9-9m-6 0h6v6",
-  warn: "M12 3 2 20h20zm0 6v4m0 3v.3"
-};
-function Icon({ name, size = 17 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: paths[name] }) });
-}
-function Pill({ label, status }) {
-  const tone = status === "completed" ? "green" : ["blocked", "waiting-decision", "review", "failed"].includes(status) ? "amber" : ["running", "dispatched"].includes(status) ? "blue" : "neutral";
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "st-pill st-" + tone, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {}),
-    label
-  ] });
-}
-function when(at, compact = false) {
-  const opts = compact ? { month: "short", day: "numeric" } : { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
-  return new Intl.DateTimeFormat("zh-CN", opts).format(at);
-}
-
-// src/task-files.ts
-function taskFiles(task) {
-  const files = [...task.checkpoint.artifacts];
-  for (const evidence of task.result?.evidence ?? []) {
-    const path2 = evidence.trim();
-    if (/^(?:[A-Za-z]:[\\/]|\/)[^\r\n]+?\.[\w+-]+$/.test(path2) && !path2.includes("::") && !files.includes(path2))
-      files.push(path2);
-  }
-  return files;
-}
-var fileName = (path2) => path2.split(/[\\/]/).filter(Boolean).pop() || path2;
-
-// src/task-result-overview.ts
-function resultOverview(result2) {
-  const paragraphs = result2.summary.trim().split(/\r?\n\s*\r?\n/);
-  const paragraph = paragraphs[0].replace(/(?:^|(?<=[。！？\n]))\s*(?:等待|等候)(?:桌面)?(?:人工|用户)?验收[。.!！]?\s*$/, "").trim();
-  const facts = /* @__PURE__ */ new Map();
-  if (paragraphs.length === 1 && paragraph.length > 90) {
-    for (const source2 of [paragraph, ...result2.evidence]) {
-      for (const clause of source2.split(/[，、；。\n]/u)) {
-        const match = /^(总[\p{Script=Han}]{1,4})\s*[:：]?\s*(\d+(?:\.\d+)?\s*[\p{Script=Han}]{1,3})$/u.exec(clause.trim());
-        if (!match) continue;
-        const [, label, value] = match;
-        const values = facts.get(label) ?? /* @__PURE__ */ new Set();
-        values.add(value.replace(/\s/g, ""));
-        facts.set(label, values);
-      }
-    }
-  }
-  const highlights = [...facts].filter(([, values]) => values.size === 1).map(([label, values]) => label + " " + [...values][0]);
-  const lead = highlights.length ? paragraph.split(/(?<=[。！？])|\n/)[0] : paragraph;
-  return { text: lead || "\u6267\u884C\u4F1A\u8BDD\u5DF2\u63D0\u4EA4\u7ED3\u679C", highlights };
-}
-
-// src/task-panel.tsx
-var import_jsx_runtime2 = require("react/jsx-runtime");
-var taskPanelTitle = "\u4EFB\u52A1\u4E2D\u5FC3";
-var actions = {
-  update: "\u4FEE\u6539\u8981\u6C42",
-  answer: "\u56DE\u7B54\u95EE\u9898",
-  review: "\u9A8C\u6536\u7ED3\u679C",
-  resume: "\u7EE7\u7EED\u4EFB\u52A1",
-  pause: "\u6682\u505C",
-  cancel: "\u53D6\u6D88\u4EFB\u52A1",
-  reconcile: "\u68C0\u67E5\u6295\u9012",
-  archive: "\u5F52\u6863"
-};
-var statusNames = {
-  queued: "\u6392\u961F",
-  dispatched: "\u5F85\u63A5\u624B",
-  running: "\u6267\u884C\u4E2D",
-  "waiting-decision": "\u5F85\u88C1\u51B3",
-  blocked: "\u53D7\u963B",
-  pausing: "\u6682\u505C\u4E2D",
-  paused: "\u5DF2\u6682\u505C",
-  cancelling: "\u53D6\u6D88\u4E2D",
-  review: "\u5F85\u9A8C\u6536",
-  completed: "\u5DF2\u5B8C\u6210",
-  cancelled: "\u5DF2\u53D6\u6D88",
-  failed: "\u5931\u8D25"
-};
-var problem = (e) => {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/CONFLICT|READ_LATEST/.test(msg)) return "\u8BB0\u5F55\u5DF2\u66F4\u65B0\u3002\u8BF7\u6838\u5BF9\u6700\u65B0\u5185\u5BB9\u540E\u91CD\u65B0\u63D0\u4EA4\u3002";
-  if (/SUPERAGENT_OWNS_SESSION/.test(msg)) return "\u8BE5\u4F1A\u8BDD\u7531 Superagent \u7BA1\u7406\uFF0C\u8BF7\u9009\u62E9\u5176\u4ED6\u4F1A\u8BDD\u3002";
-  if (/PERMISSION|ACCESS_DENIED|POLICY_BLOCKED/.test(msg)) return "\u4F1A\u8BDD\u8BB8\u53EF\u6216\u5DE5\u4F5C\u76EE\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u68C0\u67E5\u3002";
-  return msg;
-};
-var readableReason = (reason) => ({
-  TURN_ENDED_WITHOUT_TASK_RESULT: "\u672C\u8F6E\u7ED3\u675F\uFF0C\u6267\u884C\u4F1A\u8BDD\u5C1A\u672A\u63D0\u4EA4\u7ED3\u679C",
-  RECOVERED_TASK_REQUIRES_RESUME: "\u5BBF\u4E3B\u5DF2\u91CD\u5F00\uFF0C\u8BF7\u6838\u67E5\u68C0\u67E5\u70B9\u540E\u7EE7\u7EED",
-  DIRECT_USER_INPUT_REQUIRES_TASK_RECONCILIATION: "\u7528\u6237\u5728\u6267\u884C\u4F1A\u8BDD\u8865\u5145\u4E86\u8981\u6C42\uFF0C\u7B49\u5F85\u6838\u5BF9",
-  WAITING_FOR_REQUIRED_DECISION: "\u7B49\u5F85\u524D\u7F6E\u95EE\u9898\u7684\u56DE\u7B54",
-  TASK_PERMISSION_REVOKED: "\u4F1A\u8BDD\u8BB8\u53EF\u5DF2\u6539\u53D8",
-  TASK_DISPATCH_UNCERTAIN: "\u7B49\u5F85\u56DE\u67E5\u6295\u9012",
-  DECISION_CHANGED_AFTER_ACCEPTANCE: "\u9A8C\u6536\u540E\u51B3\u5B9A\u5DF2\u6539\u53D8\uFF0C\u8BF7\u590D\u6838\u5F71\u54CD"
-})[reason] ?? reason;
-async function read(p) {
-  const r = await p;
-  if (!r.ok) throw new Error(r.error.message);
-  return r.value;
-}
-var lines = (form, key) => String(form.get(key) ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-var str = (form, key) => String(form.get(key) ?? "").trim();
-function Notes({
-  label,
-  name,
-  value = "",
-  required: required2 = false
-}) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-    label,
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { name, defaultValue: value, required: required2, rows: 2 })
-  ] });
-}
-function RecordList({ title, items }) {
-  return items.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: title }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { children: items.map((item, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: item }, i)) })
-  ] }) : null;
-}
-function ResultHeader({ task, name }) {
-  const result2 = task.result && resultOverview(task.result);
-  const review = task.review;
-  let status = "\u5C1A\u672A\u63D0\u4EA4\u9A8C\u6536";
-  let at;
-  if (task.status === "review") {
-    status = "\u5F85\u9A8C\u6536";
-    at = task.result?.at;
-  } else if (task.status === "completed" && review?.accepted) {
-    status = task.reason === "DECISION_CHANGED_AFTER_ACCEPTANCE" ? "\u51B3\u5B9A\u5DF2\u66F4\u65B0\uFF0C\u9700\u590D\u6838" : review.by === "operator:owner" ? "\u7528\u6237\u5DF2\u9A8C\u6536" : name(review.by) + " \u5DF2\u9A8C\u6536";
-    at = review.at;
-  } else if (task.status === "cancelled" || task.status === "failed") {
-    status = "\u672A\u9A8C\u6536";
-  } else if (review && !review.accepted) {
-    status = "\u5DF2\u9000\u56DE\u8865\u505A";
-    at = review.at;
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-outcome", "aria-label": "\u7ED3\u679C\u4E0E\u9A8C\u6536", children: [
-    result2 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u4EFB\u52A1\u7ED3\u679C" }),
-      result2.highlights.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-figures", children: result2.highlights.join(" \xB7 ") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: result2.text })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-review-state", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "\u5F53\u524D\u9A8C\u6536\u72B6\u6001" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: status }),
-      at !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: when(at) })
-    ] })
-  ] });
-}
-function FilePreview({ file: file2, renderMarkdown }) {
-  const [source2, setSource] = (0, import_react.useState)(false);
-  const [expanded, setExpanded] = (0, import_react.useState)(false);
-  const markdown = /\.(md|markdown)$/i.test(file2.name);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-preview", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-readtools", children: [
-      markdown && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setSource(!source2), "aria-pressed": source2, children: source2 ? "\u8FD4\u56DE\u9884\u89C8" : "\u67E5\u770B\u539F\u6587" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setExpanded(!expanded), "aria-expanded": expanded, children: expanded ? "\u6536\u8D77\u5168\u6587" : "\u5C55\u5F00\u9605\u8BFB" })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-readbody", "data-expanded": expanded, children: markdown && !source2 ? renderMarkdown(file2.text) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("pre", { children: file2.text }) }),
-    file2.truncated && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u9884\u89C8\u663E\u793A\u524D 32 KiB\uFF0C\u5B8C\u6574\u6587\u4EF6\u8BF7\u5728\u6267\u884C\u76EE\u5F55\u67E5\u770B\u3002" })
-  ] });
-}
-function TaskPanel({
-  api,
-  open,
-  renderMarkdown,
-  initialSession,
-  initialTask,
-  source: initialSource,
-  openOrigin
-}) {
-  const [query, setQuery] = (0, import_react.useState)({ view: "attention" }), [page, setPage] = (0, import_react.useState)(), [sessions, setSessions] = (0, import_react.useState)([]);
-  const [source2, setSource] = (0, import_react.useState)(initialSource);
-  const [id2, select] = (0, import_react.useState)(initialTask ?? ""), [item, detail] = (0, import_react.useState)(), [mode, setMode] = (0, import_react.useState)(source2 ? "create" : ""), [question, setQuestion] = (0, import_react.useState)("");
-  const [owner, setOwner] = (0, import_react.useState)(initialSession ?? ""), [executor, setExecutor] = (0, import_react.useState)(""), [tick, reload] = (0, import_react.useState)(0);
-  const [filtersOpen, showFilters] = (0, import_react.useState)(false);
-  const panel = (0, import_react.useRef)(null);
-  const autoPick = (0, import_react.useRef)(false);
-  const pendingKey = "sessivra-task-panel/pending-operation";
-  const [pending, setPending] = (0, import_react.useState)(() => {
-    try {
-      return sessionStorage.getItem(pendingKey) ?? "";
-    } catch {
-      return "";
-    }
-  });
-  function rememberPending(value) {
-    setPending(value);
-    try {
-      if (value) sessionStorage.setItem(pendingKey, value);
-      else sessionStorage.removeItem(pendingKey);
-    } catch {
-    }
-  }
-  async function checkPending() {
-    try {
-      const receipt = await read(api.operation(pending));
-      if (receipt) {
-        setSource(void 0);
-        setMode("");
-        select(receipt.id);
-        reload((n) => n + 1);
-        fail("");
-        rememberPending("");
-      } else fail("\u5C1A\u672A\u67E5\u5230\u6210\u529F\u8BB0\u5F55\u3002\u68C0\u67E5\u539F\u4EFB\u52A1\u540E\uFF0C\u53EF\u4F7F\u7528\u540C\u4E00\u8BF7\u6C42\u91CD\u8BD5\u3002");
-    } catch (e) {
-      fail(problem(e));
-    }
-  }
-  const [error51, fail] = (0, import_react.useState)(""), [busy, setBusy] = (0, import_react.useState)(false), [checkedToken, setChecked] = (0, import_react.useState)("");
-  const base = (0, import_react.useRef)(), operation = (0, import_react.useRef)(), inFlight = (0, import_react.useRef)(false);
-  const selected = item?.id === id2 ? item : void 0;
-  const [preview, setPreview] = (0, import_react.useState)();
-  const previewRequest = (0, import_react.useRef)(0);
-  const name = (key) => sessions.find((s) => s.id === key)?.label ?? key;
-  (0, import_react.useEffect)(() => {
-    let active = true;
-    read(api.participants()).then((rows) => {
-      if (active) {
-        setSessions(rows);
-        setOwner(
-          (current) => rows.some((s) => s.id === current && !s.child) ? current : rows.find((s) => !s.child && (!source2 || s.workspace === source2.cwd))?.id ?? "new"
-        );
-      }
-    }).catch((e) => active && fail(problem(e)));
-    return () => {
-      active = false;
-    };
-  }, [api, initialSession, source2]);
-  (0, import_react.useEffect)(() => {
-    let active = true;
-    let timer;
-    const refresh = async () => {
-      try {
-        const [p, d] = await Promise.all([
-          read(api.list(JSON.parse(JSON.stringify(query)))),
-          id2 ? read(api.detail(id2)) : void 0
-        ]);
-        if (active) {
-          setPage(p);
-          detail(d);
-          if (autoPick.current && !id2 && !mode && p.items.length && (panel.current?.clientWidth ?? 0) > 730) select(p.items[0].id);
-          autoPick.current = false;
-        }
-      } catch (e) {
-        if (active) fail(problem(e));
-      } finally {
-        if (active) timer = setTimeout(() => void refresh(), 5e3);
-      }
-    };
-    void refresh();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [query, id2, tick, api]);
-  function choose(next) {
-    previewRequest.current++;
-    setPreview(void 0);
-    select(next);
-    setMode("");
-    fail("");
-  }
-  function edit(action, qid = "") {
-    base.current = selected;
-    operation.current = void 0;
-    setChecked("");
-    setMode(action);
-    setQuestion(qid);
-    fail("");
-  }
-  function filter(key, value) {
-    setQuery((q) => ({ ...q, [key]: value || void 0, cursor: void 0 }));
-    choose("");
-    autoPick.current = key === "view" && value === "history";
-  }
-  const stale = !!(mode && mode !== "create" && selected && base.current?.token !== selected.token);
-  const checkedVersion = !!selected && checkedToken === selected.token;
-  async function submit(e) {
-    e.preventDefault();
-    if (inFlight.current) return;
-    const f = new FormData(e.currentTarget), original = base.current;
-    let body;
-    if (mode === "create") {
-      const prerequisite = str(f, "prerequisite"), group = str(f, "group");
-      body = {
-        action: "create",
-        coordinator: owner === "new" ? void 0 : owner,
-        coordinatorDirectory: owner === "new" ? str(f, "coordinatorDirectory") : void 0,
-        assignee: executor || void 0,
-        title: str(f, "title"),
-        goal: str(f, "goal"),
-        acceptance: lines(f, "acceptance"),
-        resources: lines(f, "resources"),
-        scope: group || void 0,
-        scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, "groupLabel") || void 0,
-        cwd: !executor ? str(f, "cwd") || void 0 : void 0,
-        reasoningEffort: !executor ? str(f, "effort") || void 0 : void 0,
-        ...source2 ? { origin: source2.origin } : {},
-        requiredQuestions: prerequisite ? [
-          {
-            topic: str(f, "topic") || prerequisite,
-            context: str(f, "context"),
-            question: prerequisite,
-            options: lines(f, "options")
-          }
-        ] : void 0
-      };
-    } else {
-      if (!original || !selected) return;
-      if (stale && !checkedVersion) {
-        fail("\u4EFB\u52A1\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u6838\u5BF9\u6700\u65B0\u7248\u672C\u3002");
-        return;
-      }
-      const stamp = { taskId: id2, expected: selected.token };
-      if (mode === "update")
-        body = {
-          ...stamp,
-          action: mode,
-          title: str(f, "title"),
-          goal: str(f, "goal"),
-          acceptance: lines(f, "acceptance"),
-          explanation: str(f, "reason")
-        };
-      else if (mode === "answer")
-        body = {
-          ...stamp,
-          action: mode,
-          questionId: question,
-          version: selected.questions.find((q) => q.id === question)?.version,
-          answer: str(f, "answer")
-        };
-      else if (mode === "review") {
-        const accepted = str(f, "outcome") === "accepted", evidence = lines(f, "evidence"), remaining = lines(f, "remaining");
-        if (accepted && selected.acceptance.some((_, i) => !f.has("criterion-" + i))) {
-          fail("\u8BF7\u9010\u9879\u6838\u5BF9\u9A8C\u6536\u6761\u4EF6\u5E76\u52FE\u9009\u901A\u8FC7\u9879\u3002");
-          return;
-        }
-        if (!accepted && !remaining.length) {
-          fail("\u8BF7\u586B\u5199\u9000\u56DE\u540E\u9700\u8981\u5B8C\u6210\u7684\u4E8B\u9879\u3002");
-          return;
-        }
-        body = {
-          ...stamp,
-          action: mode,
-          accepted,
-          evidence,
-          remaining,
-          checked: selected.acceptance.map((_, i) => f.has("criterion-" + i)),
-          explanation: str(f, "reason")
-        };
-      } else if (mode === "archive" || mode === "reconcile") body = { ...stamp, action: mode };
-      else body = { ...stamp, action: mode, reason: str(f, "reason") };
-    }
-    const key = JSON.stringify(body);
-    inFlight.current = true;
-    setBusy(true);
-    fail("");
-    try {
-      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-      const digest = Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
-      let stored = "";
-      try {
-        stored = sessionStorage.getItem(pendingKey + "/digest") ?? "";
-      } catch {
-      }
-      if (operation.current?.body !== key)
-        operation.current = { body: key, id: stored === digest && pending ? pending : crypto.randomUUID() };
-      rememberPending(operation.current.id);
-      try {
-        sessionStorage.setItem(pendingKey + "/digest", digest);
-      } catch {
-      }
-      const result2 = await read(api.command({ ...JSON.parse(key), operationId: operation.current.id }));
-      rememberPending("");
-      setSource(void 0);
-      setMode("");
-      select(result2.id);
-      if (mode === "create") setSessions(await read(api.participants()));
-      if (mode === "archive") setQuery({ view: "history" });
-      reload((n) => n + 1);
-    } catch (e2) {
-      fail(problem(e2));
-      reload((n) => n + 1);
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }
-  const coordinator = sessions.find((s) => s.id === owner && !s.child);
-  const assignee = sessions.find((s) => s.id === executor);
-  const assigneeHasTasks = assignee && page?.items.some(
-    (t) => t.assignee === assignee.id && !["completed", "cancelled", "failed"].includes(t.status)
-  );
-  const files = selected ? taskFiles(selected) : [];
-  const qs = selected?.questions.filter((q) => !q.mergedInto) ?? [];
-  const chips = ["workspace", "status", "coordinator", "assignee", "scope"].filter((k) => query[k]);
-  const clearFilters = () => {
-    setQuery({ view: query.view });
-    choose("");
-  };
-  const labelFor = (k) => {
-    const v = query[k] ?? "";
-    return k === "workspace" ? fileName(v) : k === "status" ? statusNames[v] ?? v : k === "scope" ? page?.groups.find((g) => g.id === v)?.label ?? "\u534F\u4F5C\u7EC4" : name(v);
-  };
-  const actionForm = /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { onSubmit: submit, "aria-label": actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1" }),
-    mode === "create" && source2 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-question", children: [
-      "\u6765\u6E90 \xB7 ",
-      source2.title
-    ] }),
-    (mode === "create" || mode === "update") && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u6807\u9898",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          "input",
-          {
-            required: true,
-            name: "title",
-            maxLength: 160,
-            defaultValue: mode === "update" ? base.current?.title : source2?.excerpt.trim().split(/\r?\n/, 1)[0]?.slice(0, 120)
-          }
-        )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u76EE\u6807", name: "goal", required: true, value: mode === "update" ? base.current?.goal : source2?.excerpt }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        Notes,
-        {
-          label: "\u9A8C\u6536\u6761\u4EF6\uFF08\u6BCF\u884C\u4E00\u9879\uFF09",
-          name: "acceptance",
-          required: true,
-          value: mode === "update" ? base.current?.acceptance.join("\n") : ""
-        }
-      )
-    ] }),
-    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u534F\u8C03\u4F1A\u8BDD",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-          "select",
-          {
-            required: true,
-            value: owner,
-            onChange: (e) => {
-              setOwner(e.target.value);
-              setExecutor("");
-            },
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u9009\u62E9\u4F1A\u8BDD" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "new", children: "\u65B0\u5EFA\u534F\u8C03\u4F1A\u8BDD" }),
-              sessions.filter((s) => !s.child).map((s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("option", { value: s.id, children: [
-                s.label,
-                " \xB7 ",
-                s.workspace
-              ] }, s.id))
-            ]
-          }
-        )
-      ] }),
-      owner === "new" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u534F\u8C03\u4F1A\u8BDD\u5DE5\u4F5C\u76EE\u5F55",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "coordinatorDirectory", required: true, defaultValue: source2?.cwd ?? query.workspace ?? sessions.find((s) => s.id === initialSession)?.workspace ?? "" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u6267\u884C\u4F1A\u8BDD",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { value: executor, onChange: (e) => setExecutor(e.target.value), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u65B0\u5EFA\u666E\u901A\u5B50\u4F1A\u8BDD" }),
-          sessions.filter((s) => s.id !== owner && (!s.child || s.parent === owner)).map((s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("option", { value: s.id, children: [
-            s.label,
-            " \xB7 ",
-            s.workspace
-          ] }, s.id))
-        ] })
-      ] })
-    ] }),
-    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u534F\u4F5C\u7EC4\u3001\u8D44\u6E90\u4E0E\u524D\u7F6E\u95EE\u9898" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u534F\u4F5C\u7EC4",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { name: "group", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u65B0\u5EFA\u72EC\u7ACB\u7EC4" }),
-          page?.groups.filter((g) => g.coordinator === owner).map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: g.id, children: g.label }, g.id))
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u65B0\u7EC4\u540D\u79F0",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "groupLabel" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u58F0\u660E\u8D44\u6E90\uFF08\u6BCF\u884C\u4E00\u4E2A\u8DEF\u5F84\uFF09", name: "resources" }),
-      !executor && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-          "\u5B50\u4F1A\u8BDD\u76EE\u5F55",
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "cwd", placeholder: sessions.find((s) => s.id === owner)?.workspace ?? "" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-          "\u63A8\u7406\u7EA7\u522B",
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "effort" })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u5F00\u59CB\u524D\u9700\u8981\u56DE\u7B54\u7684\u95EE\u9898", name: "prerequisite" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u95EE\u9898\u4E3B\u9898",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "topic" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u9002\u7528\u6761\u4EF6",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "context" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u53EF\u9009\u7B54\u6848\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", name: "options" })
-    ] }),
-    mode === "answer" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected?.questions.find((q) => q.id === question)?.question }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u7B54\u590D",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "answer", required: true, list: "sessivra-answer-options" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("datalist", { id: "sessivra-answer-options", children: selected?.questions.find((q) => q.id === question)?.options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: o }, o)) })
-    ] }),
-    mode === "review" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("fieldset", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("legend", { children: "\u9010\u9879\u6838\u9A8C" }),
-        selected?.acceptance.map((rule, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { style: { display: "flex", alignItems: "center" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "checkbox", name: "criterion-" + i }),
-          rule
-        ] }, i))
-      ] }, selected?.token),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u9A8C\u6536\u7ED3\u8BBA",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { name: "outcome", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "accepted", children: "\u901A\u8FC7" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "rework", children: "\u9000\u56DE\u8865\u505A" })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { name: "evidence", label: "\u6838\u9A8C\u7684\u4EA7\u7269\u4E0E\u8BC1\u636E\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", required: true }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { name: "remaining", label: "\u9000\u56DE\u540E\u9700\u5B8C\u6210\u7684\u4E8B\u9879" })
-    ] }),
-    ["update", "review", "pause", "resume", "cancel"].includes(mode) && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u8BF4\u660E", name: "reason", required: true }),
-    mode === "cancel" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u5F53\u524D\u5DE5\u5177\u7ED3\u675F\u540E\u53D6\u6D88\u3002\u540E\u7EED\u6392\u961F\u4EFB\u52A1\u53EF\u80FD\u5F00\u59CB\uFF0C\u5DF2\u4EA7\u751F\u7684\u5916\u90E8\u64CD\u4F5C\u4F1A\u4FDD\u7559\u3002" }),
-    mode === "archive" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u5F52\u6863\u540E\u5728\u5386\u53F2\u4E2D\u67E5\u770B\u4EFB\u52A1\u3001\u51B3\u5B9A\u548C\u8BC1\u636E\u3002" }),
-    mode === "reconcile" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u68C0\u67E5\u539F\u4F1A\u8BDD\u7684\u6536\u4EF6\u7BB1\u548C\u5386\u53F2\u3002\u5982\u679C\u4F1A\u8BDD\u5C1A\u672A\u6253\u5F00\uFF0C\u8BF7\u5148\u6253\u5F00\u6267\u884C\u4F1A\u8BDD\u3002" }),
-    stale && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        "input",
-        {
-          type: "checkbox",
-          checked: checkedVersion,
-          onChange: (e) => setChecked(e.target.checked ? selected.token : "")
-        }
-      ),
-      "\u6211\u5DF2\u6838\u5BF9\u4E0B\u65B9\u6700\u65B0\u8981\u6C42\u4E0E\u7ED3\u679C\uFF0C\u4F7F\u7528\u5F53\u524D\u7248\u672C"
-    ] }),
-    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: coordinator || owner === "new" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      coordinator ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        "\u300C",
-        coordinator.label,
-        "\u300D\u8D1F\u8D23\u534F\u8C03\u3002"
-      ] }) : "\u5C06\u65B0\u5EFA\u4F1A\u8BDD\u8D1F\u8D23\u534F\u8C03\u3002",
-      assignee ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        "\u300C",
-        assignee.label,
-        "\u300D\u8D1F\u8D23\u6267\u884C\u3002"
-      ] }) : "\u5C06\u65B0\u5EFA\u5B50\u4F1A\u8BDD\u6267\u884C\u4EFB\u52A1\u3002",
-      assigneeHasTasks && "\u6267\u884C\u4F1A\u8BDD\u6709\u5176\u4ED6\u5F85\u5904\u7406\u4EFB\u52A1\uFF0C\u672C\u4EFB\u52A1\u53EF\u80FD\u9700\u8981\u6392\u961F\u3002",
-      "\u5982\u6709\u524D\u7F6E\u95EE\u9898\uFF0C\u8BF7\u5148\u7B54\u590D\u3002\u6267\u884C\u4F1A\u8BDD\u548C\u6240\u9700\u8D44\u6E90\u53EF\u7528\u540E\uFF0C\u7CFB\u7EDF\u4F1A\u5B89\u6392\u4EFB\u52A1\u3002"
-    ] }) : "\u8BF7\u9009\u62E9\u8D1F\u8D23\u534F\u8C03\u7684\u4F1A\u8BDD\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", disabled: busy || stale && !checkedVersion, children: busy ? "\u63D0\u4EA4\u4E2D\u2026" : mode === "create" ? "\u521B\u5EFA\u5E76\u5B89\u6392" : "\u786E\u8BA4" + actions[mode] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", disabled: busy, onClick: () => {
-        setSource(void 0);
-        setMode("");
-      }, children: "\u8FD4\u56DE" })
-    ] })
-  ] }, mode + question);
-  const showDetail = !!selected && mode !== "create";
-  const feedback = /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-    error51 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { role: "alert", children: error51 }),
-    pending && !busy && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => void checkPending(), children: "\u56DE\u67E5\u4E0A\u6B21\u63D0\u4EA4" })
-  ] });
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("main", { className: "sessivra-tasks", ref: panel, "data-detail": showDetail || void 0, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: css }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-master", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-shell", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "st-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { children: taskPanelTitle }),
-        mode !== "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "st-primary", onClick: () => edit("create"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "plus", size: 14 }),
-          "\u65B0\u5EFA\u4EFB\u52A1"
-        ] })
-      ] }),
-      !showDetail && feedback,
-      mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-formpage", children: actionForm }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("nav", { "aria-label": "\u4EFB\u52A1\u89C6\u56FE", children: ["attention", "all", "history"].map((v, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "aria-pressed": query.view === v, onClick: () => filter("view", v), children: ["\u5F85\u5904\u7406", "\u5168\u90E8\u4EFB\u52A1", "\u5386\u53F2"][i] }, v)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-bar", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "st-search", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "search" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "search", "aria-label": "\u641C\u7D22\u4EFB\u52A1", placeholder: "\u641C\u7D22\u4EFB\u52A1", value: query.search ?? "", onChange: (e) => filter("search", e.target.value) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { "aria-expanded": filtersOpen, onClick: () => showFilters(!filtersOpen), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "filter" }),
-            "\u7B5B\u9009",
-            chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-count", children: chips.length })
-          ] })
-        ] }),
-        filtersOpen && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-filters", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u5DE5\u4F5C\u76EE\u5F55",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": "\u5DE5\u4F5C\u76EE\u5F55",
-                value: query.workspace ?? "",
-                onChange: (e) => filter("workspace", e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u5168\u90E8\u5DE5\u4F5C\u76EE\u5F55" }),
-                  Array.from(/* @__PURE__ */ new Set([...page?.workspaces ?? [], ...query.workspace ? [query.workspace] : []])).map(
-                    (s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { children: s }, s)
-                  )
-                ]
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u72B6\u6001",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { "aria-label": "\u72B6\u6001", value: query.status ?? "", onChange: (e) => filter("status", e.target.value), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u6240\u6709\u72B6\u6001" }),
-              Object.entries(statusNames).map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: k, children: v }, k))
-            ] })
-          ] }),
-          query.view === "all" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u6392\u5E8F",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": "\u6392\u5E8F",
-                value: query.sort ?? "attention",
-                onChange: (e) => filter("sort", e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "attention", children: "\u9700\u5904\u7406\u4F18\u5148" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "recent", children: "\u6700\u8FD1\u66F4\u65B0\u4F18\u5148" })
-                ]
-              }
-            )
-          ] }),
-          ["coordinator", "assignee"].map((k) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD" : "\u6267\u884C\u4F1A\u8BDD",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD\u7B5B\u9009" : "\u6267\u884C\u4F1A\u8BDD\u7B5B\u9009",
-                value: query[k] ?? "",
-                onChange: (e) => filter(k, e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: k === "coordinator" ? "\u6240\u6709\u534F\u8C03\u4F1A\u8BDD" : "\u6240\u6709\u6267\u884C\u4F1A\u8BDD" }),
-                  sessions.map((s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: s.id, children: s.label }, s.id))
-                ]
-              }
-            )
-          ] }, k)),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u534F\u4F5C\u7EC4",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": "\u534F\u4F5C\u7EC4\u7B5B\u9009",
-                value: query.scope ?? "",
-                onChange: (e) => filter("scope", e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u5168\u90E8\u534F\u4F5C\u7EC4" }),
-                  page?.groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: g.id, children: g.label }, g.id))
-                ]
-              }
-            )
-          ] })
-        ] }),
-        chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-chipbar", children: chips.map((k) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { title: "\u79FB\u9664\u7B5B\u9009\uFF1A" + query[k], onClick: () => filter(k, void 0), children: [
-          labelFor(k),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "close", size: 13 })
-        ] }, k)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("aside", { className: "st-items", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-listhead", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: query.view === "history" ? "\u5F52\u6863\u4EFB\u52A1" : query.view === "all" ? "\u4EFB\u52A1\u5217\u8868" : "\u9700\u8981\u4F60\u5904\u7406" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-count", children: page ? query.view === "attention" ? page.attention.length : page.total : "\u2026" })
-          ] }),
-          !page ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-empty", role: "status", children: "\u8BFB\u53D6\u4E2D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-            query.view === "attention" ? ["\u5F85\u56DE\u7B54", "\u5F85\u9A8C\u6536", "\u53D7\u963B", "\u6295\u9012\u4E0D\u786E\u5B9A", "\u5F85\u540C\u6B65"].map((kind) => {
-              const group = page.attention.filter((a) => a.kind === kind);
-              return group.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-groupname", children: [
-                  kind,
-                  " \xB7 ",
-                  group.length
-                ] }),
-                group.map((a) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "st-row", "aria-pressed": id2 === a.taskId, onClick: () => choose(a.taskId), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: a.title }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-                    a.affected.length > 1 ? "\u5F71\u54CD " + a.affected.length + " \u9879\u4EFB\u52A1" : kind,
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chevron", size: 14 })
-                  ] })
-                ] }, a.key))
-              ] }, kind);
-            }) : page.items.map((t) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "st-row", "aria-pressed": id2 === t.id, onClick: () => choose(t.id), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: t.title }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pill, { label: t.label, status: t.status }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("time", { title: when(t.updatedAt), children: when(t.updatedAt, true) })
-              ] }),
-              typeof t.wait === "string" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: readableReason(t.wait) })
-            ] }, t.id)),
-            (query.view === "attention" ? !page.attention.length : !page.items.length) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-empty", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-emptyicon", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: query.view === "attention" ? "inbox" : query.view === "history" ? "archive" : "list", size: 24 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: chips.length || query.search ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4EFB\u52A1\u3002" : query.view === "attention" ? "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u5904\u7406\u7684\u4E8B\u9879\u3002" : query.view === "history" ? "\u8FD8\u6CA1\u6709\u5F52\u6863\u4EFB\u52A1" : "\u8FD8\u6CA1\u6709\u4EFB\u52A1" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: chips.length || query.search ? "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u7B5B\u9009\u518D\u67E5\u770B\u3002" : query.view === "attention" ? "\u5171\u540C\u95EE\u9898\u3001\u5F85\u9A8C\u6536\u7ED3\u679C\u548C\u53D7\u963B\u4EFB\u52A1\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002" : query.view === "history" ? "\u4EFB\u52A1\u5F52\u6863\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u56DE\u770B\u51B3\u5B9A\u548C\u4EA4\u4ED8\u6587\u4EF6\u3002" : "\u521B\u5EFA\u4EFB\u52A1\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u8DDF\u8FDB\u6267\u884C\u548C\u9A8C\u6536\u3002" }),
-              chips.length || query.search ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) : query.view === "attention" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => filter("view", "all"), children: "\u67E5\u770B\u5168\u90E8\u4EFB\u52A1" }) : query.view === "all" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => edit("create"), children: "\u521B\u5EFA\u7B2C\u4E00\u9879\u4EFB\u52A1" }) : null
-            ] }),
-            (query.cursor || page.next) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-listfoot", children: [
-              query.cursor && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: void 0 })), children: "\u9996\u9875" }),
-              page.next && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: page.next })), children: "\u4E0B\u4E00\u9875" })
-            ] })
-          ] })
-        ] })
-      ] })
-    ] }) }),
-    showDetail && selected && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: "st-detail", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-detailtop", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: selected.title }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "aria-label": "\u8FD4\u56DE\u5217\u8868", title: "\u8FD4\u56DE\u5217\u8868", onClick: () => choose(""), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "close", size: 16 }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pill, { status: selected.status, label: statusNames[selected.status] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "archivedAt" in selected ? "\u5F52\u6863\u4E8E " + when(selected.archivedAt) : "\u66F4\u65B0\u4E8E " + when(selected.updatedAt) })
-        ] }),
-        selected.scopeLabel && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "group", size: 14 }),
-          selected.scopeLabel
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ResultHeader, { task: selected, name }),
-      feedback,
-      !!(selected.queueReason || selected.reason) && selected.runtime !== "\u5386\u53F2" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: readableReason(selected.queueReason || selected.reason || "") }),
-      mode && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { children: actionForm }),
-      !mode && selected.actions.some((a) => a !== "answer") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-actions", children: ["review", "resume", "reconcile", "archive", "update", "pause", "cancel"].filter((a) => selected.actions.includes(a)).map((a) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: ["review", "resume", "reconcile", "archive"].includes(a) ? "st-primary" : void 0, onClick: () => edit(a), children: actions[a] }, a)) }),
-      qs.some((q) => !q.decision) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-blocktitle", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chat" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u9700\u8981\u56DE\u7B54" })
-        ] }),
-        qs.filter((q) => !q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-question", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: q.question }),
-          q.context && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: q.context }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-            q.options.join(" / "),
-            q.taskIds.length > 1 && " \xB7 \u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1"
-          ] }),
-          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "st-primary", onClick: () => edit("answer", q.id), children: "\u56DE\u7B54\u95EE\u9898" })
-        ] }, q.id))
-      ] }),
-      files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-blocktitle", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u4EA4\u4ED8\u6587\u4EF6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-count", children: files.length })
-        ] }),
-        files.map((file2, index) => {
-          const visible = preview?.task === selected.id && preview.name === file2 ? preview : void 0;
-          const toggle = async () => {
-            const request2 = ++previewRequest.current;
-            if (visible) {
-              setPreview(void 0);
-              return;
-            }
-            try {
-              const content = await read(api.preview(selected.id, index));
-              if (request2 === previewRequest.current) setPreview({ task: selected.id, ...content });
-            } catch (e) {
-              if (request2 === previewRequest.current) fail(problem(e));
-            }
-          };
-          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-file", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "button",
-              {
-                className: "st-file-toggle",
-                onClick: toggle,
-                "aria-expanded": !!visible,
-                "aria-label": visible ? "\u5173\u95ED\u9884\u89C8" : "\u9884\u89C8\u4EA7\u7269",
-                title: file2,
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "file", size: 16 }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: fileName(file2) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: visible ? "\u6536\u8D77" : "\u9884\u89C8" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chevron", size: 14 })
-                ]
-              }
-            ),
-            visible && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(FilePreview, { file: visible, renderMarkdown })
-          ] }, index);
-        })
-      ] }),
-      selected.origin && openOrigin && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", onClick: () => openOrigin(selected.origin), children: "\u67E5\u770B\u539F\u6D88\u606F" }) }),
-      !selected.review && !selected.result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-blocktitle", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u4EFB\u52A1\u76EE\u6807" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.goal }),
-        selected.checkpoint.remaining.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining })
-      ] }),
-      qs.some((q) => q.decision) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-blocktitle", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chat" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u5DF2\u7B54\u95EE\u9898" })
-        ] }),
-        qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-question", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: q.question }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-answer", children: q.decision.answer }),
-            q.decision.authority === "user" ? "\u7528\u6237\u56DE\u7B54" : "\u534F\u8C03\u4F1A\u8BDD\u56DE\u7B54"
-          ] }),
-          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => edit("answer", q.id), children: "\u66F4\u65B0\u51B3\u5B9A" })
-        ] }, q.id))
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-folds", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u4EFB\u52A1\u8981\u6C42\u4E0E\u4F1A\u8BDD" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-foldbody", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.goal }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u9A8C\u6536\u6761\u4EF6", items: selected.acceptance }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u58F0\u660E\u8D44\u6E90", items: selected.resources }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u5DE5\u4F5C\u76EE\u5F55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.assignee.cwd })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-actions", children: [selected.coordinator, selected.assignee].map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => {
-              try {
-                open(p.id);
-              } catch (e) {
-                fail(problem(e));
-              }
-            }, children: [
-              i ? "\u6267\u884C" : "\u534F\u8C03",
-              " \xB7 ",
-              name(p.id).replace(/^协调\s*[·・]\s*/, ""),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "external", size: 13 })
-            ] }, i)) })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u6267\u884C\u4E0E\u9A8C\u6536\u8BB0\u5F55" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-foldbody", children: [
-            selected.checkpoint.summary && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u6267\u884C\u8FDB\u5C55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.checkpoint.summary })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u5DF2\u5B8C\u6210", items: selected.checkpoint.done }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining }),
-            selected.result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h4", { children: [
-                  "\u63D0\u4EA4\u7ED3\u679C \xB7 ",
-                  when(selected.result.at)
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.result.summary })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u7ED3\u679C\u8BC1\u636E", items: selected.result.evidence })
-            ] }),
-            selected.review && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h4", { children: [
-                  selected.review.accepted ? "\u9A8C\u6536\u901A\u8FC7" : "\u9000\u56DE\u8865\u505A",
-                  " \xB7 ",
-                  when(selected.review.at)
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.review.explanation }),
-                selected.review.checked?.map((yes, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-                  yes ? "\u5DF2\u6838\u5BF9" : "\u5F85\u8865\u505A",
-                  "\uFF1A",
-                  selected.acceptance[i]
-                ] }, i))
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u6838\u9A8C\u8BC1\u636E", items: selected.review.evidence })
-            ] }),
-            qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: q.question }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: [q.context, q.options.join(" / "), "\u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1", "\u51B3\u5B9A v" + q.version].filter(Boolean).join(" \xB7 ") })
-            ] }, q.id))
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u7248\u672C\u4E0E\u6295\u9012" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-foldbody", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-              "\u5F53\u524D v",
-              selected.revision,
-              " \xB7 \u5DF2\u91C7\u7528 v",
-              selected.appliedRevision,
-              " \xB7 \u88C1\u51B3 v",
-              selected.decisionRevision,
-              " / \u5DF2\u91C7\u7528 v",
-              selected.appliedDecisionRevision
-            ] }),
-            selected.deliveries.map((e) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-              e.kind,
-              " \xB7 ",
-              e.status,
-              " ",
-              e.reason
-            ] }, e.id))
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u6700\u8FD1\u6D3B\u52A8" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ol", { children: selected.history.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { children: [
-            when(h.at),
-            " \xB7 ",
-            h.actor === "operator:owner" ? "\u7528\u6237" : name(h.actor),
-            " \xB7 ",
-            h.action,
-            " \xB7 ",
-            h.detail
-          ] }, i)) })
-        ] })
-      ] })
-    ] }, selected.id)
-  ] });
-}
-
-// src/message-navigation.tsx
-var import_react2 = require("react");
-var import_jsx_runtime3 = require("react/jsx-runtime");
-function findRow(message, mainOnly) {
-  const chat = [...document.querySelectorAll("[data-conversation-session]")].find(
-    (element) => element.dataset.conversationSession === message.origin.sessionId && (!mainOnly || !element.closest("[data-sessivra-pane]")) && !element.closest("[hidden], [inert]") && element.getClientRects().length > 0
-  );
-  if (!chat) return;
-  const rows = [...chat.querySelectorAll("[data-chat-node-key]")];
-  const turn = "turn" in message ? message.turn : void 0;
-  return rows.find((row) => row.dataset.chatNodeKey === message.nodeKey && row.getClientRects().length > 0) ?? rows.find((row) => turn !== void 0 && row.dataset.chatTurn === String(turn) && row.getClientRects().length > 0);
-}
-function createMessageNavigator(sessions, open, resolve2) {
-  const listeners = /* @__PURE__ */ new Set();
-  let state = {};
-  let active;
-  const publish = (next) => {
-    state = next;
-    listeners.forEach((notify) => notify());
-  };
-  return {
-    subscribe(notify) {
-      listeners.add(notify);
-      return () => {
-        listeners.delete(notify);
-      };
-    },
-    snapshot: () => state,
-    dismiss() {
-      active?.abort();
-      publish({});
-    },
-    async jump(location, expectedId = "", bookmark = false) {
-      active?.abort();
-      const controller = new AbortController();
-      active = controller;
-      const { signal } = controller;
-      publish({ loading: true });
-      try {
-        const message = await resolve2(location, expectedId);
-        signal.throwIfAborted();
-        const childSessionId = message.origin.sessionId;
-        const target2 = message.child ? { childSessionId, parentSessionId: message.child.parentSessionId, mode: message.child.mode } : childSessionId;
-        open(target2);
-        await sessions.using(target2, { source: "workspaceOperation", signal }, async (reference) => {
-          await reference.ready;
-          signal.throwIfAborted();
-          await reference.binding.session.loadThrough(message.origin.seq);
-        });
-        const until = Date.now() + 4e3;
-        while (!signal.aborted && Date.now() < until) {
-          const row = findRow(message, bookmark);
-          if (row) {
-            row.scrollIntoView({ block: "center" });
-            publish({ row });
-            return;
-          }
-          await new Promise((resolve3) => setTimeout(resolve3, 70));
-        }
-        if (!signal.aborted) publish({ error: "\u5DF2\u6253\u5F00\u4F1A\u8BDD\uFF0C\u539F\u6D88\u606F\u672A\u80FD\u5B9A\u4F4D\u3002" });
-      } catch (error51) {
-        if (!signal.aborted) publish({ error: error51 instanceof Error ? error51.message : "\u65E0\u6CD5\u6253\u5F00\u539F\u6D88\u606F" });
-      }
-    }
-  };
-}
-function MessageJumpNotice({ navigator: navigator2, Button: Button3 }) {
-  const state = (0, import_react2.useSyncExternalStore)(navigator2.subscribe, navigator2.snapshot);
-  const { row, loading, error: error51 } = state;
-  (0, import_react2.useEffect)(() => {
-    if (!row) return;
-    row.setAttribute("data-sessivra-message-highlight", "");
-    const timer = setTimeout(() => {
-      if (navigator2.snapshot() === state) navigator2.dismiss();
-    }, 2400);
-    return () => {
-      clearTimeout(timer);
-      row.removeAttribute("data-sessivra-message-highlight");
-    };
-  }, [navigator2, row, state]);
-  if (row) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("style", { children: `
-    [data-sessivra-message-highlight]{
-      outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));
-      outline-offset:3px;border-radius:var(--dsw-radius-md);
-    }
-  ` });
-  if (!loading && !error51) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: {
-    position: "fixed",
-    bottom: 24,
-    right: 24,
-    zIndex: 100,
-    maxWidth: "calc(100vw - 48px)",
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    padding: "6px 8px 6px 12px",
-    fontSize: 13,
-    borderRadius: "var(--dsw-radius-md)",
-    color: "var(--dsw-alias-label-primary)",
-    background: "var(--dsw-alias-bg-layer-1)",
-    boxShadow: "var(--dsw-elevation-soft)"
-  }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { role: error51 ? "alert" : "status", children: error51 ?? "\u6B63\u5728\u5B9A\u4F4D\u539F\u6D88\u606F\u2026" }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button3, { size: "sm", variant: "ghost", onClick: () => navigator2.dismiss(), children: error51 ? "\u5173\u95ED" : "\u53D6\u6D88" })
-  ] });
-}
-
-// src/bookmark-library.tsx
-var import_react3 = require("react");
-
-// src/turn-bookmarks.ts
-var storageKey = "sessivra.turn-bookmarks.v1";
-var turnBookmarksChanged = "sessivra:turn-bookmarks-changed";
-var markSelector = ".SNx2jG_mark";
-var previewSelector = ".SNx2jG_preview";
-var styles = `
-.sessivra-turn-bookmark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-.sessivra-turn-bookmark:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-.sessivra-turn-bookmark:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
-.sessivra-turn-bookmark svg{width:17px;height:15px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round}
-.sessivra-turn-bookmark[aria-pressed=true]{color:var(--dsw-alias-state-business-primary)}
-.sessivra-turn-bookmark[aria-pressed=true] svg{fill:currentColor;stroke-width:.6}
-.SNx2jG_preview:has(>.sessivra-turn-bookmark){pointer-events:auto;overflow:visible}
-.SNx2jG_preview:has(>.sessivra-turn-bookmark)::before{content:'';position:absolute;inset:0 100% 0 auto;width:6px}
-.SNx2jG_preview:has(>.sessivra-turn-bookmark)>.SNx2jG_previewPrompt{padding-inline-end:26px}
-.SNx2jG_preview>.sessivra-turn-bookmark{position:absolute;top:3px;right:4px}
-[data-conversation-scroll] .SNx2jG_mark[data-sessivra-bookmarked]::before{background:var(--dsw-alias-state-business-primary);opacity:1}
-[data-conversation-scroll] .SNx2jG_mark[data-sessivra-bookmarked]:not(:focus-visible)::after{content:'';position:absolute;top:calc(50% - 2px);left:10px;width:4px;height:4px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}
-`;
-function markTurn(mark) {
-  return mark.getAttribute("aria-label")?.match(/\d+/)?.[0];
-}
-function loadBookmarks(win) {
-  try {
-    const value = JSON.parse(win.localStorage.getItem(storageKey) ?? "[]");
-    return new Set(Array.isArray(value) ? value.filter((key) => typeof key === "string") : []);
-  } catch {
-    return /* @__PURE__ */ new Set();
-  }
-}
-function listTurnBookmarks(win) {
-  return [...loadBookmarks(win)].reverse().flatMap((key) => {
-    try {
-      const value = JSON.parse(key);
-      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !value[0] || value[0].length > 256 || typeof value[1] !== "string" || !/^\d+$/.test(value[1])) return [];
-      const turn = Number(value[1]);
-      return Number.isSafeInteger(turn) ? [{ sessionId: value[0], turn }] : [];
-    } catch {
-      return [];
-    }
-  });
-}
-function mountTurnBookmarks(host, fish) {
-  const doc = host.ownerDocument, win = doc.defaultView;
-  if (!win) return;
-  const style = doc.createElement("style");
-  style.textContent = styles;
-  doc.head.append(style);
-  const controls = /* @__PURE__ */ new Map();
-  let marked = /* @__PURE__ */ new Set();
-  let bookmarks = loadBookmarks(win), frame = 0;
-  function toggle(key) {
-    const next = loadBookmarks(win);
-    if (!next.delete(key)) next.add(key);
-    try {
-      win.localStorage.setItem(storageKey, JSON.stringify([...next]));
-    } catch {
-      return false;
-    }
-    bookmarks = next;
-    scan();
-    win.dispatchEvent(new Event(turnBookmarksChanged));
-    return true;
-  }
-  function put(target2, key, preview) {
-    let control = controls.get(target2);
-    if (!control || control.key !== key || control.button.parentElement !== target2) {
-      control?.button.remove();
-      const button = doc.createElement("button");
-      button.type = "button";
-      button.className = "sessivra-turn-bookmark";
-      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", `0 0 ${fish.width} ${fish.height}`);
-      svg.setAttribute("aria-hidden", "true");
-      const path2 = doc.createElementNS(svg.namespaceURI, "path");
-      path2.setAttribute("d", fish.path);
-      path2.setAttribute("fill-rule", "evenodd");
-      svg.append(path2);
-      button.append(svg);
-      if (preview) {
-        button.tabIndex = -1;
-        button.addEventListener("mousedown", (event) => event.preventDefault());
-      }
-      button.addEventListener("click", (event) => {
-        event.stopPropagation();
-        if (!toggle(key)) button.title = "\u65E0\u6CD5\u4FDD\u5B58\u8F6E\u6B21\u6536\u85CF";
-      });
-      target2.insertBefore(button, preview ? null : target2.lastElementChild);
-      control = { key, button };
-      controls.set(target2, control);
-    }
-    const pressed = bookmarks.has(key);
-    control.button.setAttribute("aria-pressed", String(pressed));
-    control.button.setAttribute("aria-label", pressed ? "\u53D6\u6D88\u6536\u85CF\u6B64\u8F6E" : "\u6536\u85CF\u6B64\u8F6E");
-    control.button.title = pressed ? "\u53D6\u6D88\u6536\u85CF\u6B64\u8F6E" : "\u6536\u85CF\u6B64\u8F6E";
-  }
-  function scan() {
-    const seen = /* @__PURE__ */ new Set(), nextMarks = /* @__PURE__ */ new Set();
-    for (const chat of host.querySelectorAll("[data-conversation-content][data-conversation-session]")) {
-      const session = chat.dataset.conversationSession;
-      if (!session || chat.closest("[hidden], [inert]")) continue;
-      const keyFor = (turn) => JSON.stringify([session, turn]);
-      for (const mark of chat.querySelectorAll(markSelector)) {
-        const turn = markTurn(mark);
-        if (!turn) continue;
-        const key = keyFor(turn);
-        nextMarks.add(mark);
-        mark.toggleAttribute("data-sessivra-bookmarked", bookmarks.has(key));
-        mark.setAttribute("aria-keyshortcuts", "B");
-        const previewId = mark.getAttribute("aria-describedby");
-        const preview = previewId && doc.getElementById(previewId);
-        if (preview && preview.matches(previewSelector) && chat.contains(preview)) {
-          seen.add(preview);
-          put(preview, key, true);
-        }
-      }
-      for (const tail of chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")) {
-        const actions2 = tail.querySelector(":scope > [data-clock=end]");
-        const turn = tail.dataset.turnTail;
-        if (!actions2 || !turn) continue;
-        seen.add(actions2);
-        put(actions2, keyFor(turn), false);
-      }
-    }
-    for (const [target2, control] of controls) if (!seen.has(target2)) {
-      control.button.remove();
-      controls.delete(target2);
-    }
-    for (const mark of marked) if (!nextMarks.has(mark)) clearMark(mark);
-    marked = nextMarks;
-  }
-  const clearMark = (mark) => {
-    mark.removeAttribute("data-sessivra-bookmarked");
-    mark.removeAttribute("aria-keyshortcuts");
-  };
-  const schedule = () => {
-    if (!frame) frame = win.requestAnimationFrame(() => {
-      frame = 0;
-      scan();
-    });
-  };
-  const observer = new MutationObserver(schedule);
-  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-describedby", "data-conversation-session", "data-turn-tail", "data-actions-reveal", "hidden", "inert"] });
-  const onStorage = (event) => {
-    if (event.key === storageKey || event.key === null) {
-      bookmarks = loadBookmarks(win);
-      schedule();
-    }
-  };
-  const onKey = (event) => {
-    if (event.key.toLowerCase() !== "b" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-    const mark = event.target instanceof Element && event.target.closest(markSelector);
-    const session = mark && mark.closest("[data-conversation-content]")?.dataset.conversationSession;
-    const turn = mark && markTurn(mark);
-    if (session && turn && toggle(JSON.stringify([session, turn]))) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  };
-  win.addEventListener("storage", onStorage);
-  host.addEventListener("keydown", onKey);
-  scan();
-  return () => {
-    observer.disconnect();
-    win.cancelAnimationFrame(frame);
-    win.removeEventListener("storage", onStorage);
-    host.removeEventListener("keydown", onKey);
-    for (const { button } of controls.values()) button.remove();
-    marked.forEach(clearMark);
-    style.remove();
-  };
-}
-
-// src/bookmark-library.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
-var styles2 = `
-.sessivra-bookmark-library{display:flex;flex-direction:column;height:100%;min-height:0;color:var(--dsw-alias-label-primary)}
-.sessivra-bookmark-library header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;height:40px;padding-inline:16px;border-bottom:1px solid var(--dsw-alias-border-l2)}
-.sessivra-bookmark-library h1{flex:none;font-size:14px;font-weight:500;margin:0}
-.sessivra-bookmark-library .bookmark-filter{min-width:0;max-width:min(65%,260px)}
-.sessivra-bookmark-library .bookmark-filter button{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:28px;font:inherit;font-size:13px;color:var(--dsw-alias-label-secondary);background:transparent;border:0;padding:4px 8px;border-radius:var(--dsw-radius-sm);cursor:pointer}
-.sessivra-bookmark-library .bookmark-filter svg{flex:none}
-.sessivra-bookmark-library .bookmark-filter span,.sessivra-bookmark-filter-label{display:block;min-width:0;max-width: min(50vw,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sessivra-bookmark-library .bookmark-filter button:hover,.sessivra-bookmark-library .bookmark-filter button[aria-expanded=true],.sessivra-bookmark-library li>button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-.sessivra-bookmark-library .bookmark-body{flex:1;min-height:0;overflow:auto;padding:8px 8px 16px}
-.sessivra-bookmark-library ul{list-style:none;padding:0;margin:0}
-.sessivra-bookmark-library li+li{border-top:1px solid var(--dsw-alias-border-l2)}
-.sessivra-bookmark-library li>button{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;text-align:start;width:100%;font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;padding:9px 8px;cursor:pointer}
-.sessivra-bookmark-library :focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
-.sessivra-bookmark-library .bookmark-summary{min-width:0;display:grid;gap:2px}
-.sessivra-bookmark-library small,.sessivra-bookmark-library p,.sessivra-bookmark-library .bookmark-response,.sessivra-bookmark-library .bookmark-arrow{color:var(--dsw-alias-label-secondary)}
-.sessivra-bookmark-library small,.sessivra-bookmark-library .bookmark-response{font-size:12px;line-height:17px}
-.sessivra-bookmark-library .bookmark-prompt{font-size:14px;line-height:20px}
-.sessivra-bookmark-library small,.sessivra-bookmark-library .bookmark-response,.sessivra-bookmark-library .bookmark-prompt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sessivra-bookmark-library p{margin:6px 8px;font-size:13px}
-.sessivra-bookmark-library li>button:disabled{cursor:default}
-`;
-function BookmarkLibrary({ load, jump, Menu: Menu2 }) {
-  const [saved, setSaved] = (0, import_react3.useState)(() => listTurnBookmarks(window));
-  const [filter, setFilter] = (0, import_react3.useState)("");
-  const [filterOpen, setFilterOpen] = (0, import_react3.useState)(false);
-  const [sessions, setSessions] = (0, import_react3.useState)(() => /* @__PURE__ */ new Map());
-  (0, import_react3.useEffect)(() => {
-    const refresh = () => setSaved(listTurnBookmarks(window));
-    window.addEventListener("storage", refresh);
-    window.addEventListener(turnBookmarksChanged, refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener(turnBookmarksChanged, refresh);
-    };
-  }, []);
-  const sessionIds = [...new Set(saved.map((item) => item.sessionId))];
-  const selected = sessionIds.includes(filter) ? filter : "";
-  (0, import_react3.useEffect)(() => {
-    let disposed = false;
-    const groups = /* @__PURE__ */ new Map();
-    for (const { sessionId, turn } of saved) {
-      if (!groups.has(sessionId)) groups.set(sessionId, []);
-      groups.get(sessionId).push(turn);
-    }
-    setSessions(/* @__PURE__ */ new Map());
-    const pending = [...groups];
-    const read2 = async () => {
-      for (let group = pending.shift(); group && !disposed; group = pending.shift()) {
-        const [id2, turns] = group;
-        let result2 = null;
-        try {
-          result2 = await load(id2, turns.slice(0, 100));
-          for (let i = 100; i < turns.length && !disposed; i += 100) {
-            result2.items.push(...(await load(id2, turns.slice(i, i + 100))).items);
-          }
-        } catch {
-        }
-        if (!disposed) setSessions((previous) => new Map(previous).set(id2, result2));
-      }
-    };
-    void Promise.all(Array.from({ length: Math.min(4, pending.length) }, read2));
-    return () => {
-      disposed = true;
-    };
-  }, [saved, load]);
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "sessivra-bookmark-library", "aria-label": "\u6536\u85CF", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { children: styles2 }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "\u6536\u85CF" }),
-      saved.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-        Menu2,
-        {
-          className: "bookmark-filter",
-          portal: true,
-          align: "end",
-          compact: true,
-          autoFocus: true,
-          open: filterOpen,
-          onClose: () => setFilterOpen(false),
-          selectedId: selected ? `session:${selected}` : "all",
-          anchor: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", "aria-label": "\u6309\u4F1A\u8BDD\u7B5B\u9009", "aria-haspopup": "menu", "aria-expanded": filterOpen, onClick: () => setFilterOpen(!filterOpen), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: selected ? sessions.get(selected)?.title ?? "\u4F1A\u8BDD" : "\u5168\u90E8\u4F1A\u8BDD" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Chevron, { path: "m3 4.5 3 3 3-3" })
-          ] }),
-          items: [{ id: "all", label: "\u5168\u90E8\u4F1A\u8BDD" }, ...sessionIds.map((id2, index) => ({
-            id: `session:${id2}`,
-            label: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sessivra-bookmark-filter-label", children: sessions.get(id2)?.title ?? `\u4F1A\u8BDD ${index + 1}` })
-          }))],
-          onSelect: (id2) => {
-            setFilter(id2 === "all" ? "" : id2.slice("session:".length));
-            setFilterOpen(false);
-          }
-        }
-      )
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "bookmark-body", children: saved.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "\u8FD8\u6CA1\u6709\u6536\u85CF\u3002\u70B9\u51FB\u4EFB\u610F\u8F6E\u6B21\u7684\u9C7C\u5F62\u6309\u94AE\uFF0C\u5C31\u53EF\u4EE5\u5728\u8FD9\u91CC\u627E\u5230\u5B83\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { children: saved.filter((item) => !selected || item.sessionId === selected).map(({ sessionId, turn }) => {
-      const session = sessions.get(sessionId), item = session?.items.find((entry) => entry.turn === turn);
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", disabled: !item, onClick: () => item && jump(item.anchor), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "bookmark-summary", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
-            session?.title ?? "\u4F1A\u8BDD",
-            " \xB7 \u7B2C ",
-            turn,
-            " \u8F6E"
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "bookmark-prompt", children: item ? item.prompt || "\u672C\u8F6E\u95EE\u7B54" : session === void 0 ? "\u6B63\u5728\u8BFB\u53D6\u95EE\u7B54\u2026" : "\u539F\u8F6E\u6B21\u6682\u4E0D\u53EF\u7528" }),
-          item?.response && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "bookmark-response", children: item.response })
-        ] }),
-        item && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "bookmark-arrow", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Chevron, { path: "m4.5 3 3 3-3 3" }) })
-      ] }) }, JSON.stringify([sessionId, turn]));
-    }) }) })
-  ] });
-}
-function Chevron({ path: path2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("svg", { "aria-hidden": "true", width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: path2, stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round", strokeLinejoin: "round" }) });
-}
-
-// src/session-tree.tsx
-var import_react4 = require("react");
-var import_react_dom = require("react-dom");
-var import_jsx_runtime5 = require("react/jsx-runtime");
-function sessionForest(sessions) {
-  const offered = new Map(sessions.map((session) => [session.id, session]));
-  const rooted = (session) => {
-    if (!session.subagent) return true;
-    if (!["teammate", "standalone", "unknown"].includes(session.subagentKind)) return false;
-    const seen = /* @__PURE__ */ new Set([session.id]);
-    let parent = offered.get(session.parentId);
-    while (parent) {
-      if (seen.has(parent.id)) return false;
-      if (!parent.subagent) return true;
-      seen.add(parent.id);
-      parent = offered.get(parent.parentId);
-    }
-    return false;
-  };
-  const nodes = new Map(sessions.filter(rooted).map((session) => [session.id, { ...session, children: [] }]));
-  const roots = [];
-  for (const node of nodes.values()) {
-    const seen = /* @__PURE__ */ new Set([node.id]);
-    let parent = node.parentId && nodes.get(node.parentId);
-    let cursor = parent;
-    while (cursor) {
-      if (seen.has(cursor.id)) {
-        parent = void 0;
-        break;
-      }
-      seen.add(cursor.id);
-      cursor = cursor.parentId ? nodes.get(cursor.parentId) : void 0;
-    }
-    if (parent) parent.children.push(node);
-    else roots.push(node);
-  }
-  return roots;
-}
-var expansionKey = "sessivra.tree.expansion.v1";
-var aliasesKey = "sessivra.tree.aliases.v1";
-function browserStorage() {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return void 0;
-  }
-}
-function createSessionTreeStore(api, storage = browserStorage()) {
-  let expansion = /* @__PURE__ */ new Map();
-  try {
-    const saved = JSON.parse(storage?.getItem(expansionKey) ?? "[]");
-    if (Array.isArray(saved)) expansion = new Map(saved.filter((entry) => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "boolean").slice(-2e3));
-  } catch {
-  }
-  let aliases = /* @__PURE__ */ new Map();
-  try {
-    const saved = JSON.parse(storage?.getItem(aliasesKey) ?? "[]");
-    if (Array.isArray(saved)) aliases = new Map(saved.filter((entry) => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "string" && entry[1].trim().length > 0 && entry[1].length <= 60));
-  } catch {
-  }
-  let snapshot2 = { nodes: /* @__PURE__ */ new Map(), parents: /* @__PURE__ */ new Map(), hiddenSessions: /* @__PURE__ */ new Set(), rows: /* @__PURE__ */ new Set(), problem: "", loaded: false, refreshing: false, expansion, aliases };
-  const listeners = /* @__PURE__ */ new Set();
-  let timer, inFlight = false, disposed = false, lastRevealed;
-  const emit = (patch) => {
-    snapshot2 = { ...snapshot2, ...patch };
-    for (const listener of listeners) listener();
-  };
-  const refresh = async () => {
-    if (inFlight || disposed || !listeners.size) return;
-    inFlight = true;
-    emit({ refreshing: true });
-    try {
-      const result2 = await api.tree();
-      if (disposed || !listeners.size) return;
-      if (!result2.ok) {
-        emit({ problem: "\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5" });
-        return;
-      }
-      const nodes = /* @__PURE__ */ new Map(), parents = /* @__PURE__ */ new Map();
-      const visit = (node) => {
-        nodes.set(node.id, node);
-        for (const child of node.children) {
-          parents.set(child.id, node.id);
-          visit(child);
-        }
-      };
-      sessionForest(result2.value.filter((session) => !session.subagent || session.subagentKind === "teammate")).forEach(visit);
-      const hiddenSessions = new Set(result2.value.filter((session) => session.subagent && !nodes.has(session.id)).map((session) => session.id));
-      emit({ nodes, parents, hiddenSessions, problem: "", loaded: true });
-    } catch {
-      if (!disposed && listeners.size) emit({ problem: "\u5B50\u4F1A\u8BDD\u5217\u8868\u8FDE\u63A5\u4E2D\u65AD" });
-    } finally {
-      inFlight = false;
-      if (!disposed) emit({ refreshing: false });
-    }
-  };
-  const saveExpansion = (next) => {
-    const bounded = new Map([...next].slice(-2e3));
-    try {
-      storage?.setItem(expansionKey, JSON.stringify([...bounded]));
-    } catch {
-    }
-    emit({ expansion: bounded });
-  };
-  const isExpanded = (id2) => snapshot2.expansion.get(id2) ?? !snapshot2.parents.has(snapshot2.parents.get(id2) ?? "");
-  return {
-    getSnapshot: () => snapshot2,
-    refresh,
-    isExpanded,
-    setAlias: (id2, name) => {
-      const node = snapshot2.nodes.get(id2);
-      if (!node?.subagent || node.subagentKind !== "teammate") throw new Error("\u4EC5\u56E2\u961F\u961F\u5458\u652F\u6301\u663E\u793A\u540D\u79F0");
-      const value = name.trim();
-      if (value.length > 60) throw new Error("\u663E\u793A\u540D\u79F0\u6700\u591A 60 \u4E2A\u5B57\u7B26");
-      const next = new Map(snapshot2.aliases);
-      if (value) next.set(id2, value);
-      else next.delete(id2);
-      if (!storage) throw new Error("\u65E0\u6CD5\u4FDD\u5B58\u672C\u673A\u663E\u793A\u540D\u79F0");
-      storage.setItem(aliasesKey, JSON.stringify([...next]));
-      emit({ aliases: next });
-    },
-    toggle: (id2) => {
-      const next = new Map(snapshot2.expansion);
-      next.delete(id2);
-      next.set(id2, !isExpanded(id2));
-      saveExpansion(next);
-    },
-    reveal: (id2, force = false) => {
-      if (!id2) {
-        lastRevealed = void 0;
-        return;
-      }
-      if (!force && id2 === lastRevealed || !snapshot2.nodes.has(id2)) return;
-      lastRevealed = id2;
-      const next = new Map(snapshot2.expansion);
-      let parent = snapshot2.parents.get(id2), changed = false;
-      while (parent) {
-        if (!isExpanded(parent)) {
-          next.set(parent, true);
-          changed = true;
-        }
-        parent = snapshot2.parents.get(parent);
-      }
-      if (changed) saveExpansion(next);
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      if (!timer && !disposed) {
-        void refresh();
-        timer = setInterval(() => void refresh(), 2e3);
-      }
-      return () => {
-        listeners.delete(listener);
-        if (!listeners.size) {
-          clearInterval(timer);
-          timer = void 0;
-        }
-      };
-    },
-    attach: (target2) => {
-      emit({ rows: /* @__PURE__ */ new Set([...snapshot2.rows, target2]) });
-      return () => {
-        const rows = new Set(snapshot2.rows);
-        rows.delete(target2);
-        emit({ rows });
-      };
-    },
-    dispose: () => {
-      disposed = true;
-      clearInterval(timer);
-      timer = void 0;
-      listeners.clear();
-    }
-  };
-}
-function treePresentation(child, status, alias) {
-  const description = child.subagent ? child.description?.trim() : void 0;
-  const label = alias || (description && description.length <= 60 && !/[\r\n]/.test(description) && !/^(你是|你将|you\s+(are|will)\b)/i.test(description) ? description : child.label);
-  const kind = status?.pendingInteraction?.kind;
-  const waiting = kind === "approval" ? "\u7B49\u5F85\u6279\u51C6" : kind === "plan-review" ? "\u7B49\u5F85\u65B9\u6848\u786E\u8BA4" : kind === "question" ? "\u7B49\u5F85\u56DE\u7B54" : "";
-  const taskState = child.task && `${child.task.label}${child.task.pendingUpdate && child.task.appliedRevision > 0 ? " \xB7 \u5F85\u540C\u6B65" : ""}`;
-  const state = waiting || taskState || (child.subagent && child.note !== "\u53EA\u8BFB" ? child.note : "") || (status?.running ?? child.running ? "\u8FD0\u884C\u4E2D" : "") || (child.subagent && child.subagentMode === "continuable" && child.parentAvailable === false ? "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" : "") || (child.subagent ? child.note : "") || "";
-  return { label, state, waiting: Boolean(waiting) || Boolean(child.task && ["waiting-decision", "blocked", "review"].includes(child.task.status)), title: [label, child.subagent && `\u961F\u5458\uFF1A${child.subagentKind === "teammate" ? child.teammateName || child.label : child.label}`, description !== label && description, state, child.task && `${child.task.title} \xB7 \u5DF2\u91C7\u7528 v${child.task.appliedRevision} / \u5F53\u524D v${child.task.revision}${child.task.queued ? ` \xB7 \u540E\u7EED ${child.task.queued} \u9879` : ""}`].filter(Boolean).join(" \xB7 ") };
-}
-var styles3 = `
-[data-dshsm-nested=true],[data-dshsm-hidden=true]{display:none!important}
-/* The host renders a display:contents slot anchor even when no leading item exists. */
-[data-dshsm-parent=true]{position:relative;--dshsm-tree-toggle-width:28px}
-[data-dshsm-parent=true]>span:first-child+span{font-weight:500}
-[data-dshsm-parent=true]:has(> span:first-child > :not([data-slot]),> span:first-child > [data-slot] > *){padding-inline-start:calc(var(--dshsm-tree-toggle-width) + var(--dsh-workspace-indent,0px))!important}
-.dshsm-native-children{font:inherit;color:var(--dsw-alias-label-primary);min-width:0;margin-inline-start:calc(28px + var(--dsh-workspace-indent,0px));--dshsm-tree-guide:var(--dsw-alias-border-l2,var(--dsw-alias-label-tertiary))}
-.dshsm-native-children *{box-sizing:border-box}
-.dshsm-native-children button,.dshsm-native-toggle{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}
-.dshsm-native-toggle{position:absolute;inset-inline-start:var(--dsh-workspace-indent,0px);top:2px;width:var(--dshsm-tree-toggle-width);height:28px;padding:0;display:flex;align-items:center;justify-content:center;z-index:1;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm,4px)}
-.dshsm-native-toggle:hover,.dshsm-native-children .dshsm-tree-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-.dshsm-native-toggle:active,.dshsm-native-children .dshsm-tree-toggle:active{background:var(--dsw-alias-interactive-bg-hover);box-shadow:inset 0 0 0 1px currentColor}
-.dshsm-native-children button:focus-visible,.dshsm-native-toggle:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
-.dshsm-tree-branch{position:relative;min-width:0}
-.dshsm-tree-branch::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;border-inline-start:1px solid var(--dshsm-tree-guide);pointer-events:none}
-.dshsm-tree-branch:last-child::before{bottom:auto;height:16px}
-.dshsm-tree-branch::after{content:"";position:absolute;inset-inline-start:0;top:16px;width:8px;border-top:1px solid var(--dshsm-tree-guide);pointer-events:none}
-.dshsm-tree-row{position:relative;display:flex;align-items:center;gap:4px;height:32px;min-width:0;padding:0 4px 0 8px;border-radius:var(--dsw-radius-md);font-size:14px;line-height:20px;user-select:none}
-.dshsm-tree-row[data-selected=true]{background:var(--dsw-alias-interactive-bg-hover)}
-.dshsm-native-children .dshsm-tree-toggle{display:flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm,4px);color:var(--dsw-alias-label-secondary)}
-.dshsm-tree-spacer{display:flex;align-items:center;justify-content:center;flex:0 0 4px;width:4px;height:28px}
-.dshsm-tree-spacer::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--dshsm-tree-guide)}
-.dshsm-native-children .dshsm-tree-name{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:100%;margin:0;padding:0 4px;text-align:left;line-height:20px;border-radius:var(--dsw-radius-sm,4px)}
-.dshsm-native-children .dshsm-tree-name:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-.dshsm-tree-label{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dshsm-tree-label[data-long=true]{display:flex;text-overflow:clip}
-.dshsm-tree-label-start{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.dshsm-tree-label-end{flex:none;max-width:50%;overflow:hidden}
-.dshsm-tree-running{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}
-.dshsm-tree-member{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.dshsm-tree-status{flex:none;max-width:5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dsw-alias-label-secondary)}
-.dshsm-tree-status[data-attention=true]{color:var(--dsw-alias-state-warning,#aa6700)}
-.dshsm-tree-current{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary);pointer-events:none}
-.dshsm-native-current{position:absolute;inset-inline-start:calc(var(--dshsm-tree-toggle-width) + var(--dsh-workspace-indent,0px) - 6px);top:4px}
-.dshsm-tree-row .dshsm-session-actions{display:none}
-.dshsm-tree-row:hover .dshsm-session-actions,.dshsm-tree-row:focus-within .dshsm-session-actions,.dshsm-tree-row .dshsm-session-actions[data-open=true]{display:inline-flex}
-@media(hover:none){.dshsm-tree-row .dshsm-session-actions{display:inline-flex}}
-.dshsm-tree-pin{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.dshsm-tree-notice button{margin-inline-start:8px;text-decoration:underline}
-.dshsm-native-children .dshsm-tree-name:disabled{cursor:default;opacity:.75}
-.dshsm-tree-children{margin-inline-start:28px}
-.dshsm-tree-notice{font-size:12px;line-height:18px;padding:8px;color:var(--dsw-alias-label-tertiary)}
-`;
-var Chevron2 = ({ expanded }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", style: { transform: expanded ? "rotate(90deg)" : void 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "m6 4 4 4-4 4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) });
-function TreeLabel({ label }) {
-  const chars = Array.from(label), long = chars.length > 18;
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-label", "data-long": long, children: long ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-label-start", children: chars.slice(0, -6).join("") }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-label-end", children: chars.slice(-6).join("") })
-  ] }) : label });
-}
-function TreeToggle({ expanded, label, className, onToggle }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-    "button",
-    {
-      type: "button",
-      className,
-      "aria-label": `${expanded ? "\u6536\u8D77" : "\u5C55\u5F00"}${label}\u7684\u5B50\u4F1A\u8BDD`,
-      "aria-expanded": expanded,
-      title: `${expanded ? "\u6536\u8D77" : "\u5C55\u5F00"}\u5B50\u4F1A\u8BDD`,
-      draggable: false,
-      onPointerDown: (event) => event.stopPropagation(),
-      onMouseDown: (event) => {
-        event.stopPropagation();
-        if (event.button === 0) {
-          event.preventDefault();
-          event.currentTarget.focus();
-        }
-      },
-      onDoubleClick: (event) => event.stopPropagation(),
-      onDragStart: (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      },
-      onKeyDown: (event) => {
-        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
-      },
-      onKeyUp: (event) => {
-        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
-      },
-      onClick: (event) => {
-        event.stopPropagation();
-        onToggle();
-      },
-      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Chevron2, { expanded })
-    }
-  );
-}
-function NativeSessionChildren({ sessionId, store, openSession, currentId, statuses, pinnedIds, renderActions, openTask }) {
-  const anchor = (0, import_react4.useRef)(null);
-  const [target2, setTarget] = (0, import_react4.useState)();
-  const revealed = (0, import_react4.useRef)();
-  const snapshot2 = (0, import_react4.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const node = snapshot2.nodes.get(sessionId);
-  const hidden = snapshot2.hiddenSessions.has(sessionId);
-  (0, import_react4.useEffect)(() => {
-    const row = anchor.current?.closest("[data-row-key]");
-    if (!row || row.dataset.rowKey !== `session:${sessionId}`) return;
-    const children = row.ownerDocument.createElement("div");
-    children.className = "dshsm-native-children";
-    const mounted = { sessionId, row, children };
-    const position2 = () => {
-      if (row.isConnected && row.nextSibling !== children) row.after(children);
-    };
-    position2();
-    const observer = new MutationObserver(position2);
-    if (row.parentElement) observer.observe(row.parentElement, { childList: true });
-    setTarget(mounted);
-    const detach = store.attach(mounted);
-    return () => {
-      observer.disconnect();
-      detach();
-      delete row.dataset.dshsmNested;
-      delete row.dataset.dshsmHidden;
-      delete row.dataset.dshsmParent;
-      children.remove();
-    };
-  }, [sessionId, store]);
-  const nested = snapshot2.parents.has(sessionId);
-  const noticeOwner = [...snapshot2.rows].find((item) => item.row.isConnected && !snapshot2.hiddenSessions.has(item.sessionId) && !snapshot2.parents.has(item.sessionId));
-  const showNotice = !hidden && !nested && noticeOwner === target2 && Boolean(snapshot2.problem || !snapshot2.loaded);
-  (0, import_react4.useEffect)(() => {
-    if (!target2) return;
-    if (nested) target2.row.dataset.dshsmNested = "true";
-    else delete target2.row.dataset.dshsmNested;
-    if (hidden) target2.row.dataset.dshsmHidden = "true";
-    else delete target2.row.dataset.dshsmHidden;
-    if (!hidden && !nested && node?.children.length) target2.row.dataset.dshsmParent = "true";
-    else delete target2.row.dataset.dshsmParent;
-    target2.children.hidden = hidden || nested || !node?.children.length && !showNotice;
-  }, [target2, hidden, nested, node, showNotice]);
-  (0, import_react4.useEffect)(() => {
-    store.reveal(currentId);
-  }, [store, currentId, snapshot2.nodes]);
-  (0, import_react4.useEffect)(() => {
-    if (!currentId) {
-      revealed.current = void 0;
-      return;
-    }
-    if (!target2 || hidden || nested || revealed.current === currentId) return;
-    const selected = [...target2.children.querySelectorAll("[data-session-id]")].find((element) => element.dataset.sessionId === currentId);
-    if (selected) {
-      selected.scrollIntoView?.({ block: "nearest" });
-      revealed.current = currentId;
-    }
-  }, [target2, currentId, hidden, nested, snapshot2.expansion, snapshot2.nodes]);
-  const ordered = (children) => pinnedIds ? [...children].sort((a, b) => Number(pinnedIds.has(b.id)) - Number(pinnedIds.has(a.id))) : children;
-  const containsCurrent = (id2) => {
-    let parent = currentId && snapshot2.parents.get(currentId);
-    while (parent) {
-      if (parent === id2) return true;
-      parent = snapshot2.parents.get(parent);
-    }
-    return false;
-  };
-  const marker = (native = false) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `dshsm-tree-current${native ? " dshsm-native-current" : ""}`, role: "img", "aria-label": "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD", title: "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD\uFF0C\u5C55\u5F00\u53EF\u5B9A\u4F4D" });
-  const branch = (child) => {
-    const expanded2 = store.isExpanded(child.id), selected = currentId === child.id;
-    const display = treePresentation(child, statuses?.get(child.id), snapshot2.aliases.get(child.id));
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { role: "listitem", className: "dshsm-tree-branch", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "dshsm-tree-row", "data-session-id": child.id, "data-selected": selected, draggable: !child.subagent || child.openable, onDragStart: (event) => {
-        event.stopPropagation();
-        event.dataTransfer.setData("text/plain", child.id);
-        event.dataTransfer.effectAllowed = "copy";
-      }, children: [
-        child.children.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TreeToggle, { className: "dshsm-tree-toggle", label: display.label, expanded: expanded2, onToggle: () => store.toggle(child.id) }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-spacer", "aria-hidden": "true" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: "dshsm-tree-name", disabled: child.subagent && !child.openable, "aria-current": selected ? "page" : void 0, "aria-label": `${child.subagent && !child.openable ? child.note ?? "\u6682\u4E0D\u53EF\u6253\u5F00" : "\u6253\u5F00\u4F1A\u8BDD"}\uFF1A${display.label}`, title: display.title, onClick: (event) => {
-          event.stopPropagation();
-          openSession(child);
-        }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TreeLabel, { label: display.label }),
-          pinnedIds?.has(child.id) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-pin", title: "\u5DF2\u7F6E\u9876", children: "\u7F6E\u9876" }),
-          child.subagent && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-member", children: "\u961F\u5458" }),
-          display.state && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "dshsm-tree-status", "data-attention": display.waiting, title: display.state, children: display.state === "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" ? "\u9700\u5F00\u7236\u4F1A\u8BDD" : display.state })
-        ] }),
-        !expanded2 && containsCurrent(child.id) && marker(),
-        renderActions?.(child)
-      ] }),
-      child.children.length > 0 && expanded2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "list", "aria-label": `${display.label}\u7684\u5B50\u4F1A\u8BDD`, className: "dshsm-tree-children", children: ordered(child.children).map(branch) })
-    ] }, child.id);
-  };
-  const expanded = store.isExpanded(sessionId), hasChildren = Boolean(node?.children.length);
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { ref: anchor, hidden: true }),
-    target2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-      (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: styles3 }),
-        showNotice && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { role: snapshot2.problem ? "alert" : "status", className: "dshsm-tree-notice", children: [
-          snapshot2.problem ? `${snapshot2.problem}${snapshot2.loaded ? "\uFF0C\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u7ED3\u679C" : ""}` : "\u6B63\u5728\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u2026",
-          snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", disabled: snapshot2.refreshing, onClick: () => void store.refresh(), children: snapshot2.refreshing ? "\u91CD\u8BD5\u4E2D\u2026" : "\u91CD\u8BD5" })
-        ] }),
-        !hidden && !nested && expanded && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_jsx_runtime5.Fragment, { children: hasChildren && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "list", "aria-label": `${node.label}\u7684\u5B50\u4F1A\u8BDD`, onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: ordered(node.children).map(branch) }) })
-      ] }), target2.children),
-      !hidden && !nested && node?.task && openTask && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", title: node.task.title, "aria-label": "\u67E5\u770B\u4EFB\u52A1 " + node.task.title, onClick: (event) => {
-        event.stopPropagation();
-        openTask(node.task.id);
-      }, children: node.task.label }),
-      !hidden && !nested && hasChildren && (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TreeToggle, { className: "dshsm-native-toggle", label: node.label, expanded, onToggle: () => store.toggle(sessionId) }), target2.row),
-      !hidden && !nested && !expanded && containsCurrent(sessionId) && (0, import_react_dom.createPortal)(marker(true), target2.row)
-    ] })
-  ] });
-}
+// src/memory-library.tsx
+var import_react = __toESM(require("react"), 1);
 
 // ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -16456,6 +14554,2165 @@ function date4(params) {
 // ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/external.js
 config(en_default());
 
+// src/session-memory-contract.ts
+var memorySessionId = external_exports.string().min(1).max(256);
+var memoryTurns = external_exports.array(external_exports.number().int().nonnegative()).max(100);
+var memoryMaxLength = 2e3;
+var memoryText = external_exports.string().trim().min(1).max(memoryMaxLength);
+var memoryEdit = external_exports.object({ revision: external_exports.number().int().nonnegative(), text: memoryText }).strict();
+var memoryRecord = external_exports.object({
+  id: external_exports.string().uuid(),
+  revision: external_exports.number().int().positive(),
+  text: memoryText,
+  updatedAt: external_exports.number().int().nonnegative()
+}).strict();
+var memoryEntryEdit = memoryEdit.extend({
+  id: external_exports.string().uuid().optional(),
+  turn: external_exports.number().int().positive().optional()
+}).strict();
+var memoryStateChange = external_exports.object({
+  id: external_exports.string().uuid(),
+  revision: external_exports.number().int().positive(),
+  action: external_exports.enum(["disable", "restore", "delete"])
+}).strict();
+var memoryEntry = memoryRecord.extend({
+  enabled: external_exports.boolean(),
+  source: external_exports.enum(["legacy", "reply", "library"]),
+  origin: external_exports.object({ seq: external_exports.number().int().nonnegative(), messageId: external_exports.string(), turn: external_exports.number().int().positive() }).optional()
+}).strict();
+
+// src/memory-library.tsx
+var import_jsx_runtime = require("react/jsx-runtime");
+var styles = `
+.sessivra-memory-library{height:100%;min-height:0;overflow:auto;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);font-size:13px}
+.sessivra-memory-library .memory-library-body{max-width:920px;margin:auto;padding:24px clamp(12px,4vw,40px) 40px;box-sizing:border-box}
+.sessivra-memory-library header,.sessivra-memory-library .memory-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sessivra-memory-library h1{margin:0;font-size:21px;font-weight:600}
+.sessivra-memory-library .memory-filters{margin:18px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.sessivra-memory-library .memory-field,.sessivra-memory-library form{display:grid;gap:5px;min-width:0}
+.sessivra-memory-library form{gap:10px}
+.sessivra-memory-library button,.sessivra-memory-library input,.sessivra-memory-library select,.sessivra-memory-library textarea{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#888);border-radius:6px;padding:7px;max-width:100%;min-width:0;box-sizing:border-box}
+.sessivra-memory-library button{cursor:pointer}
+.sessivra-memory-library button:disabled{cursor:default;opacity:.6}
+.sessivra-memory-library button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.sessivra-memory-library :focus-visible{outline:2px solid var(--dsw-focus-ring-color,#3578db);outline-offset:2px}
+.sessivra-memory-library textarea{resize:vertical;min-height:88px}
+.sessivra-memory-library ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.sessivra-memory-library li,.sessivra-memory-library .memory-create{padding:14px;border:1px solid var(--dsw-alias-border-l2,#888);border-radius:8px}
+.sessivra-memory-library .memory-actions{justify-content:flex-start}
+.sessivra-memory-library .memory-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:8px 0 12px}
+.sessivra-memory-library .memory-meta{display:flex;gap:5px 14px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.sessivra-memory-library [role=status]{min-height:1.2em}
+`;
+var sourceLabel = { legacy: "\u65E7\u7248\u4F1A\u8BDD\u8BB0\u5FC6", reply: "\u56DE\u590D\u4E0B\u65B0\u589E", library: "\u8BB0\u5FC6\u5E93\u65B0\u589E" };
+function failure(error51) {
+  const text2 = String(error51);
+  if (text2.includes("MEMORY_VERSION_CONFLICT")) return "\u5DF2\u6709\u66F4\u65B0\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u53EF\u5148\u590D\u5236\u8349\u7A3F\uFF0C\u518D\u53D6\u6D88\u3001\u5237\u65B0\u5E76\u91CD\u65B0\u6253\u5F00\u3002";
+  if (text2.includes("MEMORY_ACTIVE_LIMIT")) return "\u672C\u4F1A\u8BDD\u5DF2\u6709 12 \u6761\u542F\u7528\u8BB0\u5FC6\u3002\u8BF7\u5148\u505C\u7528\u4E00\u6761\u3002";
+  return error51 instanceof Error ? error51.message : "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+}
+function MemoryLibrary({ api, sessions, open, jump }) {
+  const id2 = (0, import_react.useId)();
+  const [rows, setRows] = (0, import_react.useState)([]);
+  const [choices, setChoices] = (0, import_react.useState)([]);
+  const [query, setQuery] = (0, import_react.useState)("");
+  const [project, setProject] = (0, import_react.useState)("");
+  const [source2, setSource] = (0, import_react.useState)("");
+  const [editing, setEditing] = (0, import_react.useState)();
+  const [creating, setCreating] = (0, import_react.useState)(false);
+  const [confirm, setConfirm] = (0, import_react.useState)();
+  const [selected, setSelected] = (0, import_react.useState)("");
+  const [draft, setDraft] = (0, import_react.useState)("");
+  const [busy, setBusy] = (0, import_react.useState)(false);
+  const [notice, setNotice] = (0, import_react.useState)("");
+  const [error51, setError] = (0, import_react.useState)("");
+  const [loaded, setLoaded] = (0, import_react.useState)(false);
+  const textarea = import_react.default.useRef(null);
+  const confirmation = import_react.default.useRef(null);
+  const addButton = import_react.default.useRef(null);
+  const focusBack = import_react.default.useRef();
+  (0, import_react.useEffect)(() => {
+    if (creating || editing) textarea.current?.focus();
+    else if (confirm) confirmation.current?.focus();
+    else if (focusBack.current !== void 0) {
+      const control = document.getElementById(focusBack.current) ?? addButton.current;
+      control?.focus();
+      focusBack.current = void 0;
+    }
+  }, [creating, editing, confirm]);
+  const refresh = import_react.default.useCallback(async () => {
+    const result2 = await api.listSessionMemories();
+    if (!result2.ok) throw new Error(result2.error.message);
+    setRows(result2.value);
+    setLoaded(true);
+  }, [api]);
+  (0, import_react.useEffect)(() => {
+    void refresh().catch((error52) => setError(failure(error52)));
+  }, [refresh]);
+  const projects = [...new Map(rows.flatMap((row) => row.project ? [[row.project.id, row.project.label]] : [])).entries()];
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const visible = rows.filter((row) => (!project || project === (row.project?.id ?? "unassigned")) && (!source2 || row.source === source2) && terms.every((term) => [row.text, row.sessionTitle, row.project?.label, sourceLabel[row.source]].join(" ").toLocaleLowerCase().includes(term)));
+  const perform = async (action) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      setNotice(await action());
+    } catch (error52) {
+      setError(failure(error52));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const close = () => {
+    if (creating || editing || confirm) focusBack.current = editing ? id2 + "-edit-" + editing.id : confirm ? id2 + "-delete-" + confirm.id : "";
+    setCreating(false);
+    setEditing(void 0);
+    setConfirm(void 0);
+  };
+  const start = () => void perform(async () => {
+    const available = await sessions();
+    setChoices(available);
+    setSelected(available[0]?.id ?? "");
+    close();
+    setDraft("");
+    setCreating(true);
+    return "";
+  });
+  const save = () => void perform(async () => {
+    const result2 = await api.saveMemoryEntry(editing?.sessionId ?? selected, {
+      text: draft,
+      revision: editing?.revision ?? 0,
+      ...editing ? { id: editing.id } : {}
+    });
+    if (!result2.ok) throw new Error(result2.error.message);
+    close();
+    const updated = result2.value;
+    setRows((previous) => previous.map((row) => row.id === updated.id ? { ...row, ...updated } : row));
+    try {
+      await refresh();
+    } catch (error52) {
+      setError(failure(error52));
+    }
+    return `\u5DF2\u4FDD\u5B58 v${updated.revision}\u3002`;
+  });
+  const change = (row, action) => void perform(async () => {
+    const result2 = await api.changeMemoryState(row.sessionId, { id: row.id, revision: row.revision, action });
+    if (!result2.ok) throw new Error(result2.error.message);
+    close();
+    const updated = result2.value;
+    setRows((previous) => previous.flatMap((entry) => entry.id !== row.id ? [entry] : updated ? [{ ...entry, ...updated }] : []));
+    return action === "delete" ? "\u8BB0\u5FC6\u5DF2\u5220\u9664\uFF0C\u5386\u53F2\u56DE\u590D\u4E2D\u7684\u5FEB\u7167\u4FDD\u7559\u3002" : action === "disable" ? "\u5DF2\u505C\u7528\uFF0C\u540E\u7EED\u56DE\u590D\u5C06\u4E0D\u518D\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002" : "\u5DF2\u6062\u590D\uFF0C\u4E0B\u4E00\u8F6E\u5C06\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002";
+  });
+  const editor = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { "aria-label": editing ? "\u7F16\u8F91\u8BB0\u5FC6" : "\u65B0\u589E\u8BB0\u5FC6", onSubmit: (event) => {
+    event.preventDefault();
+    save();
+  }, children: [
+    creating && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id2 + "-session", children: "\u4F1A\u8BDD" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id2 + "-session", required: true, value: selected, onChange: (event) => setSelected(event.target.value), children: [
+        !choices.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u6682\u65E0\u53EF\u7528\u4F1A\u8BDD" }),
+        choices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: choice.id, children: [
+          choice.label,
+          choice.workspace ? ` \xB7 ${choice.workspace}` : ""
+        ] }, choice.id))
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id2 + "-text", children: "\u8BB0\u5FC6\u6B63\u6587" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { ref: textarea, id: id2 + "-text", maxLength: memoryMaxLength, required: true, value: draft, onChange: (event) => setDraft(event.target.value) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", disabled: busy || !draft.trim() || creating && !selected, children: "\u4FDD\u5B58\u8BB0\u5FC6" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: close, children: "\u53D6\u6D88" })
+    ] })
+  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "sessivra-memory-library", "aria-label": "\u8BB0\u5FC6\u5E93", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("style", { children: styles }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-library-body", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { children: "\u8BB0\u5FC6\u5E93" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => void perform(async () => {
+            await refresh();
+            return "\u5DF2\u5237\u65B0\u3002";
+          }), children: "\u5237\u65B0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref: addButton, type: "button", disabled: busy, onClick: start, children: "\u65B0\u589E\u8BB0\u5FC6" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-filters", role: "search", "aria-label": "\u7B5B\u9009\u8BB0\u5FC6", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id2 + "-query", children: "\u5173\u952E\u8BCD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { id: id2 + "-query", type: "search", value: query, onChange: (event) => setQuery(event.target.value) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id2 + "-project", children: "\u9879\u76EE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id2 + "-project", value: project, onChange: (event) => setProject(event.target.value), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u5168\u90E8\u9879\u76EE" }),
+            projects.map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: key, children: label }, key)),
+            rows.some((row) => !row.project) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "unassigned", children: "\u672A\u5F52\u5C5E\u9879\u76EE" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id2 + "-source", children: "\u6765\u6E90" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id2 + "-source", value: source2, onChange: (event) => setSource(event.target.value), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u5168\u90E8\u6765\u6E90" }),
+            Object.entries(sourceLabel).map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: key, children: label }, key))
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "status", children: notice || (loaded ? `${visible.length} \u6761\u8BB0\u5FC6` : error51 ? "" : "\u6B63\u5728\u8BFB\u53D6\u8BB0\u5FC6\u2026") }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "alert", children: error51 }),
+      creating && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "memory-create", children: editor }),
+      !visible.length && loaded && !creating && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: rows.length ? "\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u6761\u4EF6\u7684\u8BB0\u5FC6\u3002" : "\u8FD8\u6CA1\u6709\u8BB0\u5FC6\u3002\u53EF\u5728\u8FD9\u91CC\u65B0\u589E\uFF0C\u4E5F\u53EF\u4ECE\u56DE\u590D\u4E0B\u65B0\u589E\u3002" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { children: visible.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+            "\u4EC5\u6B64\u4F1A\u8BDD \xB7 ",
+            row.sessionTitle
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.project?.label ?? "\u672A\u5F52\u5C5E\u9879\u76EE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: sourceLabel[row.source] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+            row.enabled ? "\u5DF2\u542F\u7528" : "\u5DF2\u505C\u7528",
+            " \xB7 v",
+            row.revision
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+            "\u6700\u8FD1\u8F7D\u5165 ",
+            row.lastUsedAt ? new Date(row.lastUsedAt).toLocaleString() : "\u65E0\u8BB0\u5F55"
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "memory-text", children: row.text }),
+        editing?.id === row.id ? editor : confirm?.id === row.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "\u5220\u9664\u540E\uFF0C\u540E\u7EED\u56DE\u590D\u5C06\u505C\u6B62\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002\u5386\u53F2\u5FEB\u7167\u4ECD\u53EF\u67E5\u770B\u3002" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref: confirmation, type: "button", disabled: busy, onClick: () => change(confirm, "delete"), children: "\u786E\u8BA4\u5220\u9664" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: close, children: "\u53D6\u6D88" })
+          ] })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id2 + "-edit-" + row.id, type: "button", disabled: busy, onClick: () => {
+            close();
+            setDraft(row.text);
+            setEditing(row);
+          }, children: "\u7F16\u8F91" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => change(row, row.enabled ? "disable" : "restore"), children: row.enabled ? "\u505C\u7528" : "\u6062\u590D" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id2 + "-delete-" + row.id, type: "button", disabled: busy, onClick: () => {
+            close();
+            setConfirm(row);
+          }, children: "\u5220\u9664" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => row.origin ? jump({ sessionId: row.sessionId, ...row.origin }) : open(row.sessionId), children: row.origin ? "\u67E5\u770B\u6765\u6E90\u56DE\u590D" : "\u6253\u5F00\u6765\u6E90\u4F1A\u8BDD" })
+        ] })
+      ] }, row.id)) })
+    ] })
+  ] });
+}
+
+// src/task-panel.tsx
+var import_react2 = require("react");
+
+// src/task-panel-styles.ts
+var css = `
+.sessivra-tasks {
+  --paper: var(--dsw-alias-bg-base, Canvas);
+  --text: var(--dsw-alias-label-primary, CanvasText);
+  --secondary: var(--dsw-alias-label-secondary, var(--text));
+  --muted: var(--dsw-alias-label-tertiary, GrayText);
+  --caption: var(--dsw-alias-label-caption, var(--muted));
+  --stroke: var(--dsw-alias-border-l3, color-mix(in srgb, CanvasText 18%, transparent));
+  --divider: var(--dsw-alias-border-l4, var(--stroke));
+  --hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, CanvasText 6%, transparent));
+  --fill: var(--dsw-alias-button-primary-fill, CanvasText);
+  --on-fill: var(--dsw-alias-label-primary-foreground, Canvas);
+  --focus: var(--dsw-focus-ring-color, Highlight);
+  --success: var(--dsw-alias-state-success-primary, var(--secondary));
+  --warning: var(--dsw-alias-state-warn-label, var(--secondary));
+  --radius: var(--dsw-radius-md, 10px);
+  box-sizing: border-box;
+  display: flex;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-start-start-radius: var(--dsw-radius-xl, 16px);
+  background: var(--paper);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: start;
+
+  & *, & *::before, & *::after { box-sizing: border-box; }
+  & svg { flex: none; }
+  & :is(h2,h3,h4,p,ul,ol,pre) { margin: 0; }
+  & :is(h2,h3) { color: var(--text); font-size: 20px; font-weight: 500; line-height: 28px; }
+  & h4 { font-size: 14px; font-weight: 500; line-height: 22px; }
+  & :is(ul,ol) { padding-inline-start: 20px; }
+  & :is(p,li) { white-space: pre-wrap; overflow-wrap: anywhere; }
+  & :is(input,textarea,select,button) { min-width: 0; max-width: 100%; color: inherit; font: inherit; }
+  & :is(input:not([type=checkbox]),textarea,select) {
+    border: .5px solid var(--stroke); border-radius: var(--radius);
+    background: var(--paper); padding: 7px 10px; line-height: 22px;
+  }
+  & input::placeholder, & textarea::placeholder { color: var(--caption); }
+  & textarea { resize: vertical; }
+  & select { text-overflow: ellipsis; }
+  & button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 32px; padding: 0 12px; border: .5px solid var(--stroke);
+    border-radius: var(--radius); background: transparent; cursor: pointer;
+    font-size: 14px; font-weight: 400; line-height: 22px;
+  }
+  & button:hover:not(:disabled) { background: var(--hover); }
+  & button:disabled { cursor: default; opacity: .4; }
+  & :is(button,summary,input,textarea,select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  & :is(.st-primary,button[type=submit]) { border: 0; background: var(--fill); color: var(--on-fill); }
+  & :is(.st-primary,button[type=submit]):hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, var(--fill)); }
+
+  & .st-master, & .st-detail { min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+  & .st-master { flex: 1; }
+  & .st-shell { max-width: 1056px; margin: 0 auto; padding: 28px clamp(24px,4vw,48px) 48px; }
+  & .st-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  & .st-head .st-primary { flex: none; height: 32px; border-radius: 16px; font-size: 13px; line-height: 20px; }
+  & nav { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+  & nav button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 14px; color: var(--muted); }
+  & nav button[aria-pressed=true] { color: var(--text); background: var(--hover); }
+
+  & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  & .st-search {
+    flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px;
+    padding: 0 10px; border: .5px solid var(--stroke); border-radius: 12px; color: var(--muted);
+  }
+  & .st-search svg { width: 14px; height: 14px; }
+  & .st-search input { flex: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text); outline: none; }
+  & .st-search:focus-within { border-color: var(--focus); }
+  & .st-bar > button { flex: none; border: 0; color: var(--secondary); }
+  & .st-bar > button[aria-expanded=true], & .st-chipbar button { background: var(--hover); }
+  & .st-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin: 0 0 16px; }
+  & .st-filters label, & form label { min-width: 0; display: grid; gap: 5px; color: var(--secondary); font-size: 13px; }
+  & .st-chipbar, & .st-actions, & .st-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  & .st-chipbar { margin-bottom: 12px; }
+  & .st-chipbar button { min-height: 25px; border: 0; font-size: 12px; border-radius: 14px; }
+  & .st-listhead, & .st-blocktitle { display: flex; align-items: center; gap: 7px; }
+  & .st-listhead, & .st-groupname { margin: 0 8px 6px; font-size: 12px; color: var(--muted); }
+  & .st-items:has(.st-empty) .st-listhead { display: none; }
+  & .st-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
+  & .st-row {
+    display: grid; justify-content: stretch; gap: 2px; width: 100%; text-align: start;
+    padding: 8px 10px; border: 0; border-radius: 12px; overflow-wrap: anywhere;
+  }
+  & .st-row + .st-row { margin-top: 2px; }
+  & .st-row[aria-pressed=true] { background: var(--hover); }
+  & .st-row strong, & .st-question strong, & .st-verdict strong { font-weight: 500; }
+  & .st-row small, & .st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  & .st-row small { justify-content: space-between; }
+  & .st-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--secondary); }
+  & .st-pill i { width: 5px; height: 5px; background: var(--caption); border-radius: 50%; }
+  & .st-green i { background: var(--success); }
+  & .st-amber i { background: var(--warning); }
+  & .st-blue i { background: var(--dsw-alias-state-business-primary, var(--secondary)); }
+  & .st-groupname { margin-top: 10px; }
+  & .st-listfoot { text-align: center; padding-top: 8px; }
+  & .st-empty { display: grid; justify-items: center; text-align: center; padding: 48px 20px; color: var(--muted); }
+  & .st-emptyicon { display: flex; margin-bottom: 12px; color: var(--caption); }
+  & .st-emptyicon svg { width: 20px; height: 20px; }
+  & .st-empty h4 { font-size: 14px; font-weight: 400; }
+  & .st-empty p { margin-top: 4px; }
+  & .st-empty button { margin-top: 16px; color: var(--text); }
+
+  & .st-detail {
+    flex: 0 0 47%; border-inline-start: .5px solid var(--divider);
+    padding: 28px 24px 40px; overflow-wrap: anywhere;
+  }
+  & .st-detail > * + * { margin-block-start: 22px; }
+  & .st-detailtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  & .st-detailtop button { flex: none; width: 28px; min-height: 28px; padding: 0; border: 0; color: var(--muted); }
+  & .st-meta { margin-top: 5px; gap: 6px; }
+  & .st-meta > span + span::before { content: "\xB7"; margin-inline-end: 6px; }
+  & .st-blocktitle { margin-bottom: 6px; }
+  & .st-blocktitle svg { color: var(--muted); }
+  & .st-outcome { display: grid; gap: 12px; padding-block: 14px; border-block: .5px solid var(--divider); }
+  & .st-outcome h4 { color: var(--secondary); margin-bottom: 4px; }
+  & .st-figures { font-size: 18px; font-weight: 550; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  & .st-review-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  & .st-review-state :is(span,small), & .st-question p { color: var(--secondary); font-size: 13px; }
+  & .st-review-state strong { font-weight: 550; }
+
+  & .st-file { border: .5px solid var(--stroke); border-radius: var(--radius); overflow: hidden; }
+  & .st-file + .st-file { margin-top: 6px; }
+  & .st-file-toggle { justify-content: flex-start; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 0; text-align: start; }
+  & .st-file-toggle:focus-visible { outline-offset: -2px; }
+  & .st-file-toggle span { flex: 1; }
+  & .st-file-toggle :is(small,svg) { color: var(--muted); }
+  & .st-file-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+  & .st-preview { border-top: .5px solid var(--divider); }
+  & .st-readtools { display: flex; justify-content: flex-end; gap: 4px; padding: 4px 8px; }
+  & .st-readtools button { min-height: 26px; padding: 0 8px; border: none; color: var(--secondary); font-size: 12px; }
+  & .st-readbody { max-height: min(50vh, 440px); overflow: auto; padding: 2px 14px 14px; }
+  & .st-readbody[data-expanded=true] { max-height: none; }
+  & .st-readbody pre { white-space: pre-wrap; font-family: var(--dsw-font-mono,monospace); font-size: 13px; }
+  & .st-readbody table { border-collapse: collapse; width: max-content; min-width: 100%; font-variant-numeric: tabular-nums; }
+  & .st-readbody :is(th,td) { padding: 5px 9px; border: 1px solid var(--divider); white-space: nowrap; }
+  & .st-readbody th { background: var(--hover); font-weight: 550; }
+  & .st-question + .st-question { margin-top: 10px; }
+  & .st-question p { margin: 4px 0; }
+  & .st-answer { margin-inline-end: 8px; color: var(--text); }
+  & .st-folds { border-top: .5px solid var(--divider); }
+  & .st-folds details { border-bottom: .5px solid var(--divider); }
+  & details > summary { padding: 10px 0; color: var(--secondary); cursor: pointer; }
+  & .st-foldbody { display: grid; gap: 12px; padding-bottom: 12px; }
+  & .st-formpage { max-width: 680px; }
+  & form { display: grid; gap: 14px; }
+  & form h3 { font-size: 16px; }
+  & form > p { font-size: 13px; color: var(--muted); }
+  & form fieldset { min-width: 0; border: .5px solid var(--stroke); border-radius: var(--radius); }
+  & input[type=checkbox] { accent-color: var(--fill); width: 16px; height: 16px; }
+  & form details { border-block: .5px solid var(--divider); }
+  & form details label { margin: 10px 0; }
+  & [role=alert] { margin-block: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--hover); color: var(--dsw-alias-state-error-primary,var(--text)); }
+}
+
+@container (max-width: 730px) {
+  .sessivra-tasks[data-detail] .st-master { display: none; }
+  .sessivra-tasks .st-detail { flex: 1; border-inline-start: 0; padding: 22px 18px; }
+  .sessivra-tasks .st-shell { padding: 22px 18px 32px; }
+}
+`;
+
+// src/task-panel-visual.tsx
+var import_jsx_runtime2 = require("react/jsx-runtime");
+var paths = {
+  mark: "M4 6h3m4 0h9M4 12l2 2 3-4m3 2h8M4 18h3m4 0h9",
+  plus: "M12 5v14M5 12h14",
+  inbox: "m3 13 4-8h10l4 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm0 0h5l2 3h4l2-3h5",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  archive: "M4 4h16v4H4zM6 8v12h12V8M10 12h4",
+  search: "m16 16 4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
+  filter: "M3 7h10m4 0h4M3 17h4m4 0h10M13 4v6M7 14v6",
+  check: "m5 12 4 4L19 6",
+  file: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6",
+  chevron: "m9 6 6 6-6 6",
+  close: "M6 6l12 12M18 6 6 18",
+  back: "m10 5-7 7 7 7M4 12h17",
+  group: "M4 7h7m4 0h5M4 17h2m4 0h10M11 4h4v6h-4zM6 14h4v6H6z",
+  chat: "M4 4h16v12H9l-5 4zM8 8h8m-8 4h5",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v5l3 2",
+  folder: "M3 6h6l2 2h10v11H3z",
+  external: "m8 16 9-9m-6 0h6v6",
+  warn: "M12 3 2 20h20zm0 6v4m0 3v.3"
+};
+function Icon({ name, size = 17 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: paths[name] }) });
+}
+function Pill({ label, status }) {
+  const tone = status === "completed" ? "green" : ["blocked", "waiting-decision", "review", "failed"].includes(status) ? "amber" : ["running", "dispatched"].includes(status) ? "blue" : "neutral";
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "st-pill st-" + tone, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("i", {}),
+    label
+  ] });
+}
+function when(at, compact = false) {
+  const opts = compact ? { month: "short", day: "numeric" } : { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
+  return new Intl.DateTimeFormat("zh-CN", opts).format(at);
+}
+
+// src/task-files.ts
+function taskFiles(task) {
+  const files = [...task.checkpoint.artifacts];
+  for (const evidence of task.result?.evidence ?? []) {
+    const path2 = evidence.trim();
+    if (/^(?:[A-Za-z]:[\\/]|\/)[^\r\n]+?\.[\w+-]+$/.test(path2) && !path2.includes("::") && !files.includes(path2))
+      files.push(path2);
+  }
+  return files;
+}
+var fileName = (path2) => path2.split(/[\\/]/).filter(Boolean).pop() || path2;
+
+// src/task-result-overview.ts
+function resultOverview(result2) {
+  const paragraphs = result2.summary.trim().split(/\r?\n\s*\r?\n/);
+  const paragraph = paragraphs[0].replace(/(?:^|(?<=[。！？\n]))\s*(?:等待|等候)(?:桌面)?(?:人工|用户)?验收[。.!！]?\s*$/, "").trim();
+  const facts = /* @__PURE__ */ new Map();
+  if (paragraphs.length === 1 && paragraph.length > 90) {
+    for (const source2 of [paragraph, ...result2.evidence]) {
+      for (const clause of source2.split(/[，、；。\n]/u)) {
+        const match = /^(总[\p{Script=Han}]{1,4})\s*[:：]?\s*(\d+(?:\.\d+)?\s*[\p{Script=Han}]{1,3})$/u.exec(clause.trim());
+        if (!match) continue;
+        const [, label, value] = match;
+        const values = facts.get(label) ?? /* @__PURE__ */ new Set();
+        values.add(value.replace(/\s/g, ""));
+        facts.set(label, values);
+      }
+    }
+  }
+  const highlights = [...facts].filter(([, values]) => values.size === 1).map(([label, values]) => label + " " + [...values][0]);
+  const lead = highlights.length ? paragraph.split(/(?<=[。！？])|\n/)[0] : paragraph;
+  return { text: lead || "\u6267\u884C\u4F1A\u8BDD\u5DF2\u63D0\u4EA4\u7ED3\u679C", highlights };
+}
+
+// src/task-panel.tsx
+var import_jsx_runtime3 = require("react/jsx-runtime");
+var taskPanelTitle = "\u4EFB\u52A1\u4E2D\u5FC3";
+var actions = {
+  update: "\u4FEE\u6539\u8981\u6C42",
+  answer: "\u56DE\u7B54\u95EE\u9898",
+  review: "\u9A8C\u6536\u7ED3\u679C",
+  resume: "\u7EE7\u7EED\u4EFB\u52A1",
+  pause: "\u6682\u505C",
+  cancel: "\u53D6\u6D88\u4EFB\u52A1",
+  reconcile: "\u68C0\u67E5\u6295\u9012",
+  archive: "\u5F52\u6863"
+};
+var statusNames = {
+  queued: "\u6392\u961F",
+  dispatched: "\u5F85\u63A5\u624B",
+  running: "\u6267\u884C\u4E2D",
+  "waiting-decision": "\u5F85\u88C1\u51B3",
+  blocked: "\u53D7\u963B",
+  pausing: "\u6682\u505C\u4E2D",
+  paused: "\u5DF2\u6682\u505C",
+  cancelling: "\u53D6\u6D88\u4E2D",
+  review: "\u5F85\u9A8C\u6536",
+  completed: "\u5DF2\u5B8C\u6210",
+  cancelled: "\u5DF2\u53D6\u6D88",
+  failed: "\u5931\u8D25"
+};
+var problem = (e) => {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/CONFLICT|READ_LATEST/.test(msg)) return "\u8BB0\u5F55\u5DF2\u66F4\u65B0\u3002\u8BF7\u6838\u5BF9\u6700\u65B0\u5185\u5BB9\u540E\u91CD\u65B0\u63D0\u4EA4\u3002";
+  if (/SUPERAGENT_OWNS_SESSION/.test(msg)) return "\u8BE5\u4F1A\u8BDD\u7531 Superagent \u7BA1\u7406\uFF0C\u8BF7\u9009\u62E9\u5176\u4ED6\u4F1A\u8BDD\u3002";
+  if (/PERMISSION|ACCESS_DENIED|POLICY_BLOCKED/.test(msg)) return "\u4F1A\u8BDD\u8BB8\u53EF\u6216\u5DE5\u4F5C\u76EE\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u68C0\u67E5\u3002";
+  return msg;
+};
+var readableReason = (reason) => ({
+  TURN_ENDED_WITHOUT_TASK_RESULT: "\u672C\u8F6E\u7ED3\u675F\uFF0C\u6267\u884C\u4F1A\u8BDD\u5C1A\u672A\u63D0\u4EA4\u7ED3\u679C",
+  RECOVERED_TASK_REQUIRES_RESUME: "\u5BBF\u4E3B\u5DF2\u91CD\u5F00\uFF0C\u8BF7\u6838\u67E5\u68C0\u67E5\u70B9\u540E\u7EE7\u7EED",
+  DIRECT_USER_INPUT_REQUIRES_TASK_RECONCILIATION: "\u7528\u6237\u5728\u6267\u884C\u4F1A\u8BDD\u8865\u5145\u4E86\u8981\u6C42\uFF0C\u7B49\u5F85\u6838\u5BF9",
+  WAITING_FOR_REQUIRED_DECISION: "\u7B49\u5F85\u524D\u7F6E\u95EE\u9898\u7684\u56DE\u7B54",
+  TASK_PERMISSION_REVOKED: "\u4F1A\u8BDD\u8BB8\u53EF\u5DF2\u6539\u53D8",
+  TASK_DISPATCH_UNCERTAIN: "\u7B49\u5F85\u56DE\u67E5\u6295\u9012",
+  DECISION_CHANGED_AFTER_ACCEPTANCE: "\u9A8C\u6536\u540E\u51B3\u5B9A\u5DF2\u6539\u53D8\uFF0C\u8BF7\u590D\u6838\u5F71\u54CD"
+})[reason] ?? reason;
+async function read(p) {
+  const r = await p;
+  if (!r.ok) throw new Error(r.error.message);
+  return r.value;
+}
+var lines = (form, key) => String(form.get(key) ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+var str = (form, key) => String(form.get(key) ?? "").trim();
+function Notes({
+  label,
+  name,
+  value = "",
+  required: required2 = false
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+    label,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("textarea", { name, defaultValue: value, required: required2, rows: 2 })
+  ] });
+}
+function RecordList({ title, items }) {
+  return items.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: title }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { children: items.map((item, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: item }, i)) })
+  ] }) : null;
+}
+function ResultHeader({ task, name }) {
+  const result2 = task.result && resultOverview(task.result);
+  const review = task.review;
+  let status = "\u5C1A\u672A\u63D0\u4EA4\u9A8C\u6536";
+  let at;
+  if (task.status === "review") {
+    status = "\u5F85\u9A8C\u6536";
+    at = task.result?.at;
+  } else if (task.status === "completed" && review?.accepted) {
+    status = task.reason === "DECISION_CHANGED_AFTER_ACCEPTANCE" ? "\u51B3\u5B9A\u5DF2\u66F4\u65B0\uFF0C\u9700\u590D\u6838" : review.by === "operator:owner" ? "\u7528\u6237\u5DF2\u9A8C\u6536" : name(review.by) + " \u5DF2\u9A8C\u6536";
+    at = review.at;
+  } else if (task.status === "cancelled" || task.status === "failed") {
+    status = "\u672A\u9A8C\u6536";
+  } else if (review && !review.accepted) {
+    status = "\u5DF2\u9000\u56DE\u8865\u505A";
+    at = review.at;
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-outcome", "aria-label": "\u7ED3\u679C\u4E0E\u9A8C\u6536", children: [
+    result2 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u4EFB\u52A1\u7ED3\u679C" }),
+      result2.highlights.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-figures", children: result2.highlights.join(" \xB7 ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: result2.text })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-review-state", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u5F53\u524D\u9A8C\u6536\u72B6\u6001" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: status }),
+      at !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: when(at) })
+    ] })
+  ] });
+}
+function FilePreview({ file: file2, renderMarkdown }) {
+  const [source2, setSource] = (0, import_react2.useState)(false);
+  const [expanded, setExpanded] = (0, import_react2.useState)(false);
+  const markdown = /\.(md|markdown)$/i.test(file2.name);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-preview", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-readtools", children: [
+      markdown && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => setSource(!source2), "aria-pressed": source2, children: source2 ? "\u8FD4\u56DE\u9884\u89C8" : "\u67E5\u770B\u539F\u6587" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => setExpanded(!expanded), "aria-expanded": expanded, children: expanded ? "\u6536\u8D77\u5168\u6587" : "\u5C55\u5F00\u9605\u8BFB" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-readbody", "data-expanded": expanded, children: markdown && !source2 ? renderMarkdown(file2.text) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { children: file2.text }) }),
+    file2.truncated && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u9884\u89C8\u663E\u793A\u524D 32 KiB\uFF0C\u5B8C\u6574\u6587\u4EF6\u8BF7\u5728\u6267\u884C\u76EE\u5F55\u67E5\u770B\u3002" })
+  ] });
+}
+function TaskPanel({
+  api,
+  open,
+  renderMarkdown,
+  initialSession,
+  initialTask,
+  source: initialSource,
+  openOrigin
+}) {
+  const [query, setQuery] = (0, import_react2.useState)({ view: "attention" }), [page, setPage] = (0, import_react2.useState)(), [sessions, setSessions] = (0, import_react2.useState)([]);
+  const [source2, setSource] = (0, import_react2.useState)(initialSource);
+  const [id2, select] = (0, import_react2.useState)(initialTask ?? ""), [item, detail] = (0, import_react2.useState)(), [mode, setMode] = (0, import_react2.useState)(source2 ? "create" : ""), [question, setQuestion] = (0, import_react2.useState)("");
+  const [owner, setOwner] = (0, import_react2.useState)(initialSession ?? ""), [executor, setExecutor] = (0, import_react2.useState)(""), [tick, reload] = (0, import_react2.useState)(0);
+  const [filtersOpen, showFilters] = (0, import_react2.useState)(false);
+  const panel = (0, import_react2.useRef)(null);
+  const autoPick = (0, import_react2.useRef)(false);
+  const pendingKey = "sessivra-task-panel/pending-operation";
+  const [pending, setPending] = (0, import_react2.useState)(() => {
+    try {
+      return sessionStorage.getItem(pendingKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  function rememberPending(value) {
+    setPending(value);
+    try {
+      if (value) sessionStorage.setItem(pendingKey, value);
+      else sessionStorage.removeItem(pendingKey);
+    } catch {
+    }
+  }
+  async function checkPending() {
+    try {
+      const receipt = await read(api.operation(pending));
+      if (receipt) {
+        setSource(void 0);
+        setMode("");
+        select(receipt.id);
+        reload((n) => n + 1);
+        fail("");
+        rememberPending("");
+      } else fail("\u5C1A\u672A\u67E5\u5230\u6210\u529F\u8BB0\u5F55\u3002\u68C0\u67E5\u539F\u4EFB\u52A1\u540E\uFF0C\u53EF\u4F7F\u7528\u540C\u4E00\u8BF7\u6C42\u91CD\u8BD5\u3002");
+    } catch (e) {
+      fail(problem(e));
+    }
+  }
+  const [error51, fail] = (0, import_react2.useState)(""), [busy, setBusy] = (0, import_react2.useState)(false), [checkedToken, setChecked] = (0, import_react2.useState)("");
+  const base = (0, import_react2.useRef)(), operation = (0, import_react2.useRef)(), inFlight = (0, import_react2.useRef)(false);
+  const selected = item?.id === id2 ? item : void 0;
+  const [preview, setPreview] = (0, import_react2.useState)();
+  const previewRequest = (0, import_react2.useRef)(0);
+  const name = (key) => sessions.find((s) => s.id === key)?.label ?? key;
+  (0, import_react2.useEffect)(() => {
+    let active = true;
+    read(api.participants()).then((rows) => {
+      if (active) {
+        setSessions(rows);
+        setOwner(
+          (current) => rows.some((s) => s.id === current && !s.child) ? current : rows.find((s) => !s.child && (!source2 || s.workspace === source2.cwd))?.id ?? "new"
+        );
+      }
+    }).catch((e) => active && fail(problem(e)));
+    return () => {
+      active = false;
+    };
+  }, [api, initialSession, source2]);
+  (0, import_react2.useEffect)(() => {
+    let active = true;
+    let timer;
+    const refresh = async () => {
+      try {
+        const [p, d] = await Promise.all([
+          read(api.list(JSON.parse(JSON.stringify(query)))),
+          id2 ? read(api.detail(id2)) : void 0
+        ]);
+        if (active) {
+          setPage(p);
+          detail(d);
+          if (autoPick.current && !id2 && !mode && p.items.length && (panel.current?.clientWidth ?? 0) > 730) select(p.items[0].id);
+          autoPick.current = false;
+        }
+      } catch (e) {
+        if (active) fail(problem(e));
+      } finally {
+        if (active) timer = setTimeout(() => void refresh(), 5e3);
+      }
+    };
+    void refresh();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, id2, tick, api]);
+  function choose(next) {
+    previewRequest.current++;
+    setPreview(void 0);
+    select(next);
+    setMode("");
+    fail("");
+  }
+  function edit(action, qid = "") {
+    base.current = selected;
+    operation.current = void 0;
+    setChecked("");
+    setMode(action);
+    setQuestion(qid);
+    fail("");
+  }
+  function filter(key, value) {
+    setQuery((q) => ({ ...q, [key]: value || void 0, cursor: void 0 }));
+    choose("");
+    autoPick.current = key === "view" && value === "history";
+  }
+  const stale = !!(mode && mode !== "create" && selected && base.current?.token !== selected.token);
+  const checkedVersion = !!selected && checkedToken === selected.token;
+  async function submit(e) {
+    e.preventDefault();
+    if (inFlight.current) return;
+    const f = new FormData(e.currentTarget), original = base.current;
+    let body;
+    if (mode === "create") {
+      const prerequisite = str(f, "prerequisite"), group = str(f, "group");
+      body = {
+        action: "create",
+        coordinator: owner === "new" ? void 0 : owner,
+        coordinatorDirectory: owner === "new" ? str(f, "coordinatorDirectory") : void 0,
+        assignee: executor || void 0,
+        title: str(f, "title"),
+        goal: str(f, "goal"),
+        acceptance: lines(f, "acceptance"),
+        resources: lines(f, "resources"),
+        scope: group || void 0,
+        scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, "groupLabel") || void 0,
+        cwd: !executor ? str(f, "cwd") || void 0 : void 0,
+        reasoningEffort: !executor ? str(f, "effort") || void 0 : void 0,
+        ...source2 ? { origin: source2.origin } : {},
+        requiredQuestions: prerequisite ? [
+          {
+            topic: str(f, "topic") || prerequisite,
+            context: str(f, "context"),
+            question: prerequisite,
+            options: lines(f, "options")
+          }
+        ] : void 0
+      };
+    } else {
+      if (!original || !selected) return;
+      if (stale && !checkedVersion) {
+        fail("\u4EFB\u52A1\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u6838\u5BF9\u6700\u65B0\u7248\u672C\u3002");
+        return;
+      }
+      const stamp = { taskId: id2, expected: selected.token };
+      if (mode === "update")
+        body = {
+          ...stamp,
+          action: mode,
+          title: str(f, "title"),
+          goal: str(f, "goal"),
+          acceptance: lines(f, "acceptance"),
+          explanation: str(f, "reason")
+        };
+      else if (mode === "answer")
+        body = {
+          ...stamp,
+          action: mode,
+          questionId: question,
+          version: selected.questions.find((q) => q.id === question)?.version,
+          answer: str(f, "answer")
+        };
+      else if (mode === "review") {
+        const accepted = str(f, "outcome") === "accepted", evidence = lines(f, "evidence"), remaining = lines(f, "remaining");
+        if (accepted && selected.acceptance.some((_, i) => !f.has("criterion-" + i))) {
+          fail("\u8BF7\u9010\u9879\u6838\u5BF9\u9A8C\u6536\u6761\u4EF6\u5E76\u52FE\u9009\u901A\u8FC7\u9879\u3002");
+          return;
+        }
+        if (!accepted && !remaining.length) {
+          fail("\u8BF7\u586B\u5199\u9000\u56DE\u540E\u9700\u8981\u5B8C\u6210\u7684\u4E8B\u9879\u3002");
+          return;
+        }
+        body = {
+          ...stamp,
+          action: mode,
+          accepted,
+          evidence,
+          remaining,
+          checked: selected.acceptance.map((_, i) => f.has("criterion-" + i)),
+          explanation: str(f, "reason")
+        };
+      } else if (mode === "archive" || mode === "reconcile") body = { ...stamp, action: mode };
+      else body = { ...stamp, action: mode, reason: str(f, "reason") };
+    }
+    const key = JSON.stringify(body);
+    inFlight.current = true;
+    setBusy(true);
+    fail("");
+    try {
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+      const digest = Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
+      let stored = "";
+      try {
+        stored = sessionStorage.getItem(pendingKey + "/digest") ?? "";
+      } catch {
+      }
+      if (operation.current?.body !== key)
+        operation.current = { body: key, id: stored === digest && pending ? pending : crypto.randomUUID() };
+      rememberPending(operation.current.id);
+      try {
+        sessionStorage.setItem(pendingKey + "/digest", digest);
+      } catch {
+      }
+      const result2 = await read(api.command({ ...JSON.parse(key), operationId: operation.current.id }));
+      rememberPending("");
+      setSource(void 0);
+      setMode("");
+      select(result2.id);
+      if (mode === "create") setSessions(await read(api.participants()));
+      if (mode === "archive") setQuery({ view: "history" });
+      reload((n) => n + 1);
+    } catch (e2) {
+      fail(problem(e2));
+      reload((n) => n + 1);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  const coordinator = sessions.find((s) => s.id === owner && !s.child);
+  const assignee = sessions.find((s) => s.id === executor);
+  const assigneeHasTasks = assignee && page?.items.some(
+    (t) => t.assignee === assignee.id && !["completed", "cancelled", "failed"].includes(t.status)
+  );
+  const files = selected ? taskFiles(selected) : [];
+  const qs = selected?.questions.filter((q) => !q.mergedInto) ?? [];
+  const chips = ["workspace", "status", "coordinator", "assignee", "scope"].filter((k) => query[k]);
+  const clearFilters = () => {
+    setQuery({ view: query.view });
+    choose("");
+  };
+  const labelFor = (k) => {
+    const v = query[k] ?? "";
+    return k === "workspace" ? fileName(v) : k === "status" ? statusNames[v] ?? v : k === "scope" ? page?.groups.find((g) => g.id === v)?.label ?? "\u534F\u4F5C\u7EC4" : name(v);
+  };
+  const actionForm = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { onSubmit: submit, "aria-label": actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1" }),
+    mode === "create" && source2 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-question", children: [
+      "\u6765\u6E90 \xB7 ",
+      source2.title
+    ] }),
+    (mode === "create" || mode === "update") && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u6807\u9898",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          "input",
+          {
+            required: true,
+            name: "title",
+            maxLength: 160,
+            defaultValue: mode === "update" ? base.current?.title : source2?.excerpt.trim().split(/\r?\n/, 1)[0]?.slice(0, 120)
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { label: "\u76EE\u6807", name: "goal", required: true, value: mode === "update" ? base.current?.goal : source2?.excerpt }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        Notes,
+        {
+          label: "\u9A8C\u6536\u6761\u4EF6\uFF08\u6BCF\u884C\u4E00\u9879\uFF09",
+          name: "acceptance",
+          required: true,
+          value: mode === "update" ? base.current?.acceptance.join("\n") : ""
+        }
+      )
+    ] }),
+    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u534F\u8C03\u4F1A\u8BDD",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+          "select",
+          {
+            required: true,
+            value: owner,
+            onChange: (e) => {
+              setOwner(e.target.value);
+              setExecutor("");
+            },
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u9009\u62E9\u4F1A\u8BDD" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "new", children: "\u65B0\u5EFA\u534F\u8C03\u4F1A\u8BDD" }),
+              sessions.filter((s) => !s.child).map((s) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("option", { value: s.id, children: [
+                s.label,
+                " \xB7 ",
+                s.workspace
+              ] }, s.id))
+            ]
+          }
+        )
+      ] }),
+      owner === "new" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u534F\u8C03\u4F1A\u8BDD\u5DE5\u4F5C\u76EE\u5F55",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "coordinatorDirectory", required: true, defaultValue: source2?.cwd ?? query.workspace ?? sessions.find((s) => s.id === initialSession)?.workspace ?? "" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u6267\u884C\u4F1A\u8BDD",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { value: executor, onChange: (e) => setExecutor(e.target.value), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u65B0\u5EFA\u666E\u901A\u5B50\u4F1A\u8BDD" }),
+          sessions.filter((s) => s.id !== owner && (!s.child || s.parent === owner)).map((s) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("option", { value: s.id, children: [
+            s.label,
+            " \xB7 ",
+            s.workspace
+          ] }, s.id))
+        ] })
+      ] })
+    ] }),
+    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u534F\u4F5C\u7EC4\u3001\u8D44\u6E90\u4E0E\u524D\u7F6E\u95EE\u9898" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u534F\u4F5C\u7EC4",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { name: "group", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u65B0\u5EFA\u72EC\u7ACB\u7EC4" }),
+          page?.groups.filter((g) => g.coordinator === owner).map((g) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: g.id, children: g.label }, g.id))
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u65B0\u7EC4\u540D\u79F0",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "groupLabel" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { label: "\u58F0\u660E\u8D44\u6E90\uFF08\u6BCF\u884C\u4E00\u4E2A\u8DEF\u5F84\uFF09", name: "resources" }),
+      !executor && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+          "\u5B50\u4F1A\u8BDD\u76EE\u5F55",
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "cwd", placeholder: sessions.find((s) => s.id === owner)?.workspace ?? "" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+          "\u63A8\u7406\u7EA7\u522B",
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "effort" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { label: "\u5F00\u59CB\u524D\u9700\u8981\u56DE\u7B54\u7684\u95EE\u9898", name: "prerequisite" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u95EE\u9898\u4E3B\u9898",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "topic" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u9002\u7528\u6761\u4EF6",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "context" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { label: "\u53EF\u9009\u7B54\u6848\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", name: "options" })
+    ] }),
+    mode === "answer" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected?.questions.find((q) => q.id === question)?.question }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u7B54\u590D",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "answer", required: true, list: "sessivra-answer-options" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("datalist", { id: "sessivra-answer-options", children: selected?.questions.find((q) => q.id === question)?.options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: o }, o)) })
+    ] }),
+    mode === "review" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("fieldset", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("legend", { children: "\u9010\u9879\u6838\u9A8C" }),
+        selected?.acceptance.map((rule, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { style: { display: "flex", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "checkbox", name: "criterion-" + i }),
+          rule
+        ] }, i))
+      ] }, selected?.token),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+        "\u9A8C\u6536\u7ED3\u8BBA",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { name: "outcome", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "accepted", children: "\u901A\u8FC7" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "rework", children: "\u9000\u56DE\u8865\u505A" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { name: "evidence", label: "\u6838\u9A8C\u7684\u4EA7\u7269\u4E0E\u8BC1\u636E\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", required: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { name: "remaining", label: "\u9000\u56DE\u540E\u9700\u5B8C\u6210\u7684\u4E8B\u9879" })
+    ] }),
+    ["update", "review", "pause", "resume", "cancel"].includes(mode) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Notes, { label: "\u8BF4\u660E", name: "reason", required: true }),
+    mode === "cancel" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u5F53\u524D\u5DE5\u5177\u7ED3\u675F\u540E\u53D6\u6D88\u3002\u540E\u7EED\u6392\u961F\u4EFB\u52A1\u53EF\u80FD\u5F00\u59CB\uFF0C\u5DF2\u4EA7\u751F\u7684\u5916\u90E8\u64CD\u4F5C\u4F1A\u4FDD\u7559\u3002" }),
+    mode === "archive" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u5F52\u6863\u540E\u5728\u5386\u53F2\u4E2D\u67E5\u770B\u4EFB\u52A1\u3001\u51B3\u5B9A\u548C\u8BC1\u636E\u3002" }),
+    mode === "reconcile" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u68C0\u67E5\u539F\u4F1A\u8BDD\u7684\u6536\u4EF6\u7BB1\u548C\u5386\u53F2\u3002\u5982\u679C\u4F1A\u8BDD\u5C1A\u672A\u6253\u5F00\uFF0C\u8BF7\u5148\u6253\u5F00\u6267\u884C\u4F1A\u8BDD\u3002" }),
+    stale && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        "input",
+        {
+          type: "checkbox",
+          checked: checkedVersion,
+          onChange: (e) => setChecked(e.target.checked ? selected.token : "")
+        }
+      ),
+      "\u6211\u5DF2\u6838\u5BF9\u4E0B\u65B9\u6700\u65B0\u8981\u6C42\u4E0E\u7ED3\u679C\uFF0C\u4F7F\u7528\u5F53\u524D\u7248\u672C"
+    ] }),
+    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: coordinator || owner === "new" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      coordinator ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        "\u300C",
+        coordinator.label,
+        "\u300D\u8D1F\u8D23\u534F\u8C03\u3002"
+      ] }) : "\u5C06\u65B0\u5EFA\u4F1A\u8BDD\u8D1F\u8D23\u534F\u8C03\u3002",
+      assignee ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        "\u300C",
+        assignee.label,
+        "\u300D\u8D1F\u8D23\u6267\u884C\u3002"
+      ] }) : "\u5C06\u65B0\u5EFA\u5B50\u4F1A\u8BDD\u6267\u884C\u4EFB\u52A1\u3002",
+      assigneeHasTasks && "\u6267\u884C\u4F1A\u8BDD\u6709\u5176\u4ED6\u5F85\u5904\u7406\u4EFB\u52A1\uFF0C\u672C\u4EFB\u52A1\u53EF\u80FD\u9700\u8981\u6392\u961F\u3002",
+      "\u5982\u6709\u524D\u7F6E\u95EE\u9898\uFF0C\u8BF7\u5148\u7B54\u590D\u3002\u6267\u884C\u4F1A\u8BDD\u548C\u6240\u9700\u8D44\u6E90\u53EF\u7528\u540E\uFF0C\u7CFB\u7EDF\u4F1A\u5B89\u6392\u4EFB\u52A1\u3002"
+    ] }) : "\u8BF7\u9009\u62E9\u8D1F\u8D23\u534F\u8C03\u7684\u4F1A\u8BDD\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", disabled: busy || stale && !checkedVersion, children: busy ? "\u63D0\u4EA4\u4E2D\u2026" : mode === "create" ? "\u521B\u5EFA\u5E76\u5B89\u6392" : "\u786E\u8BA4" + actions[mode] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy, onClick: () => {
+        setSource(void 0);
+        setMode("");
+      }, children: "\u8FD4\u56DE" })
+    ] })
+  ] }, mode + question);
+  const showDetail = !!selected && mode !== "create";
+  const feedback = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    error51 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { role: "alert", children: error51 }),
+    pending && !busy && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => void checkPending(), children: "\u56DE\u67E5\u4E0A\u6B21\u63D0\u4EA4" })
+  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("main", { className: "sessivra-tasks", ref: panel, "data-detail": showDetail || void 0, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("style", { children: css }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-master", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-shell", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: "st-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: taskPanelTitle }),
+        mode !== "create" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "st-primary", onClick: () => edit("create"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "plus", size: 14 }),
+          "\u65B0\u5EFA\u4EFB\u52A1"
+        ] })
+      ] }),
+      !showDetail && feedback,
+      mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-formpage", children: actionForm }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("nav", { "aria-label": "\u4EFB\u52A1\u89C6\u56FE", children: ["attention", "all", "history"].map((v, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { "aria-pressed": query.view === v, onClick: () => filter("view", v), children: ["\u5F85\u5904\u7406", "\u5168\u90E8\u4EFB\u52A1", "\u5386\u53F2"][i] }, v)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-bar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-search", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "search" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "search", "aria-label": "\u641C\u7D22\u4EFB\u52A1", placeholder: "\u641C\u7D22\u4EFB\u52A1", value: query.search ?? "", onChange: (e) => filter("search", e.target.value) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { "aria-expanded": filtersOpen, onClick: () => showFilters(!filtersOpen), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "filter" }),
+            "\u7B5B\u9009",
+            chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-count", children: chips.length })
+          ] })
+        ] }),
+        filtersOpen && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-filters", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+            "\u5DE5\u4F5C\u76EE\u5F55",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "select",
+              {
+                "aria-label": "\u5DE5\u4F5C\u76EE\u5F55",
+                value: query.workspace ?? "",
+                onChange: (e) => filter("workspace", e.target.value),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u5168\u90E8\u5DE5\u4F5C\u76EE\u5F55" }),
+                  Array.from(/* @__PURE__ */ new Set([...page?.workspaces ?? [], ...query.workspace ? [query.workspace] : []])).map(
+                    (s) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { children: s }, s)
+                  )
+                ]
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+            "\u72B6\u6001",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { "aria-label": "\u72B6\u6001", value: query.status ?? "", onChange: (e) => filter("status", e.target.value), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u6240\u6709\u72B6\u6001" }),
+              Object.entries(statusNames).map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: k, children: v }, k))
+            ] })
+          ] }),
+          query.view === "all" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+            "\u6392\u5E8F",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "select",
+              {
+                "aria-label": "\u6392\u5E8F",
+                value: query.sort ?? "attention",
+                onChange: (e) => filter("sort", e.target.value),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "attention", children: "\u9700\u5904\u7406\u4F18\u5148" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "recent", children: "\u6700\u8FD1\u66F4\u65B0\u4F18\u5148" })
+                ]
+              }
+            )
+          ] }),
+          ["coordinator", "assignee"].map((k) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+            k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD" : "\u6267\u884C\u4F1A\u8BDD",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "select",
+              {
+                "aria-label": k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD\u7B5B\u9009" : "\u6267\u884C\u4F1A\u8BDD\u7B5B\u9009",
+                value: query[k] ?? "",
+                onChange: (e) => filter(k, e.target.value),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: k === "coordinator" ? "\u6240\u6709\u534F\u8C03\u4F1A\u8BDD" : "\u6240\u6709\u6267\u884C\u4F1A\u8BDD" }),
+                  sessions.map((s) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: s.id, children: s.label }, s.id))
+                ]
+              }
+            )
+          ] }, k)),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+            "\u534F\u4F5C\u7EC4",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "select",
+              {
+                "aria-label": "\u534F\u4F5C\u7EC4\u7B5B\u9009",
+                value: query.scope ?? "",
+                onChange: (e) => filter("scope", e.target.value),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u5168\u90E8\u534F\u4F5C\u7EC4" }),
+                  page?.groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: g.id, children: g.label }, g.id))
+                ]
+              }
+            )
+          ] })
+        ] }),
+        chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-chipbar", children: chips.map((k) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { title: "\u79FB\u9664\u7B5B\u9009\uFF1A" + query[k], onClick: () => filter(k, void 0), children: [
+          labelFor(k),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "close", size: 13 })
+        ] }, k)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("aside", { className: "st-items", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-listhead", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: query.view === "history" ? "\u5F52\u6863\u4EFB\u52A1" : query.view === "all" ? "\u4EFB\u52A1\u5217\u8868" : "\u9700\u8981\u4F60\u5904\u7406" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-count", children: page ? query.view === "attention" ? page.attention.length : page.total : "\u2026" })
+          ] }),
+          !page ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-empty", role: "status", children: "\u8BFB\u53D6\u4E2D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+            query.view === "attention" ? ["\u5F85\u56DE\u7B54", "\u5F85\u9A8C\u6536", "\u53D7\u963B", "\u6295\u9012\u4E0D\u786E\u5B9A", "\u5F85\u540C\u6B65"].map((kind) => {
+              const group = page.attention.filter((a) => a.kind === kind);
+              return group.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-groupname", children: [
+                  kind,
+                  " \xB7 ",
+                  group.length
+                ] }),
+                group.map((a) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "st-row", "aria-pressed": id2 === a.taskId, onClick: () => choose(a.taskId), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: a.title }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
+                    a.affected.length > 1 ? "\u5F71\u54CD " + a.affected.length + " \u9879\u4EFB\u52A1" : kind,
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "chevron", size: 14 })
+                  ] })
+                ] }, a.key))
+              ] }, kind);
+            }) : page.items.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "st-row", "aria-pressed": id2 === t.id, onClick: () => choose(t.id), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: t.title }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pill, { label: t.label, status: t.status }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("time", { title: when(t.updatedAt), children: when(t.updatedAt, true) })
+              ] }),
+              typeof t.wait === "string" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: readableReason(t.wait) })
+            ] }, t.id)),
+            (query.view === "attention" ? !page.attention.length : !page.items.length) && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-empty", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-emptyicon", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: query.view === "attention" ? "inbox" : query.view === "history" ? "archive" : "list", size: 24 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: chips.length || query.search ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4EFB\u52A1\u3002" : query.view === "attention" ? "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u5904\u7406\u7684\u4E8B\u9879\u3002" : query.view === "history" ? "\u8FD8\u6CA1\u6709\u5F52\u6863\u4EFB\u52A1" : "\u8FD8\u6CA1\u6709\u4EFB\u52A1" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: chips.length || query.search ? "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u7B5B\u9009\u518D\u67E5\u770B\u3002" : query.view === "attention" ? "\u5171\u540C\u95EE\u9898\u3001\u5F85\u9A8C\u6536\u7ED3\u679C\u548C\u53D7\u963B\u4EFB\u52A1\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002" : query.view === "history" ? "\u4EFB\u52A1\u5F52\u6863\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u56DE\u770B\u51B3\u5B9A\u548C\u4EA4\u4ED8\u6587\u4EF6\u3002" : "\u521B\u5EFA\u4EFB\u52A1\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u8DDF\u8FDB\u6267\u884C\u548C\u9A8C\u6536\u3002" }),
+              chips.length || query.search ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) : query.view === "attention" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => filter("view", "all"), children: "\u67E5\u770B\u5168\u90E8\u4EFB\u52A1" }) : query.view === "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => edit("create"), children: "\u521B\u5EFA\u7B2C\u4E00\u9879\u4EFB\u52A1" }) : null
+            ] }),
+            (query.cursor || page.next) && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-listfoot", children: [
+              query.cursor && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: void 0 })), children: "\u9996\u9875" }),
+              page.next && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: page.next })), children: "\u4E0B\u4E00\u9875" })
+            ] })
+          ] })
+        ] })
+      ] })
+    ] }) }),
+    showDetail && selected && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("article", { className: "st-detail", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-detailtop", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: selected.title }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { "aria-label": "\u8FD4\u56DE\u5217\u8868", title: "\u8FD4\u56DE\u5217\u8868", onClick: () => choose(""), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "close", size: 16 }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pill, { status: selected.status, label: statusNames[selected.status] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "archivedAt" in selected ? "\u5F52\u6863\u4E8E " + when(selected.archivedAt) : "\u66F4\u65B0\u4E8E " + when(selected.updatedAt) })
+        ] }),
+        selected.scopeLabel && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "group", size: 14 }),
+          selected.scopeLabel
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ResultHeader, { task: selected, name }),
+      feedback,
+      !!(selected.queueReason || selected.reason) && selected.runtime !== "\u5386\u53F2" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: readableReason(selected.queueReason || selected.reason || "") }),
+      mode && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { children: actionForm }),
+      !mode && selected.actions.some((a) => a !== "answer") && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-actions", children: ["review", "resume", "reconcile", "archive", "update", "pause", "cancel"].filter((a) => selected.actions.includes(a)).map((a) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: ["review", "resume", "reconcile", "archive"].includes(a) ? "st-primary" : void 0, onClick: () => edit(a), children: actions[a] }, a)) }),
+      qs.some((q) => !q.decision) && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-blocktitle", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "chat" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u9700\u8981\u56DE\u7B54" })
+        ] }),
+        qs.filter((q) => !q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-question", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: q.question }),
+          q.context && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: q.context }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+            q.options.join(" / "),
+            q.taskIds.length > 1 && " \xB7 \u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1"
+          ] }),
+          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-primary", onClick: () => edit("answer", q.id), children: "\u56DE\u7B54\u95EE\u9898" })
+        ] }, q.id))
+      ] }),
+      files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-blocktitle", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u4EA4\u4ED8\u6587\u4EF6" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-count", children: files.length })
+        ] }),
+        files.map((file2, index) => {
+          const visible = preview?.task === selected.id && preview.name === file2 ? preview : void 0;
+          const toggle = async () => {
+            const request2 = ++previewRequest.current;
+            if (visible) {
+              setPreview(void 0);
+              return;
+            }
+            try {
+              const content = await read(api.preview(selected.id, index));
+              if (request2 === previewRequest.current) setPreview({ task: selected.id, ...content });
+            } catch (e) {
+              if (request2 === previewRequest.current) fail(problem(e));
+            }
+          };
+          return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-file", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "button",
+              {
+                className: "st-file-toggle",
+                onClick: toggle,
+                "aria-expanded": !!visible,
+                "aria-label": visible ? "\u5173\u95ED\u9884\u89C8" : "\u9884\u89C8\u4EA7\u7269",
+                title: file2,
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "file", size: 16 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: fileName(file2) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: visible ? "\u6536\u8D77" : "\u9884\u89C8" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "chevron", size: 14 })
+                ]
+              }
+            ),
+            visible && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(FilePreview, { file: visible, renderMarkdown })
+          ] }, index);
+        })
+      ] }),
+      selected.origin && openOrigin && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("section", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => openOrigin(selected.origin), children: "\u67E5\u770B\u539F\u6D88\u606F" }) }),
+      !selected.review && !selected.result && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-blocktitle", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u4EFB\u52A1\u76EE\u6807" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected.goal }),
+        selected.checkpoint.remaining.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining })
+      ] }),
+      qs.some((q) => q.decision) && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-blocktitle", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "chat" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u5DF2\u7B54\u95EE\u9898" })
+        ] }),
+        qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-question", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: q.question }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-answer", children: q.decision.answer }),
+            q.decision.authority === "user" ? "\u7528\u6237\u56DE\u7B54" : "\u534F\u8C03\u4F1A\u8BDD\u56DE\u7B54"
+          ] }),
+          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => edit("answer", q.id), children: "\u66F4\u65B0\u51B3\u5B9A" })
+        ] }, q.id))
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-folds", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u4EFB\u52A1\u8981\u6C42\u4E0E\u4F1A\u8BDD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-foldbody", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected.goal }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u9A8C\u6536\u6761\u4EF6", items: selected.acceptance }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u58F0\u660E\u8D44\u6E90", items: selected.resources }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u5DE5\u4F5C\u76EE\u5F55" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected.assignee.cwd })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-actions", children: [selected.coordinator, selected.assignee].map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => {
+              try {
+                open(p.id);
+              } catch (e) {
+                fail(problem(e));
+              }
+            }, children: [
+              i ? "\u6267\u884C" : "\u534F\u8C03",
+              " \xB7 ",
+              name(p.id).replace(/^协调\s*[·・]\s*/, ""),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "external", size: 13 })
+            ] }, i)) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u6267\u884C\u4E0E\u9A8C\u6536\u8BB0\u5F55" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-foldbody", children: [
+            selected.checkpoint.summary && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "\u6267\u884C\u8FDB\u5C55" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected.checkpoint.summary })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u5DF2\u5B8C\u6210", items: selected.checkpoint.done }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining }),
+            selected.result && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h4", { children: [
+                  "\u63D0\u4EA4\u7ED3\u679C \xB7 ",
+                  when(selected.result.at)
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected.result.summary })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u7ED3\u679C\u8BC1\u636E", items: selected.result.evidence })
+            ] }),
+            selected.review && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h4", { children: [
+                  selected.review.accepted ? "\u9A8C\u6536\u901A\u8FC7" : "\u9000\u56DE\u8865\u505A",
+                  " \xB7 ",
+                  when(selected.review.at)
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: selected.review.explanation }),
+                selected.review.checked?.map((yes, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+                  yes ? "\u5DF2\u6838\u5BF9" : "\u5F85\u8865\u505A",
+                  "\uFF1A",
+                  selected.acceptance[i]
+                ] }, i))
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RecordList, { title: "\u6838\u9A8C\u8BC1\u636E", items: selected.review.evidence })
+            ] }),
+            qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: q.question }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: [q.context, q.options.join(" / "), "\u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1", "\u51B3\u5B9A v" + q.version].filter(Boolean).join(" \xB7 ") })
+            ] }, q.id))
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u7248\u672C\u4E0E\u6295\u9012" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-foldbody", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+              "\u5F53\u524D v",
+              selected.revision,
+              " \xB7 \u5DF2\u91C7\u7528 v",
+              selected.appliedRevision,
+              " \xB7 \u88C1\u51B3 v",
+              selected.decisionRevision,
+              " / \u5DF2\u91C7\u7528 v",
+              selected.appliedDecisionRevision
+            ] }),
+            selected.deliveries.map((e) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+              e.kind,
+              " \xB7 ",
+              e.status,
+              " ",
+              e.reason
+            ] }, e.id))
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u6700\u8FD1\u6D3B\u52A8" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ol", { children: selected.history.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
+            when(h.at),
+            " \xB7 ",
+            h.actor === "operator:owner" ? "\u7528\u6237" : name(h.actor),
+            " \xB7 ",
+            h.action,
+            " \xB7 ",
+            h.detail
+          ] }, i)) })
+        ] })
+      ] })
+    ] }, selected.id)
+  ] });
+}
+
+// src/message-navigation.tsx
+var import_react3 = require("react");
+var import_jsx_runtime4 = require("react/jsx-runtime");
+function findRow(message, mainOnly) {
+  const chat = [...document.querySelectorAll("[data-conversation-session]")].find(
+    (element) => element.dataset.conversationSession === message.origin.sessionId && (!mainOnly || !element.closest("[data-sessivra-pane]")) && !element.closest("[hidden], [inert]") && element.getClientRects().length > 0
+  );
+  if (!chat) return;
+  const rows = [...chat.querySelectorAll("[data-chat-node-key]")];
+  const turn = "turn" in message ? message.turn : void 0;
+  return rows.find((row) => row.dataset.chatNodeKey === message.nodeKey && row.getClientRects().length > 0) ?? rows.find((row) => turn !== void 0 && row.dataset.chatTurn === String(turn) && row.getClientRects().length > 0);
+}
+function createMessageNavigator(sessions, open, resolve2) {
+  const listeners = /* @__PURE__ */ new Set();
+  let state = {};
+  let active;
+  const publish = (next) => {
+    state = next;
+    listeners.forEach((notify) => notify());
+  };
+  return {
+    subscribe(notify) {
+      listeners.add(notify);
+      return () => {
+        listeners.delete(notify);
+      };
+    },
+    snapshot: () => state,
+    dismiss() {
+      active?.abort();
+      publish({});
+    },
+    async jump(location, expectedId = "", bookmark = false) {
+      active?.abort();
+      const controller = new AbortController();
+      active = controller;
+      const { signal } = controller;
+      publish({ loading: true });
+      try {
+        const message = await resolve2(location, expectedId);
+        signal.throwIfAborted();
+        const childSessionId = message.origin.sessionId;
+        const target2 = message.child ? { childSessionId, parentSessionId: message.child.parentSessionId, mode: message.child.mode } : childSessionId;
+        open(target2);
+        await sessions.using(target2, { source: "workspaceOperation", signal }, async (reference) => {
+          await reference.ready;
+          signal.throwIfAborted();
+          await reference.binding.session.loadThrough(message.origin.seq);
+        });
+        const until = Date.now() + 4e3;
+        while (!signal.aborted && Date.now() < until) {
+          const row = findRow(message, bookmark);
+          if (row) {
+            row.scrollIntoView({ block: "center" });
+            publish({ row });
+            return;
+          }
+          await new Promise((resolve3) => setTimeout(resolve3, 70));
+        }
+        if (!signal.aborted) publish({ error: "\u5DF2\u6253\u5F00\u4F1A\u8BDD\uFF0C\u539F\u6D88\u606F\u672A\u80FD\u5B9A\u4F4D\u3002" });
+      } catch (error51) {
+        if (!signal.aborted) publish({ error: error51 instanceof Error ? error51.message : "\u65E0\u6CD5\u6253\u5F00\u539F\u6D88\u606F" });
+      }
+    }
+  };
+}
+function MessageJumpNotice({ navigator: navigator2, Button: Button3 }) {
+  const state = (0, import_react3.useSyncExternalStore)(navigator2.subscribe, navigator2.snapshot);
+  const { row, loading, error: error51 } = state;
+  (0, import_react3.useEffect)(() => {
+    if (!row) return;
+    row.setAttribute("data-sessivra-message-highlight", "");
+    const timer = setTimeout(() => {
+      if (navigator2.snapshot() === state) navigator2.dismiss();
+    }, 2400);
+    return () => {
+      clearTimeout(timer);
+      row.removeAttribute("data-sessivra-message-highlight");
+    };
+  }, [navigator2, row, state]);
+  if (row) return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { children: `
+    [data-sessivra-message-highlight]{
+      outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));
+      outline-offset:3px;border-radius:var(--dsw-radius-md);
+    }
+  ` });
+  if (!loading && !error51) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: {
+    position: "fixed",
+    bottom: 24,
+    right: 24,
+    zIndex: 100,
+    maxWidth: "calc(100vw - 48px)",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    padding: "6px 8px 6px 12px",
+    fontSize: 13,
+    borderRadius: "var(--dsw-radius-md)",
+    color: "var(--dsw-alias-label-primary)",
+    background: "var(--dsw-alias-bg-layer-1)",
+    boxShadow: "var(--dsw-elevation-soft)"
+  }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { role: error51 ? "alert" : "status", children: error51 ?? "\u6B63\u5728\u5B9A\u4F4D\u539F\u6D88\u606F\u2026" }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Button3, { size: "sm", variant: "ghost", onClick: () => navigator2.dismiss(), children: error51 ? "\u5173\u95ED" : "\u53D6\u6D88" })
+  ] });
+}
+
+// src/bookmark-library.tsx
+var import_react4 = require("react");
+
+// src/turn-bookmarks.ts
+var storageKey = "sessivra.turn-bookmarks.v1";
+var turnBookmarksChanged = "sessivra:turn-bookmarks-changed";
+var markSelector = ".SNx2jG_mark";
+var previewSelector = ".SNx2jG_preview";
+var styles2 = `
+.sessivra-turn-bookmark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.sessivra-turn-bookmark:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.sessivra-turn-bookmark:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+.sessivra-turn-bookmark svg{width:17px;height:15px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round}
+.sessivra-turn-bookmark[aria-pressed=true]{color:var(--dsw-alias-state-business-primary)}
+.sessivra-turn-bookmark[aria-pressed=true] svg{fill:currentColor;stroke-width:.6}
+.SNx2jG_preview:has(>.sessivra-turn-bookmark){pointer-events:auto;overflow:visible}
+.SNx2jG_preview:has(>.sessivra-turn-bookmark)::before{content:'';position:absolute;inset:0 100% 0 auto;width:6px}
+.SNx2jG_preview:has(>.sessivra-turn-bookmark)>.SNx2jG_previewPrompt{padding-inline-end:26px}
+.SNx2jG_preview>.sessivra-turn-bookmark{position:absolute;top:3px;right:4px}
+[data-conversation-scroll] .SNx2jG_mark[data-sessivra-bookmarked]::before{background:var(--dsw-alias-state-business-primary);opacity:1}
+[data-conversation-scroll] .SNx2jG_mark[data-sessivra-bookmarked]:not(:focus-visible)::after{content:'';position:absolute;top:calc(50% - 2px);left:10px;width:4px;height:4px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}
+`;
+function markTurn(mark) {
+  return mark.getAttribute("aria-label")?.match(/\d+/)?.[0];
+}
+function loadBookmarks(win) {
+  try {
+    const value = JSON.parse(win.localStorage.getItem(storageKey) ?? "[]");
+    return new Set(Array.isArray(value) ? value.filter((key) => typeof key === "string") : []);
+  } catch {
+    return /* @__PURE__ */ new Set();
+  }
+}
+function listTurnBookmarks(win) {
+  return [...loadBookmarks(win)].reverse().flatMap((key) => {
+    try {
+      const value = JSON.parse(key);
+      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !value[0] || value[0].length > 256 || typeof value[1] !== "string" || !/^\d+$/.test(value[1])) return [];
+      const turn = Number(value[1]);
+      return Number.isSafeInteger(turn) ? [{ sessionId: value[0], turn }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+function mountTurnBookmarks(host, fish) {
+  const doc = host.ownerDocument, win = doc.defaultView;
+  if (!win) return;
+  const style = doc.createElement("style");
+  style.textContent = styles2;
+  doc.head.append(style);
+  const controls = /* @__PURE__ */ new Map();
+  let marked = /* @__PURE__ */ new Set();
+  let bookmarks = loadBookmarks(win), frame = 0;
+  function toggle(key) {
+    const next = loadBookmarks(win);
+    if (!next.delete(key)) next.add(key);
+    try {
+      win.localStorage.setItem(storageKey, JSON.stringify([...next]));
+    } catch {
+      return false;
+    }
+    bookmarks = next;
+    scan();
+    win.dispatchEvent(new Event(turnBookmarksChanged));
+    return true;
+  }
+  function put(target2, key, preview) {
+    let control = controls.get(target2);
+    if (!control || control.key !== key || control.button.parentElement !== target2) {
+      control?.button.remove();
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = "sessivra-turn-bookmark";
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", `0 0 ${fish.width} ${fish.height}`);
+      svg.setAttribute("aria-hidden", "true");
+      const path2 = doc.createElementNS(svg.namespaceURI, "path");
+      path2.setAttribute("d", fish.path);
+      path2.setAttribute("fill-rule", "evenodd");
+      svg.append(path2);
+      button.append(svg);
+      if (preview) {
+        button.tabIndex = -1;
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+      }
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!toggle(key)) button.title = "\u65E0\u6CD5\u4FDD\u5B58\u8F6E\u6B21\u6536\u85CF";
+      });
+      target2.insertBefore(button, preview ? null : target2.lastElementChild);
+      control = { key, button };
+      controls.set(target2, control);
+    }
+    const pressed = bookmarks.has(key);
+    control.button.setAttribute("aria-pressed", String(pressed));
+    control.button.setAttribute("aria-label", pressed ? "\u53D6\u6D88\u6536\u85CF\u6B64\u8F6E" : "\u6536\u85CF\u6B64\u8F6E");
+    control.button.title = pressed ? "\u53D6\u6D88\u6536\u85CF\u6B64\u8F6E" : "\u6536\u85CF\u6B64\u8F6E";
+  }
+  function scan() {
+    const seen = /* @__PURE__ */ new Set(), nextMarks = /* @__PURE__ */ new Set();
+    for (const chat of host.querySelectorAll("[data-conversation-content][data-conversation-session]")) {
+      const session = chat.dataset.conversationSession;
+      if (!session || chat.closest("[hidden], [inert]")) continue;
+      const keyFor = (turn) => JSON.stringify([session, turn]);
+      for (const mark of chat.querySelectorAll(markSelector)) {
+        const turn = markTurn(mark);
+        if (!turn) continue;
+        const key = keyFor(turn);
+        nextMarks.add(mark);
+        mark.toggleAttribute("data-sessivra-bookmarked", bookmarks.has(key));
+        mark.setAttribute("aria-keyshortcuts", "B");
+        const previewId = mark.getAttribute("aria-describedby");
+        const preview = previewId && doc.getElementById(previewId);
+        if (preview && preview.matches(previewSelector) && chat.contains(preview)) {
+          seen.add(preview);
+          put(preview, key, true);
+        }
+      }
+      for (const tail of chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")) {
+        const actions2 = tail.querySelector(":scope > [data-clock=end]");
+        const turn = tail.dataset.turnTail;
+        if (!actions2 || !turn) continue;
+        seen.add(actions2);
+        put(actions2, keyFor(turn), false);
+      }
+    }
+    for (const [target2, control] of controls) if (!seen.has(target2)) {
+      control.button.remove();
+      controls.delete(target2);
+    }
+    for (const mark of marked) if (!nextMarks.has(mark)) clearMark(mark);
+    marked = nextMarks;
+  }
+  const clearMark = (mark) => {
+    mark.removeAttribute("data-sessivra-bookmarked");
+    mark.removeAttribute("aria-keyshortcuts");
+  };
+  const schedule = () => {
+    if (!frame) frame = win.requestAnimationFrame(() => {
+      frame = 0;
+      scan();
+    });
+  };
+  const observer = new MutationObserver(schedule);
+  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-describedby", "data-conversation-session", "data-turn-tail", "data-actions-reveal", "hidden", "inert"] });
+  const onStorage = (event) => {
+    if (event.key === storageKey || event.key === null) {
+      bookmarks = loadBookmarks(win);
+      schedule();
+    }
+  };
+  const onKey = (event) => {
+    if (event.key.toLowerCase() !== "b" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    const mark = event.target instanceof Element && event.target.closest(markSelector);
+    const session = mark && mark.closest("[data-conversation-content]")?.dataset.conversationSession;
+    const turn = mark && markTurn(mark);
+    if (session && turn && toggle(JSON.stringify([session, turn]))) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  win.addEventListener("storage", onStorage);
+  host.addEventListener("keydown", onKey);
+  scan();
+  return () => {
+    observer.disconnect();
+    win.cancelAnimationFrame(frame);
+    win.removeEventListener("storage", onStorage);
+    host.removeEventListener("keydown", onKey);
+    for (const { button } of controls.values()) button.remove();
+    marked.forEach(clearMark);
+    style.remove();
+  };
+}
+
+// src/bookmark-library.tsx
+var import_jsx_runtime5 = require("react/jsx-runtime");
+var styles3 = `
+.sessivra-bookmark-library{display:flex;flex-direction:column;height:100%;min-height:0;color:var(--dsw-alias-label-primary)}
+.sessivra-bookmark-library header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;height:40px;padding-inline:16px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+.sessivra-bookmark-library h1{flex:none;font-size:14px;font-weight:500;margin:0}
+.sessivra-bookmark-library .bookmark-filter{min-width:0;max-width:min(65%,260px)}
+.sessivra-bookmark-library .bookmark-filter button{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:28px;font:inherit;font-size:13px;color:var(--dsw-alias-label-secondary);background:transparent;border:0;padding:4px 8px;border-radius:var(--dsw-radius-sm);cursor:pointer}
+.sessivra-bookmark-library .bookmark-filter svg{flex:none}
+.sessivra-bookmark-library .bookmark-filter span,.sessivra-bookmark-filter-label{display:block;min-width:0;max-width: min(50vw,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessivra-bookmark-library .bookmark-filter button:hover,.sessivra-bookmark-library .bookmark-filter button[aria-expanded=true],.sessivra-bookmark-library li>button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.sessivra-bookmark-library .bookmark-body{flex:1;min-height:0;overflow:auto;padding:8px 8px 16px}
+.sessivra-bookmark-library ul{list-style:none;padding:0;margin:0}
+.sessivra-bookmark-library li+li{border-top:1px solid var(--dsw-alias-border-l2)}
+.sessivra-bookmark-library li>button{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;text-align:start;width:100%;font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;padding:9px 8px;cursor:pointer}
+.sessivra-bookmark-library :focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+.sessivra-bookmark-library .bookmark-summary{min-width:0;display:grid;gap:2px}
+.sessivra-bookmark-library small,.sessivra-bookmark-library p,.sessivra-bookmark-library .bookmark-response,.sessivra-bookmark-library .bookmark-arrow{color:var(--dsw-alias-label-secondary)}
+.sessivra-bookmark-library small,.sessivra-bookmark-library .bookmark-response{font-size:12px;line-height:17px}
+.sessivra-bookmark-library .bookmark-prompt{font-size:14px;line-height:20px}
+.sessivra-bookmark-library small,.sessivra-bookmark-library .bookmark-response,.sessivra-bookmark-library .bookmark-prompt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sessivra-bookmark-library p{margin:6px 8px;font-size:13px}
+.sessivra-bookmark-library li>button:disabled{cursor:default}
+`;
+function BookmarkLibrary({ load, jump, Menu: Menu2 }) {
+  const [saved, setSaved] = (0, import_react4.useState)(() => listTurnBookmarks(window));
+  const [filter, setFilter] = (0, import_react4.useState)("");
+  const [filterOpen, setFilterOpen] = (0, import_react4.useState)(false);
+  const [sessions, setSessions] = (0, import_react4.useState)(() => /* @__PURE__ */ new Map());
+  (0, import_react4.useEffect)(() => {
+    const refresh = () => setSaved(listTurnBookmarks(window));
+    window.addEventListener("storage", refresh);
+    window.addEventListener(turnBookmarksChanged, refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener(turnBookmarksChanged, refresh);
+    };
+  }, []);
+  const sessionIds = [...new Set(saved.map((item) => item.sessionId))];
+  const selected = sessionIds.includes(filter) ? filter : "";
+  (0, import_react4.useEffect)(() => {
+    let disposed = false;
+    const groups = /* @__PURE__ */ new Map();
+    for (const { sessionId, turn } of saved) {
+      if (!groups.has(sessionId)) groups.set(sessionId, []);
+      groups.get(sessionId).push(turn);
+    }
+    setSessions(/* @__PURE__ */ new Map());
+    const pending = [...groups];
+    const read2 = async () => {
+      for (let group = pending.shift(); group && !disposed; group = pending.shift()) {
+        const [id2, turns] = group;
+        let result2 = null;
+        try {
+          result2 = await load(id2, turns.slice(0, 100));
+          for (let i = 100; i < turns.length && !disposed; i += 100) {
+            result2.items.push(...(await load(id2, turns.slice(i, i + 100))).items);
+          }
+        } catch {
+        }
+        if (!disposed) setSessions((previous) => new Map(previous).set(id2, result2));
+      }
+    };
+    void Promise.all(Array.from({ length: Math.min(4, pending.length) }, read2));
+    return () => {
+      disposed = true;
+    };
+  }, [saved, load]);
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "sessivra-bookmark-library", "aria-label": "\u6536\u85CF", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: styles3 }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h1", { children: "\u6536\u85CF" }),
+      saved.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        Menu2,
+        {
+          className: "bookmark-filter",
+          portal: true,
+          align: "end",
+          compact: true,
+          autoFocus: true,
+          open: filterOpen,
+          onClose: () => setFilterOpen(false),
+          selectedId: selected ? `session:${selected}` : "all",
+          anchor: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", "aria-label": "\u6309\u4F1A\u8BDD\u7B5B\u9009", "aria-haspopup": "menu", "aria-expanded": filterOpen, onClick: () => setFilterOpen(!filterOpen), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: selected ? sessions.get(selected)?.title ?? "\u4F1A\u8BDD" : "\u5168\u90E8\u4F1A\u8BDD" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Chevron, { path: "m3 4.5 3 3 3-3" })
+          ] }),
+          items: [{ id: "all", label: "\u5168\u90E8\u4F1A\u8BDD" }, ...sessionIds.map((id2, index) => ({
+            id: `session:${id2}`,
+            label: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "sessivra-bookmark-filter-label", children: sessions.get(id2)?.title ?? `\u4F1A\u8BDD ${index + 1}` })
+          }))],
+          onSelect: (id2) => {
+            setFilter(id2 === "all" ? "" : id2.slice("session:".length));
+            setFilterOpen(false);
+          }
+        }
+      )
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "bookmark-body", children: saved.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "\u8FD8\u6CA1\u6709\u6536\u85CF\u3002\u70B9\u51FB\u4EFB\u610F\u8F6E\u6B21\u7684\u9C7C\u5F62\u6309\u94AE\uFF0C\u5C31\u53EF\u4EE5\u5728\u8FD9\u91CC\u627E\u5230\u5B83\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { children: saved.filter((item) => !selected || item.sessionId === selected).map(({ sessionId, turn }) => {
+      const session = sessions.get(sessionId), item = session?.items.find((entry) => entry.turn === turn);
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", disabled: !item, onClick: () => item && jump(item.anchor), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "bookmark-summary", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("small", { children: [
+            session?.title ?? "\u4F1A\u8BDD",
+            " \xB7 \u7B2C ",
+            turn,
+            " \u8F6E"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "bookmark-prompt", children: item ? item.prompt || "\u672C\u8F6E\u95EE\u7B54" : session === void 0 ? "\u6B63\u5728\u8BFB\u53D6\u95EE\u7B54\u2026" : "\u539F\u8F6E\u6B21\u6682\u4E0D\u53EF\u7528" }),
+          item?.response && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "bookmark-response", children: item.response })
+        ] }),
+        item && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "bookmark-arrow", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Chevron, { path: "m4.5 3 3 3-3 3" }) })
+      ] }) }, JSON.stringify([sessionId, turn]));
+    }) }) })
+  ] });
+}
+function Chevron({ path: path2 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { "aria-hidden": "true", width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: path2, stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round", strokeLinejoin: "round" }) });
+}
+
+// src/session-tree.tsx
+var import_react5 = require("react");
+var import_react_dom = require("react-dom");
+var import_jsx_runtime6 = require("react/jsx-runtime");
+function sessionForest(sessions) {
+  const offered = new Map(sessions.map((session) => [session.id, session]));
+  const rooted = (session) => {
+    if (!session.subagent) return true;
+    if (!["teammate", "standalone", "unknown"].includes(session.subagentKind)) return false;
+    const seen = /* @__PURE__ */ new Set([session.id]);
+    let parent = offered.get(session.parentId);
+    while (parent) {
+      if (seen.has(parent.id)) return false;
+      if (!parent.subagent) return true;
+      seen.add(parent.id);
+      parent = offered.get(parent.parentId);
+    }
+    return false;
+  };
+  const nodes = new Map(sessions.filter(rooted).map((session) => [session.id, { ...session, children: [] }]));
+  const roots = [];
+  for (const node of nodes.values()) {
+    const seen = /* @__PURE__ */ new Set([node.id]);
+    let parent = node.parentId && nodes.get(node.parentId);
+    let cursor = parent;
+    while (cursor) {
+      if (seen.has(cursor.id)) {
+        parent = void 0;
+        break;
+      }
+      seen.add(cursor.id);
+      cursor = cursor.parentId ? nodes.get(cursor.parentId) : void 0;
+    }
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  return roots;
+}
+var expansionKey = "sessivra.tree.expansion.v1";
+var aliasesKey = "sessivra.tree.aliases.v1";
+function browserStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return void 0;
+  }
+}
+function createSessionTreeStore(api, storage = browserStorage()) {
+  let expansion = /* @__PURE__ */ new Map();
+  try {
+    const saved = JSON.parse(storage?.getItem(expansionKey) ?? "[]");
+    if (Array.isArray(saved)) expansion = new Map(saved.filter((entry) => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "boolean").slice(-2e3));
+  } catch {
+  }
+  let aliases = /* @__PURE__ */ new Map();
+  try {
+    const saved = JSON.parse(storage?.getItem(aliasesKey) ?? "[]");
+    if (Array.isArray(saved)) aliases = new Map(saved.filter((entry) => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "string" && entry[1].trim().length > 0 && entry[1].length <= 60));
+  } catch {
+  }
+  let snapshot2 = { nodes: /* @__PURE__ */ new Map(), parents: /* @__PURE__ */ new Map(), hiddenSessions: /* @__PURE__ */ new Set(), rows: /* @__PURE__ */ new Set(), problem: "", loaded: false, refreshing: false, expansion, aliases };
+  const listeners = /* @__PURE__ */ new Set();
+  let timer, inFlight = false, disposed = false, lastRevealed;
+  const emit = (patch) => {
+    snapshot2 = { ...snapshot2, ...patch };
+    for (const listener of listeners) listener();
+  };
+  const refresh = async () => {
+    if (inFlight || disposed || !listeners.size) return;
+    inFlight = true;
+    emit({ refreshing: true });
+    try {
+      const result2 = await api.tree();
+      if (disposed || !listeners.size) return;
+      if (!result2.ok) {
+        emit({ problem: "\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5" });
+        return;
+      }
+      const nodes = /* @__PURE__ */ new Map(), parents = /* @__PURE__ */ new Map();
+      const visit = (node) => {
+        nodes.set(node.id, node);
+        for (const child of node.children) {
+          parents.set(child.id, node.id);
+          visit(child);
+        }
+      };
+      sessionForest(result2.value.filter((session) => !session.subagent || session.subagentKind === "teammate")).forEach(visit);
+      const hiddenSessions = new Set(result2.value.filter((session) => session.subagent && !nodes.has(session.id)).map((session) => session.id));
+      emit({ nodes, parents, hiddenSessions, problem: "", loaded: true });
+    } catch {
+      if (!disposed && listeners.size) emit({ problem: "\u5B50\u4F1A\u8BDD\u5217\u8868\u8FDE\u63A5\u4E2D\u65AD" });
+    } finally {
+      inFlight = false;
+      if (!disposed) emit({ refreshing: false });
+    }
+  };
+  const saveExpansion = (next) => {
+    const bounded = new Map([...next].slice(-2e3));
+    try {
+      storage?.setItem(expansionKey, JSON.stringify([...bounded]));
+    } catch {
+    }
+    emit({ expansion: bounded });
+  };
+  const isExpanded = (id2) => snapshot2.expansion.get(id2) ?? !snapshot2.parents.has(snapshot2.parents.get(id2) ?? "");
+  return {
+    getSnapshot: () => snapshot2,
+    refresh,
+    isExpanded,
+    setAlias: (id2, name) => {
+      const node = snapshot2.nodes.get(id2);
+      if (!node?.subagent || node.subagentKind !== "teammate") throw new Error("\u4EC5\u56E2\u961F\u961F\u5458\u652F\u6301\u663E\u793A\u540D\u79F0");
+      const value = name.trim();
+      if (value.length > 60) throw new Error("\u663E\u793A\u540D\u79F0\u6700\u591A 60 \u4E2A\u5B57\u7B26");
+      const next = new Map(snapshot2.aliases);
+      if (value) next.set(id2, value);
+      else next.delete(id2);
+      if (!storage) throw new Error("\u65E0\u6CD5\u4FDD\u5B58\u672C\u673A\u663E\u793A\u540D\u79F0");
+      storage.setItem(aliasesKey, JSON.stringify([...next]));
+      emit({ aliases: next });
+    },
+    toggle: (id2) => {
+      const next = new Map(snapshot2.expansion);
+      next.delete(id2);
+      next.set(id2, !isExpanded(id2));
+      saveExpansion(next);
+    },
+    reveal: (id2, force = false) => {
+      if (!id2) {
+        lastRevealed = void 0;
+        return;
+      }
+      if (!force && id2 === lastRevealed || !snapshot2.nodes.has(id2)) return;
+      lastRevealed = id2;
+      const next = new Map(snapshot2.expansion);
+      let parent = snapshot2.parents.get(id2), changed = false;
+      while (parent) {
+        if (!isExpanded(parent)) {
+          next.set(parent, true);
+          changed = true;
+        }
+        parent = snapshot2.parents.get(parent);
+      }
+      if (changed) saveExpansion(next);
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      if (!timer && !disposed) {
+        void refresh();
+        timer = setInterval(() => void refresh(), 2e3);
+      }
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size) {
+          clearInterval(timer);
+          timer = void 0;
+        }
+      };
+    },
+    attach: (target2) => {
+      emit({ rows: /* @__PURE__ */ new Set([...snapshot2.rows, target2]) });
+      return () => {
+        const rows = new Set(snapshot2.rows);
+        rows.delete(target2);
+        emit({ rows });
+      };
+    },
+    dispose: () => {
+      disposed = true;
+      clearInterval(timer);
+      timer = void 0;
+      listeners.clear();
+    }
+  };
+}
+function treePresentation(child, status, alias) {
+  const description = child.subagent ? child.description?.trim() : void 0;
+  const label = alias || (description && description.length <= 60 && !/[\r\n]/.test(description) && !/^(你是|你将|you\s+(are|will)\b)/i.test(description) ? description : child.label);
+  const kind = status?.pendingInteraction?.kind;
+  const waiting = kind === "approval" ? "\u7B49\u5F85\u6279\u51C6" : kind === "plan-review" ? "\u7B49\u5F85\u65B9\u6848\u786E\u8BA4" : kind === "question" ? "\u7B49\u5F85\u56DE\u7B54" : "";
+  const taskState = child.task && `${child.task.label}${child.task.pendingUpdate && child.task.appliedRevision > 0 ? " \xB7 \u5F85\u540C\u6B65" : ""}`;
+  const state = waiting || taskState || (child.subagent && child.note !== "\u53EA\u8BFB" ? child.note : "") || (status?.running ?? child.running ? "\u8FD0\u884C\u4E2D" : "") || (child.subagent && child.subagentMode === "continuable" && child.parentAvailable === false ? "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" : "") || (child.subagent ? child.note : "") || "";
+  return { label, state, waiting: Boolean(waiting) || Boolean(child.task && ["waiting-decision", "blocked", "review"].includes(child.task.status)), title: [label, child.subagent && `\u961F\u5458\uFF1A${child.subagentKind === "teammate" ? child.teammateName || child.label : child.label}`, description !== label && description, state, child.task && `${child.task.title} \xB7 \u5DF2\u91C7\u7528 v${child.task.appliedRevision} / \u5F53\u524D v${child.task.revision}${child.task.queued ? ` \xB7 \u540E\u7EED ${child.task.queued} \u9879` : ""}`].filter(Boolean).join(" \xB7 ") };
+}
+var styles4 = `
+[data-dshsm-nested=true],[data-dshsm-hidden=true]{display:none!important}
+/* The host renders a display:contents slot anchor even when no leading item exists. */
+[data-dshsm-parent=true]{position:relative;--dshsm-tree-toggle-width:28px}
+[data-dshsm-parent=true]>span:first-child+span{font-weight:500}
+[data-dshsm-parent=true]:has(> span:first-child > :not([data-slot]),> span:first-child > [data-slot] > *){padding-inline-start:calc(var(--dshsm-tree-toggle-width) + var(--dsh-workspace-indent,0px))!important}
+.dshsm-native-children{font:inherit;color:var(--dsw-alias-label-primary);min-width:0;margin-inline-start:calc(28px + var(--dsh-workspace-indent,0px));--dshsm-tree-guide:var(--dsw-alias-border-l2,var(--dsw-alias-label-tertiary))}
+.dshsm-native-children *{box-sizing:border-box}
+.dshsm-native-children button,.dshsm-native-toggle{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}
+.dshsm-native-toggle{position:absolute;inset-inline-start:var(--dsh-workspace-indent,0px);top:2px;width:var(--dshsm-tree-toggle-width);height:28px;padding:0;display:flex;align-items:center;justify-content:center;z-index:1;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm,4px)}
+.dshsm-native-toggle:hover,.dshsm-native-children .dshsm-tree-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dshsm-native-toggle:active,.dshsm-native-children .dshsm-tree-toggle:active{background:var(--dsw-alias-interactive-bg-hover);box-shadow:inset 0 0 0 1px currentColor}
+.dshsm-native-children button:focus-visible,.dshsm-native-toggle:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+.dshsm-tree-branch{position:relative;min-width:0}
+.dshsm-tree-branch::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;border-inline-start:1px solid var(--dshsm-tree-guide);pointer-events:none}
+.dshsm-tree-branch:last-child::before{bottom:auto;height:16px}
+.dshsm-tree-branch::after{content:"";position:absolute;inset-inline-start:0;top:16px;width:8px;border-top:1px solid var(--dshsm-tree-guide);pointer-events:none}
+.dshsm-tree-row{position:relative;display:flex;align-items:center;gap:4px;height:32px;min-width:0;padding:0 4px 0 8px;border-radius:var(--dsw-radius-md);font-size:14px;line-height:20px;user-select:none}
+.dshsm-tree-row[data-selected=true]{background:var(--dsw-alias-interactive-bg-hover)}
+.dshsm-native-children .dshsm-tree-toggle{display:flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm,4px);color:var(--dsw-alias-label-secondary)}
+.dshsm-tree-spacer{display:flex;align-items:center;justify-content:center;flex:0 0 4px;width:4px;height:28px}
+.dshsm-tree-spacer::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--dshsm-tree-guide)}
+.dshsm-native-children .dshsm-tree-name{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:100%;margin:0;padding:0 4px;text-align:left;line-height:20px;border-radius:var(--dsw-radius-sm,4px)}
+.dshsm-native-children .dshsm-tree-name:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.dshsm-tree-label{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dshsm-tree-label[data-long=true]{display:flex;text-overflow:clip}
+.dshsm-tree-label-start{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dshsm-tree-label-end{flex:none;max-width:50%;overflow:hidden}
+.dshsm-tree-running{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}
+.dshsm-tree-member{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.dshsm-tree-status{flex:none;max-width:5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dshsm-tree-status[data-attention=true]{color:var(--dsw-alias-state-warning,#aa6700)}
+.dshsm-tree-current{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary);pointer-events:none}
+.dshsm-native-current{position:absolute;inset-inline-start:calc(var(--dshsm-tree-toggle-width) + var(--dsh-workspace-indent,0px) - 6px);top:4px}
+.dshsm-tree-row .dshsm-session-actions{display:none}
+.dshsm-tree-row:hover .dshsm-session-actions,.dshsm-tree-row:focus-within .dshsm-session-actions,.dshsm-tree-row .dshsm-session-actions[data-open=true]{display:inline-flex}
+@media(hover:none){.dshsm-tree-row .dshsm-session-actions{display:inline-flex}}
+.dshsm-tree-pin{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.dshsm-tree-notice button{margin-inline-start:8px;text-decoration:underline}
+.dshsm-native-children .dshsm-tree-name:disabled{cursor:default;opacity:.75}
+.dshsm-tree-children{margin-inline-start:28px}
+.dshsm-tree-notice{font-size:12px;line-height:18px;padding:8px;color:var(--dsw-alias-label-tertiary)}
+`;
+var Chevron2 = ({ expanded }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", style: { transform: expanded ? "rotate(90deg)" : void 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "m6 4 4 4-4 4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) });
+function TreeLabel({ label }) {
+  const chars = Array.from(label), long = chars.length > 18;
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-label", "data-long": long, children: long ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-label-start", children: chars.slice(0, -6).join("") }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-label-end", children: chars.slice(-6).join("") })
+  ] }) : label });
+}
+function TreeToggle({ expanded, label, className, onToggle }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    "button",
+    {
+      type: "button",
+      className,
+      "aria-label": `${expanded ? "\u6536\u8D77" : "\u5C55\u5F00"}${label}\u7684\u5B50\u4F1A\u8BDD`,
+      "aria-expanded": expanded,
+      title: `${expanded ? "\u6536\u8D77" : "\u5C55\u5F00"}\u5B50\u4F1A\u8BDD`,
+      draggable: false,
+      onPointerDown: (event) => event.stopPropagation(),
+      onMouseDown: (event) => {
+        event.stopPropagation();
+        if (event.button === 0) {
+          event.preventDefault();
+          event.currentTarget.focus();
+        }
+      },
+      onDoubleClick: (event) => event.stopPropagation(),
+      onDragStart: (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      onKeyDown: (event) => {
+        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+      },
+      onKeyUp: (event) => {
+        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+      },
+      onClick: (event) => {
+        event.stopPropagation();
+        onToggle();
+      },
+      children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chevron2, { expanded })
+    }
+  );
+}
+function NativeSessionChildren({ sessionId, store, openSession, currentId, statuses, pinnedIds, renderActions, openTask }) {
+  const anchor = (0, import_react5.useRef)(null);
+  const [target2, setTarget] = (0, import_react5.useState)();
+  const revealed = (0, import_react5.useRef)();
+  const snapshot2 = (0, import_react5.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const node = snapshot2.nodes.get(sessionId);
+  const hidden = snapshot2.hiddenSessions.has(sessionId);
+  (0, import_react5.useEffect)(() => {
+    const row = anchor.current?.closest("[data-row-key]");
+    if (!row || row.dataset.rowKey !== `session:${sessionId}`) return;
+    const children = row.ownerDocument.createElement("div");
+    children.className = "dshsm-native-children";
+    const mounted = { sessionId, row, children };
+    const position2 = () => {
+      if (row.isConnected && row.nextSibling !== children) row.after(children);
+    };
+    position2();
+    const observer = new MutationObserver(position2);
+    if (row.parentElement) observer.observe(row.parentElement, { childList: true });
+    setTarget(mounted);
+    const detach = store.attach(mounted);
+    return () => {
+      observer.disconnect();
+      detach();
+      delete row.dataset.dshsmNested;
+      delete row.dataset.dshsmHidden;
+      delete row.dataset.dshsmParent;
+      children.remove();
+    };
+  }, [sessionId, store]);
+  const nested = snapshot2.parents.has(sessionId);
+  const noticeOwner = [...snapshot2.rows].find((item) => item.row.isConnected && !snapshot2.hiddenSessions.has(item.sessionId) && !snapshot2.parents.has(item.sessionId));
+  const showNotice = !hidden && !nested && noticeOwner === target2 && Boolean(snapshot2.problem || !snapshot2.loaded);
+  (0, import_react5.useEffect)(() => {
+    if (!target2) return;
+    if (nested) target2.row.dataset.dshsmNested = "true";
+    else delete target2.row.dataset.dshsmNested;
+    if (hidden) target2.row.dataset.dshsmHidden = "true";
+    else delete target2.row.dataset.dshsmHidden;
+    if (!hidden && !nested && node?.children.length) target2.row.dataset.dshsmParent = "true";
+    else delete target2.row.dataset.dshsmParent;
+    target2.children.hidden = hidden || nested || !node?.children.length && !showNotice;
+  }, [target2, hidden, nested, node, showNotice]);
+  (0, import_react5.useEffect)(() => {
+    store.reveal(currentId);
+  }, [store, currentId, snapshot2.nodes]);
+  (0, import_react5.useEffect)(() => {
+    if (!currentId) {
+      revealed.current = void 0;
+      return;
+    }
+    if (!target2 || hidden || nested || revealed.current === currentId) return;
+    const selected = [...target2.children.querySelectorAll("[data-session-id]")].find((element) => element.dataset.sessionId === currentId);
+    if (selected) {
+      selected.scrollIntoView?.({ block: "nearest" });
+      revealed.current = currentId;
+    }
+  }, [target2, currentId, hidden, nested, snapshot2.expansion, snapshot2.nodes]);
+  const ordered = (children) => pinnedIds ? [...children].sort((a, b) => Number(pinnedIds.has(b.id)) - Number(pinnedIds.has(a.id))) : children;
+  const containsCurrent = (id2) => {
+    let parent = currentId && snapshot2.parents.get(currentId);
+    while (parent) {
+      if (parent === id2) return true;
+      parent = snapshot2.parents.get(parent);
+    }
+    return false;
+  };
+  const marker = (native = false) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: `dshsm-tree-current${native ? " dshsm-native-current" : ""}`, role: "img", "aria-label": "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD", title: "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD\uFF0C\u5C55\u5F00\u53EF\u5B9A\u4F4D" });
+  const branch = (child) => {
+    const expanded2 = store.isExpanded(child.id), selected = currentId === child.id;
+    const display = treePresentation(child, statuses?.get(child.id), snapshot2.aliases.get(child.id));
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: "listitem", className: "dshsm-tree-branch", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "dshsm-tree-row", "data-session-id": child.id, "data-selected": selected, draggable: !child.subagent || child.openable, onDragStart: (event) => {
+        event.stopPropagation();
+        event.dataTransfer.setData("text/plain", child.id);
+        event.dataTransfer.effectAllowed = "copy";
+      }, children: [
+        child.children.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TreeToggle, { className: "dshsm-tree-toggle", label: display.label, expanded: expanded2, onToggle: () => store.toggle(child.id) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-spacer", "aria-hidden": "true" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "dshsm-tree-name", disabled: child.subagent && !child.openable, "aria-current": selected ? "page" : void 0, "aria-label": `${child.subagent && !child.openable ? child.note ?? "\u6682\u4E0D\u53EF\u6253\u5F00" : "\u6253\u5F00\u4F1A\u8BDD"}\uFF1A${display.label}`, title: display.title, onClick: (event) => {
+          event.stopPropagation();
+          openSession(child);
+        }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TreeLabel, { label: display.label }),
+          pinnedIds?.has(child.id) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-pin", title: "\u5DF2\u7F6E\u9876", children: "\u7F6E\u9876" }),
+          child.subagent && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-member", children: "\u961F\u5458" }),
+          display.state && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "dshsm-tree-status", "data-attention": display.waiting, title: display.state, children: display.state === "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" ? "\u9700\u5F00\u7236\u4F1A\u8BDD" : display.state })
+        ] }),
+        !expanded2 && containsCurrent(child.id) && marker(),
+        renderActions?.(child)
+      ] }),
+      child.children.length > 0 && expanded2 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "list", "aria-label": `${display.label}\u7684\u5B50\u4F1A\u8BDD`, className: "dshsm-tree-children", children: ordered(child.children).map(branch) })
+    ] }, child.id);
+  };
+  const expanded = store.isExpanded(sessionId), hasChildren = Boolean(node?.children.length);
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { ref: anchor, hidden: true }),
+    target2 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+      (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: styles4 }),
+        showNotice && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: snapshot2.problem ? "alert" : "status", className: "dshsm-tree-notice", children: [
+          snapshot2.problem ? `${snapshot2.problem}${snapshot2.loaded ? "\uFF0C\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u7ED3\u679C" : ""}` : "\u6B63\u5728\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u2026",
+          snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", disabled: snapshot2.refreshing, onClick: () => void store.refresh(), children: snapshot2.refreshing ? "\u91CD\u8BD5\u4E2D\u2026" : "\u91CD\u8BD5" })
+        ] }),
+        !hidden && !nested && expanded && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_jsx_runtime6.Fragment, { children: hasChildren && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "list", "aria-label": `${node.label}\u7684\u5B50\u4F1A\u8BDD`, onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: ordered(node.children).map(branch) }) })
+      ] }), target2.children),
+      !hidden && !nested && node?.task && openTask && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", title: node.task.title, "aria-label": "\u67E5\u770B\u4EFB\u52A1 " + node.task.title, onClick: (event) => {
+        event.stopPropagation();
+        openTask(node.task.id);
+      }, children: node.task.label }),
+      !hidden && !nested && hasChildren && (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TreeToggle, { className: "dshsm-native-toggle", label: node.label, expanded, onToggle: () => store.toggle(sessionId) }), target2.row),
+      !hidden && !nested && !expanded && containsCurrent(sessionId) && (0, import_react_dom.createPortal)(marker(true), target2.row)
+    ] })
+  ] });
+}
+
 // src/import-contract.ts
 var path = external_exports.string().trim().min(1).max(4096);
 var importQuery = external_exports.object({
@@ -16717,12 +16974,12 @@ var bookmarkUserText = {
 };
 
 // src/sent-bookmark.tsx
-var import_react5 = require("react");
+var import_react6 = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
-var import_jsx_runtime6 = require("react/jsx-runtime");
+var import_jsx_runtime7 = require("react/jsx-runtime");
 function SentBookmarkChip({ quote, locateLegacy, jump }) {
-  const resolving = (0, import_react5.useRef)(false);
-  const [status, setStatus] = (0, import_react5.useState)("");
+  const resolving = (0, import_react6.useRef)(false);
+  const [status, setStatus] = (0, import_react6.useState)("");
   const open = async () => {
     if (quote.origin) {
       jump(quote.origin);
@@ -16742,30 +16999,30 @@ function SentBookmarkChip({ quote, locateLegacy, jump }) {
       resolving.current = false;
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     import_dsh_client_ui_primitives.HoverCard,
     {
       inline: true,
       openDelayMs: 230,
-      anchor: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_dsh_client_ui_primitives.ReferenceChip, { appearance: "session", label: quote.label, title: "", onActivate: () => void open() }),
-      content: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { minWidth: 0, width: "min(272px, 65vw)", maxWidth: "100%", textAlign: "start", fontSize: 13, lineHeight: "1.45" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { marginBottom: 8, fontWeight: 500, overflowWrap: "anywhere" }, children: [
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives.ReferenceChip, { appearance: "session", label: quote.label, title: "", onActivate: () => void open() }),
+      content: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { minWidth: 0, width: "min(272px, 65vw)", maxWidth: "100%", textAlign: "start", fontSize: 13, lineHeight: "1.45" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { marginBottom: 8, fontWeight: 500, overflowWrap: "anywhere" }, children: [
           quote.title,
           " \xB7 \u7B2C ",
           quote.turn,
           " \u8F6E"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PreviewText, { title: "\u63D0\u95EE", text: quote.prompt }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PreviewText, { title: "\u56DE\u590D", text: quote.response }),
-        status && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "status", style: { marginTop: 6 }, children: status })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PreviewText, { title: "\u63D0\u95EE", text: quote.prompt }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PreviewText, { title: "\u56DE\u590D", text: quote.response }),
+        status && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "status", style: { marginTop: 6 }, children: status })
       ] })
     }
   );
 }
 function PreviewText({ title, text: text2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { marginBottom: 6 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { fontSize: 12, opacity: 0.72 }, children: title }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 5, overflow: "hidden", whiteSpace: "pre-line", overflowWrap: "anywhere" }, children: text2 || "\u2014" })
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { marginBottom: 6 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { fontSize: 12, opacity: 0.72 }, children: title }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 5, overflow: "hidden", whiteSpace: "pre-line", overflowWrap: "anywhere" }, children: text2 || "\u2014" })
   ] });
 }
 
@@ -17755,19 +18012,6 @@ var panelQuery = external_exports.object({
 // src/validation.ts
 var policyInput = external_exports.object({ mode: external_exports.enum(["accept", "hold", "refuse"]), senders: external_exports.array(external_exports.string()).max(64), operatorSources: external_exports.array(external_exports.string()).max(64).optional(), crossWorkspace: external_exports.boolean(), alias: external_exports.string().max(80) }).strict();
 
-// src/session-memory-contract.ts
-var memorySessionId = external_exports.string().min(1).max(256);
-var memoryTurns = external_exports.array(external_exports.number().int().nonnegative()).max(100);
-var memoryMaxLength = 2e3;
-var memoryText = external_exports.string().trim().min(1).max(memoryMaxLength);
-var memoryEdit = external_exports.object({ revision: external_exports.number().int().nonnegative(), text: memoryText }).strict();
-var memoryRecord = external_exports.object({
-  id: external_exports.string().uuid(),
-  revision: external_exports.number().int().positive(),
-  text: memoryText,
-  updatedAt: external_exports.number().int().nonnegative()
-}).strict();
-
 // src/contract.ts
 var codec2 = (name, schema) => ({ mode: "strict", typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
 var parameter = (name, schema) => ({ name, wire: name, source: "json", codec: codec2(name, schema) });
@@ -17811,7 +18055,10 @@ var descriptors = [
     { method: "bookmarkReference", parameters: [parameter("origin", messageOrigin), parameter("turn", bookmarkedTurn)] },
     { method: "locateLegacyBookmark", parameters: [parameter("quote", legacyBookmarkQuote)] },
     { method: "sessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("turns", memoryTurns)] },
-    { method: "saveSessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryEdit)] }
+    { method: "saveSessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryEdit)] },
+    { method: "listSessionMemories", parameters: [] },
+    { method: "saveMemoryEntry", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryEntryEdit)] },
+    { method: "changeMemoryState", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryStateChange)] }
   ].map((e) => ({ ...e, id: "dsh-plugin-sessivra#sessivraTaskPanel/" + e.method, service: "sessivraTaskPanel", namespace: "sessivraTaskPanel", invocation: { kind: "direct" }, result: codec2("panel-result", external_exports.json()) })),
   ...endpoints.map((e) => ({ ...e, id: `dsh-session-messenger#sessionMessenger/${e.method}`, service: "sessionMessenger", namespace: "sessionMessenger", invocation: { kind: "direct" }, result: codec2("result", external_exports.json()) })),
   { method: "tree", parameters: [], id: "dsh-session-messenger#sessionCollaboration/tree", service: "sessionCollaboration", namespace: "sessionCollaboration", invocation: { kind: "direct" }, result: codec2("tree-result", external_exports.json()) },
@@ -17838,7 +18085,7 @@ function createLegacyRecipientSource() {
 var import_dsh_client_ui_primitives3 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/import-panel.tsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react7 = __toESM(require("react"), 1);
 var import_dsh_client_ui_primitives2 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/import-panel-styles.ts
@@ -17909,7 +18156,7 @@ var importPanelStyles = `
 `;
 
 // src/import-panel.tsx
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 var maxSelection = 20;
 var globalMemoryLabel = "\u540C\u65F6\u5BFC\u5165\u5168\u5C40\u8BB0\u5FC6";
 var sourceTabs = [
@@ -17992,31 +18239,31 @@ async function download(api, id2, file2) {
   window.setTimeout(() => URL.revokeObjectURL(url2), 3e4);
 }
 function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
-  const [source2, setSource] = import_react6.default.useState(catalog.source);
-  const [folder, setFolder] = import_react6.default.useState(catalog.folders[source2]);
+  const [source2, setSource] = import_react7.default.useState(catalog.source);
+  const [folder, setFolder] = import_react7.default.useState(catalog.folders[source2]);
   const cacheKey = JSON.stringify([source2, folder]);
-  const [search, setSearch] = import_react6.default.useState("");
-  const [preview, setPreview] = import_react6.default.useState(() => archiveId ? void 0 : catalog.pages.get(cacheKey)?.page);
-  const [selected, setSelected] = import_react6.default.useState([]);
-  const [expanded, setExpanded] = import_react6.default.useState({});
-  const [globalMemory, setGlobalMemory] = import_react6.default.useState(false);
-  const [report, setReport] = import_react6.default.useState();
-  const [job, setJob] = import_react6.default.useState();
-  const [loadNotice, setLoadNotice] = import_react6.default.useState("");
-  const [archive, setArchive] = import_react6.default.useState();
-  const [loading, setLoading] = import_react6.default.useState(!preview);
-  const [busy, setBusy] = import_react6.default.useState("");
-  const [error51, setError] = import_react6.default.useState("");
-  const [revision, refresh] = import_react6.default.useReducer((value) => value + 1, 0);
-  const scroll = import_react6.default.useRef(null);
-  const mounted = import_react6.default.useRef(false);
-  import_react6.default.useEffect(() => {
+  const [search, setSearch] = import_react7.default.useState("");
+  const [preview, setPreview] = import_react7.default.useState(() => archiveId ? void 0 : catalog.pages.get(cacheKey)?.page);
+  const [selected, setSelected] = import_react7.default.useState([]);
+  const [expanded, setExpanded] = import_react7.default.useState({});
+  const [globalMemory, setGlobalMemory] = import_react7.default.useState(false);
+  const [report, setReport] = import_react7.default.useState();
+  const [job, setJob] = import_react7.default.useState();
+  const [loadNotice, setLoadNotice] = import_react7.default.useState("");
+  const [archive, setArchive] = import_react7.default.useState();
+  const [loading, setLoading] = import_react7.default.useState(!preview);
+  const [busy, setBusy] = import_react7.default.useState("");
+  const [error51, setError] = import_react7.default.useState("");
+  const [revision, refresh] = import_react7.default.useReducer((value) => value + 1, 0);
+  const scroll = import_react7.default.useRef(null);
+  const mounted = import_react7.default.useRef(false);
+  import_react7.default.useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
-  import_react6.default.useEffect(() => {
+  import_react7.default.useEffect(() => {
     let current = true;
     setError("");
     const load = async () => {
@@ -18048,8 +18295,8 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
           const page = await entry.pending;
           if (current) setPreview(page);
         }
-      } catch (failure) {
-        if (current) setError(failure instanceof Error ? failure.message : String(failure));
+      } catch (failure2) {
+        if (current) setError(failure2 instanceof Error ? failure2.message : String(failure2));
       } finally {
         if (current) setLoading(false);
       }
@@ -18064,8 +18311,8 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
     setError("");
     try {
       await action();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+    } catch (failure2) {
+      setError(failure2 instanceof Error ? failure2.message : String(failure2));
     } finally {
       setBusy("");
     }
@@ -18098,8 +18345,8 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
       setLoadNotice(`\u672C\u6B21\u65B0\u589E ${next.rows.length} \u6761\uFF0C\u5DF2\u52A0\u8F7D ${page.rows.length} \u6761${next.nextOffset === void 0 ? "\uFF0C\u5217\u8868\u5DF2\u5168\u90E8\u52A0\u8F7D\u3002" : "\uFF0C\u53EF\u7EE7\u7EED\u52A0\u8F7D\u3002"}`);
     });
   };
-  const fileList = (id2, files) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "import-files", children: files.map((file2, index) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  const fileList = (id2, files) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "import-files", children: files.map((file2, index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
       import_dsh_client_ui_primitives2.Button,
       {
         size: "sm",
@@ -18109,7 +18356,7 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
         children: file2.name
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { className: "muted", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { className: "muted", children: [
       file2.size.toLocaleString(),
       " \u5B57\u8282"
     ] })
@@ -18123,10 +18370,10 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
     const title = available ? row.displayTitle ?? row.title : row.title;
     const open2 = expanded[row.sourceId] ?? !!search.trim();
     const checked = available && selected.includes(row.key);
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-session", "data-selected": checked, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-session-label", children: [
-          available && !child ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-session", "data-selected": checked, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-session-label", children: [
+          available && !child ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             import_dsh_client_ui_primitives2.Checkbox,
             {
               label: title,
@@ -18134,8 +18381,8 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               disabled: !!busy || !checked && selected.length >= maxSelection,
               onChange: (value) => setSelected((current) => value ? [...current, row.key] : current.filter((key) => key !== row.key))
             }
-          ) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: title }),
-          !!children.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          ) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: title }),
+          !!children.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               size: "sm",
@@ -18144,13 +18391,13 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               "aria-label": `${open2 ? "\u6536\u8D77" : "\u5C55\u5F00"} ${title} \u7684\u5B50\u4F1A\u8BDD`,
               "aria-expanded": open2,
               onClick: () => setExpanded((current) => ({ ...current, [row.sourceId]: !open2 })),
-              icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 14 })
+              icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 14 })
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { className: "muted", children: child ? "\u5B50\u4F1A\u8BDD" : placeholder ? "\u4E3B\u4F1A\u8BDD\u672A\u52A0\u8F7D" : available ? date6(row.updated) : "\u7F3A\u5C11\u672C\u673A\u539F\u6863" })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { className: "muted", children: child ? "\u5B50\u4F1A\u8BDD" : placeholder ? "\u4E3B\u4F1A\u8BDD\u672A\u52A0\u8F7D" : available ? date6(row.updated) : "\u7F3A\u5C11\u672C\u673A\u539F\u6863" })
       ] }),
-      open2 && !!children.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "import-branches", children: children.map(sessionRow) })
+      open2 && !!children.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "import-branches", children: children.map(sessionRow) })
     ] }, row.sourceId);
   };
   const watchImport = async (id2, roots) => {
@@ -18180,7 +18427,7 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
       return;
     }
   };
-  import_react6.default.useEffect(() => {
+  import_react7.default.useEffect(() => {
     const pending = !archiveId && catalog.jobs.get(cacheKey);
     if (pending) void perform("\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026", () => watchImport(pending.id, pending.selected));
   }, [archiveId, cacheKey, catalog]);
@@ -18195,20 +18442,20 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
       await watchImport(id2, selected);
     });
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("main", { className: "sessivra-import", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: importPanelStyles }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-frame", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("header", { className: "import-header", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h1", { children: archiveId ? "\u4F1A\u8BDD\u539F\u59CB\u5F52\u6863" : "\u5BFC\u5165\u4F1A\u8BDD" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "muted", children: archiveId ? "\u67E5\u770B\u5E76\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6\u3002" : "\u4ECE Codex \u6216 Claude Code \u5BFC\u5165\u4F1A\u8BDD\uFF0C\u5728 DSH \u7EE7\u7EED\u5BF9\u8BDD\u3002" })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("main", { className: "sessivra-import", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("style", { children: importPanelStyles }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-frame", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("header", { className: "import-header", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h1", { children: archiveId ? "\u4F1A\u8BDD\u539F\u59CB\u5F52\u6863" : "\u5BFC\u5165\u4F1A\u8BDD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "muted", children: archiveId ? "\u67E5\u770B\u5E76\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6\u3002" : "\u4ECE Codex \u6216 Claude Code \u5BFC\u5165\u4F1A\u8BDD\uFF0C\u5728 DSH \u7EE7\u7EED\u5BF9\u8BDD\u3002" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "import-actions", children: archiveId ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", onClick: back, children: "\u8FD4\u56DE\u5BFC\u5165\u4F1A\u8BDD" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-          pickDirectory && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "import-actions", children: archiveId ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", onClick: back, children: "\u8FD4\u56DE\u5BFC\u5165\u4F1A\u8BDD" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+          pickDirectory && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               variant: "outline",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
               disabled: !!busy,
               onClick: () => void perform("\u6B63\u5728\u9009\u62E9\u6587\u4EF6\u5939\u2026", async () => {
                 const path2 = await pickDirectory();
@@ -18217,11 +18464,11 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               children: "\u9009\u62E9\u6587\u4EF6\u5939"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               variant: "outline",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 }),
               disabled: loading || !!busy,
               onClick: () => {
                 catalog.pages.delete(cacheKey);
@@ -18231,11 +18478,11 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               children: "\u5237\u65B0"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               variant: "primary",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconDownloadOutlineRegular, { size: 16 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconDownloadOutlineRegular, { size: 16 }),
               disabled: !preview || loading || !selected.length || !!busy,
               onClick: submit,
               children: "\u5BFC\u5165\u6240\u9009\u4F1A\u8BDD"
@@ -18243,9 +18490,9 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
           )
         ] }) })
       ] }),
-      !archiveId && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-toolbar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-controls", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.SegmentedTabs, { items: sourceTabs, value: source2, label: "\u6765\u6E90", onChange: (value) => {
+      !archiveId && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-toolbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-controls", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.SegmentedTabs, { items: sourceTabs, value: source2, label: "\u6765\u6E90", onChange: (value) => {
             if (busy || value === source2) return;
             catalog.source = value;
             const nextFolder = catalog.folders[value];
@@ -18255,19 +18502,19 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
             setSource(value);
             setFolder(nextFolder);
           } }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-memory", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { "aria-hidden": "true", children: globalMemoryLabel }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.Switch, { label: globalMemoryLabel, checked: globalMemory, onChange: setGlobalMemory, disabled: !!busy })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-memory", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "aria-hidden": "true", children: globalMemoryLabel }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.Switch, { label: globalMemoryLabel, checked: globalMemory, onChange: setGlobalMemory, disabled: !!busy })
           ] })
         ] }),
-        folder && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-folder muted", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { title: folder, children: folder }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "ghost", disabled: !!busy, onClick: () => changeFolder(void 0), children: "\u4F7F\u7528\u9ED8\u8BA4\u76EE\u5F55" })
+        folder && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-folder muted", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { title: folder, children: folder }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "ghost", disabled: !!busy, onClick: () => changeFolder(void 0), children: "\u4F7F\u7528\u9ED8\u8BA4\u76EE\u5F55" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           import_dsh_client_ui_primitives2.Input,
           {
-            icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 16 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 16 }),
             "aria-label": "\u641C\u7D22\u9879\u76EE\u6216\u4F1A\u8BDD",
             placeholder: "\u641C\u7D22\u9879\u76EE\u6216\u4F1A\u8BDD",
             value: search,
@@ -18279,41 +18526,41 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
         )
       ] })
     ] }),
-    archiveId ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "import-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-frame import-content", children: [
-      loading && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "muted", role: "status", children: "\u6B63\u5728\u8BFB\u53D6\u5F52\u6863\u2026" }),
-      error51 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "alert", children: error51 }),
-      busy && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "muted", role: "status", children: busy }),
+    archiveId ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "import-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-frame import-content", children: [
+      loading && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "muted", role: "status", children: "\u6B63\u5728\u8BFB\u53D6\u5F52\u6863\u2026" }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { role: "alert", children: error51 }),
+      busy && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "muted", role: "status", children: busy }),
       archive && fileList(archiveId, archive)
-    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_jsx_runtime7.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "import-scroll", ref: scroll, id: sourceTab.panelId, role: "tabpanel", "aria-labelledby": sourceTab.id, "aria-busy": loading, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-frame import-content", children: [
-      !!selected.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { className: "muted", "aria-live": "polite", children: [
+    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_jsx_runtime8.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "import-scroll", ref: scroll, id: sourceTab.panelId, role: "tabpanel", "aria-labelledby": sourceTab.id, "aria-busy": loading, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-frame import-content", children: [
+      !!selected.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { className: "muted", "aria-live": "polite", children: [
         "\u5DF2\u9009 ",
         selected.length,
         " \u9879"
       ] }),
-      loading && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "muted", role: "status", children: [
+      loading && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "muted", role: "status", children: [
         "\u6B63\u5728\u52A0\u8F7D ",
         sourceTab.label,
         " \u4F1A\u8BDD\u2026"
       ] }),
-      busy && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "muted", role: "status", children: busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" && job?.phase === "importing" ? `\u6B63\u5728\u5BFC\u5165 ${Math.min(job.completed + 1, job.total)} / ${job.total} \u6761\u4F1A\u8BDD${job.title ? ` \xB7 ${job.title}` : ""}` : busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" ? "\u6B63\u5728\u67E5\u627E\u6240\u9009\u4E3B\u4F1A\u8BDD\u53CA\u5B50\u4F1A\u8BDD\u2026" : busy }),
-      loadNotice && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "muted", role: "status", children: loadNotice }),
-      error51 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "alert", children: error51 }),
-      report && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { "aria-label": "\u5BFC\u5165\u7ED3\u679C", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("h2", { children: [
+      busy && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "muted", role: "status", children: busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" && job?.phase === "importing" ? `\u6B63\u5728\u5BFC\u5165 ${Math.min(job.completed + 1, job.total)} / ${job.total} \u6761\u4F1A\u8BDD${job.title ? ` \xB7 ${job.title}` : ""}` : busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" ? "\u6B63\u5728\u67E5\u627E\u6240\u9009\u4E3B\u4F1A\u8BDD\u53CA\u5B50\u4F1A\u8BDD\u2026" : busy }),
+      loadNotice && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "muted", role: "status", children: loadNotice }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { role: "alert", children: error51 }),
+      report && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { "aria-label": "\u5BFC\u5165\u7ED3\u679C", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h2", { children: [
           report.failures.length ? "\u5BFC\u5165\u5B8C\u6210\uFF0C\u90E8\u5206\u4F1A\u8BDD\u5931\u8D25" : "\u5BFC\u5165\u5B8C\u6210",
           " \xB7 ",
           report.sessions.length,
           " \u6761\u53EF\u7EE7\u7EED"
         ] }),
-        report.failures.map((row, index) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { role: "alert", children: [
+        report.failures.map((row, index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { role: "alert", children: [
           row.title ?? preview?.rows.find((candidate) => candidate.key === row.key)?.title,
           "\uFF1A",
           row.message
         ] }, row.key + ":" + index)),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "import-results", children: report.sessions.map((row) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { className: row.parentId ? "import-result-child" : void 0, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "import-result-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: row.title }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "import-results", children: report.sessions.map((row) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { className: row.parentId ? "import-result-child" : void 0, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "import-result-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: row.title }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               import_dsh_client_ui_primitives2.Button,
               {
                 size: "sm",
@@ -18324,55 +18571,55 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { className: "muted", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { className: "muted", children: [
             row.status === "existing" ? "\u5DF2\u5BFC\u5165 \xB7 " : "",
             row.projectedMessages,
             " \u6761\u6B63\u6587"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("details", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("summary", { children: "\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("details", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("summary", { children: "\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6" }),
             fileList(row.id, row.files)
           ] })
         ] }, row.id)) })
       ] }),
-      !!projects.size && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { "aria-label": "\u9879\u76EE", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { children: "\u9879\u76EE" }),
-        [...projects].map(([key, group]) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("details", { className: "import-project", open: !!search.trim(), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("summary", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { className: "import-chevron", size: 14 }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: group.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { className: "muted", children: [
+      !!projects.size && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { "aria-label": "\u9879\u76EE", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: "\u9879\u76EE" }),
+        [...projects].map(([key, group]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("details", { className: "import-project", open: !!search.trim(), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("summary", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { className: "import-chevron", size: 14 }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: group.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { className: "muted", children: [
               group.rows.length,
               " \u4E2A\u4F1A\u8BDD"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { children: group.rows.map(sessionRow) })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { children: group.rows.map(sessionRow) })
         ] }, search.trim() + ":" + key))
       ] }),
-      !!standalone.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { "aria-label": "\u72EC\u7ACB\u4F1A\u8BDD", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { children: "\u72EC\u7ACB\u4F1A\u8BDD" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { children: standalone.map(sessionRow) })
+      !!standalone.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { "aria-label": "\u72EC\u7ACB\u4F1A\u8BDD", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: "\u72EC\u7ACB\u4F1A\u8BDD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { children: standalone.map(sessionRow) })
       ] }),
-      preview && !projects.size && !standalone.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "muted", children: search.trim() ? preview.nextOffset === void 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002" : "\u5DF2\u52A0\u8F7D\u7684\u4F1A\u8BDD\u4E2D\u6CA1\u6709\u5339\u914D\u9879\u3002" : "\u6CA1\u6709\u627E\u5230\u672C\u673A\u53EF\u8BFB\u53D6\u7684\u4F1A\u8BDD\u3002" }),
-      preview?.nextOffset !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "import-more", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "outline", disabled: loading || !!busy, onClick: loadMore, children: busy === "\u6B63\u5728\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD\u2026" ? "\u52A0\u8F7D\u4E2D\u2026" : "\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD" }) }),
-      !!preview?.warnings.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("details", { className: "muted", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("summary", { children: "\u90E8\u5206\u8BB0\u5F55\u672A\u80FD\u52A0\u8F7D" }),
-        preview.warnings.map((warning) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: warning }, warning))
+      preview && !projects.size && !standalone.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "muted", children: search.trim() ? preview.nextOffset === void 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002" : "\u5DF2\u52A0\u8F7D\u7684\u4F1A\u8BDD\u4E2D\u6CA1\u6709\u5339\u914D\u9879\u3002" : "\u6CA1\u6709\u627E\u5230\u672C\u673A\u53EF\u8BFB\u53D6\u7684\u4F1A\u8BDD\u3002" }),
+      preview?.nextOffset !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "import-more", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "outline", disabled: loading || !!busy, onClick: loadMore, children: busy === "\u6B63\u5728\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD\u2026" ? "\u52A0\u8F7D\u4E2D\u2026" : "\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD" }) }),
+      !!preview?.warnings.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("details", { className: "muted", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("summary", { children: "\u90E8\u5206\u8BB0\u5F55\u672A\u80FD\u52A0\u8F7D" }),
+        preview.warnings.map((warning) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { children: warning }, warning))
       ] })
     ] }) }) })
   ] });
 }
 
 // src/session-tree-host.tsx
-var import_react9 = require("react");
+var import_react10 = require("react");
 
 // src/session-actions.tsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 
 // src/session-dialog.tsx
-var import_react7 = require("react");
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_react8 = require("react");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 function createSessionDialogStore() {
   let owner;
   let content = null;
@@ -18407,28 +18654,28 @@ function createSessionDialogStore() {
   };
 }
 function SessionDialogRequest({ dialogs, children }) {
-  const owner = (0, import_react7.useRef)(/* @__PURE__ */ Symbol("session-dialog")).current;
-  (0, import_react7.useLayoutEffect)(() => {
+  const owner = (0, import_react8.useRef)(/* @__PURE__ */ Symbol("session-dialog")).current;
+  (0, import_react8.useLayoutEffect)(() => {
     if (children) dialogs.show(owner, children);
     else dialogs.hide(owner);
   }, [dialogs, owner, children]);
-  (0, import_react7.useLayoutEffect)(() => () => dialogs.hide(owner), [dialogs, owner]);
+  (0, import_react8.useLayoutEffect)(() => () => dialogs.hide(owner), [dialogs, owner]);
   return null;
 }
 function SessionDialogOutlet({ dialogs }) {
-  const content = (0, import_react7.useSyncExternalStore)(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_jsx_runtime8.Fragment, { children: content });
+  const content = (0, import_react8.useSyncExternalStore)(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_jsx_runtime9.Fragment, { children: content });
 }
 
 // src/session-actions.tsx
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 function SessionActionsMenu({ session, pinned, actions: actions2, controls, dialogs, onChanged, alias, setAlias }) {
-  const [open, setOpen] = (0, import_react8.useState)(false);
-  const [dialog, setDialog] = (0, import_react8.useState)();
-  const [title, setTitle] = (0, import_react8.useState)(session.label);
-  const [busy, setBusy] = (0, import_react8.useState)(false);
-  const [error51, setError] = (0, import_react8.useState)("");
-  const composing = (0, import_react8.useRef)(false);
+  const [open, setOpen] = (0, import_react9.useState)(false);
+  const [dialog, setDialog] = (0, import_react9.useState)();
+  const [title, setTitle] = (0, import_react9.useState)(session.label);
+  const [busy, setBusy] = (0, import_react9.useState)(false);
+  const [error51, setError] = (0, import_react9.useState)("");
+  const composing = (0, import_react9.useRef)(false);
   const { Menu: Menu2, Modal: Modal2, Button: Button3 } = controls;
   const member = session.subagent && session.subagentKind === "teammate";
   const close = () => {
@@ -18437,7 +18684,7 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
       setError("");
     }
   };
-  const run = async (operation, failure = "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") => {
+  const run = async (operation, failure2 = "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") => {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -18446,7 +18693,7 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
       setDialog(void 0);
       onChanged();
     } catch {
-      setError(failure);
+      setError(failure2);
       setDialog((current) => current ?? "error");
     } finally {
       setBusy(false);
@@ -18459,9 +18706,9 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
     if (dialog === "rename") void run(() => member ? Promise.resolve(setAlias(title.trim())) : actions2.rename(session.id, title.trim()), member ? "\u663E\u793A\u540D\u79F0\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002" : void 0);
     else if (dialog === "archive") void run(() => actions2.archive(session.id), "\u5F52\u6863\u672A\u5B8C\u6210\u3002\u4F1A\u8BDD\u82E5\u6B63\u5728\u8FD0\u884C\uFF0C\u8BF7\u5148\u505C\u6B62\u540E\u518D\u91CD\u8BD5\u3002");
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "dshsm-session-actions", "data-open": open || Boolean(dialog), onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("style", { children: `.dshsm-session-actions{flex:none}.dshsm-native-children .dshsm-session-menu{width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm)}.dshsm-session-menu:hover{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-session-form{margin:0}.dshsm-session-form input{box-sizing:border-box;width:100%;height:44px;padding:7px 14px;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;font-weight:400;line-height:22px;outline:none}.dshsm-session-form input:focus-visible{border-color:var(--dsw-alias-label-secondary)}.dshsm-session-form input:disabled{color:var(--dsw-alias-label-dimmed)}.dshsm-session-form [role=alert]{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;margin:8px 0 0}.dshsm-session-hint{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;margin:8px 0 0}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "dshsm-session-actions", "data-open": open || Boolean(dialog), onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("style", { children: `.dshsm-session-actions{flex:none}.dshsm-native-children .dshsm-session-menu{width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm)}.dshsm-session-menu:hover{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-session-form{margin:0}.dshsm-session-form input{box-sizing:border-box;width:100%;height:44px;padding:7px 14px;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;font-weight:400;line-height:22px;outline:none}.dshsm-session-form input:focus-visible{border-color:var(--dsw-alias-label-secondary)}.dshsm-session-form input:disabled{color:var(--dsw-alias-label-dimmed)}.dshsm-session-form [role=alert]{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;margin:8px 0 0}.dshsm-session-hint{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;margin:8px 0 0}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
       Menu2,
       {
         open,
@@ -18469,7 +18716,7 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
         align: "end",
         autoFocus: true,
         onClose: () => setOpen(false),
-        anchor: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dshsm-session-menu", disabled: busy, "aria-label": `\u7BA1\u7406\u4F1A\u8BDD\uFF1A${alias || session.label}`, title: member ? "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" : "\u7BA1\u7406\u4F1A\u8BDD", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: "\xB7\xB7\xB7" }),
+        anchor: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dshsm-session-menu", disabled: busy, "aria-label": `\u7BA1\u7406\u4F1A\u8BDD\uFF1A${alias || session.label}`, title: member ? "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" : "\u7BA1\u7406\u4F1A\u8BDD", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: "\xB7\xB7\xB7" }),
         items: member ? [{ id: "rename", label: "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" }] : [{ id: "rename", label: "\u91CD\u547D\u540D" }, { id: "pin", label: pinned ? "\u53D6\u6D88\u7F6E\u9876" : "\u7F6E\u9876" }, { id: "archive", label: "\u5F52\u6863", disabled: session.running }],
         onSelect: (id2) => {
           setOpen(false);
@@ -18483,23 +18730,23 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
         }
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SessionDialogRequest, { dialogs, children: dialog && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(SessionDialogRequest, { dialogs, children: dialog && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
       Modal2,
       {
         open: true,
         title: dialog === "rename" ? member ? "\u8BBE\u7F6E\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u91CD\u547D\u540D\u4F1A\u8BDD" : dialog === "archive" ? "\u5F52\u6863\u4F1A\u8BDD" : "\u64CD\u4F5C\u672A\u5B8C\u6210",
         closeLabel: "\u5173\u95ED",
         onClose: close,
-        footer: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button3, { variant: "outline", disabled: busy, onClick: close, children: dialog === "error" ? "\u5173\u95ED" : "\u53D6\u6D88" }),
-          dialog !== "error" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button3, { variant: "primary", disabled: blocked, onClick: confirm, children: busy ? "\u5904\u7406\u4E2D\u2026" : dialog === "rename" ? member ? "\u4FDD\u5B58" : "\u91CD\u547D\u540D" : "\u5F52\u6863" })
+        footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button3, { variant: "outline", disabled: busy, onClick: close, children: dialog === "error" ? "\u5173\u95ED" : "\u53D6\u6D88" }),
+          dialog !== "error" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button3, { variant: "primary", disabled: blocked, onClick: confirm, children: busy ? "\u5904\u7406\u4E2D\u2026" : dialog === "rename" ? member ? "\u4FDD\u5B58" : "\u91CD\u547D\u540D" : "\u5F52\u6863" })
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("form", { className: "dshsm-session-form", onSubmit: (event) => {
+        children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("form", { className: "dshsm-session-form", onSubmit: (event) => {
           event.preventDefault();
           confirm();
         }, children: [
-          dialog === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { "data-modal-autofocus": true, "aria-label": member ? "\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u4F1A\u8BDD\u540D\u79F0", placeholder: member ? session.label : void 0, maxLength: member ? 60 : void 0, value: title, disabled: busy, onFocus: (event) => event.target.select(), onChange: (event) => {
+          dialog === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { "data-modal-autofocus": true, "aria-label": member ? "\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u4F1A\u8BDD\u540D\u79F0", placeholder: member ? session.label : void 0, maxLength: member ? 60 : void 0, value: title, disabled: busy, onFocus: (event) => event.target.select(), onChange: (event) => {
               setTitle(event.target.value);
               setError("");
             }, onCompositionStart: () => {
@@ -18512,17 +18759,17 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
                 if (!event.nativeEvent.isComposing) confirm();
               }
             } }),
-            member && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: "dshsm-session-hint", children: [
+            member && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { className: "dshsm-session-hint", children: [
               "\u539F\u540D\uFF1A",
               session.label,
               "\u3002\u663E\u793A\u540D\u79F0\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\uFF0C\u7559\u7A7A\u6062\u590D\u9ED8\u8BA4\u540D\u79F0\u3002"
             ] })
-          ] }) : dialog === "archive" ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { children: [
+          ] }) : dialog === "archive" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { children: [
             "\u5F52\u6863\u201C",
             session.label,
             "\u201D\u540E\u53EF\u5728\u5BBF\u4E3B\u7684\u5F52\u6863\u5217\u8868\u4E2D\u6062\u590D\u3002"
           ] }) : null,
-          error51 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { role: "alert", children: error51 })
+          error51 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "alert", children: error51 })
         ] })
       }
     ) })
@@ -18530,35 +18777,35 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
 }
 
 // src/session-tree-host.tsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 function NativeSessionTreeHost(props) {
   const selected = props.useSessions((list) => Object.values(list.byId).find((session) => (session.retainedBy.mainView ?? 0) > 0)?.id);
   const panelActive = props.usePanelInfo((info) => info.activePanelId !== null);
   const statuses = props.useSessionStatus((state) => state);
   const pinnedIds = new Set(props.useWorkspaces((state) => state.pinnedSessionIds));
-  const snapshot2 = (0, import_react9.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+  const snapshot2 = (0, import_react10.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
     NativeSessionChildren,
     {
       ...props,
       currentId: panelActive ? void 0 : selected,
       statuses,
       pinnedIds,
-      renderActions: (session) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
-        session.task && props.openTask && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dshsm-session-actions", title: "\u67E5\u770B\u4EFB\u52A1", onClick: (e) => {
+      renderActions: (session) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+        session.task && props.openTask && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dshsm-session-actions", title: "\u67E5\u770B\u4EFB\u52A1", onClick: (e) => {
           e.stopPropagation();
           props.openTask?.(session.task.id);
         }, children: "\u4EFB\u52A1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(SessionActionsMenu, { session: { ...session, running: statuses.get(session.id)?.running ?? session.running }, pinned: pinnedIds.has(session.id), actions: props.sessionActions, controls: props.controls, dialogs: props.dialogs, alias: snapshot2.aliases.get(session.id), setAlias: (name) => props.store.setAlias(session.id, name), onChanged: () => void props.store.refresh() })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SessionActionsMenu, { session: { ...session, running: statuses.get(session.id)?.running ?? session.running }, pinned: pinnedIds.has(session.id), actions: props.sessionActions, controls: props.controls, dialogs: props.dialogs, alias: snapshot2.aliases.get(session.id), setAlias: (name) => props.store.setAlias(session.id, name), onChanged: () => void props.store.refresh() })
       ] })
     }
   );
 }
 
 // src/session-navigation.tsx
-var import_react10 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 var import_react_dom2 = require("react-dom");
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 function createWorkspaceArchiveSource(slots) {
   let entry;
   let source2;
@@ -18690,10 +18937,10 @@ function revealNativeBranch(doc, store, id2, workspaces) {
   return stop;
 }
 function HistoryTaskAction({ action: { Button: Button3, open }, location, onOpen }) {
-  const request2 = import_react10.default.useRef();
-  const [busy, setBusy] = (0, import_react10.useState)(false);
-  const [error51, setError] = (0, import_react10.useState)("");
-  (0, import_react10.useEffect)(() => () => request2.current?.abort(), []);
+  const request2 = import_react11.default.useRef();
+  const [busy, setBusy] = (0, import_react11.useState)(false);
+  const [error51, setError] = (0, import_react11.useState)("");
+  (0, import_react11.useEffect)(() => () => request2.current?.abort(), []);
   const start = async () => {
     const controller = new AbortController();
     request2.current = controller;
@@ -18708,16 +18955,16 @@ function HistoryTaskAction({ action: { Button: Button3, open }, location, onOpen
       if (!controller.signal.aborted) setBusy(false);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dshsm-search-task", title: "\u6574\u7406\u6210\u4EFB\u52A1", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { size: "sm", variant: "ghost", "aria-label": "\u6574\u7406\u6210\u4EFB\u52A1", disabled: busy, onClick: () => void start(), children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("path", { d: "M4 6h14M4 12h9M4 18h9M18 13v8m-4-4h8" }) }) }) }),
-    error51 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { role: "alert", className: "dshsm-search-heading", style: { gridColumn: "1 / -1" }, children: error51 })
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dshsm-search-task", title: "\u6574\u7406\u6210\u4EFB\u52A1", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button3, { size: "sm", variant: "ghost", "aria-label": "\u6574\u7406\u6210\u4EFB\u52A1", disabled: busy, onClick: () => void start(), children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "M4 6h14M4 12h9M4 18h9M18 13v8m-4-4h8" }) }) }) }),
+    error51 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { role: "alert", className: "dshsm-search-heading", style: { gridColumn: "1 / -1" }, children: error51 })
   ] });
 }
 function SearchMatches({ store, openSession, target: target2, query, reveal, archivedIds, searchHistory, openMessage, taskAction, showTeam = true }) {
-  const snapshot2 = (0, import_react10.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const snapshot2 = (0, import_react11.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
   const matches = showTeam ? searchTeamMembers(store, query, archivedIds) : [];
-  const [history, setHistory] = (0, import_react10.useState)();
-  (0, import_react10.useEffect)(() => {
+  const [history, setHistory] = (0, import_react11.useState)();
+  (0, import_react11.useEffect)(() => {
     if (!searchHistory) return;
     let active = true;
     const timer = setTimeout(() => {
@@ -18737,13 +18984,13 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
   }, [query, searchHistory]);
   const currentHistory = history?.query === query ? history : void 0;
   const hasSupplement = Boolean(searchHistory) || matches.length > 0 || showTeam && (!snapshot2.loaded || Boolean(snapshot2.problem));
-  const [container] = (0, import_react10.useState)(() => target2.results.ownerDocument.createElement("div"));
-  (0, import_react10.useEffect)(() => {
+  const [container] = (0, import_react11.useState)(() => target2.results.ownerDocument.createElement("div"));
+  (0, import_react11.useEffect)(() => {
     container.dataset.dshsmSearch = "true";
     target2.results.after(container);
     return () => container.remove();
   }, [target2.results, container]);
-  (0, import_react10.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     const marked = /* @__PURE__ */ new Set();
     const mark = () => {
       if (hasSupplement) for (const sibling of target2.results.parentElement?.children ?? []) {
@@ -18773,9 +19020,9 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
     openSession(node);
     reveal(node.id);
   };
-  return (0, import_react_dom2.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("style", { children: `[data-dshsm-search-empty=true]{display:none!important}.dshsm-search-heading{color:var(--dsw-alias-label-tertiary);font-size:12px;padding:8px 12px 4px}.dshsm-search-result{display:block;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;padding:8px 12px;border-radius:var(--dsw-radius-md);font:inherit;cursor:pointer}.dshsm-search-result:hover,.dshsm-search-result:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-search-result:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}.dshsm-search-result:disabled{opacity:.65;cursor:default}.dshsm-search-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dshsm-search-result small{display:block;font-size:12px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("style", { children: `
+  return (0, import_react_dom2.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("style", { children: `[data-dshsm-search-empty=true]{display:none!important}.dshsm-search-heading{color:var(--dsw-alias-label-tertiary);font-size:12px;padding:8px 12px 4px}.dshsm-search-result{display:block;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;padding:8px 12px;border-radius:var(--dsw-radius-md);font:inherit;cursor:pointer}.dshsm-search-result:hover,.dshsm-search-result:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-search-result:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}.dshsm-search-result:disabled{opacity:.65;cursor:default}.dshsm-search-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dshsm-search-result small{display:block;font-size:12px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("style", { children: `
       .dshsm-search-hit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-inline-end:4px}
       .dshsm-search-task button{color:var(--dsw-alias-label-secondary)}
       @media (hover:hover){
@@ -18783,34 +19030,34 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
         .dshsm-search-hit:hover .dshsm-search-task,.dshsm-search-hit:focus-within .dshsm-search-task{opacity:1}
       }
     ` }),
-    matches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { "aria-label": "\u961F\u5458\u641C\u7D22\u7ED3\u679C", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dshsm-search-heading", children: [
+    matches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { "aria-label": "\u961F\u5458\u641C\u7D22\u7ED3\u679C", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dshsm-search-heading", children: [
         "\u961F\u5458 \xB7 ",
         matches.length
       ] }),
-      matches.slice(0, 50).map(({ node, display, path: path2 }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("button", { type: "button", className: "dshsm-search-result", disabled: !node.openable, title: `${display.title}
+      matches.slice(0, 50).map(({ node, display, path: path2 }) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("button", { type: "button", className: "dshsm-search-result", disabled: !node.openable, title: `${display.title}
 ${path2}`, onClick: () => open(node), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: display.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("small", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: display.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("small", { children: [
           node.teammateName,
           display.state ? ` \xB7 ${display.state}` : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("small", { children: path2 })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { children: path2 })
       ] }, node.id)),
-      matches.length > 50 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dshsm-search-heading", children: "\u4EC5\u663E\u793A\u524D 50 \u4E2A\u961F\u5458\uFF0C\u8BF7\u7F29\u5C0F\u641C\u7D22\u8303\u56F4\u3002" })
+      matches.length > 50 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dshsm-search-heading", children: "\u4EC5\u663E\u793A\u524D 50 \u4E2A\u961F\u5458\uFF0C\u8BF7\u7F29\u5C0F\u641C\u7D22\u8303\u56F4\u3002" })
     ] }),
-    showTeam && !snapshot2.loaded && !snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { role: "status", className: "dshsm-search-heading", children: "\u6B63\u5728\u641C\u7D22\u961F\u5458\u2026" }),
-    showTeam && snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { role: "alert", className: "dshsm-search-heading", children: [
+    showTeam && !snapshot2.loaded && !snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { role: "status", className: "dshsm-search-heading", children: "\u6B63\u5728\u641C\u7D22\u961F\u5458\u2026" }),
+    showTeam && snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { role: "alert", className: "dshsm-search-heading", children: [
       "\u961F\u5458\u641C\u7D22\u6682\u672A\u66F4\u65B0\uFF0C",
       snapshot2.problem,
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", onClick: () => void store.refresh(), children: "\u91CD\u8BD5" })
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", onClick: () => void store.refresh(), children: "\u91CD\u8BD5" })
     ] }),
-    searchHistory && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { "aria-label": "\u6D88\u606F\u6B63\u6587\u641C\u7D22\u7ED3\u679C", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dshsm-search-heading", title: currentHistory?.error, "aria-live": "polite", children: !currentHistory ? "\u6B63\u5728\u641C\u7D22\u6D88\u606F\u6B63\u6587\u2026" : currentHistory.error ? "\u6D88\u606F\u6B63\u6587\u6682\u65F6\u65E0\u6CD5\u641C\u7D22" : currentHistory.results?.items.length ? "\u6D88\u606F\u6B63\u6587" : "\u6CA1\u6709\u5339\u914D\u7684\u6D88\u606F\u6B63\u6587" }),
+    searchHistory && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { "aria-label": "\u6D88\u606F\u6B63\u6587\u641C\u7D22\u7ED3\u679C", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "dshsm-search-heading", title: currentHistory?.error, "aria-live": "polite", children: !currentHistory ? "\u6B63\u5728\u641C\u7D22\u6D88\u606F\u6B63\u6587\u2026" : currentHistory.error ? "\u6D88\u606F\u6B63\u6587\u6682\u65F6\u65E0\u6CD5\u641C\u7D22" : currentHistory.results?.items.length ? "\u6D88\u606F\u6B63\u6587" : "\u6CA1\u6709\u5339\u914D\u7684\u6D88\u606F\u6B63\u6587" }),
       currentHistory?.results?.items.map((hit) => {
         const location = { sessionId: hit.sessionId, seq: hit.seq };
-        return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dshsm-search-hit", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dshsm-search-hit", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
               type: "button",
@@ -18821,20 +19068,20 @@ ${path2}`, onClick: () => open(node), children: [
                 openMessage?.(location);
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: hit.snippet }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("small", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: hit.snippet }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("small", { children: [
                   hit.child ? "\u5B50\u4F1A\u8BDD \xB7 " : "",
                   snapshot2.aliases.get(hit.sessionId) ?? hit.title
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("small", { children: hit.cwd })
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { children: hit.cwd })
               ]
             }
           ),
-          taskAction && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(HistoryTaskAction, { action: taskAction, location, onOpen: clearSearch })
+          taskAction && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(HistoryTaskAction, { action: taskAction, location, onOpen: clearSearch })
         ] }, `${query}:${hit.sessionId}:${hit.seq}`);
       }),
-      currentHistory?.results?.more && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dshsm-search-heading", children: "\u8FD8\u6709\u66F4\u591A\u547D\u4E2D\uFF0C\u53EF\u7F29\u5C0F\u5173\u952E\u8BCD\u8303\u56F4\u3002" }),
-      currentHistory?.results?.partial && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dshsm-search-heading", children: "\u90E8\u5206\u5386\u53F2\u6682\u4E0D\u53EF\u8BFB\u3002" })
+      currentHistory?.results?.more && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "dshsm-search-heading", children: "\u8FD8\u6709\u66F4\u591A\u547D\u4E2D\uFF0C\u53EF\u7F29\u5C0F\u5173\u952E\u8BCD\u8303\u56F4\u3002" }),
+      currentHistory?.results?.partial && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "dshsm-search-heading", children: "\u90E8\u5206\u5386\u53F2\u6682\u4E0D\u53EF\u8BFB\u3002" })
     ] })
   ] }), container);
 }
@@ -18842,10 +19089,10 @@ function NativeTeamSearch(props) {
   const workspaces = props.useWorkspaces((state) => state.items);
   const archivedIds = props.useWorkspaces((state) => state.archivedSessionIds);
   const archiveFilter = props.useArchiveFilter((filter) => filter);
-  const pendingReveal = import_react10.default.useRef();
-  (0, import_react10.useEffect)(() => () => pendingReveal.current?.(), []);
-  const [search, setSearch] = (0, import_react10.useState)();
-  (0, import_react10.useEffect)(() => {
+  const pendingReveal = import_react11.default.useRef();
+  (0, import_react11.useEffect)(() => () => pendingReveal.current?.(), []);
+  const [search, setSearch] = (0, import_react11.useState)();
+  (0, import_react11.useEffect)(() => {
     let queued = false, stopped = false;
     let workspace;
     const scan = () => {
@@ -18877,7 +19124,7 @@ function NativeTeamSearch(props) {
     };
   }, []);
   const showTeam = archiveFilter === "default" || archiveFilter === "show";
-  return search && (showTeam || props.searchHistory) ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SearchMatches, { ...props, ...search, showTeam, archivedIds, reveal: (id2) => {
+  return search && (showTeam || props.searchHistory) ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SearchMatches, { ...props, ...search, showTeam, archivedIds, reveal: (id2) => {
     pendingReveal.current?.();
     pendingReveal.current = revealNativeBranch(document, props.store, id2, workspaces);
   } }) : null;
@@ -18887,20 +19134,20 @@ function selectParentUnavailable(owner) {
   return child?.address.mode === "continuable" && child.parentAvailable === false && owner.session?.running !== true ? { parentId: child.address.parentSessionId } : null;
 }
 function ParentUnavailableComposer({ store, openSession, matched, Button: Button3 }) {
-  const snapshot2 = (0, import_react10.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const snapshot2 = (0, import_react11.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
   const parent = snapshot2.nodes.get(matched.parentId);
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { role: "status", className: "dshsm-parent-notice", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("style", { children: `.dshsm-parent-notice{border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);min-height:54px;color:var(--dsw-alias-label-tertiary);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 24px 20px;padding:10px 16px;font-size:13px;line-height:20px}.dshsm-parent-notice strong{color:var(--dsw-alias-label-primary);font-weight:510}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: "\u6B64\u961F\u5458\u6682\u65F6\u53EA\u8BFB" }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: "\u7236\u4F1A\u8BDD\u5F53\u524D\u4E0D\u5728\u7EBF\uFF0C\u8BF7\u5148\u6253\u5F00\u7236\u4F1A\u8BDD\uFF0C\u518D\u8FD4\u56DE\u6B64\u961F\u5458\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", size: "sm", disabled: !parent || parent.subagent && !parent.openable, onClick: () => {
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { role: "status", className: "dshsm-parent-notice", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("style", { children: `.dshsm-parent-notice{border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);min-height:54px;color:var(--dsw-alias-label-tertiary);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 24px 20px;padding:10px 16px;font-size:13px;line-height:20px}.dshsm-parent-notice strong{color:var(--dsw-alias-label-primary);font-weight:510}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: "\u6B64\u961F\u5458\u6682\u65F6\u53EA\u8BFB" }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "\u7236\u4F1A\u8BDD\u5F53\u524D\u4E0D\u5728\u7EBF\uFF0C\u8BF7\u5148\u6253\u5F00\u7236\u4F1A\u8BDD\uFF0C\u518D\u8FD4\u56DE\u6B64\u961F\u5458\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button3, { variant: "outline", size: "sm", disabled: !parent || parent.subagent && !parent.openable, onClick: () => {
       if (parent) openSession(parent);
     }, children: "\u6253\u5F00\u7236\u4F1A\u8BDD" })
   ] });
 }
 
 // src/session-views.tsx
-var import_react12 = require("react");
+var import_react13 = require("react");
 var import_react_dom4 = require("react-dom");
 
 // src/split-layout.ts
@@ -18969,9 +19216,9 @@ function edgePreview(rect, edge) {
 }
 
 // src/compact-headers.tsx
-var import_react11 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 var import_react_dom3 = require("react-dom");
-var import_jsx_runtime12 = require("react/jsx-runtime");
+var import_jsx_runtime13 = require("react/jsx-runtime");
 var css2 = `
 [data-sessivra-compact]{height:40px!important;min-height:40px!important;padding:4px 12px!important;overflow:hidden}
 [data-sessivra-compact] [data-sessivra-tab-row]{display:none!important}
@@ -18981,12 +19228,12 @@ var css2 = `
 .sessivra-header-menu button.sessivra-pane-close{width:24px;height:28px}
 `;
 function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
-  const [open, setOpen] = (0, import_react11.useState)(false);
-  const registry2 = (0, import_react11.useSyncExternalStore)(headerViews.subscribe, headerViews.getSnapshot, headerViews.getSnapshot);
+  const [open, setOpen] = (0, import_react12.useState)(false);
+  const registry2 = (0, import_react12.useSyncExternalStore)(headerViews.subscribe, headerViews.getSnapshot, headerViews.getSnapshot);
   const native = sessionId ? registry2.get(sessionId) : void 0;
   const views = native?.views ?? seat.tabs.map((tab, index) => ({ id: String(index), label: tab.textContent?.trim() ?? "" }));
   if (!views.length) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "sessivra-header-menu", onPointerDown: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "sessivra-header-menu", onPointerDown: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
     Menu2,
     {
       open,
@@ -18994,8 +19241,8 @@ function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
       autoFocus: true,
       align: "start",
       onClose: () => setOpen(false),
-      anchor: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", draggable: false, className: "sessivra-pane-close", title: "\u5207\u6362\u4F1A\u8BDD\u89C6\u56FE", "aria-label": `\u89C6\u56FE\u83DC\u5355\uFF1A${label}`, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "m4 6 4 4 4-4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }) }),
-      items: views.map((view) => ({ id: view.id, label: view.label, icon: (native ? view.id === (native.current ?? "chat") : seat.tabs[Number(view.id)]?.getAttribute("aria-selected") === "true") ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-label": "\u5F53\u524D\u89C6\u56FE", children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", {}) })),
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", draggable: false, className: "sessivra-pane-close", title: "\u5207\u6362\u4F1A\u8BDD\u89C6\u56FE", "aria-label": `\u89C6\u56FE\u83DC\u5355\uFF1A${label}`, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "m4 6 4 4 4-4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }) }),
+      items: views.map((view) => ({ id: view.id, label: view.label, icon: (native ? view.id === (native.current ?? "chat") : seat.tabs[Number(view.id)]?.getAttribute("aria-selected") === "true") ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "aria-label": "\u5F53\u524D\u89C6\u56FE", children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", {}) })),
       onSelect: (id2) => {
         setOpen(false);
         if (native) native.selectView(id2);
@@ -19005,8 +19252,8 @@ function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
   ) });
 }
 function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, current }) {
-  const [seats, setSeats] = (0, import_react11.useState)([]);
-  (0, import_react11.useLayoutEffect)(() => {
+  const [seats, setSeats] = (0, import_react12.useState)([]);
+  (0, import_react12.useLayoutEffect)(() => {
     const markedHeaders = /* @__PURE__ */ new Set(), markedTabs = /* @__PURE__ */ new Set();
     const scan = () => {
       const headers = [...host.querySelectorAll("[data-sessivra-main-header],.sessivra-pane-native-header header")];
@@ -19037,17 +19284,17 @@ function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, curre
       for (const row of markedTabs) delete row.dataset.sessivraTabRow;
     };
   }, [host]);
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("style", { children: css2 }),
-    seats.map((seat) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_react11.default.Fragment, { children: [
-      seat.menu && (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ViewMenu, { seat, label: labelFor(seat.id), Menu: Menu2, headerViews, sessionId: seat.id === MAIN_PANE ? current : seat.id }), seat.menu),
-      (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "sessivra-pane-close", draggable: false, title: "\u5173\u95ED\u89C6\u56FE", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${labelFor(seat.id)}`, onPointerDown: (event) => event.stopPropagation(), onDragStart: (event) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: css2 }),
+    seats.map((seat) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_react12.default.Fragment, { children: [
+      seat.menu && (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ViewMenu, { seat, label: labelFor(seat.id), Menu: Menu2, headerViews, sessionId: seat.id === MAIN_PANE ? current : seat.id }), seat.menu),
+      (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "sessivra-pane-close", draggable: false, title: "\u5173\u95ED\u89C6\u56FE", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${labelFor(seat.id)}`, onPointerDown: (event) => event.stopPropagation(), onDragStart: (event) => {
         event.preventDefault();
         event.stopPropagation();
       }, onClick: (event) => {
         event.stopPropagation();
         close(seat.id);
-      }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) }), seat.corner)
+      }, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) }), seat.corner)
     ] }, seat.id))
   ] });
 }
@@ -19067,11 +19314,11 @@ function unwrap(result2) {
   return result2.value;
 }
 var editorId = 0;
-function memoryCard(doc, api, sessionId, current, observed) {
+function memoryCard(doc, api, sessionId, turn, observed) {
   const card = doc.createElement("details");
   card.className = "sessivra-memory";
   const summary = doc.createElement("summary");
-  summary.textContent = observed ? `\u672C\u8F6E\u8BB0\u5FC6 \xB7 v${observed.revision}` : current ? "\u4F1A\u8BDD\u8BB0\u5FC6" : "\u6DFB\u52A0\u4F1A\u8BDD\u8BB0\u5FC6";
+  summary.textContent = observed ? `\u672C\u8F6E\u8BB0\u5FC6 \xB7 v${observed.revision}` : "\u6DFB\u52A0\u4F1A\u8BDD\u8BB0\u5FC6";
   card.append(summary);
   if (observed) {
     const body = doc.createElement("p");
@@ -19101,7 +19348,7 @@ function memoryCard(doc, api, sessionId, current, observed) {
   form.append(label, input, actions2);
   const edit = doc.createElement("button");
   edit.type = "button";
-  edit.textContent = observed || current ? "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6" : "\u586B\u5199\u8BB0\u5FC6";
+  edit.textContent = observed ? "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6" : "\u586B\u5199\u8BB0\u5FC6";
   card.append(edit, form, status);
   let revision = 0;
   const closeEditor = () => {
@@ -19113,10 +19360,14 @@ function memoryCard(doc, api, sessionId, current, observed) {
     edit.disabled = true;
     status.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7248\u672C\u2026";
     try {
-      const { current: current2 } = unwrap(await api.sessionMemory(sessionId, []));
+      const current = observed ? unwrap(await api.sessionMemory(sessionId, [])).records.find((entry) => entry.id === observed.id) : void 0;
       if (!card.isConnected) return;
-      revision = current2?.revision ?? 0;
-      input.value = current2?.text ?? "";
+      if (observed && !current) {
+        status.textContent = "\u8FD9\u6761\u8BB0\u5FC6\u5DF2\u5220\u9664\u3002\u6B64\u5904\u663E\u793A\u5386\u53F2\u5FEB\u7167\u3002";
+        return;
+      }
+      revision = current?.revision ?? 0;
+      input.value = current?.text ?? "";
       status.textContent = "";
       form.hidden = false;
       edit.hidden = true;
@@ -19143,15 +19394,11 @@ function memoryCard(doc, api, sessionId, current, observed) {
     save.disabled = cancel.disabled = input.readOnly = true;
     status.textContent = "\u6B63\u5728\u4FDD\u5B58\u2026";
     try {
-      const updated = unwrap(await api.saveSessionMemory(sessionId, { revision, text: text2 }));
-      status.textContent = `\u5DF2\u4FDD\u5B58 v${updated.revision}\uFF0C\u4E0B\u8F6E\u751F\u6548\u3002`;
-      if (!observed) {
-        summary.textContent = "\u4F1A\u8BDD\u8BB0\u5FC6";
-        edit.textContent = "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6";
-      }
+      const updated = unwrap(await api.saveMemoryEntry(sessionId, { revision, text: text2, ...observed ? { id: observed.id } : { turn } }));
+      status.textContent = updated.enabled ? `\u5DF2\u4FDD\u5B58 v${updated.revision}\uFF0C\u4E0B\u8F6E\u751F\u6548\u3002` : `\u5DF2\u4FDD\u5B58 v${updated.revision}\u3002\u8BE5\u8BB0\u5FC6\u5DF2\u505C\u7528\u3002`;
       closeEditor();
     } catch (error51) {
-      status.textContent = String(error51).includes("MEMORY_VERSION_CONFLICT") ? "\u8BB0\u5FC6\u5DF2\u5728\u522B\u5904\u66F4\u65B0\u3002\u8BF7\u590D\u5236\u8349\u7A3F\uFF0C\u53D6\u6D88\u540E\u91CD\u65B0\u6253\u5F00\u3002" : "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u8BF7\u91CD\u8BD5\u3002";
+      status.textContent = String(error51).includes("MEMORY_VERSION_CONFLICT") ? "\u8BB0\u5FC6\u5DF2\u5728\u522B\u5904\u66F4\u65B0\u3002\u8BF7\u590D\u5236\u8349\u7A3F\uFF0C\u53D6\u6D88\u540E\u91CD\u65B0\u6253\u5F00\u3002" : String(error51).includes("MEMORY_ACTIVE_LIMIT") ? "\u672C\u4F1A\u8BDD\u5DF2\u6709 12 \u6761\u542F\u7528\u8BB0\u5FC6\u3002\u8BF7\u5148\u5728\u8BB0\u5FC6\u5E93\u505C\u7528\u4E00\u6761\u3002" : "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u8BF7\u91CD\u8BD5\u3002";
     } finally {
       save.disabled = cancel.disabled = input.readOnly = false;
     }
@@ -19176,7 +19423,7 @@ function mountSessionMemory(host, api) {
     for (const chat of host.querySelectorAll("[data-conversation-content][data-conversation-session]")) {
       const sessionId = chat.dataset.conversationSession;
       if (!sessionId) continue;
-      const tails = [...chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")].filter((tail) => tail.closest("[data-conversation-content]") === chat && /^\d+$/.test(tail.dataset.turnTail ?? "")).slice(-100);
+      const tails = [...chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")].filter((tail) => tail.closest("[data-conversation-content]") === chat && /^\d+$/.test(tail.dataset.turnTail ?? ""));
       if (!tails.length) continue;
       chats.add(chat);
       const turns = tails.map((tail) => Number(tail.dataset.turnTail));
@@ -19186,9 +19433,17 @@ function mountSessionMemory(host, api) {
         const request2 = { key, view: void 0 };
         views.set(chat, request2);
         loading = request2;
-        void api.sessionMemory(sessionId, turns).then((result2) => {
-          if (!mounted || views.get(chat) !== request2 || !result2.ok) return;
-          request2.view = result2.value;
+        const load = async () => {
+          const all = unwrap(await api.sessionMemory(sessionId, turns.slice(0, 100)));
+          for (let offset = 100; offset < turns.length && mounted && views.get(chat) === request2; offset += 100) {
+            const page = unwrap(await api.sessionMemory(sessionId, turns.slice(offset, offset + 100)));
+            Object.assign(all.snapshots, page.snapshots);
+          }
+          return all;
+        };
+        void load().then((view) => {
+          if (!mounted || views.get(chat) !== request2) return;
+          request2.view = view;
           schedule();
         }).catch(() => {
         });
@@ -19197,17 +19452,21 @@ function mountSessionMemory(host, api) {
         const turn = turns[index];
         const cardKey = JSON.stringify([sessionId, turn]);
         const card = cards.get(tail);
-        const observed = loading.view?.turns[turn];
+        const observed = loading.view?.snapshots[turn] ?? [];
         const canManage = loading.view && index === tails.length - 1;
         if (card?.key === cardKey && card.element.parentElement === tail.parentElement) {
+          if (loading.view) card.add.hidden = !canManage;
           seen.add(tail);
           continue;
         }
-        if (!observed && !canManage) continue;
+        if (!observed.length && !canManage) continue;
         card?.element.remove();
-        const element = memoryCard(doc, api, sessionId, loading.view?.current ?? null, observed);
+        const element = doc.createElement("div");
+        const add = memoryCard(doc, api, sessionId, turn);
+        add.hidden = !canManage;
+        element.append(...observed.map((snapshot2) => memoryCard(doc, api, sessionId, turn, snapshot2)), add);
         tail.after(element);
-        cards.set(tail, { key: cardKey, element });
+        cards.set(tail, { key: cardKey, element, add });
         seen.add(tail);
       }
     }
@@ -19238,7 +19497,7 @@ function mountSessionMemory(host, api) {
 }
 
 // src/session-views.tsx
-var import_jsx_runtime13 = require("react/jsx-runtime");
+var import_jsx_runtime14 = require("react/jsx-runtime");
 function SessionViewContent(props) {
   const session = props.useSession((value) => value);
   const conversation = props.useConversation((value) => value);
@@ -19247,7 +19506,7 @@ function SessionViewContent(props) {
   const pending = session.subagent?.address.mode === "continuable" && session.subagent.parentAvailable === void 0;
   const settling = !active && session.openState === "loading" && blank !== true || pending;
   const hero = !active && (session.openState === "open" || blank === true);
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_jsx_runtime13.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_jsx_runtime14.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
 }
 function createSessionViews(sessions) {
   let snapshot2 = [];
@@ -19294,7 +19553,7 @@ function createSessionViews(sessions) {
     }
   };
 }
-var styles4 = `
+var styles5 = `
 [data-sessivra-views]{display:flex!important;flex-direction:column;position:relative!important;min-height:0;isolation:isolate;overflow:hidden}
 [data-sessivra-views]>[data-conversation-content]{position:absolute!important;left:var(--sessivra-main-left,0px)!important;top:var(--sessivra-main-top,0px)!important;width:var(--sessivra-main-width,100%)!important;height:var(--sessivra-main-height,0px)!important;min-width:0!important;min-height:0!important;max-width:none!important;box-sizing:border-box;z-index:1;overflow:hidden}
 [data-sessivra-views][data-sessivra-split=true] [data-sessivra-main-header]{position:absolute!important;left:var(--sessivra-main-left,0px);top:var(--sessivra-header-top,0px);width:var(--sessivra-main-width,100%);min-width:0;box-sizing:border-box;z-index:4}
@@ -19324,28 +19583,28 @@ var styles4 = `
 `;
 var position = (rect) => ({ left: rect.x, top: rect.y, width: rect.width, height: rect.height });
 function SessionViews(props) {
-  const panes = (0, import_react12.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
-  (0, import_react12.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  const panes = (0, import_react13.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
+  (0, import_react13.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
   const listedCurrent = props.useSessions((list) => Object.values(list.byId).find((row) => (row.retainedBy.mainView ?? 0) > 0)?.id);
-  const [nativeCurrent, setNativeCurrent] = (0, import_react12.useState)();
+  const [nativeCurrent, setNativeCurrent] = (0, import_react13.useState)();
   const current = listedCurrent ?? nativeCurrent;
   const panel = props.usePanelInfo((info) => info.activePanelId);
-  const [host, setHost] = (0, import_react12.useState)();
+  const [host, setHost] = (0, import_react13.useState)();
   const { fish, memoryApi } = props;
-  (0, import_react12.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
-  (0, import_react12.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
-  const [canvas, setCanvas] = (0, import_react12.useState)(null);
-  const [size, setSize] = (0, import_react12.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
-  const [layout, setLayout] = (0, import_react12.useState)(mainLayout);
-  const [notice, setNotice] = (0, import_react12.useState)("");
-  const [preview, setPreview] = (0, import_react12.useState)();
-  const drag = (0, import_react12.useRef)({ consumed: false });
-  const resize = (0, import_react12.useRef)();
-  const pointerDock = (0, import_react12.useRef)();
-  const suppressClick = (0, import_react12.useRef)(0);
-  const splitSerial = (0, import_react12.useRef)(0);
-  const promotion = (0, import_react12.useRef)();
-  const [promoting, setPromoting] = (0, import_react12.useState)();
+  (0, import_react13.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
+  (0, import_react13.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
+  const [canvas, setCanvas] = (0, import_react13.useState)(null);
+  const [size, setSize] = (0, import_react13.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
+  const [layout, setLayout] = (0, import_react13.useState)(mainLayout);
+  const [notice, setNotice] = (0, import_react13.useState)("");
+  const [preview, setPreview] = (0, import_react13.useState)();
+  const drag = (0, import_react13.useRef)({ consumed: false });
+  const resize = (0, import_react13.useRef)();
+  const pointerDock = (0, import_react13.useRef)();
+  const suppressClick = (0, import_react13.useRef)(0);
+  const splitSerial = (0, import_react13.useRef)(0);
+  const promotion = (0, import_react13.useRef)();
+  const [promoting, setPromoting] = (0, import_react13.useState)();
   const labelFor = (id2) => props.store.getSnapshot().nodes.get(id2 === MAIN_PANE ? current ?? "" : id2)?.label ?? panes.find((pane) => pane.id === id2)?.label ?? "\u4F1A\u8BDD";
   const close = (id2) => {
     if (id2 !== MAIN_PANE) {
@@ -19360,7 +19619,7 @@ function SessionViews(props) {
     promotion.current = { closed: current ?? "", replacement: replacement.id };
     setPromoting(replacement.id);
   };
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     if (!promoting || promotion.current?.replacement !== promoting) return;
     const node = props.store.getSnapshot().nodes.get(promoting);
     props.selectSession(node?.subagent ? { parentSessionId: node.parentId, childSessionId: node.id, mode: node.subagentMode } : promoting);
@@ -19372,7 +19631,7 @@ function SessionViews(props) {
     }, 1e4);
     return () => window.clearTimeout(timer);
   }, [promoting, props.selectSession, props.store]);
-  const geometry = (0, import_react12.useMemo)(() => splitGeometry(layout, size.width, size.height), [layout, size.width, size.height]);
+  const geometry = (0, import_react13.useMemo)(() => splitGeometry(layout, size.width, size.height), [layout, size.width, size.height]);
   const focus = (id2) => queueMicrotask(() => [...document.querySelectorAll("[data-sessivra-pane]")].find((element) => element.dataset.sessivraPane === id2)?.focus());
   const dock = (id2, destination, edge) => {
     const source2 = id2 === current ? MAIN_PANE : id2;
@@ -19394,7 +19653,7 @@ function SessionViews(props) {
     setNotice("");
     focus(source2);
   };
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     let mounted;
     const scan = () => {
       const content = [...document.querySelectorAll("[data-conversation-content]")].find((element) => !element.closest("[data-sessivra-pane]") && element.parentElement?.hasAttribute("data-phase"));
@@ -19408,7 +19667,7 @@ function SessionViews(props) {
     scan();
     return () => observer.disconnect();
   }, []);
-  (0, import_react12.useLayoutEffect)(() => {
+  (0, import_react13.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     host.dataset.sessivraViews = "true";
     return () => {
@@ -19416,7 +19675,7 @@ function SessionViews(props) {
       for (const name of ["left", "top", "width", "height"]) host.style.removeProperty(`--sessivra-main-${name}`);
     };
   }, [host, panel]);
-  (0, import_react12.useLayoutEffect)(() => {
+  (0, import_react13.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const header = host.querySelector(':scope > [data-slot="conversation.header"] header') ?? host.querySelector(":scope > header");
     host.dataset.sessivraSplit = String(panes.length > 0);
@@ -19434,7 +19693,7 @@ function SessionViews(props) {
       }
     };
   }, [host, panel, panes.length, current]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     const visible = new Set(panel === null ? [current, ...panes.map((pane) => pane.id)] : []);
     const marked = /* @__PURE__ */ new Set();
     const sync = () => {
@@ -19454,7 +19713,7 @@ function SessionViews(props) {
       for (const row of marked) delete row.dataset.sessivraVisible;
     };
   }, [current, panes, panel]);
-  (0, import_react12.useLayoutEffect)(() => {
+  (0, import_react13.useLayoutEffect)(() => {
     if (!canvas || !host) return;
     const measure = () => {
       const rect = canvas.getBoundingClientRect(), outer = host.getBoundingClientRect();
@@ -19473,7 +19732,7 @@ function SessionViews(props) {
       window.removeEventListener("resize", measure);
     };
   }, [canvas, host, panes.length, current]);
-  (0, import_react12.useLayoutEffect)(() => {
+  (0, import_react13.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const rect = geometry.panes.get(MAIN_PANE);
     if (!rect) return;
@@ -19484,11 +19743,11 @@ function SessionViews(props) {
       host.style.removeProperty("--sessivra-header-top");
     };
   }, [host, panel, geometry, size.x, size.y, size.header, panes.length]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     const retained = new Set(panes.map((pane) => pane.id));
     setLayout((previous) => paneIds(previous).filter((id2) => id2 !== MAIN_PANE && !retained.has(id2)).reduce((next, id2) => removePane(next, id2) ?? mainLayout(), previous));
   }, [panes]);
-  (0, import_react12.useLayoutEffect)(() => {
+  (0, import_react13.useLayoutEffect)(() => {
     if (current && promotion.current?.replacement === current) {
       setLayout((previous) => promotePane(previous, current));
       promotion.current = void 0;
@@ -19499,7 +19758,7 @@ function SessionViews(props) {
     }
     if (current) props.views.close(current);
   }, [current, props.views]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     if (!host || !canvas || panel !== null) return;
     const hit = (event) => {
       const bounds = canvas.getBoundingClientRect(), x = event.clientX - bounds.left, y = event.clientY - bounds.top;
@@ -19654,26 +19913,26 @@ function SessionViews(props) {
   };
   const previewSource = drag.current.source ?? pointerDock.current?.source;
   if (!host || panel !== null) return null;
-  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: styles4 }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
-      notice && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
+  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("style", { children: styles5 }),
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
+      notice && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
       panes.map((pane) => {
         const rect = geometry.panes.get(pane.id);
         if (!rect) return null;
-        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
+        return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
             event.dataTransfer.setData("text/plain", pane.id);
             event.dataTransfer.effectAllowed = "move";
           }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
-            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
+            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
         ] }, pane.id);
       }),
-      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         "div",
         {
           role: "separator",
@@ -19723,13 +19982,13 @@ function SessionViews(props) {
         },
         node.id
       )),
-      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) })
+      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) })
     ] })
   ] }), host);
 }
 
 // src/native-pane-header.tsx
-var import_jsx_runtime14 = require("react/jsx-runtime");
+var import_jsx_runtime15 = require("react/jsx-runtime");
 function mirrorNativePaneHeader(slots) {
   let disposed = false, queued = false;
   let cleanup = [];
@@ -19765,7 +20024,7 @@ function mirrorNativePaneHeader(slots) {
             if (!alias) throw new Error(`Undeclared native header child: ${name}`);
             return props[method](alias, ...args);
           };
-          return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
+          return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
         };
         cleanup.push(slots.register({
           name: target2,
@@ -19790,7 +20049,7 @@ function mirrorNativePaneHeader(slots) {
 }
 
 // src/header-views.tsx
-var import_react13 = require("react");
+var import_react14 = require("react");
 function createHeaderViews() {
   let snapshot2 = /* @__PURE__ */ new Map();
   const listeners = /* @__PURE__ */ new Set();
@@ -19820,7 +20079,7 @@ function createHeaderViews() {
 }
 function HeaderViewsBridge(props) {
   const views = props.useConversationViews((views2) => views2), current = props.useStore((state) => state.view);
-  (0, import_react13.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
+  (0, import_react14.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
   return null;
 }
 function wireHeaderViews(slots, headerViews) {
@@ -19847,7 +20106,7 @@ function wireHeaderViews(slots, headerViews) {
 }
 
 // src/session-reference-drop.tsx
-var import_react14 = require("react");
+var import_react15 = require("react");
 function createSessionReferenceDrop() {
   const inputs = /* @__PURE__ */ new Map();
   return {
@@ -19874,14 +20133,14 @@ function createSessionReferenceDrop() {
   };
 }
 function SessionReferenceDropInput(props) {
-  (0, import_react14.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
+  (0, import_react15.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
   return null;
 }
 
 // src/client.tsx
-var import_jsx_runtime15 = require("react/jsx-runtime");
+var import_jsx_runtime16 = require("react/jsx-runtime");
 var reportLabels = { code: { copyLabel: "\u590D\u5236\u4EE3\u7801", copiedLabel: "\u5DF2\u590D\u5236" }, footnotes: "\u811A\u6CE8" };
-var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
+var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
 var bookmarkFish = { path: import_dsh_client_ui_primitives3.FISH_LOGO_PATH, ...import_dsh_client_ui_primitives3.FISH_LOGO_VIEWBOX };
 var inject = ["slots", "remote"];
 async function apply(ctx) {
@@ -19925,15 +20184,15 @@ async function apply(ctx) {
           id: panelId,
           order: 22,
           label: () => "\u5BFC\u5165\u4F1A\u8BDD"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
         treeSlots.inject("main", () => treeSlots.register({ name: "main", key: panelId }, function MountedImport() {
-          const current = import_react15.default.useSyncExternalStore((listener) => {
+          const current = import_react16.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
           }, () => selection);
-          return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             ImportPanel,
             {
               api,
@@ -19956,7 +20215,7 @@ async function apply(ctx) {
         }, ({ sessionId, useMenuOpenState }) => {
           const [, setOpen] = useMenuOpenState();
           if (!/^sessivra-import-[a-f0-9]{32}$/.test(sessionId)) return null;
-          return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+          return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
             setOpen(false);
             show(sessionId);
           }, children: "\u67E5\u770B\u5BFC\u5165\u539F\u6863" });
@@ -20004,6 +20263,28 @@ async function apply(ctx) {
           navigator2.dismiss();
         });
         const panelSlots = panelCtx.slots;
+        const memoryPanelId = "sessivra-memory-library";
+        panelSlots.inject("sidebar.panellist", () => panelSlots.register({
+          name: "sidebar.panellist",
+          id: memoryPanelId,
+          order: 23,
+          label: () => "\u8BB0\u5FC6\u5E93"
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: memoryPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+          MemoryLibrary,
+          {
+            api,
+            sessions: async () => {
+              const result2 = await api.participants();
+              if (!result2.ok) throw new Error(result2.error.message);
+              return result2.value.filter((row) => row.memoryEligible);
+            },
+            open: (id2) => panelCtx.uiWorkspace.openSession(id2),
+            jump: (origin) => {
+              void navigator2.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId);
+            }
+          }
+        )));
         const bookmarkPanelId = "sessivra-bookmarks";
         const loadBookmarks2 = async (sessionId, turns) => {
           const result2 = await api.bookmarkedTurns(sessionId, turns);
@@ -20043,7 +20324,7 @@ async function apply(ctx) {
             name: "conversation.user.text.node",
             key: bookmarkUserText.id,
             priority: 100
-          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote) => {
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote) => {
             const result2 = await api.locateLegacyBookmark(quote);
             if (!result2.ok) throw new Error(result2.error.message);
             return result2.value;
@@ -20054,8 +20335,8 @@ async function apply(ctx) {
           id: bookmarkPanelId,
           order: 21,
           label: () => "\u6536\u85CF"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: bookmarkFish.path }) })));
-        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: bookmarkFish.path }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
         panelSlots.inject("shell.overlay", () => panelSlots.register({
           name: "shell.overlay",
           id: "sessivra-message-origin",
@@ -20066,20 +20347,20 @@ async function apply(ctx) {
           id: panelId,
           order: 20,
           label: () => taskPanelTitle
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
         panelSlots.inject("main", () => panelSlots.register({ name: "main", key: panelId }, function Mounted(props) {
           const current = props.useSessions((s) => Object.values(s.byId).find((row) => row.retainedBy.mainView)?.id);
-          const selection = import_react15.default.useSyncExternalStore((listener) => {
+          const selection = import_react16.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
           }, () => requested);
-          import_react15.default.useEffect(() => () => {
+          import_react16.default.useEffect(() => () => {
             if (requested === selection && selection.source) requested = { key: selection.key + 1 };
           }, [selection]);
           const initialSession = selection.source ? selection.source.child?.parentSessionId ?? selection.source.origin.sessionId : current;
-          return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             TaskPanel,
             {
               initialSession,

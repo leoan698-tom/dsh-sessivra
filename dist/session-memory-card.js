@@ -14,11 +14,11 @@ function unwrap(result) {
     return result.value;
 }
 let editorId = 0;
-function memoryCard(doc, api, sessionId, current, observed) {
+function memoryCard(doc, api, sessionId, turn, observed) {
     const card = doc.createElement('details');
     card.className = 'sessivra-memory';
     const summary = doc.createElement('summary');
-    summary.textContent = observed ? `本轮记忆 · v${observed.revision}` : current ? '会话记忆' : '添加会话记忆';
+    summary.textContent = observed ? `本轮记忆 · v${observed.revision}` : '添加会话记忆';
     card.append(summary);
     if (observed) {
         const body = doc.createElement('p');
@@ -48,7 +48,7 @@ function memoryCard(doc, api, sessionId, current, observed) {
     form.append(label, input, actions);
     const edit = doc.createElement('button');
     edit.type = 'button';
-    edit.textContent = observed || current ? '编辑当前记忆' : '填写记忆';
+    edit.textContent = observed ? '编辑当前记忆' : '填写记忆';
     card.append(edit, form, status);
     let revision = 0;
     const closeEditor = () => {
@@ -60,9 +60,15 @@ function memoryCard(doc, api, sessionId, current, observed) {
         edit.disabled = true;
         status.textContent = '正在读取当前版本…';
         try {
-            const { current } = unwrap(await api.sessionMemory(sessionId, []));
+            const current = observed
+                ? unwrap(await api.sessionMemory(sessionId, [])).records.find(entry => entry.id === observed.id)
+                : undefined;
             if (!card.isConnected)
                 return;
+            if (observed && !current) {
+                status.textContent = '这条记忆已删除。此处显示历史快照。';
+                return;
+            }
             revision = current?.revision ?? 0;
             input.value = current?.text ?? '';
             status.textContent = '';
@@ -91,18 +97,14 @@ function memoryCard(doc, api, sessionId, current, observed) {
         save.disabled = cancel.disabled = input.readOnly = true;
         status.textContent = '正在保存…';
         try {
-            const updated = unwrap(await api.saveSessionMemory(sessionId, { revision, text }));
-            status.textContent = `已保存 v${updated.revision}，下轮生效。`;
-            if (!observed) {
-                summary.textContent = '会话记忆';
-                edit.textContent = '编辑当前记忆';
-            }
+            const updated = unwrap(await api.saveMemoryEntry(sessionId, { revision, text, ...(observed ? { id: observed.id } : { turn }) }));
+            status.textContent = updated.enabled ? `已保存 v${updated.revision}，下轮生效。` : `已保存 v${updated.revision}。该记忆已停用。`;
             closeEditor();
         }
         catch (error) {
             status.textContent = String(error).includes('MEMORY_VERSION_CONFLICT')
                 ? '记忆已在别处更新。请复制草稿，取消后重新打开。'
-                : '保存失败，草稿仍在。请重试。';
+                : String(error).includes('MEMORY_ACTIVE_LIMIT') ? '本会话已有 12 条启用记忆。请先在记忆库停用一条。' : '保存失败，草稿仍在。请重试。';
         }
         finally {
             save.disabled = cancel.disabled = input.readOnly = false;
@@ -131,8 +133,7 @@ export function mountSessionMemory(host, api) {
             if (!sessionId)
                 continue;
             const tails = [...chat.querySelectorAll('[data-turn-tail][data-actions-reveal]')]
-                .filter(tail => tail.closest('[data-conversation-content]') === chat && /^\d+$/.test(tail.dataset.turnTail ?? ''))
-                .slice(-100);
+                .filter(tail => tail.closest('[data-conversation-content]') === chat && /^\d+$/.test(tail.dataset.turnTail ?? ''));
             if (!tails.length)
                 continue;
             chats.add(chat);
@@ -143,10 +144,18 @@ export function mountSessionMemory(host, api) {
                 const request = { key, view: undefined };
                 views.set(chat, request);
                 loading = request;
-                void api.sessionMemory(sessionId, turns).then(result => {
-                    if (!mounted || views.get(chat) !== request || !result.ok)
+                const load = async () => {
+                    const all = unwrap(await api.sessionMemory(sessionId, turns.slice(0, 100)));
+                    for (let offset = 100; offset < turns.length && mounted && views.get(chat) === request; offset += 100) {
+                        const page = unwrap(await api.sessionMemory(sessionId, turns.slice(offset, offset + 100)));
+                        Object.assign(all.snapshots, page.snapshots);
+                    }
+                    return all;
+                };
+                void load().then(view => {
+                    if (!mounted || views.get(chat) !== request)
                         return;
-                    request.view = result.value;
+                    request.view = view;
                     schedule();
                 }).catch(() => { });
             }
@@ -154,18 +163,23 @@ export function mountSessionMemory(host, api) {
                 const turn = turns[index];
                 const cardKey = JSON.stringify([sessionId, turn]);
                 const card = cards.get(tail);
-                const observed = loading.view?.turns[turn];
+                const observed = loading.view?.snapshots[turn] ?? [];
                 const canManage = loading.view && index === tails.length - 1;
                 if (card?.key === cardKey && card.element.parentElement === tail.parentElement) {
+                    if (loading.view)
+                        card.add.hidden = !canManage;
                     seen.add(tail);
                     continue;
                 }
-                if (!observed && !canManage)
+                if (!observed.length && !canManage)
                     continue;
                 card?.element.remove();
-                const element = memoryCard(doc, api, sessionId, loading.view?.current ?? null, observed);
+                const element = doc.createElement('div');
+                const add = memoryCard(doc, api, sessionId, turn);
+                add.hidden = !canManage;
+                element.append(...observed.map(snapshot => memoryCard(doc, api, sessionId, turn, snapshot)), add);
                 tail.after(element);
-                cards.set(tail, { key: cardKey, element });
+                cards.set(tail, { key: cardKey, element, add });
                 seen.add(tail);
             }
         }

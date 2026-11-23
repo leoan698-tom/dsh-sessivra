@@ -15,11 +15,37 @@ export const memoryRecord = z.object({
 
 export type MemoryRecord = z.infer<typeof memoryRecord>;
 export type MemoryEdit = z.infer<typeof memoryEdit>;
+export const memoryEntryEdit = memoryEdit.extend({
+  id: z.string().uuid().optional(),
+  turn: z.number().int().positive().optional(),
+}).strict();
+export const memoryStateChange = z.object({
+  id: z.string().uuid(), revision: z.number().int().positive(), action: z.enum(['disable', 'restore', 'delete']),
+}).strict();
+export const memoryEntry = memoryRecord.extend({
+  enabled: z.boolean(),
+  source: z.enum(['legacy', 'reply', 'library']),
+  origin: z.object({ seq: z.number().int().nonnegative(), messageId: z.string(), turn: z.number().int().positive() }).optional(),
+}).strict();
+export type MemoryEntry = z.infer<typeof memoryEntry>;
+export type MemoryEntryEdit = z.infer<typeof memoryEntryEdit>;
+export type MemoryStateChange = z.infer<typeof memoryStateChange>;
+export interface MemoryLibraryEntry extends MemoryEntry {
+  sessionId: string;
+  sessionTitle: string;
+  project: { id: string; label: string } | null;
+  lastUsedAt: number | null;
+}
 export interface MemoryView {
   current: MemoryRecord | null;
   turns: Record<number, MemoryRecord>;
+  records: MemoryEntry[];
+  snapshots: Record<number, MemoryRecord[]>;
 }
 export interface SessionMemoryApi {
   sessionMemory(sessionId: string, turns: number[]): Promise<RemoteResult<MemoryView>>;
   saveSessionMemory(sessionId: string, input: MemoryEdit): Promise<RemoteResult<MemoryRecord>>;
+  listSessionMemories(): Promise<RemoteResult<MemoryLibraryEntry[]>>;
+  saveMemoryEntry(sessionId: string, input: MemoryEntryEdit): Promise<RemoteResult<MemoryEntry>>;
+  changeMemoryState(sessionId: string, input: MemoryStateChange): Promise<RemoteResult<MemoryEntry | null>>;
 }

@@ -12,7 +12,8 @@ import type { Tasks } from './tasks.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery, type PanelCommand } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
-import { memoryEdit, memorySessionId, memoryTurns, type MemoryEdit } from './session-memory-contract.js';
+import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns,
+  type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
 
 type Item = ReturnType<Tasks['panelTasks']>[number];
@@ -54,6 +55,18 @@ export class SessivraPanel extends TypertRemoteService {
     this.owner();
     return this.memory.save(memorySessionId.parse(sessionId), memoryEdit.parse(input));
   }
+  @Remote async listSessionMemories() {
+    this.owner();
+    return this.memory.list();
+  }
+  @Remote async saveMemoryEntry(sessionId: string, input: MemoryEntryEdit) {
+    this.owner();
+    return this.memory.saveEntry(memorySessionId.parse(sessionId), memoryEntryEdit.parse(input));
+  }
+  @Remote async changeMemoryState(sessionId: string, input: MemoryStateChange) {
+    this.owner();
+    return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+  }
   @Remote async searchHistory(query: string) {
     this.owner();
     return this.history.search(query);
@@ -86,10 +99,12 @@ export class SessivraPanel extends TypertRemoteService {
     const sessions = await this.collaboration.tree();
     const byId = new Map(sessions.map((s) => [s.id, s]));
     const excluded = new Set<string>();
+    const memoryEligible = new Set<string>();
     await Promise.all(
       sessions.map(async (session) => {
         const header = await this.header(session.id).catch(() => null);
         if (!header || managedBySuperagent(header)) excluded.add(session.id);
+        else if (!header.parentSession && !session.subagent) memoryEligible.add(session.id);
       }),
     );
     return sessions
@@ -110,6 +125,7 @@ export class SessivraPanel extends TypertRemoteService {
         workspace: workspace(s.workspace),
         child: s.subagent,
         parent: s.parentId ?? null,
+        memoryEligible: memoryEligible.has(s.id),
       }));
   }
   @Remote list(raw: unknown) {

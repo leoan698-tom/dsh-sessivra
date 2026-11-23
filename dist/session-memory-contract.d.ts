@@ -16,11 +16,60 @@ export declare const memoryRecord: z.ZodObject<{
 }, z.core.$strict>;
 export type MemoryRecord = z.infer<typeof memoryRecord>;
 export type MemoryEdit = z.infer<typeof memoryEdit>;
+export declare const memoryEntryEdit: z.ZodObject<{
+    revision: z.ZodNumber;
+    text: z.ZodString;
+    id: z.ZodOptional<z.ZodString>;
+    turn: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strict>;
+export declare const memoryStateChange: z.ZodObject<{
+    id: z.ZodString;
+    revision: z.ZodNumber;
+    action: z.ZodEnum<{
+        disable: "disable";
+        restore: "restore";
+        delete: "delete";
+    }>;
+}, z.core.$strict>;
+export declare const memoryEntry: z.ZodObject<{
+    id: z.ZodString;
+    revision: z.ZodNumber;
+    text: z.ZodString;
+    updatedAt: z.ZodNumber;
+    enabled: z.ZodBoolean;
+    source: z.ZodEnum<{
+        legacy: "legacy";
+        reply: "reply";
+        library: "library";
+    }>;
+    origin: z.ZodOptional<z.ZodObject<{
+        seq: z.ZodNumber;
+        messageId: z.ZodString;
+        turn: z.ZodNumber;
+    }, z.core.$strip>>;
+}, z.core.$strict>;
+export type MemoryEntry = z.infer<typeof memoryEntry>;
+export type MemoryEntryEdit = z.infer<typeof memoryEntryEdit>;
+export type MemoryStateChange = z.infer<typeof memoryStateChange>;
+export interface MemoryLibraryEntry extends MemoryEntry {
+    sessionId: string;
+    sessionTitle: string;
+    project: {
+        id: string;
+        label: string;
+    } | null;
+    lastUsedAt: number | null;
+}
 export interface MemoryView {
     current: MemoryRecord | null;
     turns: Record<number, MemoryRecord>;
+    records: MemoryEntry[];
+    snapshots: Record<number, MemoryRecord[]>;
 }
 export interface SessionMemoryApi {
     sessionMemory(sessionId: string, turns: number[]): Promise<RemoteResult<MemoryView>>;
     saveSessionMemory(sessionId: string, input: MemoryEdit): Promise<RemoteResult<MemoryRecord>>;
+    listSessionMemories(): Promise<RemoteResult<MemoryLibraryEntry[]>>;
+    saveMemoryEntry(sessionId: string, input: MemoryEntryEdit): Promise<RemoteResult<MemoryEntry>>;
+    changeMemoryState(sessionId: string, input: MemoryStateChange): Promise<RemoteResult<MemoryEntry | null>>;
 }

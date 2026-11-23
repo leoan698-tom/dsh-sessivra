@@ -3,7 +3,7 @@ import { panelCommand, panelQuery } from './panel-contract.js';
 import { policyInput } from './validation.js';
 import { importBrowse, importedId, importFileChoice, importQuery, importSelection, importToken } from './import-contract.js';
 import { bookmarkedTurn, bookmarkedTurnNumbers, legacyBookmarkQuote, messageLocation, messageOrigin } from './message-history.js';
-import { memoryEdit, memorySessionId, memoryTurns } from './session-memory-contract.js';
+import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
 // Keep legacy wire IDs stable across the package rename. Host and browser share
 // the new package identity; existing messages, tool names and storage stay valid.
 const codec = (name, schema) => ({ mode: 'strict', typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
@@ -49,6 +49,9 @@ export const descriptors = [
         { method: 'locateLegacyBookmark', parameters: [parameter('quote', legacyBookmarkQuote)] },
         { method: 'sessionMemory', parameters: [parameter('sessionId', memorySessionId), parameter('turns', memoryTurns)] },
         { method: 'saveSessionMemory', parameters: [parameter('sessionId', memorySessionId), parameter('input', memoryEdit)] },
+        { method: 'listSessionMemories', parameters: [] },
+        { method: 'saveMemoryEntry', parameters: [parameter('sessionId', memorySessionId), parameter('input', memoryEntryEdit)] },
+        { method: 'changeMemoryState', parameters: [parameter('sessionId', memorySessionId), parameter('input', memoryStateChange)] },
     ].map(e => ({ ...e, id: 'dsh-plugin-sessivra#sessivraTaskPanel/' + e.method, service: 'sessivraTaskPanel', namespace: 'sessivraTaskPanel', invocation: { kind: 'direct' }, result: codec('panel-result', z.json()) })),
     ...endpoints.map(e => ({ ...e, id: `dsh-session-messenger#sessionMessenger/${e.method}`, service: 'sessionMessenger', namespace: 'sessionMessenger', invocation: { kind: 'direct' }, result: codec('result', z.json()) })),
     { method: 'tree', parameters: [], id: 'dsh-session-messenger#sessionCollaboration/tree', service: 'sessionCollaboration', namespace: 'sessionCollaboration', invocation: { kind: 'direct' }, result: codec('tree-result', z.json()) },

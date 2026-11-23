@@ -4,7 +4,7 @@ import { type LegacyBookmarkQuote, type MessageLocation, type MessageOrigin } fr
 import type { Collaboration } from './collaboration.js';
 import { type Messenger } from './core.js';
 import type { Tasks } from './tasks.js';
-import { type MemoryEdit } from './session-memory-contract.js';
+import { type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export declare const labels: Record<Item['status'], string>;
@@ -23,6 +23,33 @@ export declare class SessivraPanel extends TypertRemoteService {
         text: string;
         updatedAt: number;
     }>;
+    listSessionMemories(): Promise<import("./session-memory-contract.js").MemoryLibraryEntry[]>;
+    saveMemoryEntry(sessionId: string, input: MemoryEntryEdit): Promise<{
+        id: string;
+        revision: number;
+        text: string;
+        updatedAt: number;
+        enabled: boolean;
+        source: "legacy" | "reply" | "library";
+        origin?: {
+            seq: number;
+            messageId: string;
+            turn: number;
+        } | undefined;
+    }>;
+    changeMemoryState(sessionId: string, input: MemoryStateChange): Promise<{
+        id: string;
+        revision: number;
+        text: string;
+        updatedAt: number;
+        enabled: boolean;
+        source: "legacy" | "reply" | "library";
+        origin?: {
+            seq: number;
+            messageId: string;
+            turn: number;
+        } | undefined;
+    } | null>;
     searchHistory(query: string): Promise<{
         items: {
             sessionId: string;
@@ -69,6 +96,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         workspace: string | null;
         child: boolean;
         parent: string | null;
+        memoryEligible: boolean;
     }[]>;
     list(raw: unknown): {
         attention: {

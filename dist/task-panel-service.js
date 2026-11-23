@@ -42,7 +42,7 @@ import { workspace } from './core.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
-import { memoryEdit, memorySessionId, memoryTurns } from './session-memory-contract.js';
+import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
 export const labels = {
     queued: '排队',
     dispatched: '待接手',
@@ -62,6 +62,9 @@ let SessivraPanel = (() => {
     let _instanceExtraInitializers = [];
     let _sessionMemory_decorators;
     let _saveSessionMemory_decorators;
+    let _listSessionMemories_decorators;
+    let _saveMemoryEntry_decorators;
+    let _changeMemoryState_decorators;
     let _searchHistory_decorators;
     let _locateMessage_decorators;
     let _bookmarkedTurns_decorators;
@@ -78,6 +81,9 @@ let SessivraPanel = (() => {
             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
             _sessionMemory_decorators = [Remote];
             _saveSessionMemory_decorators = [Remote];
+            _listSessionMemories_decorators = [Remote];
+            _saveMemoryEntry_decorators = [Remote];
+            _changeMemoryState_decorators = [Remote];
             _searchHistory_decorators = [Remote];
             _locateMessage_decorators = [Remote];
             _bookmarkedTurns_decorators = [Remote];
@@ -91,6 +97,9 @@ let SessivraPanel = (() => {
             _command_decorators = [Remote];
             __esDecorate(this, null, _sessionMemory_decorators, { kind: "method", name: "sessionMemory", static: false, private: false, access: { has: obj => "sessionMemory" in obj, get: obj => obj.sessionMemory }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _saveSessionMemory_decorators, { kind: "method", name: "saveSessionMemory", static: false, private: false, access: { has: obj => "saveSessionMemory" in obj, get: obj => obj.saveSessionMemory }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _listSessionMemories_decorators, { kind: "method", name: "listSessionMemories", static: false, private: false, access: { has: obj => "listSessionMemories" in obj, get: obj => obj.listSessionMemories }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _saveMemoryEntry_decorators, { kind: "method", name: "saveMemoryEntry", static: false, private: false, access: { has: obj => "saveMemoryEntry" in obj, get: obj => obj.saveMemoryEntry }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _changeMemoryState_decorators, { kind: "method", name: "changeMemoryState", static: false, private: false, access: { has: obj => "changeMemoryState" in obj, get: obj => obj.changeMemoryState }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _searchHistory_decorators, { kind: "method", name: "searchHistory", static: false, private: false, access: { has: obj => "searchHistory" in obj, get: obj => obj.searchHistory }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _locateMessage_decorators, { kind: "method", name: "locateMessage", static: false, private: false, access: { has: obj => "locateMessage" in obj, get: obj => obj.locateMessage }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _bookmarkedTurns_decorators, { kind: "method", name: "bookmarkedTurns", static: false, private: false, access: { has: obj => "bookmarkedTurns" in obj, get: obj => obj.bookmarkedTurns }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -130,6 +139,18 @@ let SessivraPanel = (() => {
             this.owner();
             return this.memory.save(memorySessionId.parse(sessionId), memoryEdit.parse(input));
         }
+        async listSessionMemories() {
+            this.owner();
+            return this.memory.list();
+        }
+        async saveMemoryEntry(sessionId, input) {
+            this.owner();
+            return this.memory.saveEntry(memorySessionId.parse(sessionId), memoryEntryEdit.parse(input));
+        }
+        async changeMemoryState(sessionId, input) {
+            this.owner();
+            return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+        }
         async searchHistory(query) {
             this.owner();
             return this.history.search(query);
@@ -164,10 +185,13 @@ let SessivraPanel = (() => {
             const sessions = await this.collaboration.tree();
             const byId = new Map(sessions.map((s) => [s.id, s]));
             const excluded = new Set();
+            const memoryEligible = new Set();
             await Promise.all(sessions.map(async (session) => {
                 const header = await this.header(session.id).catch(() => null);
                 if (!header || managedBySuperagent(header))
                     excluded.add(session.id);
+                else if (!header.parentSession && !session.subagent)
+                    memoryEligible.add(session.id);
             }));
             return sessions
                 .filter((s) => {
@@ -187,6 +211,7 @@ let SessivraPanel = (() => {
                 workspace: workspace(s.workspace),
                 child: s.subagent,
                 parent: s.parentId ?? null,
+                memoryEligible: memoryEligible.has(s.id),
             }));
         }
         list(raw) {

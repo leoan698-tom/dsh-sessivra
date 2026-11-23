@@ -10,3 +10,15 @@ export const memoryRecord = z.object({
     text: memoryText,
     updatedAt: z.number().int().nonnegative(),
 }).strict();
+export const memoryEntryEdit = memoryEdit.extend({
+    id: z.string().uuid().optional(),
+    turn: z.number().int().positive().optional(),
+}).strict();
+export const memoryStateChange = z.object({
+    id: z.string().uuid(), revision: z.number().int().positive(), action: z.enum(['disable', 'restore', 'delete']),
+}).strict();
+export const memoryEntry = memoryRecord.extend({
+    enabled: z.boolean(),
+    source: z.enum(['legacy', 'reply', 'library']),
+    origin: z.object({ seq: z.number().int().nonnegative(), messageId: z.string(), turn: z.number().int().positive() }).optional(),
+}).strict();

@@ -1,0 +1,175 @@
+import React, { useEffect, useId, useState } from 'react';
+import { memoryMaxLength, type MemoryLibraryEntry, type MemoryStateChange, type SessionMemoryApi } from './session-memory-contract.js';
+import type { MessageOrigin } from './message-history.js';
+
+const styles = `
+.sessivra-memory-library{height:100%;min-height:0;overflow:auto;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);font-size:13px}
+.sessivra-memory-library .memory-library-body{max-width:920px;margin:auto;padding:24px clamp(12px,4vw,40px) 40px;box-sizing:border-box}
+.sessivra-memory-library header,.sessivra-memory-library .memory-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sessivra-memory-library h1{margin:0;font-size:21px;font-weight:600}
+.sessivra-memory-library .memory-filters{margin:18px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.sessivra-memory-library .memory-field,.sessivra-memory-library form{display:grid;gap:5px;min-width:0}
+.sessivra-memory-library form{gap:10px}
+.sessivra-memory-library button,.sessivra-memory-library input,.sessivra-memory-library select,.sessivra-memory-library textarea{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#888);border-radius:6px;padding:7px;max-width:100%;min-width:0;box-sizing:border-box}
+.sessivra-memory-library button{cursor:pointer}
+.sessivra-memory-library button:disabled{cursor:default;opacity:.6}
+.sessivra-memory-library button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.sessivra-memory-library :focus-visible{outline:2px solid var(--dsw-focus-ring-color,#3578db);outline-offset:2px}
+.sessivra-memory-library textarea{resize:vertical;min-height:88px}
+.sessivra-memory-library ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.sessivra-memory-library li,.sessivra-memory-library .memory-create{padding:14px;border:1px solid var(--dsw-alias-border-l2,#888);border-radius:8px}
+.sessivra-memory-library .memory-actions{justify-content:flex-start}
+.sessivra-memory-library .memory-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:8px 0 12px}
+.sessivra-memory-library .memory-meta{display:flex;gap:5px 14px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.sessivra-memory-library [role=status]{min-height:1.2em}
+`;
+
+const sourceLabel = { legacy: '旧版会话记忆', reply: '回复下新增', library: '记忆库新增' };
+type SessionChoice = { id: string; label: string; workspace?: string | null };
+function failure(error: unknown) {
+  const text = String(error);
+  if (text.includes('MEMORY_VERSION_CONFLICT')) return '已有更新，草稿仍在。可先复制草稿，再取消、刷新并重新打开。';
+  if (text.includes('MEMORY_ACTIVE_LIMIT')) return '本会话已有 12 条启用记忆。请先停用一条。';
+  return error instanceof Error ? error.message : '操作失败，请重试。';
+}
+
+export function MemoryLibrary({ api, sessions, open, jump }: {
+  api: SessionMemoryApi;
+  sessions(): Promise<SessionChoice[]>;
+  open(sessionId: string): void;
+  jump(origin: MessageOrigin): void;
+}) {
+  const id = useId();
+  const [rows, setRows] = useState<MemoryLibraryEntry[]>([]);
+  const [choices, setChoices] = useState<SessionChoice[]>([]);
+  const [query, setQuery] = useState('');
+  const [project, setProject] = useState('');
+  const [source, setSource] = useState('');
+  const [editing, setEditing] = useState<MemoryLibraryEntry>();
+  const [creating, setCreating] = useState(false);
+  const [confirm, setConfirm] = useState<MemoryLibraryEntry>();
+  const [selected, setSelected] = useState('');
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const textarea = React.useRef<HTMLTextAreaElement>(null);
+  const confirmation = React.useRef<HTMLButtonElement>(null);
+  const addButton = React.useRef<HTMLButtonElement>(null);
+  const focusBack = React.useRef<string>();
+  useEffect(() => {
+    if (creating || editing) textarea.current?.focus();
+    else if (confirm) confirmation.current?.focus();
+    else if (focusBack.current !== undefined) {
+      const control = document.getElementById(focusBack.current) ?? addButton.current;
+      control?.focus();
+      focusBack.current = undefined;
+    }
+  }, [creating, editing, confirm]);
+
+  const refresh = React.useCallback(async () => {
+    const result = await api.listSessionMemories();
+    if (!result.ok) throw new Error(result.error.message);
+    setRows(result.value);
+    setLoaded(true);
+  }, [api]);
+  useEffect(() => { void refresh().catch(error => setError(failure(error))); }, [refresh]);
+  const projects = [...new Map(rows.flatMap(row => row.project ? [[row.project.id, row.project.label] as const] : [])).entries()];
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const visible = rows.filter(row => (!project || project === (row.project?.id ?? 'unassigned')) &&
+    (!source || row.source === source) &&
+    terms.every(term => [row.text, row.sessionTitle, row.project?.label, sourceLabel[row.source]].join(' ').toLocaleLowerCase().includes(term)));
+
+  const perform = async (action: () => Promise<string>) => {
+    setBusy(true); setError(''); setNotice('');
+    try { setNotice(await action()); }
+    catch (error) { setError(failure(error)); }
+    finally { setBusy(false); }
+  };
+  const close = () => {
+    if (creating || editing || confirm) focusBack.current = editing ? id + '-edit-' + editing.id : confirm ? id + '-delete-' + confirm.id : '';
+    setCreating(false); setEditing(undefined); setConfirm(undefined);
+  };
+  const start = () => void perform(async () => {
+    const available = await sessions();
+    setChoices(available); setSelected(available[0]?.id ?? '');
+    close(); setDraft(''); setCreating(true);
+    return '';
+  });
+  const save = () => void perform(async () => {
+    const result = await api.saveMemoryEntry(editing?.sessionId ?? selected, {
+      text: draft, revision: editing?.revision ?? 0, ...(editing ? { id: editing.id } : {}),
+    });
+    if (!result.ok) throw new Error(result.error.message);
+    close();
+    const updated = result.value;
+    setRows(previous => previous.map(row => row.id === updated.id ? { ...row, ...updated } : row));
+    try { await refresh(); } catch (error) { setError(failure(error)); }
+    return `已保存 v${updated.revision}。`;
+  });
+  const change = (row: MemoryLibraryEntry, action: MemoryStateChange['action']) => void perform(async () => {
+    const result = await api.changeMemoryState(row.sessionId, { id: row.id, revision: row.revision, action });
+    if (!result.ok) throw new Error(result.error.message);
+    close();
+    const updated = result.value;
+    setRows(previous => previous.flatMap(entry => entry.id !== row.id ? [entry] : updated ? [{ ...entry, ...updated }] : []));
+    return action === 'delete' ? '记忆已删除，历史回复中的快照保留。'
+      : action === 'disable' ? '已停用，后续回复将不再载入这条记忆。' : '已恢复，下一轮将载入这条记忆。';
+  });
+  const editor = <form aria-label={editing ? '编辑记忆' : '新增记忆'} onSubmit={event => { event.preventDefault(); save(); }}>
+    {creating && <div className="memory-field"><label htmlFor={id + '-session'}>会话</label>
+      <select id={id + '-session'} required value={selected} onChange={event => setSelected(event.target.value)}>
+        {!choices.length && <option value="">暂无可用会话</option>}
+        {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}{choice.workspace ? ` · ${choice.workspace}` : ''}</option>)}
+      </select></div>}
+    <div className="memory-field"><label htmlFor={id + '-text'}>记忆正文</label>
+      <textarea ref={textarea} id={id + '-text'} maxLength={memoryMaxLength} required value={draft} onChange={event => setDraft(event.target.value)}/>
+    </div>
+    <div className="memory-actions"><button type="submit" disabled={busy || !draft.trim() || (creating && !selected)}>保存记忆</button>
+      <button type="button" disabled={busy} onClick={close}>取消</button></div>
+  </form>;
+
+  return <section className="sessivra-memory-library" aria-label="记忆库"><style>{styles}</style>
+    <div className="memory-library-body">
+      <header><h1>记忆库</h1><div className="memory-actions">
+        <button type="button" disabled={busy} onClick={() => void perform(async () => { await refresh(); return '已刷新。'; })}>刷新</button>
+        <button ref={addButton} type="button" disabled={busy} onClick={start}>新增记忆</button>
+      </div></header>
+      <div className="memory-filters" role="search" aria-label="筛选记忆">
+        <div className="memory-field"><label htmlFor={id + '-query'}>关键词</label>
+          <input id={id + '-query'} type="search" value={query} onChange={event => setQuery(event.target.value)}/></div>
+        <div className="memory-field"><label htmlFor={id + '-project'}>项目</label>
+          <select id={id + '-project'} value={project} onChange={event => setProject(event.target.value)}>
+            <option value="">全部项目</option>{projects.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            {rows.some(row => !row.project) && <option value="unassigned">未归属项目</option>}
+          </select></div>
+        <div className="memory-field"><label htmlFor={id + '-source'}>来源</label>
+          <select id={id + '-source'} value={source} onChange={event => setSource(event.target.value)}>
+            <option value="">全部来源</option>{Object.entries(sourceLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select></div>
+      </div>
+      <p role="status">{notice || (loaded ? `${visible.length} 条记忆` : error ? '' : '正在读取记忆…')}</p>
+      {error && <p role="alert">{error}</p>}
+      {creating && <div className="memory-create">{editor}</div>}
+      {!visible.length && loaded && !creating && <p>{rows.length ? '没有符合筛选条件的记忆。' : '还没有记忆。可在这里新增，也可从回复下新增。'}</p>}
+      <ul>{visible.map(row => <li key={row.id}>
+        <div className="memory-meta"><span>仅此会话 · {row.sessionTitle}</span><span>{row.project?.label ?? '未归属项目'}</span>
+          <span>{sourceLabel[row.source]}</span><span>{row.enabled ? '已启用' : '已停用'} · v{row.revision}</span>
+          <span>最近载入 {row.lastUsedAt ? new Date(row.lastUsedAt).toLocaleString() : '无记录'}</span></div>
+        <p className="memory-text">{row.text}</p>
+        {editing?.id === row.id ? editor : confirm?.id === row.id
+          ? <div><p>删除后，后续回复将停止载入这条记忆。历史快照仍可查看。</p>
+            <div className="memory-actions"><button ref={confirmation} type="button" disabled={busy} onClick={() => change(confirm, 'delete')}>确认删除</button>
+              <button type="button" disabled={busy} onClick={close}>取消</button></div></div>
+          : <div className="memory-actions">
+            <button id={id + '-edit-' + row.id} type="button" disabled={busy} onClick={() => { close(); setDraft(row.text); setEditing(row); }}>编辑</button>
+            <button type="button" disabled={busy} onClick={() => change(row, row.enabled ? 'disable' : 'restore')}>{row.enabled ? '停用' : '恢复'}</button>
+            <button id={id + '-delete-' + row.id} type="button" disabled={busy} onClick={() => { close(); setConfirm(row); }}>删除</button>
+            <button type="button" disabled={busy} onClick={() => row.origin ? jump({ sessionId: row.sessionId, ...row.origin }) : open(row.sessionId)}>
+              {row.origin ? '查看来源回复' : '打开来源会话'}</button>
+          </div>}
+      </li>)}</ul>
+    </div>
+  </section>;
+}
