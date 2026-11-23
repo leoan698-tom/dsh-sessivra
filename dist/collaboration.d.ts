@@ -53,7 +53,7 @@ export interface TreeSessionProjections {
         mode: string;
     }[];
     agentTeam?: {
-        members: {
+        members?: {
             id: string;
             name: string;
             role: string;

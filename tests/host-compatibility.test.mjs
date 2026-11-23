@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import semver from 'semver';
-test('manifest accepts both validated hosts and rejects unvalidated releases', async()=>{
+test('manifest accepts validated hosts and rejects unvalidated releases', async()=>{
  const p=JSON.parse(await readFile(new URL('../package.json',import.meta.url)));
- for(const v of ['0.2.1-rc.5','0.2.2-rc.1']) {
+ for(const v of ['0.2.1-rc.5','0.2.2-rc.1','0.2.2-rc.5']) {
   assert.ok(semver.satisfies(v,p.engines.dsh));
   for(const [name,range] of Object.entries(p.peerDependencies))if(name.startsWith('@deepseek-ai/dsh-'))assert.ok(semver.satisfies(v,range),name);
  }

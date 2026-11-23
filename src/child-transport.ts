@@ -3,13 +3,12 @@ import type { Agent } from '@deepseek-ai/dsh-agent';
 import type {} from '@deepseek-ai/dsh-subagent';
 import type {} from '@deepseek-ai/dsh-session-query';
 import type {} from '@deepseek-ai/dsh-workspace';
-import { queueHostSubagentPrompt, steerHostSubagentPrompt } from '@deepseek-ai/dsh-subagent/internal';
 import type { ChildRecipient, ChildTransport, Root } from './core.js';
 import { workspace } from './core.js';
 import type { TreeSessionProjections } from './collaboration.js';
 
-/** rc.5's own Team mailbox uses these exported host adapters. They retain
- * plugin attribution and queue/steer semantics under native child ownership. */
+/** Use native child ownership and preserve plugin attribution on hosts that
+ * export the queue and steer adapters. */
 export function childTransport(ctx: Context): ChildTransport {
   const liveParent = (parent: Root) => ctx.agents.get(parent.id as Agent['id']) === parent &&
     ctx.agents.roots().includes(parent as Agent) && parent.session.header.origin !== 'subagent';
@@ -28,7 +27,7 @@ export function childTransport(ctx: Context): ChildTransport {
       try {
         const team = (parentObservation.projections?.values as TreeSessionProjections | undefined)?.agentTeam;
         if (team?.failure) return undefined;
-        const member = team?.members.find(member => member.id === childId);
+        const member = team?.members?.find(member => member.id === childId);
         if (member && (member.role !== 'teammate' || member.phase !== 'active')) return undefined;
         if (!liveParent(parent)) throw new Error('CHILD_PARENT_NOT_LIVE');
         signal?.throwIfAborted();
@@ -42,9 +41,18 @@ export function childTransport(ctx: Context): ChildTransport {
     async send(parent, recipient, input, deliveryMode, signal, beforeDispatch) {
       const current: ChildRecipient | undefined = await inspect(parent, recipient.id, signal);
       if (!current || current.child.kind !== recipient.child.kind || workspace(current.cwd) !== workspace(recipient.cwd)) throw new Error('CHILD_ADDRESS_CHANGED');
-      const deliver = deliveryMode === 'queue' ? queueHostSubagentPrompt : steerHostSubagentPrompt;
       const runtime = ctx.get('subagents');
       if (!runtime) throw new Error('CHILD_TRANSPORT_UNAVAILABLE');
+      const adapters = await import('@deepseek-ai/dsh-subagent/internal').catch((error: unknown) => {
+        // Newer hosts removed this export. Do not substitute a user-authored or
+        // agent-authored message for a plugin-authored dispatch.
+        if ((error as NodeJS.ErrnoException).code === 'ERR_PACKAGE_PATH_NOT_EXPORTED') {
+          throw new Error('CHILD_TRANSPORT_UNAVAILABLE', { cause: error });
+        }
+        throw error;
+      });
+      const deliver = deliveryMode === 'queue' ? adapters.queueHostSubagentPrompt : adapters.steerHostSubagentPrompt;
+      signal.throwIfAborted();
       beforeDispatch?.();
       return deliver(runtime, parent as Agent, recipient.id as Agent['id'], [...input.content], input.source, signal);
     },

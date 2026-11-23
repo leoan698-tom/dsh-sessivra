@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-sessivra",
-  "version": "0.3.0-dev.30",
+  "version": "0.3.0-dev.32",
   "description": "DSH Sessivra: session messaging, managed task coordination with shared decisions and acceptance, context references and conversation trees.",
   "type": "module",
   "license": "MIT",
@@ -26,7 +26,7 @@
   },
   "engines": {
     "node": ">=24",
-    "dsh": "0.2.1-rc.5 || 0.2.2-rc.1"
+    "dsh": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5"
   },
   "dsh": {
     "manifestVersion": 1,
@@ -90,14 +90,14 @@
     "zod": "4.4.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5",
-    "@deepseek-ai/dsh-agent": "0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-llm": "0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-session-reference": "0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-storage-domain": "0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-subagent": "0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-typert-registry": "0.2.1-rc.5 || 0.2.2-rc.1",
+    "@deepseek-ai/cordis": "~4.0.5 || 4.1.0",
+    "@deepseek-ai/dsh-agent": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-session-reference": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-subagent": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-registry": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5",
     "react": "^18.2.0"
   },
   "devDependencies": {

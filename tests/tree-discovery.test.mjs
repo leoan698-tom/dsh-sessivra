@@ -22,6 +22,7 @@ test('tree passes through exact parent availability without treating idle or abs
     {sessionId:'child',parentSessionId:'lead',origin:'subagent',running:false,cwd:h.root,projections:{values:identity()}}];
   h.ctx.provide('sessionController',{list:async()=>({items})});
   assert.equal((await tree(h)).find(row=>row.id==='child').parentAvailable,false);
+  items[0].projections.values.agentTeam={enabled:false,tasks:[]};
   items[0].agentAvailable=true;assert.equal((await tree(h)).find(row=>row.id==='child').parentAvailable,true);
   delete items[0].agentAvailable;assert.equal((await tree(h)).find(row=>row.id==='child').parentAvailable,undefined);
   assert.equal(h.adapter.calls.length,0);

@@ -112,7 +112,7 @@ let Collaboration = (() => {
                     parentRow.label = parentView.values.title;
                 const children = new Map((childrenByParent.get(parent.sessionId) ?? []).map(item => [item.sessionId, item]));
                 const team = parentView.values.agentTeam;
-                const members = new Map(team?.members.map(member => [member.id, member]) ?? []);
+                const members = new Map(team?.members?.map(member => [member.id, member]) ?? []);
                 const catalog = new Map(parentView.values.subagentCatalog?.map(entry => [entry.id, entry]) ?? []);
                 // Parent catalogs retain new/external executions before a local Session is
                 // listed. Roster placeholders retain provisioning/failed member identity.
