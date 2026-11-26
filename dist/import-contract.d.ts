@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
+export declare const importSourceEnum: z.ZodEnum<{
+    claude: "claude";
+    codex: "codex";
+    grok: "grok";
+    agy: "agy";
+}>;
 export declare const importQuery: z.ZodObject<{
     source: z.ZodEnum<{
         claude: "claude";
         codex: "codex";
+        grok: "grok";
+        agy: "agy";
     }>;
     scope: z.ZodEnum<{
         session: "session";
@@ -25,6 +33,8 @@ export declare const importBrowse: z.ZodObject<{
     source: z.ZodEnum<{
         claude: "claude";
         codex: "codex";
+        grok: "grok";
+        agy: "agy";
     }>;
     kind: z.ZodEnum<{
         session: "session";
@@ -38,6 +48,8 @@ export declare const importFileChoice: z.ZodObject<{
     source: z.ZodEnum<{
         claude: "claude";
         codex: "codex";
+        grok: "grok";
+        agy: "agy";
     }>;
     path: z.ZodOptional<z.ZodString>;
     kind: z.ZodEnum<{
@@ -109,7 +121,7 @@ export interface ImportedSession {
     id: string;
     title: string;
     files: ImportedFile[];
-    status: 'imported' | 'existing';
+    status: 'imported' | 'existing' | 'updated';
     projectedMessages: number;
     limited: boolean;
     parentId?: string;
@@ -142,6 +154,10 @@ export interface ImportApi {
     commitCatalog(token: string, keys: string[], includeGlobalMemory: boolean): Promise<RemoteResult<ImportBatch>>;
     startCatalogImport(token: string, keys: string[], includeGlobalMemory: boolean): Promise<RemoteResult<string>>;
     catalogImportStatus(id: string): Promise<RemoteResult<ImportJob>>;
+    syncSession(id: string): Promise<RemoteResult<{
+        updated: boolean;
+        addedMessages: number;
+    }>>;
     archive(id: string): Promise<RemoteResult<ImportedFile[]>>;
     chunk(id: string, offset: number): Promise<RemoteResult<string>>;
 }

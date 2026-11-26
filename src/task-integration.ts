@@ -9,6 +9,7 @@ import type { ReferenceTargets } from './reference-target.js';
 import { requireSessivraSession } from './session-ownership.js';
 import { SessivraPanel } from './task-panel-service.js';
 import type { LocalCli } from './local-cli.js';
+import type { CliChatController } from './cli-chat.js';
 import { archiveDomainSpec, taskDomainSpec } from './task-schema.js';
 import { Tasks, taskIdFor } from './tasks.js';
 import { TaskTransport } from './task-transport.js';
@@ -36,22 +37,23 @@ const rules = `Sessivra managed collaboration:
 - Direct human input in an assignee conversation pauses the managed task to protect it. If it answers an existing task question, record it with session_task_decide authority=user and its exact user message ID and quote; the plugin synchronizes it back to the coordinator. If it changes this task, reconcile with session_task_update; if it asks to continue the unchanged task, use session_task_control resume. If unrelated, keep the managed task paused and handle the user's separate request. Do not silently discard the paused work.
 - Read session_task_get/list for status. Polling does not send a prompt. Progress is recorded without waking the coordinator. Questions, blockers and results are sent automatically; never create a replacement task after uncertain delivery. No need to hold a loop open just to wait for children.`;
 
-export async function installTasks(ctx: Context, messenger: Messenger, collaboration: Collaboration, references: ReferenceTargets, localCli: LocalCli) {
+export async function installTasks(ctx: Context, messenger: Messenger, collaboration: Collaboration, references: ReferenceTargets, localCli: LocalCli, cliChat?: CliChatController) {
   const domain = await ctx.storageDomain.open(taskDomainSpec);
   const history = await ctx.storageDomain.open(archiveDomainSpec).catch(async error => { await domain.close(); throw error; });
   const tasks = new Tasks({ read: () => domain.global.get(), write: state => persistWithContentionRetry(() => domain.global.set(state)) }, new TaskTransport(ctx, messenger), Date.now, history.table('history'));
-  new SessivraPanel(ctx, tasks, collaboration, messenger, await installSessionMemory(ctx), localCli);
+  new SessivraPanel(ctx, tasks, collaboration, messenger, await installSessionMemory(ctx), localCli, cliChat);
   await tasks.recover();
   ctx.effect(() => async () => { await tasks.close(); await history.close(); await domain.close(); });
   collaboration.taskSummary = id => tasks.treeSummary(id);
   const caller = (agent: Agent | undefined) => { if (!agent) throw new Error('CALLER_REQUIRED'); return agent; };
   const register = <S extends z.ZodType>(name: string, description: string, schema: S, execute: (args: z.output<S>, exec: Parameters<ToolDefinition['execute']>[1]) => Promise<unknown>) => {
-    ctx.tools.register({ name, description, parameters: z.toJSONSchema(schema, { target: 'draft-7' }) as ToolDefinition['parameters'],
+    const parameters = JSON.parse(JSON.stringify(z.toJSONSchema(schema, { target: 'draft-7' }))) as ToolDefinition['parameters'];
+    ctx.tools.register({ name, description, parameters,
       output: { schema: {}, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       execute: async (raw, exec) => { exec.signal.throwIfAborted(); if (exec.agent) tasks.transport.caller(exec.agent); return execute(schema.parse(raw), exec); },
     });
   };
-  register('session_task_create_child', 'Create an ordinary independently openable child conversation and assign a managed task, only when the user delegates work. Include known prerequisite business choices in requiredQuestions: the plugin will hold startup until they are decided and deduplicate related children\'s questions. Progress, questions, decisions and results return automatically. Use a stable requestId on retries, concrete acceptance conditions, and the same scope ID for related children. Returns admission and taskId, not completion.', z.object({ requestId: id, label: short.max(160), prompt: text.max(7800), acceptance: strings.min(1), scope: id.optional(), resources: strings.optional(), requiredQuestions, cwd: z.string().optional(), reasoningEffort: z.string().trim().min(1).max(40).optional() }).strict(), async (args, exec) => {
+  register('session_task_create_child', 'Create an ordinary independently openable child conversation and assign a managed task, only when the user delegates work. Include known prerequisite business choices in requiredQuestions: the plugin will hold startup until they are decided and deduplicate related children\'s questions. Progress, questions, decisions and results return automatically. Pass cliProvider (claude, codex, grok, or agy) when the user asks for a child conversation backed by that local CLI. Use a stable requestId on retries, concrete acceptance conditions, and the same scope ID for related children. Returns admission and taskId, not completion.', z.object({ requestId: id, label: short.max(160), prompt: text.max(7800), acceptance: strings.min(1), scope: id.optional(), resources: strings.optional(), requiredQuestions, cwd: z.string().optional(), reasoningEffort: z.string().trim().min(1).max(40).optional(), cliProvider: z.enum(['claude', 'codex', 'grok', 'agy']).optional() }).strict(), async (args, exec) => {
     const agent = caller(exec.agent), requestId = `child:${args.requestId}`;
     // A retry must validate the existing scope BEFORE any recipient selection.
     if (tasks.exists(agent.id, requestId)) await tasks.get(agent, taskIdFor(agent.id, requestId));

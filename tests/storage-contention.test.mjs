@@ -26,7 +26,10 @@ const candidateHost=()=>host(undefined,candidate);
 // matching the Windows failure class observed in the native acceptance run.
 async function lockOwnFile(path) {
   const script = "$p=$env:DSHSM_LOCK_PATH; $s=[IO.File]::Open($p,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read); try { [Console]::WriteLine('READY'); [Console]::ReadLine() | Out-Null } finally { $s.Dispose() }";
-  const child = spawn('pwsh', ['-NoProfile', '-Command', script], { windowsHide: true, env: { ...process.env, DSHSM_LOCK_PATH: path }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const ps = process.platform === 'win32' && process.env.SystemRoot
+    ? join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    : 'pwsh';
+  const child = spawn(ps, ['-NoProfile', '-Command', script], { windowsHide: true, env: { ...process.env, DSHSM_LOCK_PATH: path }, stdio: ['pipe', 'pipe', 'pipe'] });
   let error = '';
   child.stderr.on('data', data => error += data.toString());
   await Promise.race([

@@ -3,5 +3,6 @@ import type { Messenger } from './core.js';
 import type { Collaboration } from './collaboration.js';
 import type { ReferenceTargets } from './reference-target.js';
 import type { LocalCli } from './local-cli.js';
+import type { CliChatController } from './cli-chat.js';
 import { Tasks } from './tasks.js';
-export declare function installTasks(ctx: Context, messenger: Messenger, collaboration: Collaboration, references: ReferenceTargets, localCli: LocalCli): Promise<Tasks>;
+export declare function installTasks(ctx: Context, messenger: Messenger, collaboration: Collaboration, references: ReferenceTargets, localCli: LocalCli, cliChat?: CliChatController): Promise<Tasks>;

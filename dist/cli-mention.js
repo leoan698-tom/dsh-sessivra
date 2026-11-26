@@ -1,5 +1,7 @@
-export const cliChatNames = { codex: 'Codex', grok: 'Grok Build', deepseek: 'DeepSeek', auto: '自动选择' };
-const markerPattern = () => /@\[(?:Codex|Grok Build|DeepSeek|自动选择)\]\(sessivra-cli:(codex|grok|deepseek|auto)\)/gu;
+export const cliChatNames = {
+    claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', agy: 'Antigravity', deepseek: 'DeepSeek', auto: '自动选择',
+};
+const markerPattern = () => /@\[(?:Claude Code|Codex|Grok Build|Antigravity|DeepSeek|自动选择)\]\(sessivra-cli:(claude|codex|grok|agy|deepseek|auto)\)/gu;
 export function cliMarker(target) {
     return `@[${cliChatNames[target]}](sessivra-cli:${target})`;
 }

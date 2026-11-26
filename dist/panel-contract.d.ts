@@ -12,6 +12,12 @@ export declare const panelCommand: z.ZodDiscriminatedUnion<[z.ZodObject<{
     resources: z.ZodOptional<z.ZodArray<z.ZodString>>;
     cwd: z.ZodOptional<z.ZodString>;
     reasoningEffort: z.ZodOptional<z.ZodString>;
+    cliProvider: z.ZodOptional<z.ZodEnum<{
+        claude: "claude";
+        codex: "codex";
+        grok: "grok";
+        agy: "agy";
+    }>>;
     origin: z.ZodOptional<z.ZodObject<{
         sessionId: z.ZodString;
         seq: z.ZodNumber;

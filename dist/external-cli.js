@@ -4,7 +4,7 @@ import { mkdtemp, realpath, rmdir, stat, unlink, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, normalize } from 'node:path';
 import { z } from 'zod';
-export const externalProviders = ['claude', 'codex', 'grok'];
+export const externalProviders = ['claude', 'codex', 'grok', 'agy'];
 export const externalProvider = z.enum(externalProviders);
 const uuid = z.uuid();
 export const externalTaskSchema = z.object({
@@ -16,7 +16,9 @@ const cliConfig = z.object({
     executable: z.string().refine(path => isAbsolute(path)
         && (process.platform !== 'win32' || /\.exe$/i.test(path))),
     timeoutSeconds: z.number().int().min(1).max(1800).default(600),
+    approvalTimeoutSeconds: z.number().int().min(1).max(1800).default(300),
     dispatchApproval: z.enum(['ask', 'direct']).default('ask'),
+    concurrentWriteSeconds: z.number().min(0).max(300).default(5),
 }).strict();
 export const externalCliSchema = z.partialRecord(externalProvider, cliConfig);
 export async function externalWorkspace(cwd) {
@@ -118,8 +120,13 @@ function json(text) {
     return undefined;
 }
 function readResult(provider, stdout) {
-    if (provider === 'grok')
-        return { text: stdout.trim(), completed: !!stdout.trim() };
+    if (provider === 'grok' || provider === 'agy') {
+        const result = provider === 'agy' ? json(stdout) : undefined;
+        const body = typeof result?.result === 'string' ? result.result
+            : typeof result?.response === 'string' ? result.response : stdout.trim();
+        const sessionId = result?.sessionId ?? result?.session_id;
+        return { text: body, completed: !!body, sessionId };
+    }
     if (provider === 'claude') {
         const result = json(stdout);
         return {
@@ -154,7 +161,7 @@ function readResult(provider, stdout) {
 }
 export async function runExternalTask(task, cli, cwd, signal) {
     const { provider, prompt, sessionId } = task;
-    const expectedId = sessionId ?? (provider === 'codex' ? undefined : randomUUID());
+    const expectedId = sessionId ?? (provider === 'codex' || provider === 'agy' ? undefined : randomUUID());
     const selection = sessionId ? ['--resume', sessionId] : expectedId ? ['--session-id', expectedId] : [];
     let args;
     let scratch;
@@ -165,11 +172,14 @@ export async function runExternalTask(task, cli, cwd, signal) {
         else if (provider === 'codex') {
             args = ['exec', '--json', '--skip-git-repo-check', ...(sessionId ? ['resume', sessionId] : []), '-'];
         }
+        else if (provider === 'agy') {
+            args = ['--print', '--output-format', 'json', ...(sessionId ? ['--conversation', sessionId] : [])];
+        }
         else {
             scratch = await mkdtemp(join(tmpdir(), 'sessivra-grok-'));
             const file = join(scratch, 'prompt.txt');
             await writeFile(file, prompt, { encoding: 'utf8', mode: 0o600 });
-            args = ['--prompt-file', file, '--output-format', 'plain', ...selection];
+            args = ['--no-auto-update', '--prompt-file', file, '--output-format', 'plain', ...selection];
         }
         const result = await runCliProcess(cli.executable, args, cwd, provider === 'grok' ? undefined : prompt, signal, cli.timeoutSeconds);
         const parsed = readResult(provider, result.stdout.text);
@@ -177,8 +187,8 @@ export async function runExternalTask(task, cli, cwd, signal) {
             ? parsed.sessionId : undefined;
         const actualId = observedId ?? expectedId;
         const matched = !expectedId || !observedId || expectedId.toLowerCase() === observedId.toLowerCase();
-        const completed = parsed.completed && matched && !!actualId
-            && (provider === 'grok' || !!observedId) && !result.stdout.truncated;
+        const completed = parsed.completed && matched && (provider === 'agy' || !!actualId)
+            && (provider === 'grok' || provider === 'agy' || !!observedId) && !result.stdout.truncated;
         const status = result.stopped ?? (result.exitCode === null ? 'outcome-unknown'
             : result.exitCode !== 0 ? 'failed' : completed ? 'turn-completed' : 'outcome-unknown');
         const text = typeof parsed.text === 'string' ? parsed.text : '';

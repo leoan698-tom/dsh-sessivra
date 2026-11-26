@@ -6,7 +6,9 @@ import { type Messenger } from './core.js';
 import type { Tasks } from './tasks.js';
 import { type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
-import type { LocalCli, LocalCliStatus } from './local-cli.js';
+import { cliPreferenceInput, type LocalCli, type LocalCliStatus } from './local-cli.js';
+import type { CliChatController } from './cli-chat.js';
+import { z } from 'zod';
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export declare const labels: Record<Item['status'], string>;
 export declare class SessivraPanel extends TypertRemoteService {
@@ -15,8 +17,9 @@ export declare class SessivraPanel extends TypertRemoteService {
     private messenger;
     private memory;
     private localCli;
+    private cliChat?;
     private history;
-    constructor(ctx: Context, tasks: Tasks, collaboration: Collaboration, messenger: Messenger, memory: Awaited<ReturnType<typeof installSessionMemory>>, localCli: LocalCli);
+    constructor(ctx: Context, tasks: Tasks, collaboration: Collaboration, messenger: Messenger, memory: Awaited<ReturnType<typeof installSessionMemory>>, localCli: LocalCli, cliChat?: CliChatController | undefined);
     private owner;
     sessionMemory(sessionId: string, turns: number[]): Promise<import("./session-memory-contract.js").MemoryView>;
     saveSessionMemory(sessionId: string, input: MemoryEdit): Promise<{
@@ -32,7 +35,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         text: string;
         updatedAt: number;
         enabled: boolean;
-        source: "legacy" | "reply" | "library";
+        source: "reply" | "legacy" | "library";
         scope?: {
             kind: "session";
             sessionId: string;
@@ -52,7 +55,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         text: string;
         updatedAt: number;
         enabled: boolean;
-        source: "legacy" | "reply" | "library";
+        source: "reply" | "legacy" | "library";
         scope?: {
             kind: "session";
             sessionId: string;
@@ -68,7 +71,16 @@ export declare class SessivraPanel extends TypertRemoteService {
     } | null>;
     cliStatus(): Promise<LocalCliStatus[]>;
     refreshCliStatus(): Promise<LocalCliStatus[]>;
-    cliChatProviders(): ("codex" | "grok")[];
+    cliChatProviders(): ("claude" | "codex" | "grok" | "agy")[];
+    cliDetails(): import("./local-cli.js").LocalCliDetail[];
+    configureCli(input: z.input<typeof cliPreferenceInput>): Promise<import("./local-cli.js").LocalCliDetail[]>;
+    enableInstalledClis(): Promise<import("./local-cli.js").LocalCliDetail[]>;
+    cliSessionConfig(sessionId: string): import("./cli-chat.js").CliSessionStateView;
+    setCliSessionConfig(sessionId: string, settings: {
+        subModel?: string | null;
+        mode?: string | null;
+        effort?: string | null;
+    }): Promise<import("./cli-chat.js").CliSessionStateView>;
     cliLogin(provider: LocalCliStatus['provider']): Promise<"started" | "already-running" | "terminal-required" | "missing">;
     searchHistory(query: string): Promise<{
         items: {

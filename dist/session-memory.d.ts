@@ -23,7 +23,7 @@ export declare function installSessionMemory(ctx: Context): Promise<{
         text: string;
         updatedAt: number;
         enabled: boolean;
-        source: "legacy" | "reply" | "library";
+        source: "reply" | "legacy" | "library";
         scope?: {
             kind: "session";
             sessionId: string;

@@ -114,6 +114,66 @@ methods.on('line', line => {
   assert.equal(approvalRequests.length,7);
 });
 
+test('Claude Code and Antigravity share the desktop chat and keep their session', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, { externalCli: {
+      claude: { executable: process.execPath, timeoutSeconds: 15 },
+      agy: { executable: process.execPath, timeoutSeconds: 15 },
+    } }),
+  });
+  t.after(() => h.close());
+  const approvals = [];
+  h.ctx.provide('approval');
+  h.ctx.set('approval', { request: async request => { approvals.push(request.toolName); return 'rejected'; } });
+  const fixture = `
+const readline = require('node:readline');
+const send = value => process.stdout.write(JSON.stringify(value) + '\\n');
+const methods = readline.createInterface({input: process.stdin});
+const sessionId = 'fixture-antigravity';
+let turnRequest;
+methods.on('line', line => {
+  const message = JSON.parse(line);
+  const {method, id, result} = message;
+  const respond = value => send({id, result: value});
+  if (method === 'initialize') respond({});
+  if (method === 'session/new' || method === 'session/resume') respond({sessionId});
+  if (method === 'session/prompt') {
+    turnRequest = id;
+    send({id: 'approve-agy', method: 'session/request_permission', params: {sessionId, toolCall: {title: 'fixture Antigravity tool'}, options: [
+      {kind: 'allow_once', optionId: 'allow'}, {kind: 'reject_once', optionId: 'deny'},
+    ]}});
+  }
+  if (id === 'approve-agy') {
+    if (result.outcome.optionId !== 'deny') process.exit(1);
+    send({method: 'session/update', params: {sessionId, update: {sessionUpdate: 'agent_message_chunk', content: {type: 'text', text: 'AGY_DENY_OK'}}}});
+    send({id: turnRequest, result: {stopReason: 'end_turn'}});
+  }
+});
+`;
+  await writeFile(join(h.root, 'acp'), fixture);
+  const { cliChatTurn } = await import('../dist/cli-chat-wire.js');
+  const original = cliChatTurn.claude;
+  cliChatTurn.claude = async (_exe, _cwd, previous, prompt, bridge) => {
+    const id = previous ?? '11111111-1111-4111-a111-111111111111';
+    await bridge.session(id);
+    bridge.write('CLAUDE_OK ' + prompt);
+  };
+  t.after(() => { cliChatTurn.claude = original; });
+  const turn = async (agent, text) => {
+    agent.followup(createUserMessage({source:{kind:'user'},content:[{type:'text',text}]}));
+    await agent.whenIdle();
+    return agent.session.deriveMessages().filter(message=>message.role==='assistant').at(-1)
+      .content.filter(part=>part.type==='text').map(part=>part.text).join('');
+  };
+  const { agent } = await h.create('cli-claude-agy');
+  assert.match(await turn(agent, cliMarker('claude') + ' Review the patch.'), /CLAUDE_OK Review the patch/);
+  assert.match(await turn(agent, 'Continue the review.'), /CLAUDE_OK Continue the review/);
+  assert.match(await turn(agent, cliMarker('agy') + ' Inspect the session.'), /未授权[\s\S]*AGY_DENY_OK/);
+  assert.match(await turn(agent, 'Continue in Antigravity.'), /AGY_DENY_OK/);
+  assert.deepEqual(approvals, ['Antigravity · 工具执行', 'Antigravity · 工具执行']);
+});
+
 test('local CLI status and login are restricted to the task panel owner', async t => {
   const h = await host();
   t.after(() => h.close());
@@ -126,7 +186,7 @@ test('local CLI status and login are restricted to the task panel owner', async 
   await assert.rejects(invoke('cliLogin', { provider: 'claude' }, outsider));
   await assert.rejects(invoke('cliLogin', { provider: 'cmd.exe' }));
   const rows = await invoke('cliStatus', {});
-  assert.deepEqual(rows.map(row => row.provider), ['claude', 'codex', 'grok']);
+  assert.deepEqual(rows.map(row => row.provider), ['claude', 'codex', 'grok', 'agy']);
   for (const row of rows) {
     assert.deepEqual(Object.keys(row).sort(),
       ['auth', 'dispatchConfigured', 'installed', 'launchFailed', 'loginRunning', 'provider', 'version']);
@@ -140,7 +200,7 @@ test('local CLI reuses stored status and distinguishes a failed probe from logou
   cli.detect = async provider => ({
     provider, installed: true, auth: 'signed-in', version: '1.0.0', dispatchConfigured: true,
   });
-  assert.equal((await cli.status()).length, 3);
+  assert.equal((await cli.status()).length, 4);
   await cli.close();
   const reopened = new LocalCli({}, saved);
   reopened.detect = async () => assert.fail('Opening with cached rows must not start a probe');
@@ -205,6 +265,36 @@ test('only an explicitly configured external CLI can dispatch without a repeated
   assert.equal(result.status, 'failed');
   assert.ok(result.exitCode > 0);
   assert.match(JSON.stringify(await h.tool(agent, tool, { provider: 'claude', prompt })), /EXTERNAL_CLI_APPROVAL_UNAVAILABLE/);
+});
+
+test('SSH actions are opt-in and fail closed without a host approval service', async t => {
+  const tool = 'sessivra_ssh_run';
+  const ordinary = await host();
+  t.after(() => ordinary.close());
+  assert.equal(ordinary.ctx.tools.get(tool), undefined);
+
+  const configured = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      sshActions: {
+        probe: {
+          host: '127.0.0.1',
+          user: 'fixture',
+          identityFile: join(process.cwd(), 'fixture-key'),
+          knownHostsFile: join(process.cwd(), 'fixture-hosts'),
+          command: 'hostname',
+        },
+      },
+    }),
+  });
+  t.after(() => configured.close());
+  const { agent } = await configured.create('ssh-action-caller');
+  const unavailable = await configured.tool(agent, tool, { action: 'probe' });
+  assert.equal(unavailable.isError, true);
+  assert.match(JSON.stringify(unavailable), /SSH_APPROVAL_UNAVAILABLE/);
+  const injected = await configured.tool(agent, tool, { action: 'probe', command: 'echo injected' });
+  assert.equal(injected.isError, true);
+  assert.match(JSON.stringify(injected), /Unrecognized key/);
 });
 
 test('A composer recipient persists before an explicit A model tool call',async t=>{

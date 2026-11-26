@@ -42,6 +42,7 @@ interface RelationsStore { read(): ConversationRelations; write(relations: Conve
 export class Collaboration extends TypertRemoteService {
   private tail: Promise<unknown> = Promise.resolve();
   taskSummary?: (id: string) => TreeSessionBase['task'];
+  prepareChild?: (sessionId: string, cliProvider: 'claude' | 'codex' | 'grok' | 'agy', reasoningEffort?: string) => Promise<void>;
   constructor(ctx: Context, private messenger: Messenger, private relations: RelationsStore) { super(ctx, 'sessionCollaboration'); }
   @Remote async tree(): Promise<TreeSession[]> {
     const controller = this.ctx.get('sessionController');
@@ -169,7 +170,7 @@ export class Collaboration extends TypertRemoteService {
         mention: `@[${label}](dsh-session:${Buffer.from(JSON.stringify(session.id)).toString('base64url')})` };
     });
   }
-  createChild(parent: Agent, input: { label: string; prompt: string; cwd?: string; reasoningEffort?: string; requestId?: string }, signal: AbortSignal,
+  createChild(parent: Agent, input: { label: string; prompt: string; cwd?: string; reasoningEffort?: string; cliProvider?: 'claude' | 'codex' | 'grok' | 'agy'; requestId?: string }, signal: AbortSignal,
     managed?: (targetId: string, selectionRevision: string) => Promise<{ id: string; status: string; taskId: string; reason?: string }>, rememberSelection = true) {
     const work = this.tail.then(async () => {
       if (this.ctx.agents.get(parent.id) !== parent || !this.ctx.agents.roots().includes(parent) || parent.session.header.origin === 'subagent' || (parent.session.header.delegationDepth ?? 0) > 0) throw new Error('PARENT_NOT_ACTIVE_CONVERSATION');
@@ -180,7 +181,7 @@ export class Collaboration extends TypertRemoteService {
       if (!cwd) throw new Error('CHILD_WORKSPACE_REQUIRED');
       const initialText = `${input.prompt}\n完成任务后，请向此请求发送一次关联回复。`;
       if (initialText.length > this.messenger.limits.maxLength) throw new Error('CHILD_INITIAL_TASK_TOO_LONG');
-      const requestHash = createHash('sha256').update(JSON.stringify([input.label, input.prompt, cwd, input.reasoningEffort ?? null, ...(managed ? ['managed-task'] : [])])).digest('hex');
+      const requestHash = createHash('sha256').update(JSON.stringify([input.label, input.prompt, cwd, input.reasoningEffort ?? null, ...(input.cliProvider ? ['cli:' + input.cliProvider] : []), ...(managed ? ['managed-task'] : [])])).digest('hex');
       const edges = structuredClone(this.relations.read());
       const prior = edges[sessionId];
       if (prior && (prior.parentId !== parent.id || prior.requestHash !== requestHash)) throw new Error('CHILD_REQUEST_ID_CONFLICT');
@@ -188,7 +189,7 @@ export class Collaboration extends TypertRemoteService {
       const previousMessage = this.messenger.snapshot(false).messages[messageId];
       if (previousMessage) {
         const receipt = this.messenger.status(parent, messageId);
-        return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: true, status: receipt.status, ...(receipt.reason ? { reason: receipt.reason } : {}), messageId, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) };
+        return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: true, status: receipt.status, ...(receipt.reason ? { reason: receipt.reason } : {}), messageId, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}), ...(input.cliProvider ? { cliProvider: input.cliProvider } : {}) };
       }
       // Reserve the exact identity before the Host create. An ambiguous create
       // can then be retried by requestId without minting another conversation.
@@ -212,11 +213,14 @@ export class Collaboration extends TypertRemoteService {
               if (result.sessionId !== sessionId) throw new Error(`CHILD_ID_CHANGED:${result.sessionId}`);
             }
           } else {
-            await this.ctx.agents.create({ sessionId: sessionId as Agent['id'], agentOptions: { ...parent.options, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort as ReasoningEffortId } : {}) }, meta: { cwd } });
+            await this.ctx.agents.create({ sessionId: sessionId as Agent['id'], agentOptions: { ...parent.options, ...(!input.cliProvider && input.reasoningEffort ? { reasoningEffort: input.reasoningEffort as ReasoningEffortId } : {}) }, meta: { cwd } });
           }
           created = true;
         }
-        if (input.reasoningEffort && !this.ctx.agents.list().find(agent => agent.id === sessionId)?.session.requestHeader()) {
+        if (input.cliProvider) {
+          if (!this.prepareChild) throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
+          await this.prepareChild(sessionId, input.cliProvider, input.reasoningEffort);
+        } else if (input.reasoningEffort && !this.ctx.agents.list().find(agent => agent.id === sessionId)?.session.requestHeader()) {
           const child = this.ctx.agents.list().find(agent => agent.id === sessionId);
           if (!child || child.session.requestHeader()) throw new Error('CHILD_EFFORT_MUST_PRECEDE_FIRST_REQUEST');
           const effort = input.reasoningEffort as ReasoningEffortId;
@@ -242,7 +246,7 @@ export class Collaboration extends TypertRemoteService {
         const selection = await this.messenger.selectRecipient(parent, sessionId, input.label, undefined, rememberSelection);
         const receipt = managed ? await managed(sessionId, selection.revision) : await this.messenger.send(parent, { id: messageId, target: sessionId, selectionRevision: selection.revision,
           text: initialText }, signal);
-        return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: Boolean(prior), status: receipt.status, messageId: receipt.id, ...('taskId' in receipt ? { taskId: receipt.taskId } : {}), ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) };
+        return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: Boolean(prior), status: receipt.status, messageId: receipt.id, ...('taskId' in receipt ? { taskId: receipt.taskId } : {}), ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}), ...(input.cliProvider ? { cliProvider: input.cliProvider } : {}) };
       } catch (error) {
         return { id: sessionId, parentId: parent.id, kind: 'conversation', created, reused: Boolean(prior), status: 'not-confirmed', messageId,
           error: error instanceof Error ? error.message.slice(0, 400) : 'CHILD_CREATION_OR_INITIAL_TASK_FAILED',

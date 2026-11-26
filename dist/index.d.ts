@@ -5,6 +5,7 @@ import { type Limits, type Root } from './core.js';
 import { MessengerSettings } from './settings.js';
 import '@deepseek-ai/dsh-typert-registry';
 import { type TreeSessionSummary } from './collaboration.js';
+import { sshActionsSchema } from './remote-ssh.js';
 import { externalCliSchema } from './external-cli.js';
 export declare const name = "dsh-plugin-sessivra";
 export declare const inject: string[];
@@ -46,6 +47,8 @@ declare module '@deepseek-ai/cordis' {
     }
 }
 export declare function apply(ctx: Context, config?: Partial<Limits> & {
+    sshActions?: z.input<typeof sshActionsSchema>;
     externalCli?: z.input<typeof externalCliSchema>;
+    maxAutoRoundtrips?: number;
 }): Promise<void>;
 export {};

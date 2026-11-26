@@ -37,14 +37,19 @@ try {
 `, 'utf16le').toString('base64');
 export async function pickImportFile(query, signal) {
     const memory = query.kind === 'memory';
-    const codex = query.source === 'codex';
     const root = importHome(query.source);
-    const fallback = memory ? root : join(root, codex ? 'sessions' : 'projects');
+    const subdir = query.source === 'codex' ? 'sessions'
+        : query.source === 'claude' ? 'projects'
+            : query.source === 'grok' ? 'sessions' : 'conversations';
+    const fallback = memory ? root : join(root, subdir);
     const start = query.path && isAbsolute(query.path) ? query.path : fallback;
     const initial = (await stat(start).catch(() => null))?.isDirectory() ? start : dirname(start);
     const directory = (await stat(initial).catch(() => null))?.isDirectory() ? initial : homedir();
-    const filter = memory ? 'Markdown (*.md)|*.md' : codex
-        ? 'Codex (*.jsonl; *.jsonl.zst)|*.jsonl;*.jsonl.zst' : 'Claude Code (*.jsonl)|*.jsonl';
+    const filter = memory ? 'Markdown (*.md)|*.md'
+        : query.source === 'codex' ? 'Codex (*.jsonl; *.jsonl.zst)|*.jsonl;*.jsonl.zst'
+            : query.source === 'grok' ? 'Grok (summary.json; *.jsonl)|summary.json;*.jsonl'
+                : query.source === 'agy' ? 'Antigravity (*.db; *.jsonl)|*.db;*.jsonl'
+                    : 'Claude Code (*.jsonl)|*.jsonl';
     const executable = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const { stdout } = await exec(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-STA', '-EncodedCommand', script], {
         signal, encoding: 'utf8', timeout: 5 * 60_000,

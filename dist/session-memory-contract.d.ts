@@ -53,8 +53,8 @@ export declare const memoryEntry: z.ZodObject<{
     updatedAt: z.ZodNumber;
     enabled: z.ZodBoolean;
     source: z.ZodEnum<{
-        legacy: "legacy";
         reply: "reply";
+        legacy: "legacy";
         library: "library";
     }>;
     scope: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{

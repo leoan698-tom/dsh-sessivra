@@ -34,7 +34,7 @@ export function installCliToolOutput(doc: Document) {
     const heading = block.previousElementSibling;
     const headingText = heading?.matches('p') && heading.childElementCount === 1 && heading.firstElementChild?.matches('strong')
       ? heading.textContent?.trim() : undefined;
-    const cliHeading = !!headingText && /^(Grok|Codex) · /u.test(headingText);
+    const cliHeading = !!headingText && /^(Claude Code|Codex|Grok|Antigravity) · /u.test(headingText);
     const walker = doc.createTreeWalker(banner, 4);
     let labeled = false;
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

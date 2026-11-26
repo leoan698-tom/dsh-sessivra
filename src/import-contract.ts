@@ -2,8 +2,9 @@ import { z } from 'zod';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
 
 const path = z.string().trim().min(1).max(4096);
+export const importSourceEnum = z.enum(['claude', 'codex', 'grok', 'agy']);
 export const importQuery = z.object({
-  source: z.enum(['claude', 'codex']),
+  source: importSourceEnum,
   scope: z.enum(['catalog', 'directory', 'project', 'session']),
   target: path.optional(),
   home: path.optional(),
@@ -16,7 +17,7 @@ export const importQuery = z.object({
 }).strict().refine(query => query.scope === 'catalog' || !!query.target, { path: ['target'], message: '请选择导入位置。' });
 export const importToken = z.string().uuid();
 export const importBrowse = z.object({
-  source: z.enum(['claude', 'codex']),
+  source: importSourceEnum,
   kind: z.enum(['directory', 'session', 'memory']),
   path: path.optional(),
 }).strict();
@@ -77,7 +78,7 @@ export interface ImportedSession {
   id: string;
   title: string;
   files: ImportedFile[];
-  status: 'imported' | 'existing';
+  status: 'imported' | 'existing' | 'updated';
   projectedMessages: number;
   limited: boolean;
   parentId?: string;
@@ -103,6 +104,7 @@ export interface ImportApi {
   commitCatalog(token: string, keys: string[], includeGlobalMemory: boolean): Promise<RemoteResult<ImportBatch>>;
   startCatalogImport(token: string, keys: string[], includeGlobalMemory: boolean): Promise<RemoteResult<string>>;
   catalogImportStatus(id: string): Promise<RemoteResult<ImportJob>>;
+  syncSession(id: string): Promise<RemoteResult<{ updated: boolean; addedMessages: number }>>;
   archive(id: string): Promise<RemoteResult<ImportedFile[]>>;
   chunk(id: string, offset: number): Promise<RemoteResult<string>>;
 }
@@ -111,3 +113,4 @@ export const importSessionPrefix = 'sessivra-import-';
 export function isImportedSession(id: string) {
   return id.startsWith(importSessionPrefix) && /^[a-f0-9]{32}$/u.test(id.slice(importSessionPrefix.length));
 }
+

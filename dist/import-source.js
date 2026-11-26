@@ -55,6 +55,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { decodeImportFrames } from './import-zstd.js';
 import { bridgeClaudeTree, sessionBridgeDataRoot } from './import-claude-tree.js';
+import { grokGlobalMemoryPaths, listProtocolSessions, loadProtocolTranscript, parseGrokHistory, readAgyMessages, scanAgySources, scanGrokFiles, } from './import-grok-agy.js';
 const maxScan = 20_000;
 export const maxLogBytes = 64 * 1024 * 1024;
 export const maxMemoryBytes = 4 * 1024 * 1024;
@@ -71,8 +72,13 @@ const within = (root, path) => {
     return !rel || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep));
 };
 export function importHome(source) {
-    return source === 'codex' ? process.env.CODEX_HOME || join(homedir(), '.codex')
-        : process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
+    if (source === 'codex')
+        return process.env.CODEX_HOME || join(homedir(), '.codex');
+    if (source === 'grok')
+        return process.env.GROK_HOME || join(homedir(), '.grok');
+    if (source === 'agy')
+        return process.env.AGY_HOME || join(homedir(), '.gemini', 'antigravity-cli');
+    return process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 }
 async function catalogMetadata(root, source) {
     const titles = new Map();
@@ -166,6 +172,14 @@ async function claudeDesktopSessions() {
     });
 }
 export async function globalImportMemory(root, source) {
+    if (source === 'grok') {
+        const paths = await grokGlobalMemoryPaths(root);
+        return Promise.all([...new Set(paths)].map(version));
+    }
+    if (source === 'agy') {
+        const paths = await files(join(homedir(), '.gemini'), /^GEMINI\.md$/i, false, true);
+        return Promise.all([...new Set(paths)].map(version));
+    }
     const paths = source === 'codex'
         ? (await Promise.all(['memories', 'memories_v2'].map(async (name) => (await files(join(root, name), markdown, false, true))
             .filter(path => /^(MEMORY|memory_summary|raw_memories)\.md$/i.test(basename(path)))))).flat()
@@ -184,7 +198,10 @@ export async function browseImport(query) {
     const selected = query.path ? await absolutePath(query.path) : homedir();
     const path = (await stat(selected)).isDirectory() ? selected : dirname(selected);
     const parent = dirname(path);
-    const allowed = query.kind === 'memory' ? markdown : query.source === 'codex' ? codexLog : jsonl;
+    const allowed = query.kind === 'memory' ? markdown
+        : query.source === 'codex' ? codexLog
+            : query.source === 'grok' ? /(?:^summary\.json|\.jsonl)$/i
+                : query.source === 'agy' ? /\.(?:db|jsonl)$/i : jsonl;
     const entries = (await readdir(path, { withFileTypes: true }))
         .filter(entry => entry.isDirectory() || (query.kind !== 'directory' && entry.isFile() && allowed.test(entry.name)))
         .sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name));
@@ -322,22 +339,111 @@ function claudeBranch(parsed, id) {
 }
 function transcript(source, parsed, id) {
     const result = [];
-    const visible = source === 'claude' ? claudeBranch(parsed, id) : parsed.filter(row => row.type === 'response_item');
-    for (const row of visible) {
-        if (source === 'claude' && (row.isMeta === true || row.isCompactSummary === true || row.isVisibleInTranscriptOnly === true))
+    if (source === 'claude') {
+        const visible = claudeBranch(parsed, id);
+        const toolOutputs = new Map();
+        for (const row of visible) {
+            const msg = record(row.message);
+            if (msg.role === 'user' && Array.isArray(msg.content)) {
+                for (const block of msg.content.map(record)) {
+                    if (block.type === 'tool_result' && typeof block.tool_use_id === 'string') {
+                        const out = typeof block.content === 'string' ? block.content : plainText(block.content, false);
+                        if (out)
+                            toolOutputs.set(block.tool_use_id, out.slice(0, 6000));
+                    }
+                }
+            }
+        }
+        for (const row of visible) {
+            if (row.isMeta === true || row.isCompactSummary === true || row.isVisibleInTranscriptOnly === true)
+                continue;
+            const message = record(row.message);
+            const role = message.role;
+            if (role !== 'assistant' && role !== 'user')
+                continue;
+            const text = plainText(message.content, false);
+            let reasoning = '';
+            const activities = [];
+            if (role === 'assistant' && Array.isArray(message.content)) {
+                for (const block of message.content.map(record)) {
+                    if (block.type === 'thinking' && typeof block.thinking === 'string') {
+                        reasoning += (reasoning ? '\n' : '') + block.thinking.trim();
+                    }
+                    else if (block.type === 'tool_use') {
+                        const name = string(block.name) || '工具';
+                        const inputStr = JSON.stringify(block.input ?? {});
+                        const out = typeof block.id === 'string' ? toolOutputs.get(block.id) : undefined;
+                        activities.push({
+                            title: `Claude Code · ${name}`,
+                            output: [inputStr === '{}' ? '' : inputStr.slice(0, 4000), out].filter(Boolean).join('\n'),
+                        });
+                    }
+                }
+            }
+            if (!text.trim() && !activities.length)
+                continue;
+            if (role === 'user' && /^\s*(?:# AGENTS\.md instructions for\b|<environment_context>|<user_instructions>|<local-command-caveat>|<command-name>|<system-reminder>)/i.test(text))
+                continue;
+            result.push({
+                role,
+                text: text.trim() || '（已执行工具操作）',
+                time: string(row.timestamp),
+                ...(reasoning ? { reasoning } : {}),
+                ...(activities.length ? { activities } : {}),
+            });
+        }
+        return result;
+    }
+    let reasoningBuf = '';
+    let activities = [];
+    for (const row of parsed.filter(r => r.type === 'response_item')) {
+        const payload = record(row.payload);
+        if (payload.type === 'reasoning') {
+            const sum = Array.isArray(payload.summary)
+                ? payload.summary.map(s => typeof s === 'string' ? s : string(record(s).text)).filter(Boolean).join('\n')
+                : '';
+            if (sum.trim())
+                reasoningBuf += (reasoningBuf ? '\n' : '') + sum.trim();
             continue;
-        const message = record(source === 'claude' ? row.message : row.payload);
-        if (source === 'codex' && message.type !== 'message')
+        }
+        if (payload.type === 'function_call') {
+            const name = string(payload.name) || '工具';
+            const args = string(payload.arguments);
+            activities.push({ title: `Codex · ${name}`, output: args === '{}' ? '' : args.slice(0, 4000) });
             continue;
-        const role = message.role;
+        }
+        if (payload.type === 'function_call_output' && activities.length) {
+            const out = string(payload.output).slice(0, 4000);
+            if (out) {
+                const last = activities[activities.length - 1];
+                last.output = [last.output, out].filter(Boolean).join('\n');
+            }
+            continue;
+        }
+        if (payload.type !== 'message')
+            continue;
+        const role = payload.role;
         if (role !== 'assistant' && role !== 'user')
             continue;
-        const text = plainText(message.content, source === 'codex' && role === 'user');
+        const text = plainText(payload.content, role === 'user');
         if (!text.trim())
             continue;
         if (role === 'user' && /^\s*(?:# AGENTS\.md instructions for\b|<environment_context>|<user_instructions>|<local-command-caveat>|<command-name>|<system-reminder>)/i.test(text))
             continue;
-        result.push({ role, text, time: string(row.timestamp) });
+        if (role === 'assistant') {
+            result.push({
+                role,
+                text,
+                time: string(row.timestamp),
+                ...(reasoningBuf ? { reasoning: reasoningBuf } : {}),
+                ...(activities.length ? { activities } : {}),
+            });
+            reasoningBuf = '';
+            activities = [];
+        }
+        else {
+            result.push({ role, text, time: string(row.timestamp) });
+        }
     }
     return result;
 }
@@ -389,7 +495,8 @@ async function decodeLog(raw, path) {
 }
 export function importTitle(source, id, messages) {
     const excerpt = messages.find(message => message.role === 'user')?.text.replace(/\s+/g, ' ').trim().slice(0, 64);
-    return { title: `${source === 'claude' ? 'Claude' : 'Codex'} · ${excerpt || id}`, hasPrompt: !!excerpt };
+    const label = source === 'claude' ? 'Claude' : source === 'codex' ? 'Codex' : source === 'grok' ? 'Grok' : 'Antigravity';
+    return { title: `${label} · ${excerpt || id}`, hasPrompt: !!excerpt };
 }
 function previewRecord(source, file, parsed, indexed) {
     const meta = metadata(source, parsed, file.path);
@@ -488,11 +595,106 @@ export async function scanImport(query, snapshot, wanted) {
     const catalog = query.scope === 'catalog';
     if (!catalog && !query.target)
         throw new Error('请选择导入位置。');
-    const oneId = query.scope === 'session' && uuid.test(query.target) ? query.target.toLowerCase() : undefined;
-    const target = oneId || catalog ? undefined : await absolutePath(query.target);
     const workspace = query.cwd ? await absolutePath(query.cwd) : undefined;
     if (workspace && !(await stat(workspace)).isDirectory())
         throw new Error('续聊工作目录必须是目录。');
+    const explicit = await explicitMemory(query.memory);
+    if (query.source === 'grok' || query.source === 'agy') {
+        const warnings = [];
+        const relations = new Map();
+        const mapMemory = async (paths) => Promise.all([...new Set([...paths, ...explicit])].map(version));
+        let items = [];
+        if (query.source === 'grok') {
+            const protocolRows = catalog && !query.home ? await listProtocolSessions('grok') : null;
+            const protocolById = new Map((protocolRows ?? []).map(r => [r.sourceId.toLowerCase(), r]));
+            const scanned = await scanGrokFiles(root, query);
+            warnings.push(...scanned.warnings);
+            const seen = new Set();
+            for (const row of scanned.sessions) {
+                seen.add(row.sourceId);
+                const proto = protocolById.get(row.sourceId);
+                items.push({
+                    path: row.path,
+                    size: row.size,
+                    updated: Math.max(row.updated, proto?.updated ?? 0),
+                    sourceId: row.sourceId,
+                    title: proto?.title || row.title,
+                    catalogTitle: proto?.title || row.title,
+                    cwd: proto?.cwd || row.cwd,
+                    timestamp: row.timestamp,
+                    memory: await mapMemory(row.memoryPaths),
+                    ...(row.cwd && isAbsolute(row.cwd) ? { project: { key: 'cwd:' + row.cwd.toLowerCase(), name: basename(row.cwd) || row.cwd } } : {}),
+                });
+            }
+            for (const proto of protocolRows ?? []) {
+                const id = proto.sourceId.toLowerCase();
+                if (seen.has(id))
+                    continue;
+                items.push({
+                    path: join(root, 'sessions', id),
+                    size: 0,
+                    updated: proto.updated,
+                    sourceId: id,
+                    title: proto.title,
+                    catalogTitle: proto.title,
+                    cwd: proto.cwd,
+                    timestamp: new Date(proto.updated).toISOString(),
+                    memory: await mapMemory([]),
+                    protocolOnly: true,
+                    ...(proto.cwd && isAbsolute(proto.cwd) ? { project: { key: 'cwd:' + proto.cwd.toLowerCase(), name: basename(proto.cwd) || proto.cwd } } : {}),
+                });
+            }
+        }
+        else {
+            const scanned = await scanAgySources(root, query, catalog && !query.home);
+            warnings.push(...scanned.warnings);
+            const bySource = new Map(scanned.sessions.map(s => [s.sourceId, s]));
+            for (const row of scanned.sessions) {
+                const parentRow = row.parentSourceId ? bySource.get(row.parentSourceId) : undefined;
+                const parent = parentRow ? { sourceId: parentRow.sourceId, title: parentRow.title } : undefined;
+                if (parent)
+                    relations.set(row.sourceId, { parent, title: row.title });
+                items.push({
+                    path: row.path,
+                    size: row.size,
+                    updated: row.updated,
+                    sourceId: row.sourceId,
+                    title: row.title,
+                    catalogTitle: row.title,
+                    cwd: row.cwd,
+                    timestamp: row.timestamp,
+                    memory: await mapMemory([]),
+                    ...(parent ? { parent } : {}),
+                    ...(row.cwd && isAbsolute(row.cwd) ? { project: { key: 'cwd:' + row.cwd.toLowerCase(), name: basename(row.cwd) || row.cwd } } : {}),
+                });
+            }
+        }
+        if (wanted)
+            items = items.filter(item => wanted.has(item.sourceId));
+        items.sort((a, b) => b.updated - a.updated);
+        const paged = catalog && query.catalogOffset !== undefined;
+        const start = paged ? query.catalogOffset : 0;
+        const slice = wanted ? items : paged ? items.slice(start, start + 120) : items.slice(0, 500);
+        const nextOffset = !wanted && paged && start + 120 < items.length ? start + 120 : undefined;
+        const describe = catalog ? (file) => ({
+            ...(file.parent ? { parent: file.parent } : {}),
+            ...(file.project ? { project: file.project } : {}),
+            displayTitle: file.catalogTitle || file.title.replace(/^(Grok|Antigravity) · /, ''),
+        }) : undefined;
+        return {
+            candidates: slice,
+            warnings,
+            workspace,
+            describe,
+            nextOffset,
+            unavailable: [],
+            root,
+            snapshot,
+            relations,
+        };
+    }
+    const oneId = query.scope === 'session' && uuid.test(query.target) ? query.target.toLowerCase() : undefined;
+    const target = oneId || catalog ? undefined : await absolutePath(query.target);
     if (query.scope === 'project' && !(await stat(target)).isDirectory())
         throw new Error('项目路径必须是目录。');
     const standard = query.source === 'codex' ? ['sessions', 'archived_sessions'] : ['projects'];
@@ -522,7 +724,6 @@ export async function scanImport(query, snapshot, wanted) {
                 paths = named;
         }
     }
-    const explicit = await explicitMemory(query.memory);
     const memoryRoots = [...new Set(query.scope === 'directory' ? [target, root] : [root])];
     const codexMemory = query.source === 'codex' && query.includeAutomaticMemory !== false
         ? await Promise.all(memoryRoots.flatMap(memoryRoot => ['memories', 'memories_v2'].map(async (name) => {
@@ -533,6 +734,13 @@ export async function scanImport(query, snapshot, wanted) {
         }))) : [];
     const warnings = [];
     const describeCatalog = catalog ? await catalogMetadata(root, query.source) : undefined;
+    const codexProtocol = catalog && query.source === 'codex' && !query.home ? await listProtocolSessions('codex') : null;
+    if (codexProtocol) {
+        for (const row of codexProtocol) {
+            if (row.title && !describeCatalog?.titles.has(row.sourceId))
+                describeCatalog?.titles.set(row.sourceId, row.title);
+        }
+    }
     const [desktop, bridge] = catalog && query.source === 'claude'
         ? await Promise.all([claudeDesktopSessions(), query.home ? bridgeClaudeTree(root) : new Map()])
         : [[], new Map()];
@@ -632,6 +840,26 @@ export async function scanImport(query, snapshot, wanted) {
         warnings.push(`${unknown} 个记录文件未识别为所选来源的会话。`);
     if (unreadable)
         warnings.push(`${unreadable} 个${catalog ? '原档无法读取或过大。' : '压缩原档无法读取。可按文件单独预览以查看原因。'}`);
+    if (codexProtocol) {
+        for (const proto of codexProtocol) {
+            if (!candidates.has(proto.sourceId) && (!wanted || wanted.has(proto.sourceId))) {
+                const parent = proto.parentSourceId ? { sourceId: proto.parentSourceId, title: describeCatalog?.titles.get(proto.parentSourceId) ?? proto.parentSourceId } : undefined;
+                candidates.set(proto.sourceId, {
+                    path: join(root, 'sessions', proto.sourceId + '.jsonl'),
+                    size: 0,
+                    updated: proto.updated,
+                    sourceId: proto.sourceId,
+                    title: proto.title,
+                    catalogTitle: proto.title,
+                    cwd: proto.cwd,
+                    timestamp: new Date(proto.updated).toISOString(),
+                    memory: await Promise.all([...new Set(explicit)].map(version)),
+                    protocolOnly: true,
+                    ...(parent ? { parent } : {}),
+                });
+            }
+        }
+    }
     const all = [...candidates.values()].sort((a, b) => b.updated - a.updated);
     if (all.length > 500)
         warnings.push('仅预览最近 500 条，请用更小的目录、项目或会话 ID 查找其余记录。');
@@ -642,10 +870,43 @@ export async function scanImport(query, snapshot, wanted) {
         snapshot: ordered, relations };
 }
 export async function readTranscript(source, candidate) {
+    if (source === 'agy') {
+        return readAgyMessages(candidate.sourceId, candidate.path, candidate.cwd);
+    }
+    if (source === 'grok') {
+        if (candidate.protocolOnly) {
+            const proto = await loadProtocolTranscript('grok', candidate.sourceId, candidate.cwd);
+            if (!proto?.length)
+                throw new Error('原始文件中没有可续聊的用户或助手正文。');
+            const raw = Buffer.from(proto.map(m => JSON.stringify(m)).join('\n') + '\n', 'utf8');
+            return { raw, messages: proto, damaged: 0 };
+        }
+        const protocolFirst = await loadProtocolTranscript('grok', candidate.sourceId, candidate.cwd).catch(() => null);
+        const raw = await readVersion(candidate, maxLogBytes);
+        const local = parseGrokHistory(raw.toString('utf8'));
+        const messages = protocolFirst && protocolFirst.length >= local.messages.length ? protocolFirst : local.messages;
+        return { raw, messages, damaged: local.damaged };
+    }
+    if (source === 'codex' && candidate.protocolOnly) {
+        const proto = await loadProtocolTranscript('codex', candidate.sourceId, candidate.cwd);
+        if (!proto?.length)
+            throw new Error('原始文件中没有可续聊的用户或助手正文。');
+        const raw = Buffer.from(proto.map(m => JSON.stringify(m)).join('\n') + '\n', 'utf8');
+        return { raw, messages: proto, damaged: 0 };
+    }
+    const codexProtocolFirst = source === 'codex'
+        ? await loadProtocolTranscript('codex', candidate.sourceId, candidate.cwd).catch(() => null)
+        : null;
     const raw = await readVersion(candidate, maxLogBytes);
     const { parsed, damaged } = rows((await decodeLog(raw, candidate.path)).toString('utf8'), true);
     const meta = metadata(source, parsed, candidate.path);
-    if (meta?.id !== candidate.sourceId)
+    if (!meta)
+        throw new Error(`${source === 'codex' ? 'Codex' : 'Claude'} 会话原档格式不兼容。`);
+    if (meta.id !== candidate.sourceId)
         throw new Error('来源与预览不符，请重新预览。');
-    return { raw, messages: transcript(source, parsed, meta.id), damaged };
+    const localMessages = transcript(source, parsed, meta.id);
+    const messages = codexProtocolFirst && codexProtocolFirst.length >= localMessages.length
+        ? codexProtocolFirst
+        : localMessages;
+    return { raw, messages, damaged };
 }

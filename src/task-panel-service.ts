@@ -15,7 +15,16 @@ import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from '
 import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns,
   type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
-import type { LocalCli, LocalCliStatus } from './local-cli.js';
+import { cliPreferenceInput, type LocalCli, type LocalCliStatus } from './local-cli.js';
+import type { CliChatController } from './cli-chat.js';
+import { z } from 'zod';
+
+const cliSessionIdSchema = z.string().trim().min(1).max(256);
+const cliSettingsPatchSchema = z.object({
+  subModel: z.string().max(160).nullable().optional(),
+  mode: z.string().max(60).nullable().optional(),
+  effort: z.string().max(40).nullable().optional(),
+}).strict();
 
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export const labels: Record<Item['status'], string> = {
@@ -41,6 +50,7 @@ export class SessivraPanel extends TypertRemoteService {
     private messenger: Messenger,
     private memory: Awaited<ReturnType<typeof installSessionMemory>>,
     private localCli: LocalCli,
+    private cliChat?: CliChatController,
   ) {
     super(ctx, 'sessivraTaskPanel');
     this.history = new MessageHistory(ctx);
@@ -80,6 +90,30 @@ export class SessivraPanel extends TypertRemoteService {
   @Remote cliChatProviders() {
     this.owner();
     return this.localCli.chatProviders();
+  }
+  @Remote cliDetails() {
+    this.owner();
+    return this.localCli.details();
+  }
+  @Remote async configureCli(input: z.input<typeof cliPreferenceInput>) {
+    this.owner();
+    return this.localCli.configure(input);
+  }
+  @Remote async enableInstalledClis() {
+    this.owner();
+    return this.localCli.enableAllInstalled();
+  }
+  @Remote cliSessionConfig(sessionId: string) {
+    this.owner();
+    const validId = cliSessionIdSchema.parse(sessionId);
+    return this.cliChat?.sessionConfigView(validId) ?? { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+  }
+  @Remote async setCliSessionConfig(sessionId: string, settings: { subModel?: string | null; mode?: string | null; effort?: string | null }) {
+    this.owner();
+    const validId = cliSessionIdSchema.parse(sessionId);
+    const validPatch = cliSettingsPatchSchema.parse(settings);
+    if (!this.cliChat) return { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+    return this.cliChat.updateSessionSettings(validId, validPatch);
   }
   @Remote async cliLogin(provider: LocalCliStatus['provider']) {
     this.owner();
@@ -357,7 +391,7 @@ export class SessivraPanel extends TypertRemoteService {
     } else {
       const child = await this.collaboration.createChild(
         owner,
-        { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort },
+        { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider },
         new AbortController().signal,
         async (target) => {
           const t = await assign(target);

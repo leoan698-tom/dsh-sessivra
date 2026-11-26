@@ -1,16 +1,18 @@
 import type { MentionQuery } from './mention-menu.js';
 export declare const cliChatNames: {
+    readonly claude: "Claude Code";
     readonly codex: "Codex";
     readonly grok: "Grok Build";
+    readonly agy: "Antigravity";
     readonly deepseek: "DeepSeek";
     readonly auto: "自动选择";
 };
 export type CliChatTarget = keyof typeof cliChatNames;
-export type CliChatProvider = 'codex' | 'grok';
+export type CliChatProvider = 'claude' | 'codex' | 'grok' | 'agy';
 export declare function cliMarker(target: CliChatTarget): string;
 export declare function cliPrompt(text: string): {
     prompt: string;
-    targets: ("codex" | "grok" | "deepseek" | "auto")[];
+    targets: ("claude" | "codex" | "grok" | "agy" | "deepseek" | "auto")[];
 };
 export declare const cliUserText: {
     id: string;
@@ -30,8 +32,8 @@ export declare function createCliMentionSource(load: () => Promise<readonly CliC
     order: number;
     showGroupTitle: boolean;
     candidates(_session: unknown, { query, quoted, signal }: MentionQuery): Promise<{
-        name: "Codex" | "Grok Build" | "DeepSeek" | "自动选择";
-        value: "codex" | "grok" | "deepseek" | "auto";
+        name: "Claude Code" | "Codex" | "Grok Build" | "Antigravity" | "DeepSeek" | "自动选择";
+        value: "claude" | "codex" | "grok" | "agy" | "deepseek" | "auto";
         section: string;
         description: string;
     }[]>;
@@ -42,8 +44,8 @@ export declare function createCliMentionSource(load: () => Promise<readonly CliC
     }): {
         insert: {
             source: string;
-            ref: "codex" | "grok" | "deepseek" | "auto";
-            label: "Codex" | "Grok Build" | "DeepSeek" | "自动选择";
+            ref: "claude" | "codex" | "grok" | "agy" | "deepseek" | "auto";
+            label: "Claude Code" | "Codex" | "Grok Build" | "Antigravity" | "DeepSeek" | "自动选择";
             appearance: string;
             clipboardText: string;
         };

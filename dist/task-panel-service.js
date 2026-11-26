@@ -43,6 +43,13 @@ import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
 import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+import { z } from 'zod';
+const cliSessionIdSchema = z.string().trim().min(1).max(256);
+const cliSettingsPatchSchema = z.object({
+    subModel: z.string().max(160).nullable().optional(),
+    mode: z.string().max(60).nullable().optional(),
+    effort: z.string().max(40).nullable().optional(),
+}).strict();
 export const labels = {
     queued: '排队',
     dispatched: '待接手',
@@ -68,6 +75,11 @@ let SessivraPanel = (() => {
     let _cliStatus_decorators;
     let _refreshCliStatus_decorators;
     let _cliChatProviders_decorators;
+    let _cliDetails_decorators;
+    let _configureCli_decorators;
+    let _enableInstalledClis_decorators;
+    let _cliSessionConfig_decorators;
+    let _setCliSessionConfig_decorators;
     let _cliLogin_decorators;
     let _searchHistory_decorators;
     let _locateMessage_decorators;
@@ -91,6 +103,11 @@ let SessivraPanel = (() => {
             _cliStatus_decorators = [Remote];
             _refreshCliStatus_decorators = [Remote];
             _cliChatProviders_decorators = [Remote];
+            _cliDetails_decorators = [Remote];
+            _configureCli_decorators = [Remote];
+            _enableInstalledClis_decorators = [Remote];
+            _cliSessionConfig_decorators = [Remote];
+            _setCliSessionConfig_decorators = [Remote];
             _cliLogin_decorators = [Remote];
             _searchHistory_decorators = [Remote];
             _locateMessage_decorators = [Remote];
@@ -111,6 +128,11 @@ let SessivraPanel = (() => {
             __esDecorate(this, null, _cliStatus_decorators, { kind: "method", name: "cliStatus", static: false, private: false, access: { has: obj => "cliStatus" in obj, get: obj => obj.cliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _refreshCliStatus_decorators, { kind: "method", name: "refreshCliStatus", static: false, private: false, access: { has: obj => "refreshCliStatus" in obj, get: obj => obj.refreshCliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliChatProviders_decorators, { kind: "method", name: "cliChatProviders", static: false, private: false, access: { has: obj => "cliChatProviders" in obj, get: obj => obj.cliChatProviders }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliDetails_decorators, { kind: "method", name: "cliDetails", static: false, private: false, access: { has: obj => "cliDetails" in obj, get: obj => obj.cliDetails }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _configureCli_decorators, { kind: "method", name: "configureCli", static: false, private: false, access: { has: obj => "configureCli" in obj, get: obj => obj.configureCli }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _enableInstalledClis_decorators, { kind: "method", name: "enableInstalledClis", static: false, private: false, access: { has: obj => "enableInstalledClis" in obj, get: obj => obj.enableInstalledClis }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliSessionConfig_decorators, { kind: "method", name: "cliSessionConfig", static: false, private: false, access: { has: obj => "cliSessionConfig" in obj, get: obj => obj.cliSessionConfig }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setCliSessionConfig_decorators, { kind: "method", name: "setCliSessionConfig", static: false, private: false, access: { has: obj => "setCliSessionConfig" in obj, get: obj => obj.setCliSessionConfig }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliLogin_decorators, { kind: "method", name: "cliLogin", static: false, private: false, access: { has: obj => "cliLogin" in obj, get: obj => obj.cliLogin }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _searchHistory_decorators, { kind: "method", name: "searchHistory", static: false, private: false, access: { has: obj => "searchHistory" in obj, get: obj => obj.searchHistory }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _locateMessage_decorators, { kind: "method", name: "locateMessage", static: false, private: false, access: { has: obj => "locateMessage" in obj, get: obj => obj.locateMessage }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -130,14 +152,16 @@ let SessivraPanel = (() => {
         messenger;
         memory;
         localCli;
+        cliChat;
         history;
-        constructor(ctx, tasks, collaboration, messenger, memory, localCli) {
+        constructor(ctx, tasks, collaboration, messenger, memory, localCli, cliChat) {
             super(ctx, 'sessivraTaskPanel');
             this.tasks = tasks;
             this.collaboration = collaboration;
             this.messenger = messenger;
             this.memory = memory;
             this.localCli = localCli;
+            this.cliChat = cliChat;
             this.history = new MessageHistory(ctx);
             ctx.effect(() => () => this.history.close());
         }
@@ -176,6 +200,31 @@ let SessivraPanel = (() => {
         cliChatProviders() {
             this.owner();
             return this.localCli.chatProviders();
+        }
+        cliDetails() {
+            this.owner();
+            return this.localCli.details();
+        }
+        async configureCli(input) {
+            this.owner();
+            return this.localCli.configure(input);
+        }
+        async enableInstalledClis() {
+            this.owner();
+            return this.localCli.enableAllInstalled();
+        }
+        cliSessionConfig(sessionId) {
+            this.owner();
+            const validId = cliSessionIdSchema.parse(sessionId);
+            return this.cliChat?.sessionConfigView(validId) ?? { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+        }
+        async setCliSessionConfig(sessionId, settings) {
+            this.owner();
+            const validId = cliSessionIdSchema.parse(sessionId);
+            const validPatch = cliSettingsPatchSchema.parse(settings);
+            if (!this.cliChat)
+                return { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+            return this.cliChat.updateSessionSettings(validId, validPatch);
         }
         async cliLogin(provider) {
             this.owner();
@@ -460,7 +509,7 @@ let SessivraPanel = (() => {
                 await assign(c.assignee);
             }
             else {
-                const child = await this.collaboration.createChild(owner, { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort }, new AbortController().signal, async (target) => {
+                const child = await this.collaboration.createChild(owner, { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider }, new AbortController().signal, async (target) => {
                     const t = await assign(target);
                     return { id: t.id, taskId: t.id, status: t.status };
                 }, false);

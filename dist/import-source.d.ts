@@ -1,4 +1,5 @@
 import type { ImportBrowse, ImportCatalogRelation, ImportListing, ImportQuery, ImportSessionPlacement, ImportSource } from './import-contract.js';
+import { type RichMessage } from './import-grok-agy.js';
 export declare const maxLogBytes: number;
 export declare const maxMemoryBytes: number;
 type Row = Record<string, unknown>;
@@ -6,11 +7,7 @@ export declare function importHome(source: ImportSource): string;
 export declare function globalImportMemory(root: string, source: ImportSource): Promise<FileVersion[]>;
 export declare function absolutePath(path: string): Promise<string>;
 export declare function browseImport(query: ImportBrowse): Promise<ImportListing>;
-declare function transcript(source: ImportSource, parsed: Row[], id: string): {
-    role: "user" | "assistant";
-    text: string;
-    time: string;
-}[];
+declare function transcript(source: ImportSource, parsed: Row[], id: string): RichMessage[];
 export interface FileVersion {
     path: string;
     size: number;
@@ -26,6 +23,7 @@ export interface SourceCandidate extends FileVersion, ImportSessionPlacement {
     catalogTitle?: string;
     sidechain?: boolean;
     projectRoots?: string[];
+    protocolOnly?: boolean;
 }
 export declare function readVersion(file: FileVersion, max: number): Promise<Buffer<ArrayBuffer>>;
 export declare function importTitle(source: ImportSource, id: string, messages: ReturnType<typeof transcript>): {
@@ -59,12 +57,8 @@ export declare function scanImport(query: ImportQuery, snapshot?: FileVersion[],
     relations: Map<string, ImportCatalogRelation>;
 }>;
 export declare function readTranscript(source: ImportSource, candidate: SourceCandidate): Promise<{
-    raw: Buffer<ArrayBuffer>;
-    messages: {
-        role: "user" | "assistant";
-        text: string;
-        time: string;
-    }[];
+    raw: Buffer;
+    messages: RichMessage[];
     damaged: number;
 }>;
 export {};

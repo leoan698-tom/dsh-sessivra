@@ -4,6 +4,18 @@ import { policyInput } from './validation.js';
 import { importBrowse, importedId, importFileChoice, importQuery, importSelection, importToken } from './import-contract.js';
 import { bookmarkedTurn, bookmarkedTurnNumbers, legacyBookmarkQuote, messageLocation, messageOrigin } from './message-history.js';
 import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+const cliPreferenceInput = z.object({
+    provider: z.enum(['claude', 'codex', 'grok', 'agy']),
+    enabled: z.boolean().optional(),
+    executable: z.string().max(500).optional(),
+    dispatchApproval: z.enum(['ask', 'direct']).optional(),
+    timeoutSeconds: z.number().int().min(1).max(1800).optional(),
+}).strict();
+const cliSessionSettingsPatch = z.object({
+    subModel: z.string().max(160).nullable().optional(),
+    mode: z.string().max(60).nullable().optional(),
+    effort: z.string().max(40).nullable().optional(),
+}).strict();
 // Keep legacy wire IDs stable across the package rename. Host and browser share
 // the new package identity; existing messages, tool names and storage stay valid.
 const codec = (name, schema) => ({ mode: 'strict', typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
@@ -32,6 +44,7 @@ export const descriptors = [
         { method: 'commitCatalog', parameters: [parameter('token', importToken), parameter('keys', importSelection), parameter('includeGlobalMemory', z.boolean())] },
         { method: 'startCatalogImport', parameters: [parameter('token', importToken), parameter('keys', importSelection), parameter('includeGlobalMemory', z.boolean())] },
         { method: 'catalogImportStatus', parameters: [parameter('id', importToken)] },
+        { method: 'syncSession', parameters: [parameter('id', importedId)] },
         { method: 'archive', parameters: [parameter('id', importedId)] },
         { method: 'chunk', parameters: [parameter('id', importedId), parameter('offset', z.number().int().min(0).max(5000))] },
     ].map(e => ({ ...e, id: `dsh-plugin-sessivra#sessivraImport/${e.method}`, service: 'sessivraImport', namespace: 'sessivraImport', invocation: { kind: 'direct' }, result: codec('import-result', z.json()) })),
@@ -40,7 +53,12 @@ export const descriptors = [
         { method: 'cliStatus', parameters: [] },
         { method: 'refreshCliStatus', parameters: [] },
         { method: 'cliChatProviders', parameters: [] },
-        { method: 'cliLogin', parameters: [parameter('provider', z.enum(['claude', 'codex', 'grok']))] },
+        { method: 'cliDetails', parameters: [] },
+        { method: 'configureCli', parameters: [parameter('input', cliPreferenceInput)] },
+        { method: 'enableInstalledClis', parameters: [] },
+        { method: 'cliSessionConfig', parameters: [parameter('sessionId', z.string().min(1).max(256))] },
+        { method: 'setCliSessionConfig', parameters: [parameter('sessionId', z.string().min(1).max(256)), parameter('settings', cliSessionSettingsPatch)] },
+        { method: 'cliLogin', parameters: [parameter('provider', z.enum(['claude', 'codex', 'grok', 'agy']))] },
         { method: 'participants', parameters: [] },
         { method: 'operation', parameters: [parameter('id', z.string().uuid())] },
         { method: 'detail', parameters: [parameter('id', z.string().max(160))] },

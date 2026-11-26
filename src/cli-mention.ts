@@ -1,9 +1,11 @@
 import type { MentionQuery } from './mention-menu.js';
 
-export const cliChatNames = { codex: 'Codex', grok: 'Grok Build', deepseek: 'DeepSeek', auto: '自动选择' } as const;
+export const cliChatNames = {
+  claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', agy: 'Antigravity', deepseek: 'DeepSeek', auto: '自动选择',
+} as const;
 export type CliChatTarget = keyof typeof cliChatNames;
-export type CliChatProvider = 'codex' | 'grok';
-const markerPattern = () => /@\[(?:Codex|Grok Build|DeepSeek|自动选择)\]\(sessivra-cli:(codex|grok|deepseek|auto)\)/gu;
+export type CliChatProvider = 'claude' | 'codex' | 'grok' | 'agy';
+const markerPattern = () => /@\[(?:Claude Code|Codex|Grok Build|Antigravity|DeepSeek|自动选择)\]\(sessivra-cli:(claude|codex|grok|agy|deepseek|auto)\)/gu;
 
 export function cliMarker(target: CliChatTarget) {
   return `@[${cliChatNames[target]}](sessivra-cli:${target})`;

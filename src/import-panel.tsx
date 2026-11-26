@@ -12,6 +12,8 @@ const globalMemoryLabel = '同时导入全局记忆';
 const sourceTabs = [
   { value: 'codex', label: 'Codex', id: 'sessivra-import-codex', panelId: 'sessivra-import-codex-panel' },
   { value: 'claude', label: 'Claude Code', id: 'sessivra-import-claude', panelId: 'sessivra-import-claude-panel' },
+  { value: 'grok', label: 'Grok', id: 'sessivra-import-grok', panelId: 'sessivra-import-grok-panel' },
+  { value: 'agy', label: 'Antigravity', id: 'sessivra-import-agy', panelId: 'sessivra-import-agy-panel' },
 ] as const;
 
 export function createImportCatalogState() {
@@ -284,7 +286,7 @@ export function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory
       <header className="import-header">
         <div>
           <h1>{archiveId ? '会话原始归档' : '导入会话'}</h1>
-          <p className="muted">{archiveId ? '查看并下载原始会话与记忆。' : '从 Codex 或 Claude Code 导入会话，在 DSH 继续对话。'}</p>
+          <p className="muted">{archiveId ? '查看并下载原始会话与记忆。' : '从 Codex、Claude Code、Grok 或 Antigravity 导入会话，在 DSH 查看完整记录并原地续聊。'}</p>
         </div>
         <div className="import-actions">
           {archiveId ? <Button variant="outline" onClick={back}>返回导入会话</Button> : <>
@@ -348,7 +350,7 @@ export function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory
                 <Button size="sm" variant="outline" disabled={!!busy}
                   onClick={() => void perform('正在打开会话…', () => open(row.id))}>打开并继续</Button>
               </div>
-              <small className="muted">{row.status === 'existing' ? '已导入 · ' : ''}{row.projectedMessages} 条正文</small>
+              <small className="muted">{row.status === 'updated' ? '已增量同步 · ' : row.status === 'existing' ? '已导入 · ' : ''}{row.projectedMessages} 条正文</small>
               <details><summary>下载原始会话与记忆</summary>{fileList(row.id, row.files)}</details>
             </li>)}</ul>
           </section>}

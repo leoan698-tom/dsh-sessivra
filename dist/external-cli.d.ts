@@ -1,16 +1,18 @@
 import { type ChildProcess } from 'node:child_process';
 import { z } from 'zod';
-export declare const externalProviders: readonly ["claude", "codex", "grok"];
+export declare const externalProviders: readonly ["claude", "codex", "grok", "agy"];
 export declare const externalProvider: z.ZodEnum<{
     claude: "claude";
     codex: "codex";
     grok: "grok";
+    agy: "agy";
 }>;
 export declare const externalTaskSchema: z.ZodObject<{
     provider: z.ZodEnum<{
         claude: "claude";
         codex: "codex";
         grok: "grok";
+        agy: "agy";
     }>;
     prompt: z.ZodString;
     sessionId: z.ZodOptional<z.ZodUUID>;
@@ -18,22 +20,27 @@ export declare const externalTaskSchema: z.ZodObject<{
 declare const cliConfig: z.ZodObject<{
     executable: z.ZodString;
     timeoutSeconds: z.ZodDefault<z.ZodNumber>;
+    approvalTimeoutSeconds: z.ZodDefault<z.ZodNumber>;
     dispatchApproval: z.ZodDefault<z.ZodEnum<{
         ask: "ask";
         direct: "direct";
     }>>;
+    concurrentWriteSeconds: z.ZodDefault<z.ZodNumber>;
 }, z.core.$strict>;
 export declare const externalCliSchema: z.ZodRecord<z.ZodEnum<{
     claude: "claude";
     codex: "codex";
     grok: "grok";
+    agy: "agy";
 }> & z.core.$partial, z.ZodObject<{
     executable: z.ZodString;
     timeoutSeconds: z.ZodDefault<z.ZodNumber>;
+    approvalTimeoutSeconds: z.ZodDefault<z.ZodNumber>;
     dispatchApproval: z.ZodDefault<z.ZodEnum<{
         ask: "ask";
         direct: "direct";
     }>>;
+    concurrentWriteSeconds: z.ZodDefault<z.ZodNumber>;
 }, z.core.$strict>>;
 type Task = z.output<typeof externalTaskSchema>;
 type Cli = z.output<typeof cliConfig>;
@@ -52,7 +59,7 @@ export declare function runCliProcess(executable: string, args: string[], cwd: s
     }>;
 }>;
 export declare function runExternalTask(task: Task, cli: Cli, cwd: string, signal: AbortSignal): Promise<{
-    provider: "claude" | "codex" | "grok";
+    provider: "claude" | "codex" | "grok" | "agy";
     status: string;
     sessionId: string | null;
     exitCode: number | null;

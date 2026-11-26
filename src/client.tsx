@@ -10,6 +10,7 @@ import { createMessageNavigator, MessageJumpNotice } from './message-navigation.
 import { BookmarkLibrary } from './bookmark-library.js';
 import { createBookmarkMentionSource } from './bookmark-mention.js';
 import { cliUserText, createCliMentionSource } from './cli-mention.js';
+import { CliSessionControls, createCliSlashSource } from './cli-controls.js';
 import { installCliToolOutput } from './cli-tool-output.js';
 import { compactNativeReferences, createSidebarMentionSource, type MentionRegistry } from './mention-menu.js';
 import { bookmarkUserText, type SentBookmark } from './bookmark-user-text.js';
@@ -20,10 +21,12 @@ import { remoteContribution } from './contract.js';
 import { createLegacyRecipientSource } from './recipient-source.js';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client';
+import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client';
 import { Button, FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, MarkdownText, Menu, MenuItemButton, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { createImportCatalogState, ImportPanel } from './import-panel.js';
-import type { ImportApi } from './import-contract.js';
+import { isImportedSession, type ImportApi } from './import-contract.js';
 import { createSessionTreeStore, type TreeApi } from './session-tree.js';
+import { createSessionAttention, SessionAttention } from './session-attention.js';
 import { NativeSessionTreeHost } from './session-tree-host.js';
 import type { SessionActions } from './session-actions.js';
 import { createSessionDialogStore, SessionDialogOutlet } from './session-dialog.js';
@@ -54,6 +57,11 @@ export async function apply(ctx: Context) {
       const store = createSessionTreeStore(treeCtx.remote.sessionCollaboration);
       const dialogs = createSessionDialogStore();
       const sessions = treeCtx.sessions as unknown as ISessions;
+      const attention = createSessionAttention();
+      treeCtx.inject(['uiSession'], statusCtx => {
+        const status = statusCtx.uiSession?.sessionStatus;
+        if (status) statusCtx.effect(() => attention.connect(status), 'sessivra: session attention');
+      });
       const archiveView = createWorkspaceArchiveSource(treeSlots);
       treeCtx.inject(['inputTriggers', 'workspaces'], mentionCtx => {
         const host = mentionCtx as unknown as { inputTriggers: MentionRegistry; workspaces: { list: { getSnapshot(): ReturnType<Parameters<typeof createSidebarMentionSource>[2]> } } };
@@ -70,11 +78,18 @@ export async function apply(ctx: Context) {
       let searchHistory: ((query: string) => Promise<HistoryResults>) | undefined;
       let openMessage: ((location: MessageLocation) => void) | undefined;
       let memoryApi: SessionMemoryApi | undefined;
+      let syncImported: ((id: string) => Promise<void>) | undefined;
       let taskAction: { Button: typeof Button; open(location: MessageLocation, signal: AbortSignal): Promise<void> } | undefined;
       treeCtx.inject(['remote.sessivraImport', 'layout'], importCtx => {
         const panelId = 'sessivra-import' as MainPanelId;
         const catalog = createImportCatalogState();
         const api = importCtx.remote.sessivraImport;
+        syncImported = async id => {
+          if (!isImportedSession(id) || typeof api.syncSession !== 'function') return;
+          const res = await api.syncSession(id).catch(() => null);
+          if (res?.ok && res.value.updated) await sessions.refresh();
+        };
+        importCtx.effect(() => () => { syncImported = undefined; });
         const listeners = new Set<() => void>();
         let selection: { key: number; id?: string } = { key: 0 };
         const show = (id?: string) => {
@@ -91,6 +106,7 @@ export async function apply(ctx: Context) {
             pickDirectory={() => treeCtx.uiWorkspace.pickDirectory()}
             back={() => show()}
             open={async id => {
+              await syncImported?.(id);
               await sessions.refresh();
               treeCtx.uiWorkspace.openSession(id as Parameters<typeof treeCtx.uiWorkspace.openSession>[0]);
             }}/>;
@@ -100,7 +116,10 @@ export async function apply(ctx: Context) {
         }, ({ sessionId, useMenuOpenState }: { sessionId: string; useMenuOpenState: () => readonly [boolean, (open: boolean) => void] }) => {
           const [, setOpen] = useMenuOpenState();
           if (!/^sessivra-import-[a-f0-9]{32}$/.test(sessionId)) return null;
-          return <MenuItemButton onSelect={() => { setOpen(false); show(sessionId); }}>查看导入原档</MenuItemButton>;
+          return <>
+            <MenuItemButton onSelect={() => { setOpen(false); void syncImported?.(sessionId); }}>同步外部新消息</MenuItemButton>
+            <MenuItemButton onSelect={() => { setOpen(false); show(sessionId); }}>查看导入原档</MenuItemButton>
+          </>;
         }));
       });
       treeCtx.inject(['remote.sessivraTaskPanel','layout'], panelCtx => {
@@ -157,8 +176,14 @@ export async function apply(ctx: Context) {
             const result = await api.cliChatProviders();
             return result.ok ? result.value : [];
           });
+          const slash = createCliSlashSource(async sessionId => {
+            if (typeof api.cliSessionConfig !== 'function') return null;
+            const result = await api.cliSessionConfig(sessionId);
+            return result.ok ? result.value : null;
+          });
           const registry = (mentionCtx as unknown as { inputTriggers: MentionRegistry }).inputTriggers;
           mentionCtx.effect(() => registry.registerSource(cli), 'sessivra: CLI chat mentions');
+          mentionCtx.effect(() => registry.registerSource(slash), 'sessivra: CLI slash commands');
           const source = createBookmarkMentionSource(loadBookmarks, async (origin, turn) => {
             const result = await api.bookmarkReference(origin, turn);
             if (!result.ok) throw new Error(result.error.message);
@@ -201,10 +226,13 @@ export async function apply(ctx: Context) {
           name: 'shell.overlay', id: 'sessivra-message-origin',
           inject: () => ({ navigator, Button }),
         }, MessageJumpNotice));
+        panelSlots.inject('conversation.session.header.actions', () => panelSlots.register({
+          name: 'conversation.session.header.actions', id: 'sessivra-cli-header-controls',
+        }, ({ sessionId }: { sessionId: string }) => <CliSessionControls sessionId={sessionId} api={api}/>));
         panelSlots.inject('sidebar.panellist', () => panelSlots.register({
           name:'sidebar.panellist', id:panelId, order:20, label:()=>taskPanelTitle,
         }, ({size}:{size:number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9"/></svg>));
-        panelSlots.inject('main', () => panelSlots.register({ name:'main', key:panelId }, function Mounted(props: {useSessions:<T>(get:(s:{byId:Record<string,{id:string; retainedBy:{mainView?:number}}>})=>T)=>T}) {
+        panelSlots.inject('main', () => panelSlots.register({ name:'main', key:panelId }, function Mounted(props: {useSessions: UseSessions}) {
           const current = props.useSessions(s=>Object.values(s.byId).find(row=>row.retainedBy.mainView)?.id);
           const selection = React.useSyncExternalStore(listener=>{listeners.add(listener);return()=>{listeners.delete(listener);};},()=>requested);
           React.useEffect(() => () => {
@@ -212,6 +240,7 @@ export async function apply(ctx: Context) {
           }, [selection]);
           const initialSession = selection.source ? selection.source.child?.parentSessionId ?? selection.source.origin.sessionId : current;
           return <TaskPanel key={selection.key} initialSession={initialSession} initialTask={selection.task} source={selection.source}
+            sessionAttention={<SessionAttention attention={attention} tree={store} useSessions={props.useSessions} select={target => panelCtx.uiWorkspace.openSession(target)}/>}
             openOrigin={origin => { void navigator.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId); }}
             api={api} renderMarkdown={renderReport} open={id=>{
             const node=store.getSnapshot().nodes.get(id);
@@ -239,9 +268,14 @@ export async function apply(ctx: Context) {
       treeSlots.inject('sessivra.conversation.header', () => mirrorNativePaneHeader(treeCtx.slots));
       const openSession = (session: import('./collaboration.js').TreeSession) => {
         if (session.subagent && !session.openable) return;
-        treeCtx.uiWorkspace.openSession((session.subagent
+        const target = (session.subagent
           ? { parentSessionId: session.parentId, childSessionId: session.id, mode: session.subagentMode }
-          : session.id) as Parameters<typeof treeCtx.uiWorkspace.openSession>[0]);
+          : session.id) as Parameters<typeof treeCtx.uiWorkspace.openSession>[0];
+        if (!session.subagent && syncImported && isImportedSession(session.id)) {
+          void syncImported(session.id).finally(() => { treeCtx.uiWorkspace.openSession(target); });
+          return;
+        }
+        treeCtx.uiWorkspace.openSession(target);
       };
       treeCtx.effect(() => () => store.dispose(), 'session-messenger: native tree');
       treeCtx.effect(() => () => dialogs.dispose(), 'session-messenger: session dialogs');

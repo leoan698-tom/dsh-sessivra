@@ -1,5 +1,7 @@
 import React from 'react';
 import type { TaskPanelApi } from './task-panel.js';
+type CliPageApi = Pick<TaskPanelApi, 'cliStatus' | 'refreshCliStatus' | 'cliLogin'> & Partial<Pick<TaskPanelApi, 'cliDetails' | 'configureCli' | 'enableInstalledClis'>>;
 export declare function LocalCliPage({ api }: {
-    api: Pick<TaskPanelApi, 'cliStatus' | 'refreshCliStatus' | 'cliLogin'>;
+    api: CliPageApi;
 }): React.JSX.Element;
+export {};

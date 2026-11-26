@@ -334,11 +334,20 @@ test('owner panel creates, answers shared questions, rejects stale edits, review
   const cmd=command=>rpc('command',{command:JSON.parse(JSON.stringify(command))});
   const detail=id=>rpc('detail',{id});
   const submitPanel=(item,action,extra={})=>cmd({operationId:crypto.randomUUID(),taskId:item.id,expected:item.token,action,...extra});
+  const original = '原需求是在历史正文里查找紫色卷轴锚点并跳回原轮';
+  input(a,original); await a.whenIdle();
+  const matches = await rpc('searchHistory',{query:'紫色卷轴锚点'});
+  assert.equal(matches.items.length,1);
+  const {sessionId,seq,snippet} = matches.items[0];
+  assert.equal(sessionId,a.id);
+  assert.equal(snippet,original);
+  const {origin} = await rpc('locateMessage',{location:{sessionId,seq},expectedId:''});
+  await assert.rejects(rpc('locateMessage',{location:{sessionId,seq},expectedId:'different-message'}),/原消息已变化/);
   scenario(h,{worker:task=>submit(task)});
   const foreign=(await h.create('worker-'+'a'.repeat(32))).agent;
   const participants=await rpc('participants');
   assert.equal(participants.some(p=>p.id===foreign.id),false);
-  const create={action:'create',operationId:crypto.randomUUID(),coordinator:a.id,assignee:b.id,title:'验证登录',goal:'Produce a result',acceptance:['Evidence exists'],
+  const create={action:'create',operationId:crypto.randomUUID(),coordinator:a.id,assignee:b.id,title:'验证登录',goal:'Produce a result',acceptance:['Evidence exists'],origin,
     requiredQuestions:[{topic:'policy',context:'test',question:'Choose policy',options:['A','B']}]};
   await assert.rejects(cmd({...create,assignee:foreign.id}),/SUPERAGENT_OWNS_SESSION/);
   const first=await cmd(create);
@@ -368,7 +377,9 @@ test('owner panel creates, answers shared questions, rejects stale edits, review
     const accepted=await detail(id);
     assert.equal(accepted.review.by,'operator:owner');
     await submitPanel(accepted,'archive');
-    assert.ok((await detail(id)).archivedAt);
+    const archived = await detail(id);
+    assert.ok(archived.archivedAt);
+    assert.deepEqual(archived.origin,origin);
   }
   assert.equal((await rpc('list',{query:{view:'all'}})).total,0);
   assert.equal((await rpc('list',{query:{view:'history'}})).total,2);

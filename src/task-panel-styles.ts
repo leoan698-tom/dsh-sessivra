@@ -77,6 +77,7 @@ export const css = `
   & .st-cli-row > div { flex: 1 0 125px; display: grid; gap: 4px; }
   & .st-cli-state, & .st-cli-note, & .st-cli-row small { color: var(--secondary); }
   & .st-cli-state[data-ready=true] { color: var(--text); }
+  & .st-cli-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary); cursor: pointer; }
   & .st-cli-note { margin: 10px 0 0; }
 
   & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }

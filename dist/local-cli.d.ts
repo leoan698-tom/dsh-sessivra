@@ -1,11 +1,39 @@
 import type { Context } from '@deepseek-ai/cordis';
 import { z } from 'zod';
 import { externalProvider, type externalCliSchema } from './external-cli.js';
-type Provider = z.output<typeof externalProvider>;
+export type CliProvider = z.output<typeof externalProvider>;
 type Config = z.output<typeof externalCliSchema>;
 type Auth = 'signed-in' | 'signed-out' | 'unknown';
+export type EffectiveCliConfig = {
+    executable: string;
+    timeoutSeconds: number;
+    approvalTimeoutSeconds: number;
+    dispatchApproval: 'ask' | 'direct';
+    concurrentWriteSeconds: number;
+    source: 'patch' | 'desktop';
+};
+export type CliCapabilities = {
+    loadSession?: boolean;
+    resumeSession?: boolean;
+    listSessions?: boolean;
+    imageInput?: boolean;
+    efforts?: string[];
+    models?: {
+        id: string;
+        name: string;
+    }[];
+    modes?: {
+        id: string;
+        name: string;
+        description?: string;
+    }[];
+    commands?: {
+        name: string;
+        description?: string;
+    }[];
+};
 export type LocalCliStatus = {
-    provider: Provider;
+    provider: CliProvider;
     installed: boolean;
     version: string | null;
     auth: Auth;
@@ -14,11 +42,22 @@ export type LocalCliStatus = {
     launchFailed: boolean;
     authUnverified?: boolean;
 };
+export type LocalCliDetail = {
+    provider: CliProvider;
+    enabled: boolean;
+    lockedByPatch: boolean;
+    dispatchApproval: 'ask' | 'direct';
+    timeoutSeconds: number;
+    authMethod: string | null;
+    loginCommand: string;
+    capabilities: CliCapabilities;
+};
 declare const statusRecord: z.ZodObject<{
     provider: z.ZodEnum<{
         claude: "claude";
         codex: "codex";
         grok: "grok";
+        agy: "agy";
     }>;
     installed: z.ZodBoolean;
     version: z.ZodNullable<z.ZodString>;
@@ -30,23 +69,96 @@ declare const statusRecord: z.ZodObject<{
     dispatchConfigured: z.ZodBoolean;
     authUnverified: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strip>;
+declare const desktopPref: z.ZodObject<{
+    enabled: z.ZodBoolean;
+    executable: z.ZodOptional<z.ZodString>;
+    timeoutSeconds: z.ZodDefault<z.ZodNumber>;
+    dispatchApproval: z.ZodDefault<z.ZodEnum<{
+        ask: "ask";
+        direct: "direct";
+    }>>;
+    concurrentWriteSeconds: z.ZodDefault<z.ZodNumber>;
+}, z.core.$strip>;
+declare const detailRecord: z.ZodObject<{
+    authMethod: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+    capabilities: z.ZodDefault<z.ZodObject<{
+        loadSession: z.ZodOptional<z.ZodBoolean>;
+        resumeSession: z.ZodOptional<z.ZodBoolean>;
+        listSessions: z.ZodOptional<z.ZodBoolean>;
+        imageInput: z.ZodOptional<z.ZodBoolean>;
+        efforts: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        models: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            name: z.ZodString;
+        }, z.core.$strip>>>;
+        modes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            name: z.ZodString;
+            description: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>>>;
+        commands: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            description: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>>>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export declare const cliPreferenceInput: z.ZodObject<{
+    provider: z.ZodEnum<{
+        claude: "claude";
+        codex: "codex";
+        grok: "grok";
+        agy: "agy";
+    }>;
+    enabled: z.ZodOptional<z.ZodBoolean>;
+    executable: z.ZodOptional<z.ZodString>;
+    dispatchApproval: z.ZodOptional<z.ZodEnum<{
+        ask: "ask";
+        direct: "direct";
+    }>>;
+    timeoutSeconds: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strict>;
 type CachedStatus = z.output<typeof statusRecord>;
+type DesktopPrefs = Partial<Record<CliProvider, z.output<typeof desktopPref>>>;
+type StoredDetails = Partial<Record<CliProvider, z.output<typeof detailRecord>>>;
+type StoredDomain = {
+    rows: CachedStatus[];
+    desktop?: DesktopPrefs;
+    details?: StoredDetails;
+};
+export declare const cliLoginCommands: Record<CliProvider, string>;
 export declare function openLocalCli(ctx: Context, config: Config): Promise<LocalCli>;
+export declare function isExecutableFile(path: string): Promise<boolean>;
+export declare function findCli(provider: CliProvider, configured?: string): Promise<string | null>;
 export declare class LocalCli {
     private config;
     private cached;
     private save?;
+    private desktop;
+    private detailsMap;
+    private saveDomain?;
     private scan?;
     private logins;
     private failures;
     private saving;
+    private listeners;
     private closed;
-    constructor(config: Config, cached?: CachedStatus[], save?: ((rows: CachedStatus[]) => Promise<void>) | undefined);
+    private readonly lifetime;
+    constructor(config: Config, cached?: CachedStatus[], save?: ((rows: CachedStatus[]) => Promise<void>) | undefined, desktop?: DesktopPrefs, detailsMap?: StoredDetails, saveDomain?: ((data: StoredDomain) => Promise<void>) | undefined);
     close(): Promise<void>;
-    chatProviders(): ("codex" | "grok")[];
+    onChange(listener: () => void): () => void;
+    private notify;
+    effectiveConfig(provider: CliProvider): EffectiveCliConfig | undefined;
+    chatProviders(): CliProvider[];
+    knownSignedOut(provider: CliProvider): boolean;
+    capabilitiesFor(provider: CliProvider): CliCapabilities;
+    recordCapabilities(provider: CliProvider, update: Partial<CliCapabilities>): void;
+    details(): LocalCliDetail[];
+    configure(raw: z.input<typeof cliPreferenceInput>): Promise<LocalCliDetail[]>;
+    enableAllInstalled(): Promise<LocalCliDetail[]>;
     status(refresh?: boolean): Promise<LocalCliStatus[]>;
+    private persist;
     private commit;
     private detect;
-    login(raw: Provider): Promise<'started' | 'already-running' | 'terminal-required' | 'missing'>;
+    login(raw: CliProvider): Promise<'started' | 'already-running' | 'terminal-required' | 'missing'>;
 }
 export {};

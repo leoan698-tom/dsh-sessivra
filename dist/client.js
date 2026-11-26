@@ -35,12 +35,12 @@ __export(client_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(client_exports);
-var import_react17 = __toESM(require("react"), 1);
+var import_react19 = __toESM(require("react"), 1);
 
 // src/memory-library.tsx
 var import_react = __toESM(require("react"), 1);
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/external.js
+// node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -283,7 +283,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/index.js
+// node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -562,7 +562,7 @@ __export(core_exports2, {
   version: () => version
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/core.js
+// node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -639,7 +639,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/util.js
+// node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -1335,7 +1335,7 @@ var Class = class {
   }
 };
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/errors.js
+// node_modules/zod/v4/core/errors.js
 var initializer = (inst, def) => {
   inst.name = "$ZodError";
   Object.defineProperty(inst, "_zod", {
@@ -1474,7 +1474,7 @@ function prettifyError(error51) {
   return lines3.join("\n");
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/parse.js
+// node_modules/zod/v4/core/parse.js
 var _parse = (_Err) => (schema, value, _ctx, _params) => {
   const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
   const result2 = schema._zod.run({ value, issues: [] }, ctx);
@@ -1562,7 +1562,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/regexes.js
+// node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   base64: () => base64,
@@ -1721,7 +1721,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/checks.js
+// node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -2269,7 +2269,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/doc.js
+// node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = []) {
     this.content = [];
@@ -2305,14 +2305,14 @@ var Doc = class {
   }
 };
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/versions.js
+// node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 4,
   patch: 3
 };
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/schemas.js
+// node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -4405,7 +4405,7 @@ function handleRefineResult(result2, payload, input, inst) {
   }
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/index.js
+// node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -4462,7 +4462,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ar.js
+// node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -4569,7 +4569,7 @@ function ar_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/az.js
+// node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -4675,7 +4675,7 @@ function az_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/be.js
+// node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -4832,7 +4832,7 @@ function be_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/bg.js
+// node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -4953,7 +4953,7 @@ function bg_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ca.js
+// node_modules/zod/v4/locales/ca.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -5062,7 +5062,7 @@ function ca_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/cs.js
+// node_modules/zod/v4/locales/cs.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -5174,7 +5174,7 @@ function cs_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/da.js
+// node_modules/zod/v4/locales/da.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -5290,7 +5290,7 @@ function da_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/de.js
+// node_modules/zod/v4/locales/de.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -5399,7 +5399,7 @@ function de_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/el.js
+// node_modules/zod/v4/locales/el.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -5509,7 +5509,7 @@ function el_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/en.js
+// node_modules/zod/v4/locales/en.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -5622,7 +5622,7 @@ function en_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/eo.js
+// node_modules/zod/v4/locales/eo.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -5732,7 +5732,7 @@ function eo_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/es.js
+// node_modules/zod/v4/locales/es.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -5865,7 +5865,7 @@ function es_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fa.js
+// node_modules/zod/v4/locales/fa.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -5980,7 +5980,7 @@ function fa_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fi.js
+// node_modules/zod/v4/locales/fi.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -6093,7 +6093,7 @@ function fi_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fr.js
+// node_modules/zod/v4/locales/fr.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -6219,7 +6219,7 @@ function fr_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/fr-CA.js
+// node_modules/zod/v4/locales/fr-CA.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -6327,7 +6327,7 @@ function fr_CA_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/he.js
+// node_modules/zod/v4/locales/he.js
 var error17 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -6522,7 +6522,7 @@ function he_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/hr.js
+// node_modules/zod/v4/locales/hr.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -6645,7 +6645,7 @@ function hr_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/hu.js
+// node_modules/zod/v4/locales/hu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -6754,7 +6754,7 @@ function hu_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/hy.js
+// node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -6902,7 +6902,7 @@ function hy_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/id.js
+// node_modules/zod/v4/locales/id.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -7009,7 +7009,7 @@ function id_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/is.js
+// node_modules/zod/v4/locales/is.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -7119,7 +7119,7 @@ function is_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/it.js
+// node_modules/zod/v4/locales/it.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -7228,7 +7228,7 @@ function it_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ja.js
+// node_modules/zod/v4/locales/ja.js
 var error24 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -7336,7 +7336,7 @@ function ja_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ka.js
+// node_modules/zod/v4/locales/ka.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -7449,7 +7449,7 @@ function ka_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/km.js
+// node_modules/zod/v4/locales/km.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -7560,12 +7560,12 @@ function km_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/kh.js
+// node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ko.js
+// node_modules/zod/v4/locales/ko.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -7677,7 +7677,7 @@ function ko_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/lt.js
+// node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text2) => {
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
@@ -7881,7 +7881,7 @@ function lt_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/mk.js
+// node_modules/zod/v4/locales/mk.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -7991,7 +7991,7 @@ function mk_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ms.js
+// node_modules/zod/v4/locales/ms.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -8099,7 +8099,7 @@ function ms_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/nl.js
+// node_modules/zod/v4/locales/nl.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -8210,7 +8210,7 @@ function nl_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/no.js
+// node_modules/zod/v4/locales/no.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -8319,7 +8319,7 @@ function no_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ota.js
+// node_modules/zod/v4/locales/ota.js
 var error33 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -8429,7 +8429,7 @@ function ota_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ps.js
+// node_modules/zod/v4/locales/ps.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -8544,7 +8544,7 @@ function ps_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/pl.js
+// node_modules/zod/v4/locales/pl.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -8654,7 +8654,7 @@ function pl_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/pt.js
+// node_modules/zod/v4/locales/pt.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "ter" },
@@ -8763,7 +8763,7 @@ function pt_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ro.js
+// node_modules/zod/v4/locales/ro.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -8883,7 +8883,7 @@ function ro_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ru.js
+// node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -9040,7 +9040,7 @@ function ru_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/sl.js
+// node_modules/zod/v4/locales/sl.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -9150,7 +9150,7 @@ function sl_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/sv.js
+// node_modules/zod/v4/locales/sv.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -9261,7 +9261,7 @@ function sv_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ta.js
+// node_modules/zod/v4/locales/ta.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -9372,7 +9372,7 @@ function ta_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/th.js
+// node_modules/zod/v4/locales/th.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -9483,7 +9483,7 @@ function th_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/tr.js
+// node_modules/zod/v4/locales/tr.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -9589,7 +9589,7 @@ function tr_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/uk.js
+// node_modules/zod/v4/locales/uk.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -9698,12 +9698,12 @@ function uk_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ua.js
+// node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/ur.js
+// node_modules/zod/v4/locales/ur.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -9814,7 +9814,7 @@ function ur_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/uz.js
+// node_modules/zod/v4/locales/uz.js
 var error46 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -9925,7 +9925,7 @@ function uz_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/vi.js
+// node_modules/zod/v4/locales/vi.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -10034,7 +10034,7 @@ function vi_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/zh-CN.js
+// node_modules/zod/v4/locales/zh-CN.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -10144,7 +10144,7 @@ function zh_CN_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/zh-TW.js
+// node_modules/zod/v4/locales/zh-TW.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -10252,7 +10252,7 @@ function zh_TW_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/locales/yo.js
+// node_modules/zod/v4/locales/yo.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -10360,7 +10360,7 @@ function yo_default() {
   };
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/registries.js
+// node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -10410,7 +10410,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/api.js
+// node_modules/zod/v4/core/api.js
 // @__NO_SIDE_EFFECTS__
 function _string(Class2, params) {
   return new Class2({
@@ -11449,7 +11449,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/to-json-schema.js
+// node_modules/zod/v4/core/to-json-schema.js
 function initializeContext(params) {
   let target2 = params?.target ?? "draft-2020-12";
   if (target2 === "draft-4")
@@ -11808,7 +11808,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/json-schema-processors.js
+// node_modules/zod/v4/core/json-schema-processors.js
 var formatMap = {
   guid: "uuid",
   url: "uri",
@@ -12352,7 +12352,7 @@ function toJSONSchema(input, params) {
   return finalize(ctx, input);
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/json-schema-generator.js
+// node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -12427,10 +12427,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/core/json-schema.js
+// node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -12601,7 +12601,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/checks.js
+// node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -12635,7 +12635,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/iso.js
+// node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -12676,7 +12676,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/errors.js
+// node_modules/zod/v4/classic/errors.js
 var initializer2 = (inst, issues) => {
   $ZodError.init(inst, issues);
   inst.name = "ZodError";
@@ -12716,7 +12716,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, {
   Parent: Error
 });
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/parse.js
+// node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -12730,7 +12730,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 var _installedGroups = /* @__PURE__ */ new WeakMap();
 function _installLazyMethods(inst, group, methods) {
   const proto = Object.getPrototypeOf(inst);
@@ -14020,7 +14020,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/compat.js
+// node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -14046,7 +14046,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/from-json-schema.js
+// node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -14526,7 +14526,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/coerce.js
+// node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -14551,7 +14551,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/zod/v4/classic/external.js
+// node_modules/zod/v4/classic/external.js
 config(en_default());
 
 // src/session-memory-contract.ts
@@ -14935,6 +14935,7 @@ var css = `
   & .st-cli-row > div { flex: 1 0 125px; display: grid; gap: 4px; }
   & .st-cli-state, & .st-cli-note, & .st-cli-row small { color: var(--secondary); }
   & .st-cli-state[data-ready=true] { color: var(--text); }
+  & .st-cli-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary); cursor: pointer; }
   & .st-cli-note { margin: 10px 0 0; }
 
   & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -15112,15 +15113,22 @@ function resultOverview(result2) {
 // src/local-cli-page.tsx
 var import_react2 = require("react");
 var import_jsx_runtime3 = require("react/jsx-runtime");
-var names = { claude: "Claude Code", codex: "Codex", grok: "Grok Build" };
-var commands = { claude: "claude auth login", codex: "codex login", grok: "grok login" };
+var names = { claude: "Claude Code", codex: "Codex", grok: "Grok Build", agy: "Antigravity" };
+var commands = { claude: "claude auth login", codex: "codex login", grok: "grok login --oauth", agy: "agy acp --login" };
 function LocalCliPage({ api }) {
   const [rows, setRows] = (0, import_react2.useState)();
+  const [details, setDetails] = (0, import_react2.useState)({});
   const [checking, setChecking] = (0, import_react2.useState)(false);
   const [failed, setFailed] = (0, import_react2.useState)(false);
   const [starting, setStarting] = (0, import_react2.useState)();
+  const [updating, setUpdating] = (0, import_react2.useState)();
   const [loginNote, setLoginNote] = (0, import_react2.useState)();
   const scan = (0, import_react2.useRef)(false);
+  const syncDetails = (0, import_react2.useCallback)(async () => {
+    if (!api.cliDetails) return;
+    const res = await api.cliDetails().catch(() => null);
+    if (res?.ok) setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+  }, [api]);
   const refresh = (0, import_react2.useCallback)(async (force = false) => {
     if (scan.current) return;
     scan.current = true;
@@ -15129,6 +15137,7 @@ function LocalCliPage({ api }) {
       const result2 = await (force ? api.refreshCliStatus() : api.cliStatus());
       if (!result2.ok) throw new Error();
       setRows(result2.value);
+      await syncDetails();
       setFailed(false);
     } catch {
       setFailed(true);
@@ -15136,7 +15145,7 @@ function LocalCliPage({ api }) {
       scan.current = false;
       setChecking(false);
     }
-  }, [api]);
+  }, [api, syncDetails]);
   (0, import_react2.useEffect)(() => {
     void refresh();
   }, [refresh]);
@@ -15166,21 +15175,115 @@ function LocalCliPage({ api }) {
       void refresh();
     }
   }
+  async function toggleEnable(provider, enabled) {
+    if (!api.configureCli) return;
+    setUpdating(provider);
+    try {
+      const res = await api.configureCli({ provider, enabled });
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+      await refresh();
+    } catch (e) {
+      setLoginNote({ provider, text: e instanceof Error ? e.message : "\u66F4\u65B0\u684C\u9762\u542F\u7528\u72B6\u6001\u5931\u8D25\u3002" });
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  async function changeApproval(provider, dispatchApproval) {
+    if (!api.configureCli) return;
+    setUpdating(provider);
+    try {
+      const res = await api.configureCli({ provider, dispatchApproval });
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+    } catch (e) {
+      setLoginNote({ provider, text: e instanceof Error ? e.message : "\u66F4\u65B0\u5BA1\u6279\u7B56\u7565\u5931\u8D25\u3002" });
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  async function saveAdvanced(provider, form) {
+    if (!api.configureCli) return;
+    setUpdating(provider);
+    try {
+      const executable = String(form.get("executable") ?? "").trim();
+      const timeoutRaw = Number(form.get("timeoutSeconds") ?? 0);
+      const res = await api.configureCli({
+        provider,
+        executable,
+        ...Number.isInteger(timeoutRaw) && timeoutRaw >= 1 && timeoutRaw <= 1800 ? { timeoutSeconds: timeoutRaw } : {}
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+      await refresh();
+    } catch (e) {
+      setLoginNote({ provider, text: e instanceof Error ? e.message : "\u4FDD\u5B58\u9AD8\u7EA7\u8BBE\u7F6E\u5931\u8D25\u3002" });
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  async function enableAll() {
+    if (!api.enableInstalledClis) return;
+    setUpdating("all");
+    try {
+      const res = await api.enableInstalledClis();
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+      await refresh();
+    } catch {
+      setFailed(true);
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  const canEnableAll = Boolean(api.enableInstalledClis && rows?.some((row) => row.installed && !row.dispatchConfigured));
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-cli", "aria-labelledby": "st-cli-title", "aria-busy": checking, children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { id: "st-cli-title", children: "\u672C\u673A CLI" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => void refresh(true), disabled: checking, children: checking ? "\u68C0\u6D4B\u4E2D\u2026" : "\u91CD\u65B0\u68C0\u6D4B" })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-actions", children: [
+        canEnableAll && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "st-primary", disabled: !!updating || checking, onClick: () => void enableAll(), children: updating === "all" ? "\u542F\u7528\u4E2D\u2026" : "\u4E00\u952E\u542F\u7528\u5DF2\u5B89\u88C5 CLI" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => void refresh(true), disabled: checking, children: checking ? "\u68C0\u6D4B\u4E2D\u2026" : "\u91CD\u65B0\u68C0\u6D4B" })
+      ] })
     ] }),
     failed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { role: "alert", children: "\u672C\u673A\u68C0\u6D4B\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u68C0\u6D4B\u3002" }),
     rows && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "st-cli-list", "aria-live": "polite", children: rows.map((row) => {
+      const detail = details[row.provider];
       const label = !row.installed ? "\u672A\u5B89\u88C5" : row.loginRunning ? "\u7B49\u5F85\u6388\u6743" : row.auth === "signed-in" ? row.authUnverified ? "\u4E0A\u6B21\u68C0\u6D4B\u5DF2\u767B\u5F55" : "\u5DF2\u767B\u5F55" : row.auth === "signed-out" ? "\u672A\u767B\u5F55" : "\u767B\u5F55\u72B6\u6001\u5F85\u786E\u8BA4";
+      const dispatchNote = detail?.lockedByPatch ? "\u914D\u7F6E\u6587\u4EF6\u5DF2\u542F\u7528" : row.dispatchConfigured ? "\u5DF2\u5728\u684C\u9762\u542F\u7528" : "\u5C1A\u672A\u542F\u7528\u684C\u9762\u8C03\u7528";
+      const methodNote = row.auth === "signed-in" && detail?.authMethod ? `\u767B\u5F55\u65B9\u5F0F\uFF1A${detail.authMethod}` : void 0;
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: names[row.provider] }),
-            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, row.dispatchConfigured ? "\u5DF2\u63A5\u5165\u6D3E\u53D1" : "\u5C1A\u672A\u914D\u7F6E\u6D3E\u53D1"].filter(Boolean).join(" \xB7 ") })
+            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, dispatchNote, methodNote].filter(Boolean).join(" \xB7 ") })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-cli-state", "data-ready": row.auth === "signed-in", children: label }),
+          row.installed && api.configureCli && !detail?.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-cli-toggle", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              "input",
+              {
+                type: "checkbox",
+                "aria-label": names[row.provider] + " \u5728\u684C\u9762\u542F\u7528",
+                checked: detail ? detail.enabled : row.dispatchConfigured,
+                disabled: !!updating,
+                onChange: (e) => void toggleEnable(row.provider, e.target.checked)
+              }
+            ),
+            "\u5728\u684C\u9762\u542F\u7528"
+          ] }),
+          row.installed && api.configureCli && detail?.enabled && !detail.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+            "select",
+            {
+              "aria-label": names[row.provider] + " \u6D3E\u53D1\u5BA1\u6279",
+              value: detail.dispatchApproval,
+              disabled: !!updating,
+              onChange: (e) => void changeApproval(row.provider, e.target.value),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "ask", children: "\u9010\u6B21\u8BE2\u95EE\u5BA1\u6279" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "direct", children: "\u76F4\u63A5\u6D3E\u53D1" })
+              ]
+            }
+          ),
           row.installed && row.auth === "signed-out" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
             "button",
             {
@@ -15192,7 +15295,24 @@ function LocalCliPage({ api }) {
             }
           )
         ] }),
-        row.auth !== "signed-in" && (row.launchFailed || loginNote?.provider === row.provider) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-cli-note", children: row.launchFailed ? "\u767B\u5F55\u7A97\u53E3\u5DF2\u9000\u51FA\u3002\u53EF\u4EE5\u91CD\u65B0\u6388\u6743\u6216\u91CD\u65B0\u68C0\u6D4B\u3002" : loginNote?.text })
+        (row.launchFailed || loginNote?.provider === row.provider) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-cli-note", children: row.launchFailed && row.auth !== "signed-in" ? "\u767B\u5F55\u7A97\u53E3\u5DF2\u9000\u51FA\u3002\u53EF\u4EE5\u91CD\u65B0\u6388\u6743\u6216\u91CD\u65B0\u68C0\u6D4B\u3002" : loginNote?.text }),
+        api.configureCli && !detail?.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "st-cli-advanced", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u9AD8\u7EA7\u8BBE\u7F6E" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { onSubmit: (e) => {
+            e.preventDefault();
+            void saveAdvanced(row.provider, new FormData(e.currentTarget));
+          }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+              "\u53EF\u6267\u884C\u8DEF\u5F84\u8986\u76D6\uFF08\u53EF\u9009\uFF09",
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "executable", placeholder: "\u7559\u7A7A\u4F7F\u7528\u81EA\u52A8\u63A2\u6D4B\u8DEF\u5F84" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+              "\u5355\u56DE\u5408\u8D85\u65F6\uFF08\u79D2\uFF09",
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "timeoutSeconds", type: "number", min: 1, max: 1800, defaultValue: detail?.timeoutSeconds ?? 600 })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", disabled: !!updating, children: "\u4FDD\u5B58" })
+          ] })
+        ] })
       ] }, row.provider);
     }) })
   ] });
@@ -15315,7 +15435,8 @@ function TaskPanel({
   initialSession,
   initialTask,
   source: initialSource,
-  openOrigin
+  openOrigin,
+  sessionAttention
 }) {
   const [query, setQuery] = (0, import_react3.useState)({ view: "attention" }), [page, setPage] = (0, import_react3.useState)(), [sessions, setSessions] = (0, import_react3.useState)([]);
   const [source2, setSource] = (0, import_react3.useState)(initialSource);
@@ -15323,6 +15444,7 @@ function TaskPanel({
   const [owner, setOwner] = (0, import_react3.useState)(initialSession ?? ""), [executor, setExecutor] = (0, import_react3.useState)(""), [tick, reload] = (0, import_react3.useState)(0);
   const [filtersOpen, showFilters] = (0, import_react3.useState)(false);
   const [showCli, setShowCli] = (0, import_react3.useState)(false);
+  const [enabledClis, setEnabledClis] = (0, import_react3.useState)([]);
   const panel = (0, import_react3.useRef)(null);
   const autoPick = (0, import_react3.useRef)(false);
   const pendingKey = "sessivra-task-panel/pending-operation";
@@ -15364,6 +15486,12 @@ function TaskPanel({
   const name = (key) => sessions.find((s) => s.id === key)?.label ?? key;
   (0, import_react3.useEffect)(() => {
     let active = true;
+    if (typeof api.cliChatProviders === "function") {
+      read(api.cliChatProviders()).then((rows) => {
+        if (active) setEnabledClis(rows);
+      }).catch(() => {
+      });
+    }
     read(api.participants()).then((rows) => {
       if (active) {
         setSessions(rows);
@@ -15445,6 +15573,7 @@ function TaskPanel({
         scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, "groupLabel") || void 0,
         cwd: !executor ? str(f, "cwd") || void 0 : void 0,
         reasoningEffort: !executor ? str(f, "effort") || void 0 : void 0,
+        cliProvider: !executor ? str(f, "cliProvider") || void 0 : void 0,
         ...source2 ? { origin: source2.origin } : {},
         requiredQuestions: prerequisite ? [
           {
@@ -15637,6 +15766,13 @@ function TaskPanel({
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { label: "\u58F0\u660E\u8D44\u6E90\uFF08\u6BCF\u884C\u4E00\u4E2A\u8DEF\u5F84\uFF09", name: "resources" }),
       !executor && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+          "\u5B50\u4F1A\u8BDD\u6267\u884C\u5F15\u64CE",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { name: "cliProvider", defaultValue: "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "DSH \u9ED8\u8BA4\u6A21\u578B" }),
+            enabledClis.map((p) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: p, children: { claude: "Claude Code", codex: "Codex", grok: "Grok Build", agy: "Antigravity" }[p] ?? p }, p))
+          ] })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
           "\u5B50\u4F1A\u8BDD\u76EE\u5F55",
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "cwd", placeholder: sessions.find((s) => s.id === owner)?.workspace ?? "" })
@@ -15832,8 +15968,9 @@ function TaskPanel({
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "close", size: 13 })
           ] }, k)) }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "st-items", children: [
+            query.view === "attention" && sessionAttention,
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-listhead", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: query.view === "history" ? "\u5F52\u6863\u4EFB\u52A1" : query.view === "all" ? "\u4EFB\u52A1\u5217\u8868" : "\u9700\u8981\u4F60\u5904\u7406" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: query.view === "history" ? "\u5F52\u6863\u4EFB\u52A1" : query.view === "all" ? "\u4EFB\u52A1\u5217\u8868" : "\u53D7\u7BA1\u4EFB\u52A1\u5F85\u5904\u7406" }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-count", children: page ? query.view === "attention" ? page.attention.length : page.total : "\u2026" })
             ] }),
             !page ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-empty", role: "status", children: "\u8BFB\u53D6\u4E2D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
@@ -15863,7 +16000,7 @@ function TaskPanel({
               ] }, t.id)),
               (query.view === "attention" ? !page.attention.length : !page.items.length) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-empty", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-emptyicon", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: query.view === "attention" ? "inbox" : query.view === "history" ? "archive" : "list", size: 24 }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: chips.length || query.search ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4EFB\u52A1\u3002" : query.view === "attention" ? "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u5904\u7406\u7684\u4E8B\u9879\u3002" : query.view === "history" ? "\u8FD8\u6CA1\u6709\u5F52\u6863\u4EFB\u52A1" : "\u8FD8\u6CA1\u6709\u4EFB\u52A1" }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: chips.length || query.search ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4EFB\u52A1\u3002" : query.view === "attention" ? "\u5F53\u524D\u6CA1\u6709\u5F85\u5904\u7406\u7684\u53D7\u7BA1\u4EFB\u52A1\u3002" : query.view === "history" ? "\u8FD8\u6CA1\u6709\u5F52\u6863\u4EFB\u52A1" : "\u8FD8\u6CA1\u6709\u4EFB\u52A1" }),
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: chips.length || query.search ? "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u7B5B\u9009\u518D\u67E5\u770B\u3002" : query.view === "attention" ? "\u5171\u540C\u95EE\u9898\u3001\u5F85\u9A8C\u6536\u7ED3\u679C\u548C\u53D7\u963B\u4EFB\u52A1\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002" : query.view === "history" ? "\u4EFB\u52A1\u5F52\u6863\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u56DE\u770B\u51B3\u5B9A\u548C\u4EA4\u4ED8\u6587\u4EF6\u3002" : "\u521B\u5EFA\u4EFB\u52A1\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u8DDF\u8FDB\u6267\u884C\u548C\u9A8C\u6536\u3002" }),
                 chips.length || query.search ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) : query.view === "attention" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => filter("view", "all"), children: "\u67E5\u770B\u5168\u90E8\u4EFB\u52A1" }) : query.view === "all" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => edit("create"), children: "\u521B\u5EFA\u7B2C\u4E00\u9879\u4EFB\u52A1" }) : null
               ] }),
@@ -16870,8 +17007,9 @@ function NativeSessionChildren({ sessionId, store, openSession, currentId, statu
 
 // src/import-contract.ts
 var path = external_exports.string().trim().min(1).max(4096);
+var importSourceEnum = external_exports.enum(["claude", "codex", "grok", "agy"]);
 var importQuery = external_exports.object({
-  source: external_exports.enum(["claude", "codex"]),
+  source: importSourceEnum,
   scope: external_exports.enum(["catalog", "directory", "project", "session"]),
   target: path.optional(),
   home: path.optional(),
@@ -16884,7 +17022,7 @@ var importQuery = external_exports.object({
 }).strict().refine((query) => query.scope === "catalog" || !!query.target, { path: ["target"], message: "\u8BF7\u9009\u62E9\u5BFC\u5165\u4F4D\u7F6E\u3002" });
 var importToken = external_exports.string().uuid();
 var importBrowse = external_exports.object({
-  source: external_exports.enum(["claude", "codex"]),
+  source: importSourceEnum,
   kind: external_exports.enum(["directory", "session", "memory"]),
   path: path.optional()
 }).strict();
@@ -17097,8 +17235,15 @@ function createBookmarkMentionSource(load, resolve2) {
 }
 
 // src/cli-mention.ts
-var cliChatNames = { codex: "Codex", grok: "Grok Build", deepseek: "DeepSeek", auto: "\u81EA\u52A8\u9009\u62E9" };
-var markerPattern = () => /@\[(?:Codex|Grok Build|DeepSeek|自动选择)\]\(sessivra-cli:(codex|grok|deepseek|auto)\)/gu;
+var cliChatNames = {
+  claude: "Claude Code",
+  codex: "Codex",
+  grok: "Grok Build",
+  agy: "Antigravity",
+  deepseek: "DeepSeek",
+  auto: "\u81EA\u52A8\u9009\u62E9"
+};
+var markerPattern = () => /@\[(?:Claude Code|Codex|Grok Build|Antigravity|DeepSeek|自动选择)\]\(sessivra-cli:(claude|codex|grok|agy|deepseek|auto)\)/gu;
 function cliMarker(target2) {
   return `@[${cliChatNames[target2]}](sessivra-cli:${target2})`;
 }
@@ -17154,6 +17299,108 @@ function createCliMentionSource(load) {
   };
 }
 
+// src/cli-controls.tsx
+var import_react7 = require("react");
+var import_jsx_runtime8 = require("react/jsx-runtime");
+function createCliSlashSource(load) {
+  return {
+    name: "sessivra-cli-commands",
+    trigger: "/",
+    order: -30,
+    showGroupTitle: true,
+    async candidates(session, { query, quoted, signal }) {
+      if (quoted || signal.aborted || !session?.sessionId) return [];
+      const info = await load(session.sessionId).catch(() => null);
+      if (!info?.activeProvider || signal.aborted) return [];
+      const search = query.trim().toLowerCase();
+      const label = cliChatNames[info.activeProvider];
+      return info.commands.filter((cmd) => cmd.name.toLowerCase().includes(search) || (cmd.description ?? "").toLowerCase().includes(search)).map((cmd) => ({
+        name: "/" + cmd.name + (cmd.hint ? " " + cmd.hint : ""),
+        value: "/" + cmd.name + (cmd.hint ? " " : ""),
+        section: `${label} \u6307\u4EE4`,
+        description: cmd.description
+      }));
+    },
+    onPick({ candidate }) {
+      return { text: candidate.value, continue: candidate.value.endsWith(" ") };
+    }
+  };
+}
+function CliSessionControls({
+  sessionId,
+  api
+}) {
+  const [info, setInfo] = (0, import_react7.useState)(null);
+  const [saving, setSaving] = (0, import_react7.useState)(false);
+  const refresh = (0, import_react7.useCallback)(async () => {
+    if (!sessionId || typeof api.cliSessionConfig !== "function") return;
+    const res = await api.cliSessionConfig(sessionId).catch(() => null);
+    if (res?.ok) setInfo(res.value);
+  }, [api, sessionId]);
+  (0, import_react7.useEffect)(() => {
+    void refresh();
+    if (typeof window === "undefined" || typeof window.setInterval !== "function") return;
+    const timer = window.setInterval(() => {
+      void refresh();
+    }, 3e3);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
+  if (!info?.activeProvider) return null;
+  const providerName = cliChatNames[info.activeProvider];
+  const modes = info.capabilities?.modes ?? [];
+  const models = info.capabilities?.models ?? [];
+  async function update(patch) {
+    setSaving(true);
+    try {
+      const res = await api.setCliSessionConfig(sessionId, patch);
+      if (res.ok) setInfo(res.value);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+    "span",
+    {
+      className: "sessivra-cli-controls",
+      style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, marginInlineEnd: 6 },
+      onPointerDown: (e) => e.stopPropagation(),
+      onClick: (e) => e.stopPropagation(),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: { opacity: 0.75, fontWeight: 500 }, children: providerName }),
+        modes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          "select",
+          {
+            "aria-label": `${providerName} \u6267\u884C\u6A21\u5F0F`,
+            title: "\u5207\u6362 CLI \u6267\u884C\u6A21\u5F0F",
+            value: info.settings.mode ?? "default",
+            disabled: saving,
+            style: { fontSize: 12, padding: "1px 4px", borderRadius: 6, background: "transparent", color: "inherit" },
+            onChange: (e) => void update({ mode: e.target.value }),
+            children: modes.map((m) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: m.id, children: m.name }, m.id))
+          }
+        ),
+        models.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+          "select",
+          {
+            "aria-label": `${providerName} \u5B50\u6A21\u578B`,
+            title: "\u5207\u6362 CLI \u5B50\u6A21\u578B",
+            value: info.settings.subModel ?? "",
+            disabled: saving,
+            style: { fontSize: 12, padding: "1px 4px", borderRadius: 6, background: "transparent", color: "inherit", maxWidth: 140 },
+            onChange: (e) => void update({ subModel: e.target.value || null }),
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: "\u9ED8\u8BA4\u5B50\u6A21\u578B" }),
+              models.map((m) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: m.id, children: m.name }, m.id))
+            ]
+          }
+        )
+      ]
+    }
+  );
+}
+
 // src/cli-tool-output.ts
 var language = "sessivra-output";
 var codeBlock = ".md-code-block";
@@ -17176,7 +17423,7 @@ function installCliToolOutput(doc) {
     if (!banner || !region) return;
     const heading = block.previousElementSibling;
     const headingText = heading?.matches("p") && heading.childElementCount === 1 && heading.firstElementChild?.matches("strong") ? heading.textContent?.trim() : void 0;
-    const cliHeading = !!headingText && /^(Grok|Codex) · /u.test(headingText);
+    const cliHeading = !!headingText && /^(Claude Code|Codex|Grok|Antigravity) · /u.test(headingText);
     const walker = doc.createTreeWalker(banner, 4);
     let labeled = false;
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -17284,12 +17531,12 @@ var bookmarkUserText = {
 };
 
 // src/sent-bookmark.tsx
-var import_react7 = require("react");
+var import_react8 = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 function SentBookmarkChip({ quote, locateLegacy, jump }) {
-  const resolving = (0, import_react7.useRef)(false);
-  const [status, setStatus] = (0, import_react7.useState)("");
+  const resolving = (0, import_react8.useRef)(false);
+  const [status, setStatus] = (0, import_react8.useState)("");
   const open = async () => {
     if (quote.origin) {
       jump(quote.origin);
@@ -17309,34 +17556,34 @@ function SentBookmarkChip({ quote, locateLegacy, jump }) {
       resolving.current = false;
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
     import_dsh_client_ui_primitives.HoverCard,
     {
       inline: true,
       openDelayMs: 230,
-      anchor: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives.ReferenceChip, { appearance: "session", label: quote.label, title: "", onActivate: () => void open() }),
-      content: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { minWidth: 0, width: "min(272px, 65vw)", maxWidth: "100%", textAlign: "start", fontSize: 13, lineHeight: "1.45" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { marginBottom: 8, fontWeight: 500, overflowWrap: "anywhere" }, children: [
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives.ReferenceChip, { appearance: "session", label: quote.label, title: "", onActivate: () => void open() }),
+      content: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { minWidth: 0, width: "min(272px, 65vw)", maxWidth: "100%", textAlign: "start", fontSize: 13, lineHeight: "1.45" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { marginBottom: 8, fontWeight: 500, overflowWrap: "anywhere" }, children: [
           quote.title,
           " \xB7 \u7B2C ",
           quote.turn,
           " \u8F6E"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PreviewText, { title: "\u63D0\u95EE", text: quote.prompt }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PreviewText, { title: "\u56DE\u590D", text: quote.response }),
-        status && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { role: "status", style: { marginTop: 6 }, children: status })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PreviewText, { title: "\u63D0\u95EE", text: quote.prompt }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PreviewText, { title: "\u56DE\u590D", text: quote.response }),
+        status && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { role: "status", style: { marginTop: 6 }, children: status })
       ] })
     }
   );
 }
 function PreviewText({ title, text: text2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { marginBottom: 6 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { fontSize: 12, opacity: 0.72 }, children: title }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 5, overflow: "hidden", whiteSpace: "pre-line", overflowWrap: "anywhere" }, children: text2 || "\u2014" })
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { marginBottom: 6 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { fontSize: 12, opacity: 0.72 }, children: title }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 5, overflow: "hidden", whiteSpace: "pre-line", overflowWrap: "anywhere" }, children: text2 || "\u2014" })
   ] });
 }
 
-// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/cosmokit/lib/index.js
+// node_modules/@deepseek-ai/cosmokit/lib/index.js
 function isNullable(value) {
   return value === null || value === void 0;
 }
@@ -17561,7 +17808,7 @@ var Time;
   Time2.template = template;
 })(Time || (Time = {}));
 
-// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/schemastery/lib/index.mjs
+// node_modules/@deepseek-ai/schemastery/lib/index.mjs
 var kSchema = /* @__PURE__ */ Symbol.for("schemastery");
 var kValidationError = /* @__PURE__ */ Symbol.for("ValidationError");
 globalThis.__schemastery_index__ ??= 0;
@@ -18202,10 +18449,10 @@ defineMethod("transform", [
   "preserve"
 ], ({ inner }, isInner) => inner.toString(isInner));
 
-// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/dsh-storage/lib/index.js
+// node_modules/@deepseek-ai/dsh-storage/lib/index.js
 var UNIT_NAME_RE = /^[a-z][a-z0-9_]*$/;
 
-// ../../../../Project/dsh-session-messenger/node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
+// node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
 function defineDomain(spec) {
   if (!UNIT_NAME_RE.test(spec.name)) throw new Error(`domain name '${spec.name}' must match ${UNIT_NAME_RE}`);
   if (!Number.isInteger(spec.version) || spec.version < 0) throw new Error(`domain '${spec.name}' version must be a non-negative integer, got ${spec.version}`);
@@ -18277,6 +18524,7 @@ var panelCommand = external_exports.discriminatedUnion("action", [
     resources: lines2.optional(),
     cwd: short.optional(),
     reasoningEffort: short.max(40).optional(),
+    cliProvider: external_exports.enum(["claude", "codex", "grok", "agy"]).optional(),
     origin: messageOrigin.optional(),
     requiredQuestions: external_exports.array(external_exports.object({ topic: short, context: short, question: text, options: lines2.min(2).max(8) }).strict()).max(8).optional()
   }).strict(),
@@ -18323,6 +18571,18 @@ var panelQuery = external_exports.object({
 var policyInput = external_exports.object({ mode: external_exports.enum(["accept", "hold", "refuse"]), senders: external_exports.array(external_exports.string()).max(64), operatorSources: external_exports.array(external_exports.string()).max(64).optional(), crossWorkspace: external_exports.boolean(), alias: external_exports.string().max(80) }).strict();
 
 // src/contract.ts
+var cliPreferenceInput = external_exports.object({
+  provider: external_exports.enum(["claude", "codex", "grok", "agy"]),
+  enabled: external_exports.boolean().optional(),
+  executable: external_exports.string().max(500).optional(),
+  dispatchApproval: external_exports.enum(["ask", "direct"]).optional(),
+  timeoutSeconds: external_exports.number().int().min(1).max(1800).optional()
+}).strict();
+var cliSessionSettingsPatch = external_exports.object({
+  subModel: external_exports.string().max(160).nullable().optional(),
+  mode: external_exports.string().max(60).nullable().optional(),
+  effort: external_exports.string().max(40).nullable().optional()
+}).strict();
 var codec2 = (name, schema) => ({ mode: "strict", typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
 var parameter = (name, schema) => ({ name, wire: name, source: "json", codec: codec2(name, schema) });
 var endpoints = [
@@ -18349,6 +18609,7 @@ var descriptors = [
     { method: "commitCatalog", parameters: [parameter("token", importToken), parameter("keys", importSelection), parameter("includeGlobalMemory", external_exports.boolean())] },
     { method: "startCatalogImport", parameters: [parameter("token", importToken), parameter("keys", importSelection), parameter("includeGlobalMemory", external_exports.boolean())] },
     { method: "catalogImportStatus", parameters: [parameter("id", importToken)] },
+    { method: "syncSession", parameters: [parameter("id", importedId)] },
     { method: "archive", parameters: [parameter("id", importedId)] },
     { method: "chunk", parameters: [parameter("id", importedId), parameter("offset", external_exports.number().int().min(0).max(5e3))] }
   ].map((e) => ({ ...e, id: `dsh-plugin-sessivra#sessivraImport/${e.method}`, service: "sessivraImport", namespace: "sessivraImport", invocation: { kind: "direct" }, result: codec2("import-result", external_exports.json()) })),
@@ -18357,7 +18618,12 @@ var descriptors = [
     { method: "cliStatus", parameters: [] },
     { method: "refreshCliStatus", parameters: [] },
     { method: "cliChatProviders", parameters: [] },
-    { method: "cliLogin", parameters: [parameter("provider", external_exports.enum(["claude", "codex", "grok"]))] },
+    { method: "cliDetails", parameters: [] },
+    { method: "configureCli", parameters: [parameter("input", cliPreferenceInput)] },
+    { method: "enableInstalledClis", parameters: [] },
+    { method: "cliSessionConfig", parameters: [parameter("sessionId", external_exports.string().min(1).max(256))] },
+    { method: "setCliSessionConfig", parameters: [parameter("sessionId", external_exports.string().min(1).max(256)), parameter("settings", cliSessionSettingsPatch)] },
+    { method: "cliLogin", parameters: [parameter("provider", external_exports.enum(["claude", "codex", "grok", "agy"]))] },
     { method: "participants", parameters: [] },
     { method: "operation", parameters: [parameter("id", external_exports.string().uuid())] },
     { method: "detail", parameters: [parameter("id", external_exports.string().max(160))] },
@@ -18399,7 +18665,7 @@ function createLegacyRecipientSource() {
 var import_dsh_client_ui_primitives3 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/import-panel.tsx
-var import_react8 = __toESM(require("react"), 1);
+var import_react9 = __toESM(require("react"), 1);
 var import_dsh_client_ui_primitives2 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/import-panel-styles.ts
@@ -18470,12 +18736,14 @@ var importPanelStyles = `
 `;
 
 // src/import-panel.tsx
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 var maxSelection = 20;
 var globalMemoryLabel = "\u540C\u65F6\u5BFC\u5165\u5168\u5C40\u8BB0\u5FC6";
 var sourceTabs = [
   { value: "codex", label: "Codex", id: "sessivra-import-codex", panelId: "sessivra-import-codex-panel" },
-  { value: "claude", label: "Claude Code", id: "sessivra-import-claude", panelId: "sessivra-import-claude-panel" }
+  { value: "claude", label: "Claude Code", id: "sessivra-import-claude", panelId: "sessivra-import-claude-panel" },
+  { value: "grok", label: "Grok", id: "sessivra-import-grok", panelId: "sessivra-import-grok-panel" },
+  { value: "agy", label: "Antigravity", id: "sessivra-import-agy", panelId: "sessivra-import-agy-panel" }
 ];
 function createImportCatalogState() {
   return {
@@ -18553,31 +18821,31 @@ async function download(api, id2, file2) {
   window.setTimeout(() => URL.revokeObjectURL(url2), 3e4);
 }
 function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
-  const [source2, setSource] = import_react8.default.useState(catalog.source);
-  const [folder, setFolder] = import_react8.default.useState(catalog.folders[source2]);
+  const [source2, setSource] = import_react9.default.useState(catalog.source);
+  const [folder, setFolder] = import_react9.default.useState(catalog.folders[source2]);
   const cacheKey = JSON.stringify([source2, folder]);
-  const [search, setSearch] = import_react8.default.useState("");
-  const [preview, setPreview] = import_react8.default.useState(() => archiveId ? void 0 : catalog.pages.get(cacheKey)?.page);
-  const [selected, setSelected] = import_react8.default.useState([]);
-  const [expanded, setExpanded] = import_react8.default.useState({});
-  const [globalMemory, setGlobalMemory] = import_react8.default.useState(false);
-  const [report, setReport] = import_react8.default.useState();
-  const [job, setJob] = import_react8.default.useState();
-  const [loadNotice, setLoadNotice] = import_react8.default.useState("");
-  const [archive, setArchive] = import_react8.default.useState();
-  const [loading, setLoading] = import_react8.default.useState(!preview);
-  const [busy, setBusy] = import_react8.default.useState("");
-  const [error51, setError] = import_react8.default.useState("");
-  const [revision, refresh] = import_react8.default.useReducer((value) => value + 1, 0);
-  const scroll = import_react8.default.useRef(null);
-  const mounted = import_react8.default.useRef(false);
-  import_react8.default.useEffect(() => {
+  const [search, setSearch] = import_react9.default.useState("");
+  const [preview, setPreview] = import_react9.default.useState(() => archiveId ? void 0 : catalog.pages.get(cacheKey)?.page);
+  const [selected, setSelected] = import_react9.default.useState([]);
+  const [expanded, setExpanded] = import_react9.default.useState({});
+  const [globalMemory, setGlobalMemory] = import_react9.default.useState(false);
+  const [report, setReport] = import_react9.default.useState();
+  const [job, setJob] = import_react9.default.useState();
+  const [loadNotice, setLoadNotice] = import_react9.default.useState("");
+  const [archive, setArchive] = import_react9.default.useState();
+  const [loading, setLoading] = import_react9.default.useState(!preview);
+  const [busy, setBusy] = import_react9.default.useState("");
+  const [error51, setError] = import_react9.default.useState("");
+  const [revision, refresh] = import_react9.default.useReducer((value) => value + 1, 0);
+  const scroll = import_react9.default.useRef(null);
+  const mounted = import_react9.default.useRef(false);
+  import_react9.default.useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
-  import_react8.default.useEffect(() => {
+  import_react9.default.useEffect(() => {
     let current = true;
     setError("");
     const load = async () => {
@@ -18659,8 +18927,8 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
       setLoadNotice(`\u672C\u6B21\u65B0\u589E ${next.rows.length} \u6761\uFF0C\u5DF2\u52A0\u8F7D ${page.rows.length} \u6761${next.nextOffset === void 0 ? "\uFF0C\u5217\u8868\u5DF2\u5168\u90E8\u52A0\u8F7D\u3002" : "\uFF0C\u53EF\u7EE7\u7EED\u52A0\u8F7D\u3002"}`);
     });
   };
-  const fileList = (id2, files) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "import-files", children: files.map((file2, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+  const fileList = (id2, files) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "import-files", children: files.map((file2, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
       import_dsh_client_ui_primitives2.Button,
       {
         size: "sm",
@@ -18670,7 +18938,7 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
         children: file2.name
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("small", { className: "muted", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", children: [
       file2.size.toLocaleString(),
       " \u5B57\u8282"
     ] })
@@ -18684,10 +18952,10 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
     const title = available ? row.displayTitle ?? row.title : row.title;
     const open2 = expanded[row.sourceId] ?? !!search.trim();
     const checked = available && selected.includes(row.key);
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-session", "data-selected": checked, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-session-label", children: [
-          available && !child ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-session", "data-selected": checked, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-session-label", children: [
+          available && !child ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             import_dsh_client_ui_primitives2.Checkbox,
             {
               label: title,
@@ -18695,8 +18963,8 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               disabled: !!busy || !checked && selected.length >= maxSelection,
               onChange: (value) => setSelected((current) => value ? [...current, row.key] : current.filter((key) => key !== row.key))
             }
-          ) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: title }),
-          !!children.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          ) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: title }),
+          !!children.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               size: "sm",
@@ -18705,13 +18973,13 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               "aria-label": `${open2 ? "\u6536\u8D77" : "\u5C55\u5F00"} ${title} \u7684\u5B50\u4F1A\u8BDD`,
               "aria-expanded": open2,
               onClick: () => setExpanded((current) => ({ ...current, [row.sourceId]: !open2 })),
-              icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 14 })
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 14 })
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { className: "muted", children: child ? "\u5B50\u4F1A\u8BDD" : placeholder ? "\u4E3B\u4F1A\u8BDD\u672A\u52A0\u8F7D" : available ? date6(row.updated) : "\u7F3A\u5C11\u672C\u673A\u539F\u6863" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { className: "muted", children: child ? "\u5B50\u4F1A\u8BDD" : placeholder ? "\u4E3B\u4F1A\u8BDD\u672A\u52A0\u8F7D" : available ? date6(row.updated) : "\u7F3A\u5C11\u672C\u673A\u539F\u6863" })
       ] }),
-      open2 && !!children.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "import-branches", children: children.map(sessionRow) })
+      open2 && !!children.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "import-branches", children: children.map(sessionRow) })
     ] }, row.sourceId);
   };
   const watchImport = async (id2, roots) => {
@@ -18741,7 +19009,7 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
       return;
     }
   };
-  import_react8.default.useEffect(() => {
+  import_react9.default.useEffect(() => {
     const pending = !archiveId && catalog.jobs.get(cacheKey);
     if (pending) void perform("\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026", () => watchImport(pending.id, pending.selected));
   }, [archiveId, cacheKey, catalog]);
@@ -18756,20 +19024,20 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
       await watchImport(id2, selected);
     });
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("main", { className: "sessivra-import", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("style", { children: importPanelStyles }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-frame", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "import-header", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h1", { children: archiveId ? "\u4F1A\u8BDD\u539F\u59CB\u5F52\u6863" : "\u5BFC\u5165\u4F1A\u8BDD" }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "muted", children: archiveId ? "\u67E5\u770B\u5E76\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6\u3002" : "\u4ECE Codex \u6216 Claude Code \u5BFC\u5165\u4F1A\u8BDD\uFF0C\u5728 DSH \u7EE7\u7EED\u5BF9\u8BDD\u3002" })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("main", { className: "sessivra-import", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("style", { children: importPanelStyles }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-frame", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "import-header", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h1", { children: archiveId ? "\u4F1A\u8BDD\u539F\u59CB\u5F52\u6863" : "\u5BFC\u5165\u4F1A\u8BDD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", children: archiveId ? "\u67E5\u770B\u5E76\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6\u3002" : "\u4ECE Codex\u3001Claude Code\u3001Grok \u6216 Antigravity \u5BFC\u5165\u4F1A\u8BDD\uFF0C\u5728 DSH \u67E5\u770B\u5B8C\u6574\u8BB0\u5F55\u5E76\u539F\u5730\u7EED\u804A\u3002" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "import-actions", children: archiveId ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", onClick: back, children: "\u8FD4\u56DE\u5BFC\u5165\u4F1A\u8BDD" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-          pickDirectory && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-actions", children: archiveId ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", onClick: back, children: "\u8FD4\u56DE\u5BFC\u5165\u4F1A\u8BDD" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+          pickDirectory && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               variant: "outline",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
               disabled: !!busy,
               onClick: () => void perform("\u6B63\u5728\u9009\u62E9\u6587\u4EF6\u5939\u2026", async () => {
                 const path2 = await pickDirectory();
@@ -18778,11 +19046,11 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               children: "\u9009\u62E9\u6587\u4EF6\u5939"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               variant: "outline",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 }),
               disabled: loading || !!busy,
               onClick: () => {
                 catalog.pages.delete(cacheKey);
@@ -18792,11 +19060,11 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               children: "\u5237\u65B0"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             import_dsh_client_ui_primitives2.Button,
             {
               variant: "primary",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconDownloadOutlineRegular, { size: 16 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconDownloadOutlineRegular, { size: 16 }),
               disabled: !preview || loading || !selected.length || !!busy,
               onClick: submit,
               children: "\u5BFC\u5165\u6240\u9009\u4F1A\u8BDD"
@@ -18804,9 +19072,9 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
           )
         ] }) })
       ] }),
-      !archiveId && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-toolbar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-controls", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.SegmentedTabs, { items: sourceTabs, value: source2, label: "\u6765\u6E90", onChange: (value) => {
+      !archiveId && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-toolbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-controls", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.SegmentedTabs, { items: sourceTabs, value: source2, label: "\u6765\u6E90", onChange: (value) => {
             if (busy || value === source2) return;
             catalog.source = value;
             const nextFolder = catalog.folders[value];
@@ -18816,19 +19084,19 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
             setSource(value);
             setFolder(nextFolder);
           } }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-memory", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": "true", children: globalMemoryLabel }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.Switch, { label: globalMemoryLabel, checked: globalMemory, onChange: setGlobalMemory, disabled: !!busy })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-memory", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "aria-hidden": "true", children: globalMemoryLabel }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Switch, { label: globalMemoryLabel, checked: globalMemory, onChange: setGlobalMemory, disabled: !!busy })
           ] })
         ] }),
-        folder && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-folder muted", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { title: folder, children: folder }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "ghost", disabled: !!busy, onClick: () => changeFolder(void 0), children: "\u4F7F\u7528\u9ED8\u8BA4\u76EE\u5F55" })
+        folder && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-folder muted", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { title: folder, children: folder }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "ghost", disabled: !!busy, onClick: () => changeFolder(void 0), children: "\u4F7F\u7528\u9ED8\u8BA4\u76EE\u5F55" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
           import_dsh_client_ui_primitives2.Input,
           {
-            icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 16 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 16 }),
             "aria-label": "\u641C\u7D22\u9879\u76EE\u6216\u4F1A\u8BDD",
             placeholder: "\u641C\u7D22\u9879\u76EE\u6216\u4F1A\u8BDD",
             value: search,
@@ -18840,41 +19108,41 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
         )
       ] })
     ] }),
-    archiveId ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "import-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-frame import-content", children: [
-      loading && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "muted", role: "status", children: "\u6B63\u5728\u8BFB\u53D6\u5F52\u6863\u2026" }),
-      error51 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { role: "alert", children: error51 }),
-      busy && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "muted", role: "status", children: busy }),
+    archiveId ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-frame import-content", children: [
+      loading && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: "\u6B63\u5728\u8BFB\u53D6\u5F52\u6863\u2026" }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "alert", children: error51 }),
+      busy && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: busy }),
       archive && fileList(archiveId, archive)
-    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_jsx_runtime9.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "import-scroll", ref: scroll, id: sourceTab.panelId, role: "tabpanel", "aria-labelledby": sourceTab.id, "aria-busy": loading, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-frame import-content", children: [
-      !!selected.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("small", { className: "muted", "aria-live": "polite", children: [
+    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_jsx_runtime10.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-scroll", ref: scroll, id: sourceTab.panelId, role: "tabpanel", "aria-labelledby": sourceTab.id, "aria-busy": loading, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-frame import-content", children: [
+      !!selected.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", "aria-live": "polite", children: [
         "\u5DF2\u9009 ",
         selected.length,
         " \u9879"
       ] }),
-      loading && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: "muted", role: "status", children: [
+      loading && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { className: "muted", role: "status", children: [
         "\u6B63\u5728\u52A0\u8F7D ",
         sourceTab.label,
         " \u4F1A\u8BDD\u2026"
       ] }),
-      busy && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "muted", role: "status", children: busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" && job?.phase === "importing" ? `\u6B63\u5728\u5BFC\u5165 ${Math.min(job.completed + 1, job.total)} / ${job.total} \u6761\u4F1A\u8BDD${job.title ? ` \xB7 ${job.title}` : ""}` : busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" ? "\u6B63\u5728\u67E5\u627E\u6240\u9009\u4E3B\u4F1A\u8BDD\u53CA\u5B50\u4F1A\u8BDD\u2026" : busy }),
-      loadNotice && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "muted", role: "status", children: loadNotice }),
-      error51 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { role: "alert", children: error51 }),
-      report && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { "aria-label": "\u5BFC\u5165\u7ED3\u679C", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h2", { children: [
+      busy && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" && job?.phase === "importing" ? `\u6B63\u5728\u5BFC\u5165 ${Math.min(job.completed + 1, job.total)} / ${job.total} \u6761\u4F1A\u8BDD${job.title ? ` \xB7 ${job.title}` : ""}` : busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" ? "\u6B63\u5728\u67E5\u627E\u6240\u9009\u4E3B\u4F1A\u8BDD\u53CA\u5B50\u4F1A\u8BDD\u2026" : busy }),
+      loadNotice && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: loadNotice }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "alert", children: error51 }),
+      report && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { "aria-label": "\u5BFC\u5165\u7ED3\u679C", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("h2", { children: [
           report.failures.length ? "\u5BFC\u5165\u5B8C\u6210\uFF0C\u90E8\u5206\u4F1A\u8BDD\u5931\u8D25" : "\u5BFC\u5165\u5B8C\u6210",
           " \xB7 ",
           report.sessions.length,
           " \u6761\u53EF\u7EE7\u7EED"
         ] }),
-        report.failures.map((row, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { role: "alert", children: [
+        report.failures.map((row, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { role: "alert", children: [
           row.title ?? preview?.rows.find((candidate) => candidate.key === row.key)?.title,
           "\uFF1A",
           row.message
         ] }, row.key + ":" + index)),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "import-results", children: report.sessions.map((row) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: row.parentId ? "import-result-child" : void 0, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "import-result-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: row.title }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "import-results", children: report.sessions.map((row) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: row.parentId ? "import-result-child" : void 0, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-result-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: row.title }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
               import_dsh_client_ui_primitives2.Button,
               {
                 size: "sm",
@@ -18885,55 +19153,193 @@ function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("small", { className: "muted", children: [
-            row.status === "existing" ? "\u5DF2\u5BFC\u5165 \xB7 " : "",
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", children: [
+            row.status === "updated" ? "\u5DF2\u589E\u91CF\u540C\u6B65 \xB7 " : row.status === "existing" ? "\u5DF2\u5BFC\u5165 \xB7 " : "",
             row.projectedMessages,
             " \u6761\u6B63\u6587"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("details", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("summary", { children: "\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("summary", { children: "\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6" }),
             fileList(row.id, row.files)
           ] })
         ] }, row.id)) })
       ] }),
-      !!projects.size && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { "aria-label": "\u9879\u76EE", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "\u9879\u76EE" }),
-        [...projects].map(([key, group]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("details", { className: "import-project", open: !!search.trim(), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("summary", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { className: "import-chevron", size: 14 }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: group.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("small", { className: "muted", children: [
+      !!projects.size && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { "aria-label": "\u9879\u76EE", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { children: "\u9879\u76EE" }),
+        [...projects].map(([key, group]) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { className: "import-project", open: !!search.trim(), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("summary", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { className: "import-chevron", size: 14 }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: group.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", children: [
               group.rows.length,
               " \u4E2A\u4F1A\u8BDD"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { children: group.rows.map(sessionRow) })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { children: group.rows.map(sessionRow) })
         ] }, search.trim() + ":" + key))
       ] }),
-      !!standalone.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { "aria-label": "\u72EC\u7ACB\u4F1A\u8BDD", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "\u72EC\u7ACB\u4F1A\u8BDD" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { children: standalone.map(sessionRow) })
+      !!standalone.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { "aria-label": "\u72EC\u7ACB\u4F1A\u8BDD", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { children: "\u72EC\u7ACB\u4F1A\u8BDD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { children: standalone.map(sessionRow) })
       ] }),
-      preview && !projects.size && !standalone.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "muted", children: search.trim() ? preview.nextOffset === void 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002" : "\u5DF2\u52A0\u8F7D\u7684\u4F1A\u8BDD\u4E2D\u6CA1\u6709\u5339\u914D\u9879\u3002" : "\u6CA1\u6709\u627E\u5230\u672C\u673A\u53EF\u8BFB\u53D6\u7684\u4F1A\u8BDD\u3002" }),
-      preview?.nextOffset !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "import-more", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "outline", disabled: loading || !!busy, onClick: loadMore, children: busy === "\u6B63\u5728\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD\u2026" ? "\u52A0\u8F7D\u4E2D\u2026" : "\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD" }) }),
-      !!preview?.warnings.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("details", { className: "muted", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("summary", { children: "\u90E8\u5206\u8BB0\u5F55\u672A\u80FD\u52A0\u8F7D" }),
-        preview.warnings.map((warning) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: warning }, warning))
+      preview && !projects.size && !standalone.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", children: search.trim() ? preview.nextOffset === void 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002" : "\u5DF2\u52A0\u8F7D\u7684\u4F1A\u8BDD\u4E2D\u6CA1\u6709\u5339\u914D\u9879\u3002" : "\u6CA1\u6709\u627E\u5230\u672C\u673A\u53EF\u8BFB\u53D6\u7684\u4F1A\u8BDD\u3002" }),
+      preview?.nextOffset !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-more", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "outline", disabled: loading || !!busy, onClick: loadMore, children: busy === "\u6B63\u5728\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD\u2026" ? "\u52A0\u8F7D\u4E2D\u2026" : "\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD" }) }),
+      !!preview?.warnings.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { className: "muted", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("summary", { children: "\u90E8\u5206\u8BB0\u5F55\u672A\u80FD\u52A0\u8F7D" }),
+        preview.warnings.map((warning) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { children: warning }, warning))
       ] })
     ] }) }) })
   ] });
 }
 
+// src/session-attention.tsx
+var import_react10 = require("react");
+var import_jsx_runtime11 = require("react/jsx-runtime");
+var kinds = {
+  approval: { label: "\u7B49\u5F85\u5DE5\u5177\u6388\u6743", anchor: "data-approval-key" },
+  "plan-review": { label: "\u7B49\u5F85\u65B9\u6848\u786E\u8BA4", anchor: "data-plan-review-key" },
+  question: { label: "\u7B49\u5F85\u56DE\u7B54", anchor: "data-question-key" }
+};
+var empty = [];
+function createSessionAttention() {
+  let waits = empty;
+  const listeners = /* @__PURE__ */ new Set();
+  let navigation;
+  function update(snapshot2) {
+    const previous = new Map(waits.map((wait) => [wait.sessionId, wait]));
+    const next = [];
+    for (const [sessionId, status] of snapshot2) {
+      const pending = status.pendingInteraction;
+      if (!pending || pending.sessionId !== sessionId || !Object.hasOwn(kinds, pending.kind)) continue;
+      const kind = pending.kind;
+      const old = previous.get(sessionId);
+      next.push(old?.key === pending.key && old.kind === kind ? old : { sessionId, key: pending.key, kind, since: Date.now() });
+    }
+    next.sort((a, b) => a.since - b.since || a.sessionId.localeCompare(b.sessionId));
+    if (next.length === waits.length && next.every((wait, index) => wait === waits[index])) return;
+    waits = next;
+    for (const listener of listeners) listener();
+  }
+  return {
+    connect(source2) {
+      const read2 = () => update(source2.getSnapshot());
+      const unsubscribe = source2.subscribe(read2);
+      read2();
+      return () => {
+        unsubscribe();
+        navigation?.abort();
+        update(/* @__PURE__ */ new Map());
+      };
+    },
+    getSnapshot: () => waits,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    open(wait, target2, select) {
+      if (!waits.includes(wait)) return;
+      navigation?.abort();
+      navigation = new AbortController();
+      const { signal } = navigation;
+      select(target2);
+      void focusNativeWait(wait, signal, () => waits.includes(wait));
+    }
+  };
+}
+async function focusNativeWait(wait, signal, isPending) {
+  const deadline = Date.now() + 4e3;
+  const attribute = kinds[wait.kind].anchor;
+  while (!signal.aborted && isPending() && Date.now() < deadline) {
+    const chat = [...document.querySelectorAll("[data-conversation-session]")].find((element) => element.dataset.conversationSession === wait.sessionId && !element.closest("[data-sessivra-pane], [hidden], [inert]") && element.getClientRects().length > 0);
+    const card = chat && [...chat.querySelectorAll(`[${attribute}]`)].find((element) => element.getAttribute(attribute) === wait.key && element.getClientRects().length > 0);
+    if (card) {
+      card.scrollIntoView({ block: "nearest" });
+      const field = wait.kind === "question" ? card.querySelector("textarea:not([disabled]), input:not([disabled])") : null;
+      if (!field && !card.hasAttribute("tabindex")) card.tabIndex = -1;
+      (field ?? card).focus({ preventScroll: true });
+      return;
+    }
+    await new Promise((resolve2) => setTimeout(resolve2, 80));
+  }
+}
+function elapsed(since, now) {
+  const minutes = Math.max(0, Math.floor((now - since) / 6e4));
+  if (minutes === 0) return "\u521A\u53D1\u73B0";
+  if (minutes < 60) return `\u5DF2\u7B49 ${minutes} \u5206\u949F`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `\u5DF2\u7B49 ${hours} \u5C0F\u65F6` : `\u5DF2\u7B49 ${Math.floor(hours / 24)} \u5929`;
+}
+function SessionAttention({ attention, tree, useSessions, select }) {
+  const waits = (0, import_react10.useSyncExternalStore)(attention.subscribe, attention.getSnapshot);
+  return waits.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(WaitingRows, { ...{ waits, attention, tree, useSessions, select } });
+}
+function WaitingRows({ waits, attention, tree, useSessions, select }) {
+  const snapshot2 = (0, import_react10.useSyncExternalStore)(tree.subscribe, tree.getSnapshot);
+  const summaries = useSessions((state) => state.byId);
+  const [now, setNow] = (0, import_react10.useState)(Date.now);
+  (0, import_react10.useEffect)(() => {
+    const timer = setInterval(() => setNow(Date.now()), 3e4);
+    return () => clearInterval(timer);
+  }, []);
+  const rows = waits.flatMap((wait) => {
+    const { sessionId } = wait;
+    const node = snapshot2.nodes.get(sessionId);
+    const summary = summaries[sessionId];
+    if (snapshot2.hiddenSessions.has(sessionId) || summary?.origin === "subagent" && !node || !node && !summary) return [];
+    const name = (node && (node.subagent || snapshot2.parents.has(sessionId)) ? treePresentation(node, void 0, snapshot2.aliases.get(sessionId)).label : summary?.displayTitle ?? node?.label) || "\u672A\u547D\u540D\u4F1A\u8BDD";
+    let root = sessionId;
+    while (snapshot2.parents.has(root)) root = snapshot2.parents.get(root);
+    const parent = root === sessionId ? summary?.parentId : root;
+    const parentName = parent && (summaries[parent]?.displayTitle ?? snapshot2.nodes.get(parent)?.label);
+    const target2 = node?.subagent ? node.openable ? { childSessionId: node.id, parentSessionId: node.parentId, mode: node.subagentMode } : void 0 : sessionId;
+    return [{ wait, name, parentName, target: target2 }];
+  });
+  if (!rows.length) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { "aria-label": "\u4F1A\u8BDD\u7B49\u5F85", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "st-groupname", children: [
+      "\u4F1A\u8BDD\u7B49\u5F85 \xB7 ",
+      rows.length
+    ] }),
+    rows.map(({ wait, name, parentName, target: target2 }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+      "button",
+      {
+        type: "button",
+        className: "st-row",
+        disabled: !target2,
+        onClick: () => target2 && attention.open(wait, target2, select),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: name }),
+          parentName && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("small", { children: [
+            "\u4E3B\u4F1A\u8BDD \xB7 ",
+            parentName
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("small", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { children: [
+              kinds[wait.kind].label,
+              !target2 && " \xB7 \u4F1A\u8BDD\u6682\u4E0D\u53EF\u6253\u5F00"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("time", { dateTime: new Date(wait.since).toISOString(), title: "\u4ECE\u684C\u9762\u9996\u6B21\u770B\u5230\u6B64\u8BF7\u6C42\u65F6\u8BA1\u65F6", children: elapsed(wait.since, now) }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icon, { name: "chevron", size: 14 })
+          ] })
+        ]
+      },
+      JSON.stringify([wait.sessionId, wait.key])
+    ))
+  ] });
+}
+
 // src/session-tree-host.tsx
-var import_react11 = require("react");
+var import_react13 = require("react");
 
 // src/session-actions.tsx
-var import_react10 = require("react");
+var import_react12 = require("react");
 
 // src/session-dialog.tsx
-var import_react9 = require("react");
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_react11 = require("react");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 function createSessionDialogStore() {
   let owner;
   let content2 = null;
@@ -18968,28 +19374,28 @@ function createSessionDialogStore() {
   };
 }
 function SessionDialogRequest({ dialogs, children }) {
-  const owner = (0, import_react9.useRef)(/* @__PURE__ */ Symbol("session-dialog")).current;
-  (0, import_react9.useLayoutEffect)(() => {
+  const owner = (0, import_react11.useRef)(/* @__PURE__ */ Symbol("session-dialog")).current;
+  (0, import_react11.useLayoutEffect)(() => {
     if (children) dialogs.show(owner, children);
     else dialogs.hide(owner);
   }, [dialogs, owner, children]);
-  (0, import_react9.useLayoutEffect)(() => () => dialogs.hide(owner), [dialogs, owner]);
+  (0, import_react11.useLayoutEffect)(() => () => dialogs.hide(owner), [dialogs, owner]);
   return null;
 }
 function SessionDialogOutlet({ dialogs }) {
-  const content2 = (0, import_react9.useSyncExternalStore)(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_jsx_runtime10.Fragment, { children: content2 });
+  const content2 = (0, import_react11.useSyncExternalStore)(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_jsx_runtime12.Fragment, { children: content2 });
 }
 
 // src/session-actions.tsx
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_jsx_runtime13 = require("react/jsx-runtime");
 function SessionActionsMenu({ session, pinned, actions: actions2, controls, dialogs, onChanged, alias, setAlias }) {
-  const [open, setOpen] = (0, import_react10.useState)(false);
-  const [dialog, setDialog] = (0, import_react10.useState)();
-  const [title, setTitle] = (0, import_react10.useState)(session.label);
-  const [busy, setBusy] = (0, import_react10.useState)(false);
-  const [error51, setError] = (0, import_react10.useState)("");
-  const composing = (0, import_react10.useRef)(false);
+  const [open, setOpen] = (0, import_react12.useState)(false);
+  const [dialog, setDialog] = (0, import_react12.useState)();
+  const [title, setTitle] = (0, import_react12.useState)(session.label);
+  const [busy, setBusy] = (0, import_react12.useState)(false);
+  const [error51, setError] = (0, import_react12.useState)("");
+  const composing = (0, import_react12.useRef)(false);
   const { Menu: Menu2, Modal: Modal2, Button: Button3 } = controls;
   const member = session.subagent && session.subagentKind === "teammate";
   const close = () => {
@@ -19020,9 +19426,9 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
     if (dialog === "rename") void run(() => member ? Promise.resolve(setAlias(title.trim())) : actions2.rename(session.id, title.trim()), member ? "\u663E\u793A\u540D\u79F0\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002" : void 0);
     else if (dialog === "archive") void run(() => actions2.archive(session.id), "\u5F52\u6863\u672A\u5B8C\u6210\u3002\u4F1A\u8BDD\u82E5\u6B63\u5728\u8FD0\u884C\uFF0C\u8BF7\u5148\u505C\u6B62\u540E\u518D\u91CD\u8BD5\u3002");
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dshsm-session-actions", "data-open": open || Boolean(dialog), onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("style", { children: `.dshsm-session-actions{flex:none}.dshsm-native-children .dshsm-session-menu{width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm)}.dshsm-session-menu:hover{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-session-form{margin:0}.dshsm-session-form input{box-sizing:border-box;width:100%;height:44px;padding:7px 14px;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;font-weight:400;line-height:22px;outline:none}.dshsm-session-form input:focus-visible{border-color:var(--dsw-alias-label-secondary)}.dshsm-session-form input:disabled{color:var(--dsw-alias-label-dimmed)}.dshsm-session-form [role=alert]{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;margin:8px 0 0}.dshsm-session-hint{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;margin:8px 0 0}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dshsm-session-actions", "data-open": open || Boolean(dialog), onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: `.dshsm-session-actions{flex:none}.dshsm-native-children .dshsm-session-menu{width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm)}.dshsm-session-menu:hover{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-session-form{margin:0}.dshsm-session-form input{box-sizing:border-box;width:100%;height:44px;padding:7px 14px;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;font-weight:400;line-height:22px;outline:none}.dshsm-session-form input:focus-visible{border-color:var(--dsw-alias-label-secondary)}.dshsm-session-form input:disabled{color:var(--dsw-alias-label-dimmed)}.dshsm-session-form [role=alert]{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;margin:8px 0 0}.dshsm-session-hint{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;margin:8px 0 0}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       Menu2,
       {
         open,
@@ -19030,7 +19436,7 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
         align: "end",
         autoFocus: true,
         onClose: () => setOpen(false),
-        anchor: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dshsm-session-menu", disabled: busy, "aria-label": `\u7BA1\u7406\u4F1A\u8BDD\uFF1A${alias || session.label}`, title: member ? "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" : "\u7BA1\u7406\u4F1A\u8BDD", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: "\xB7\xB7\xB7" }),
+        anchor: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dshsm-session-menu", disabled: busy, "aria-label": `\u7BA1\u7406\u4F1A\u8BDD\uFF1A${alias || session.label}`, title: member ? "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" : "\u7BA1\u7406\u4F1A\u8BDD", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: "\xB7\xB7\xB7" }),
         items: member ? [{ id: "rename", label: "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" }] : [{ id: "rename", label: "\u91CD\u547D\u540D" }, { id: "pin", label: pinned ? "\u53D6\u6D88\u7F6E\u9876" : "\u7F6E\u9876" }, { id: "archive", label: "\u5F52\u6863", disabled: session.running }],
         onSelect: (id2) => {
           setOpen(false);
@@ -19044,23 +19450,23 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
         }
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SessionDialogRequest, { dialogs, children: dialog && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SessionDialogRequest, { dialogs, children: dialog && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       Modal2,
       {
         open: true,
         title: dialog === "rename" ? member ? "\u8BBE\u7F6E\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u91CD\u547D\u540D\u4F1A\u8BDD" : dialog === "archive" ? "\u5F52\u6863\u4F1A\u8BDD" : "\u64CD\u4F5C\u672A\u5B8C\u6210",
         closeLabel: "\u5173\u95ED",
         onClose: close,
-        footer: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", disabled: busy, onClick: close, children: dialog === "error" ? "\u5173\u95ED" : "\u53D6\u6D88" }),
-          dialog !== "error" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "primary", disabled: blocked, onClick: confirm, children: busy ? "\u5904\u7406\u4E2D\u2026" : dialog === "rename" ? member ? "\u4FDD\u5B58" : "\u91CD\u547D\u540D" : "\u5F52\u6863" })
+        footer: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "outline", disabled: busy, onClick: close, children: dialog === "error" ? "\u5173\u95ED" : "\u53D6\u6D88" }),
+          dialog !== "error" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "primary", disabled: blocked, onClick: confirm, children: busy ? "\u5904\u7406\u4E2D\u2026" : dialog === "rename" ? member ? "\u4FDD\u5B58" : "\u91CD\u547D\u540D" : "\u5F52\u6863" })
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("form", { className: "dshsm-session-form", onSubmit: (event) => {
+        children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("form", { className: "dshsm-session-form", onSubmit: (event) => {
           event.preventDefault();
           confirm();
         }, children: [
-          dialog === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("input", { "data-modal-autofocus": true, "aria-label": member ? "\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u4F1A\u8BDD\u540D\u79F0", placeholder: member ? session.label : void 0, maxLength: member ? 60 : void 0, value: title, disabled: busy, onFocus: (event) => event.target.select(), onChange: (event) => {
+          dialog === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { "data-modal-autofocus": true, "aria-label": member ? "\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u4F1A\u8BDD\u540D\u79F0", placeholder: member ? session.label : void 0, maxLength: member ? 60 : void 0, value: title, disabled: busy, onFocus: (event) => event.target.select(), onChange: (event) => {
               setTitle(event.target.value);
               setError("");
             }, onCompositionStart: () => {
@@ -19073,17 +19479,17 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
                 if (!event.nativeEvent.isComposing) confirm();
               }
             } }),
-            member && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "dshsm-session-hint", children: [
+            member && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dshsm-session-hint", children: [
               "\u539F\u540D\uFF1A",
               session.label,
               "\u3002\u663E\u793A\u540D\u79F0\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\uFF0C\u7559\u7A7A\u6062\u590D\u9ED8\u8BA4\u540D\u79F0\u3002"
             ] })
-          ] }) : dialog === "archive" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { children: [
+          ] }) : dialog === "archive" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { children: [
             "\u5F52\u6863\u201C",
             session.label,
             "\u201D\u540E\u53EF\u5728\u5BBF\u4E3B\u7684\u5F52\u6863\u5217\u8868\u4E2D\u6062\u590D\u3002"
           ] }) : null,
-          error51 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { role: "alert", children: error51 })
+          error51 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "alert", children: error51 })
         ] })
       }
     ) })
@@ -19091,35 +19497,35 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
 }
 
 // src/session-tree-host.tsx
-var import_jsx_runtime12 = require("react/jsx-runtime");
+var import_jsx_runtime14 = require("react/jsx-runtime");
 function NativeSessionTreeHost(props) {
   const selected = props.useSessions((list) => Object.values(list.byId).find((session) => (session.retainedBy.mainView ?? 0) > 0)?.id);
   const panelActive = props.usePanelInfo((info) => info.activePanelId !== null);
   const statuses = props.useSessionStatus((state) => state);
   const pinnedIds = new Set(props.useWorkspaces((state) => state.pinnedSessionIds));
-  const snapshot2 = (0, import_react11.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+  const snapshot2 = (0, import_react13.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
     NativeSessionChildren,
     {
       ...props,
       currentId: panelActive ? void 0 : selected,
       statuses,
       pinnedIds,
-      renderActions: (session) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-        session.task && props.openTask && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dshsm-session-actions", title: "\u67E5\u770B\u4EFB\u52A1", onClick: (e) => {
+      renderActions: (session) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+        session.task && props.openTask && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "dshsm-session-actions", title: "\u67E5\u770B\u4EFB\u52A1", onClick: (e) => {
           e.stopPropagation();
           props.openTask?.(session.task.id);
         }, children: "\u4EFB\u52A1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SessionActionsMenu, { session: { ...session, running: statuses.get(session.id)?.running ?? session.running }, pinned: pinnedIds.has(session.id), actions: props.sessionActions, controls: props.controls, dialogs: props.dialogs, alias: snapshot2.aliases.get(session.id), setAlias: (name) => props.store.setAlias(session.id, name), onChanged: () => void props.store.refresh() })
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SessionActionsMenu, { session: { ...session, running: statuses.get(session.id)?.running ?? session.running }, pinned: pinnedIds.has(session.id), actions: props.sessionActions, controls: props.controls, dialogs: props.dialogs, alias: snapshot2.aliases.get(session.id), setAlias: (name) => props.store.setAlias(session.id, name), onChanged: () => void props.store.refresh() })
       ] })
     }
   );
 }
 
 // src/session-navigation.tsx
-var import_react12 = __toESM(require("react"), 1);
+var import_react14 = __toESM(require("react"), 1);
 var import_react_dom2 = require("react-dom");
-var import_jsx_runtime13 = require("react/jsx-runtime");
+var import_jsx_runtime15 = require("react/jsx-runtime");
 function createWorkspaceArchiveSource(slots) {
   let entry;
   let source2;
@@ -19251,10 +19657,10 @@ function revealNativeBranch(doc, store, id2, workspaces) {
   return stop;
 }
 function HistoryTaskAction({ action: { Button: Button3, open }, location, onOpen }) {
-  const request2 = import_react12.default.useRef();
-  const [busy, setBusy] = (0, import_react12.useState)(false);
-  const [error51, setError] = (0, import_react12.useState)("");
-  (0, import_react12.useEffect)(() => () => request2.current?.abort(), []);
+  const request2 = import_react14.default.useRef();
+  const [busy, setBusy] = (0, import_react14.useState)(false);
+  const [error51, setError] = (0, import_react14.useState)("");
+  (0, import_react14.useEffect)(() => () => request2.current?.abort(), []);
   const start = async () => {
     const controller = new AbortController();
     request2.current = controller;
@@ -19269,16 +19675,16 @@ function HistoryTaskAction({ action: { Button: Button3, open }, location, onOpen
       if (!controller.signal.aborted) setBusy(false);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dshsm-search-task", title: "\u6574\u7406\u6210\u4EFB\u52A1", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { size: "sm", variant: "ghost", "aria-label": "\u6574\u7406\u6210\u4EFB\u52A1", disabled: busy, onClick: () => void start(), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "M4 6h14M4 12h9M4 18h9M18 13v8m-4-4h8" }) }) }) }),
-    error51 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { role: "alert", className: "dshsm-search-heading", style: { gridColumn: "1 / -1" }, children: error51 })
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dshsm-search-task", title: "\u6574\u7406\u6210\u4EFB\u52A1", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { size: "sm", variant: "ghost", "aria-label": "\u6574\u7406\u6210\u4EFB\u52A1", disabled: busy, onClick: () => void start(), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "M4 6h14M4 12h9M4 18h9M18 13v8m-4-4h8" }) }) }) }),
+    error51 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { role: "alert", className: "dshsm-search-heading", style: { gridColumn: "1 / -1" }, children: error51 })
   ] });
 }
 function SearchMatches({ store, openSession, target: target2, query, reveal, archivedIds, searchHistory, openMessage, taskAction, showTeam = true }) {
-  const snapshot2 = (0, import_react12.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const snapshot2 = (0, import_react14.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
   const matches = showTeam ? searchTeamMembers(store, query, archivedIds) : [];
-  const [history, setHistory] = (0, import_react12.useState)();
-  (0, import_react12.useEffect)(() => {
+  const [history, setHistory] = (0, import_react14.useState)();
+  (0, import_react14.useEffect)(() => {
     if (!searchHistory) return;
     let active = true;
     const timer = setTimeout(() => {
@@ -19298,13 +19704,13 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
   }, [query, searchHistory]);
   const currentHistory = history?.query === query ? history : void 0;
   const hasSupplement = Boolean(searchHistory) || matches.length > 0 || showTeam && (!snapshot2.loaded || Boolean(snapshot2.problem));
-  const [container] = (0, import_react12.useState)(() => target2.results.ownerDocument.createElement("div"));
-  (0, import_react12.useEffect)(() => {
+  const [container] = (0, import_react14.useState)(() => target2.results.ownerDocument.createElement("div"));
+  (0, import_react14.useEffect)(() => {
     container.dataset.dshsmSearch = "true";
     target2.results.after(container);
     return () => container.remove();
   }, [target2.results, container]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     const marked = /* @__PURE__ */ new Set();
     const mark = () => {
       if (hasSupplement) for (const sibling of target2.results.parentElement?.children ?? []) {
@@ -19334,9 +19740,9 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
     openSession(node);
     reveal(node.id);
   };
-  return (0, import_react_dom2.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: `[data-dshsm-search-empty=true]{display:none!important}.dshsm-search-heading{color:var(--dsw-alias-label-tertiary);font-size:12px;padding:8px 12px 4px}.dshsm-search-result{display:block;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;padding:8px 12px;border-radius:var(--dsw-radius-md);font:inherit;cursor:pointer}.dshsm-search-result:hover,.dshsm-search-result:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-search-result:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}.dshsm-search-result:disabled{opacity:.65;cursor:default}.dshsm-search-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dshsm-search-result small{display:block;font-size:12px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: `
+  return (0, import_react_dom2.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: `[data-dshsm-search-empty=true]{display:none!important}.dshsm-search-heading{color:var(--dsw-alias-label-tertiary);font-size:12px;padding:8px 12px 4px}.dshsm-search-result{display:block;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;padding:8px 12px;border-radius:var(--dsw-radius-md);font:inherit;cursor:pointer}.dshsm-search-result:hover,.dshsm-search-result:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-search-result:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}.dshsm-search-result:disabled{opacity:.65;cursor:default}.dshsm-search-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dshsm-search-result small{display:block;font-size:12px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: `
       .dshsm-search-hit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-inline-end:4px}
       .dshsm-search-task button{color:var(--dsw-alias-label-secondary)}
       @media (hover:hover){
@@ -19344,34 +19750,34 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
         .dshsm-search-hit:hover .dshsm-search-task,.dshsm-search-hit:focus-within .dshsm-search-task{opacity:1}
       }
     ` }),
-    matches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { "aria-label": "\u961F\u5458\u641C\u7D22\u7ED3\u679C", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dshsm-search-heading", children: [
+    matches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { "aria-label": "\u961F\u5458\u641C\u7D22\u7ED3\u679C", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dshsm-search-heading", children: [
         "\u961F\u5458 \xB7 ",
         matches.length
       ] }),
-      matches.slice(0, 50).map(({ node, display, path: path2 }) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("button", { type: "button", className: "dshsm-search-result", disabled: !node.openable, title: `${display.title}
+      matches.slice(0, 50).map(({ node, display, path: path2 }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("button", { type: "button", className: "dshsm-search-result", disabled: !node.openable, title: `${display.title}
 ${path2}`, onClick: () => open(node), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: display.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("small", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: display.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("small", { children: [
           node.teammateName,
           display.state ? ` \xB7 ${display.state}` : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("small", { children: path2 })
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("small", { children: path2 })
       ] }, node.id)),
-      matches.length > 50 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dshsm-search-heading", children: "\u4EC5\u663E\u793A\u524D 50 \u4E2A\u961F\u5458\uFF0C\u8BF7\u7F29\u5C0F\u641C\u7D22\u8303\u56F4\u3002" })
+      matches.length > 50 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dshsm-search-heading", children: "\u4EC5\u663E\u793A\u524D 50 \u4E2A\u961F\u5458\uFF0C\u8BF7\u7F29\u5C0F\u641C\u7D22\u8303\u56F4\u3002" })
     ] }),
-    showTeam && !snapshot2.loaded && !snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { role: "status", className: "dshsm-search-heading", children: "\u6B63\u5728\u641C\u7D22\u961F\u5458\u2026" }),
-    showTeam && snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { role: "alert", className: "dshsm-search-heading", children: [
+    showTeam && !snapshot2.loaded && !snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { role: "status", className: "dshsm-search-heading", children: "\u6B63\u5728\u641C\u7D22\u961F\u5458\u2026" }),
+    showTeam && snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { role: "alert", className: "dshsm-search-heading", children: [
       "\u961F\u5458\u641C\u7D22\u6682\u672A\u66F4\u65B0\uFF0C",
       snapshot2.problem,
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", onClick: () => void store.refresh(), children: "\u91CD\u8BD5" })
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", onClick: () => void store.refresh(), children: "\u91CD\u8BD5" })
     ] }),
-    searchHistory && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { "aria-label": "\u6D88\u606F\u6B63\u6587\u641C\u7D22\u7ED3\u679C", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "dshsm-search-heading", title: currentHistory?.error, "aria-live": "polite", children: !currentHistory ? "\u6B63\u5728\u641C\u7D22\u6D88\u606F\u6B63\u6587\u2026" : currentHistory.error ? "\u6D88\u606F\u6B63\u6587\u6682\u65F6\u65E0\u6CD5\u641C\u7D22" : currentHistory.results?.items.length ? "\u6D88\u606F\u6B63\u6587" : "\u6CA1\u6709\u5339\u914D\u7684\u6D88\u606F\u6B63\u6587" }),
+    searchHistory && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { "aria-label": "\u6D88\u606F\u6B63\u6587\u641C\u7D22\u7ED3\u679C", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dshsm-search-heading", title: currentHistory?.error, "aria-live": "polite", children: !currentHistory ? "\u6B63\u5728\u641C\u7D22\u6D88\u606F\u6B63\u6587\u2026" : currentHistory.error ? "\u6D88\u606F\u6B63\u6587\u6682\u65F6\u65E0\u6CD5\u641C\u7D22" : currentHistory.results?.items.length ? "\u6D88\u606F\u6B63\u6587" : "\u6CA1\u6709\u5339\u914D\u7684\u6D88\u606F\u6B63\u6587" }),
       currentHistory?.results?.items.map((hit) => {
         const location = { sessionId: hit.sessionId, seq: hit.seq };
-        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dshsm-search-hit", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dshsm-search-hit", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
             "button",
             {
               type: "button",
@@ -19382,20 +19788,20 @@ ${path2}`, onClick: () => open(node), children: [
                 openMessage?.(location);
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: hit.snippet }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("small", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: hit.snippet }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("small", { children: [
                   hit.child ? "\u5B50\u4F1A\u8BDD \xB7 " : "",
                   snapshot2.aliases.get(hit.sessionId) ?? hit.title
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("small", { children: hit.cwd })
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("small", { children: hit.cwd })
               ]
             }
           ),
-          taskAction && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(HistoryTaskAction, { action: taskAction, location, onOpen: clearSearch })
+          taskAction && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(HistoryTaskAction, { action: taskAction, location, onOpen: clearSearch })
         ] }, `${query}:${hit.sessionId}:${hit.seq}`);
       }),
-      currentHistory?.results?.more && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "dshsm-search-heading", children: "\u8FD8\u6709\u66F4\u591A\u547D\u4E2D\uFF0C\u53EF\u7F29\u5C0F\u5173\u952E\u8BCD\u8303\u56F4\u3002" }),
-      currentHistory?.results?.partial && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "dshsm-search-heading", children: "\u90E8\u5206\u5386\u53F2\u6682\u4E0D\u53EF\u8BFB\u3002" })
+      currentHistory?.results?.more && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dshsm-search-heading", children: "\u8FD8\u6709\u66F4\u591A\u547D\u4E2D\uFF0C\u53EF\u7F29\u5C0F\u5173\u952E\u8BCD\u8303\u56F4\u3002" }),
+      currentHistory?.results?.partial && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dshsm-search-heading", children: "\u90E8\u5206\u5386\u53F2\u6682\u4E0D\u53EF\u8BFB\u3002" })
     ] })
   ] }), container);
 }
@@ -19403,10 +19809,10 @@ function NativeTeamSearch(props) {
   const workspaces = props.useWorkspaces((state) => state.items);
   const archivedIds = props.useWorkspaces((state) => state.archivedSessionIds);
   const archiveFilter = props.useArchiveFilter((filter) => filter);
-  const pendingReveal = import_react12.default.useRef();
-  (0, import_react12.useEffect)(() => () => pendingReveal.current?.(), []);
-  const [search, setSearch] = (0, import_react12.useState)();
-  (0, import_react12.useEffect)(() => {
+  const pendingReveal = import_react14.default.useRef();
+  (0, import_react14.useEffect)(() => () => pendingReveal.current?.(), []);
+  const [search, setSearch] = (0, import_react14.useState)();
+  (0, import_react14.useEffect)(() => {
     let queued = false, stopped = false;
     let workspace;
     const scan = () => {
@@ -19438,7 +19844,7 @@ function NativeTeamSearch(props) {
     };
   }, []);
   const showTeam = archiveFilter === "default" || archiveFilter === "show";
-  return search && (showTeam || props.searchHistory) ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SearchMatches, { ...props, ...search, showTeam, archivedIds, reveal: (id2) => {
+  return search && (showTeam || props.searchHistory) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SearchMatches, { ...props, ...search, showTeam, archivedIds, reveal: (id2) => {
     pendingReveal.current?.();
     pendingReveal.current = revealNativeBranch(document, props.store, id2, workspaces);
   } }) : null;
@@ -19448,20 +19854,20 @@ function selectParentUnavailable(owner) {
   return child?.address.mode === "continuable" && child.parentAvailable === false && owner.session?.running !== true ? { parentId: child.address.parentSessionId } : null;
 }
 function ParentUnavailableComposer({ store, openSession, matched, Button: Button3 }) {
-  const snapshot2 = (0, import_react12.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const snapshot2 = (0, import_react14.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
   const parent = snapshot2.nodes.get(matched.parentId);
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { role: "status", className: "dshsm-parent-notice", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: `.dshsm-parent-notice{border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);min-height:54px;color:var(--dsw-alias-label-tertiary);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 24px 20px;padding:10px 16px;font-size:13px;line-height:20px}.dshsm-parent-notice strong{color:var(--dsw-alias-label-primary);font-weight:510}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("strong", { children: "\u6B64\u961F\u5458\u6682\u65F6\u53EA\u8BFB" }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "\u7236\u4F1A\u8BDD\u5F53\u524D\u4E0D\u5728\u7EBF\uFF0C\u8BF7\u5148\u6253\u5F00\u7236\u4F1A\u8BDD\uFF0C\u518D\u8FD4\u56DE\u6B64\u961F\u5458\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "outline", size: "sm", disabled: !parent || parent.subagent && !parent.openable, onClick: () => {
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { role: "status", className: "dshsm-parent-notice", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: `.dshsm-parent-notice{border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);min-height:54px;color:var(--dsw-alias-label-tertiary);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 24px 20px;padding:10px 16px;font-size:13px;line-height:20px}.dshsm-parent-notice strong{color:var(--dsw-alias-label-primary);font-weight:510}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("strong", { children: "\u6B64\u961F\u5458\u6682\u65F6\u53EA\u8BFB" }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: "\u7236\u4F1A\u8BDD\u5F53\u524D\u4E0D\u5728\u7EBF\uFF0C\u8BF7\u5148\u6253\u5F00\u7236\u4F1A\u8BDD\uFF0C\u518D\u8FD4\u56DE\u6B64\u961F\u5458\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { variant: "outline", size: "sm", disabled: !parent || parent.subagent && !parent.openable, onClick: () => {
       if (parent) openSession(parent);
     }, children: "\u6253\u5F00\u7236\u4F1A\u8BDD" })
   ] });
 }
 
 // src/session-views.tsx
-var import_react14 = require("react");
+var import_react16 = require("react");
 var import_react_dom4 = require("react-dom");
 
 // src/split-layout.ts
@@ -19530,9 +19936,9 @@ function edgePreview(rect, edge) {
 }
 
 // src/compact-headers.tsx
-var import_react13 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 var import_react_dom3 = require("react-dom");
-var import_jsx_runtime14 = require("react/jsx-runtime");
+var import_jsx_runtime16 = require("react/jsx-runtime");
 var css2 = `
 [data-sessivra-compact]{height:40px!important;min-height:40px!important;padding:4px 12px!important;overflow:hidden}
 [data-sessivra-compact] [data-sessivra-tab-row]{display:none!important}
@@ -19542,12 +19948,12 @@ var css2 = `
 .sessivra-header-menu button.sessivra-pane-close{width:24px;height:28px}
 `;
 function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
-  const [open, setOpen] = (0, import_react13.useState)(false);
-  const registry2 = (0, import_react13.useSyncExternalStore)(headerViews.subscribe, headerViews.getSnapshot, headerViews.getSnapshot);
+  const [open, setOpen] = (0, import_react15.useState)(false);
+  const registry2 = (0, import_react15.useSyncExternalStore)(headerViews.subscribe, headerViews.getSnapshot, headerViews.getSnapshot);
   const native = sessionId ? registry2.get(sessionId) : void 0;
   const views = native?.views ?? seat.tabs.map((tab, index) => ({ id: String(index), label: tab.textContent?.trim() ?? "" }));
   if (!views.length) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "sessivra-header-menu", onPointerDown: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "sessivra-header-menu", onPointerDown: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
     Menu2,
     {
       open,
@@ -19555,8 +19961,8 @@ function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
       autoFocus: true,
       align: "start",
       onClose: () => setOpen(false),
-      anchor: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", draggable: false, className: "sessivra-pane-close", title: "\u5207\u6362\u4F1A\u8BDD\u89C6\u56FE", "aria-label": `\u89C6\u56FE\u83DC\u5355\uFF1A${label}`, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "m4 6 4 4 4-4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }) }),
-      items: views.map((view) => ({ id: view.id, label: view.label, icon: (native ? view.id === (native.current ?? "chat") : seat.tabs[Number(view.id)]?.getAttribute("aria-selected") === "true") ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "aria-label": "\u5F53\u524D\u89C6\u56FE", children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", {}) })),
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", draggable: false, className: "sessivra-pane-close", title: "\u5207\u6362\u4F1A\u8BDD\u89C6\u56FE", "aria-label": `\u89C6\u56FE\u83DC\u5355\uFF1A${label}`, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "m4 6 4 4 4-4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }) }),
+      items: views.map((view) => ({ id: view.id, label: view.label, icon: (native ? view.id === (native.current ?? "chat") : seat.tabs[Number(view.id)]?.getAttribute("aria-selected") === "true") ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "aria-label": "\u5F53\u524D\u89C6\u56FE", children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", {}) })),
       onSelect: (id2) => {
         setOpen(false);
         if (native) native.selectView(id2);
@@ -19566,8 +19972,8 @@ function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
   ) });
 }
 function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, current }) {
-  const [seats, setSeats] = (0, import_react13.useState)([]);
-  (0, import_react13.useLayoutEffect)(() => {
+  const [seats, setSeats] = (0, import_react15.useState)([]);
+  (0, import_react15.useLayoutEffect)(() => {
     const markedHeaders = /* @__PURE__ */ new Set(), markedTabs = /* @__PURE__ */ new Set();
     const scan = () => {
       const headers = [...host.querySelectorAll("[data-sessivra-main-header],.sessivra-pane-native-header header")];
@@ -19598,17 +20004,17 @@ function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, curre
       for (const row of markedTabs) delete row.dataset.sessivraTabRow;
     };
   }, [host]);
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("style", { children: css2 }),
-    seats.map((seat) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_react13.default.Fragment, { children: [
-      seat.menu && (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ViewMenu, { seat, label: labelFor(seat.id), Menu: Menu2, headerViews, sessionId: seat.id === MAIN_PANE ? current : seat.id }), seat.menu),
-      (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "sessivra-pane-close", draggable: false, title: "\u5173\u95ED\u89C6\u56FE", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${labelFor(seat.id)}`, onPointerDown: (event) => event.stopPropagation(), onDragStart: (event) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("style", { children: css2 }),
+    seats.map((seat) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_react15.default.Fragment, { children: [
+      seat.menu && (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ViewMenu, { seat, label: labelFor(seat.id), Menu: Menu2, headerViews, sessionId: seat.id === MAIN_PANE ? current : seat.id }), seat.menu),
+      (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "sessivra-pane-close", draggable: false, title: "\u5173\u95ED\u89C6\u56FE", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${labelFor(seat.id)}`, onPointerDown: (event) => event.stopPropagation(), onDragStart: (event) => {
         event.preventDefault();
         event.stopPropagation();
       }, onClick: (event) => {
         event.stopPropagation();
         close(seat.id);
-      }, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) }), seat.corner)
+      }, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) }), seat.corner)
     ] }, seat.id))
   ] });
 }
@@ -19818,7 +20224,7 @@ function mountSessionMemory(host, api) {
 }
 
 // src/session-views.tsx
-var import_jsx_runtime15 = require("react/jsx-runtime");
+var import_jsx_runtime17 = require("react/jsx-runtime");
 function SessionViewContent(props) {
   const session = props.useSession((value) => value);
   const conversation = props.useConversation((value) => value);
@@ -19827,7 +20233,7 @@ function SessionViewContent(props) {
   const pending = session.subagent?.address.mode === "continuable" && session.subagent.parentAvailable === void 0;
   const settling = !active && session.openState === "loading" && blank !== true || pending;
   const hero = !active && (session.openState === "open" || blank === true);
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_jsx_runtime15.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_jsx_runtime17.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
 }
 function createSessionViews(sessions) {
   let snapshot2 = [];
@@ -19904,28 +20310,28 @@ var styles5 = `
 `;
 var position = (rect) => ({ left: rect.x, top: rect.y, width: rect.width, height: rect.height });
 function SessionViews(props) {
-  const panes = (0, import_react14.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
-  (0, import_react14.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  const panes = (0, import_react16.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
+  (0, import_react16.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
   const listedCurrent = props.useSessions((list) => Object.values(list.byId).find((row) => (row.retainedBy.mainView ?? 0) > 0)?.id);
-  const [nativeCurrent, setNativeCurrent] = (0, import_react14.useState)();
+  const [nativeCurrent, setNativeCurrent] = (0, import_react16.useState)();
   const current = listedCurrent ?? nativeCurrent;
   const panel = props.usePanelInfo((info) => info.activePanelId);
-  const [host, setHost] = (0, import_react14.useState)();
+  const [host, setHost] = (0, import_react16.useState)();
   const { fish, memoryApi } = props;
-  (0, import_react14.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
-  (0, import_react14.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
-  const [canvas, setCanvas] = (0, import_react14.useState)(null);
-  const [size, setSize] = (0, import_react14.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
-  const [layout, setLayout] = (0, import_react14.useState)(mainLayout);
-  const [notice, setNotice] = (0, import_react14.useState)("");
-  const [preview, setPreview] = (0, import_react14.useState)();
-  const drag = (0, import_react14.useRef)({ consumed: false });
-  const resize = (0, import_react14.useRef)();
-  const pointerDock = (0, import_react14.useRef)();
-  const suppressClick = (0, import_react14.useRef)(0);
-  const splitSerial = (0, import_react14.useRef)(0);
-  const promotion = (0, import_react14.useRef)();
-  const [promoting, setPromoting] = (0, import_react14.useState)();
+  (0, import_react16.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
+  (0, import_react16.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
+  const [canvas, setCanvas] = (0, import_react16.useState)(null);
+  const [size, setSize] = (0, import_react16.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
+  const [layout, setLayout] = (0, import_react16.useState)(mainLayout);
+  const [notice, setNotice] = (0, import_react16.useState)("");
+  const [preview, setPreview] = (0, import_react16.useState)();
+  const drag = (0, import_react16.useRef)({ consumed: false });
+  const resize = (0, import_react16.useRef)();
+  const pointerDock = (0, import_react16.useRef)();
+  const suppressClick = (0, import_react16.useRef)(0);
+  const splitSerial = (0, import_react16.useRef)(0);
+  const promotion = (0, import_react16.useRef)();
+  const [promoting, setPromoting] = (0, import_react16.useState)();
   const labelFor = (id2) => props.store.getSnapshot().nodes.get(id2 === MAIN_PANE ? current ?? "" : id2)?.label ?? panes.find((pane) => pane.id === id2)?.label ?? "\u4F1A\u8BDD";
   const close = (id2) => {
     if (id2 !== MAIN_PANE) {
@@ -19940,7 +20346,7 @@ function SessionViews(props) {
     promotion.current = { closed: current ?? "", replacement: replacement.id };
     setPromoting(replacement.id);
   };
-  (0, import_react14.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!promoting || promotion.current?.replacement !== promoting) return;
     const node = props.store.getSnapshot().nodes.get(promoting);
     props.selectSession(node?.subagent ? { parentSessionId: node.parentId, childSessionId: node.id, mode: node.subagentMode } : promoting);
@@ -19952,7 +20358,7 @@ function SessionViews(props) {
     }, 1e4);
     return () => window.clearTimeout(timer);
   }, [promoting, props.selectSession, props.store]);
-  const geometry = (0, import_react14.useMemo)(() => splitGeometry(layout, size.width, size.height), [layout, size.width, size.height]);
+  const geometry = (0, import_react16.useMemo)(() => splitGeometry(layout, size.width, size.height), [layout, size.width, size.height]);
   const focus = (id2) => queueMicrotask(() => [...document.querySelectorAll("[data-sessivra-pane]")].find((element) => element.dataset.sessivraPane === id2)?.focus());
   const dock = (id2, destination, edge) => {
     const source2 = id2 === current ? MAIN_PANE : id2;
@@ -19974,7 +20380,7 @@ function SessionViews(props) {
     setNotice("");
     focus(source2);
   };
-  (0, import_react14.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     let mounted;
     const scan = () => {
       const content2 = [...document.querySelectorAll("[data-conversation-content]")].find((element) => !element.closest("[data-sessivra-pane]") && element.parentElement?.hasAttribute("data-phase"));
@@ -19988,7 +20394,7 @@ function SessionViews(props) {
     scan();
     return () => observer.disconnect();
   }, []);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react16.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     host.dataset.sessivraViews = "true";
     return () => {
@@ -19996,7 +20402,7 @@ function SessionViews(props) {
       for (const name of ["left", "top", "width", "height"]) host.style.removeProperty(`--sessivra-main-${name}`);
     };
   }, [host, panel]);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react16.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const header = host.querySelector(':scope > [data-slot="conversation.header"] header') ?? host.querySelector(":scope > header");
     host.dataset.sessivraSplit = String(panes.length > 0);
@@ -20014,7 +20420,7 @@ function SessionViews(props) {
       }
     };
   }, [host, panel, panes.length, current]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     const visible = new Set(panel === null ? [current, ...panes.map((pane) => pane.id)] : []);
     const marked = /* @__PURE__ */ new Set();
     const sync = () => {
@@ -20034,7 +20440,7 @@ function SessionViews(props) {
       for (const row of marked) delete row.dataset.sessivraVisible;
     };
   }, [current, panes, panel]);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react16.useLayoutEffect)(() => {
     if (!canvas || !host) return;
     const measure = () => {
       const rect = canvas.getBoundingClientRect(), outer = host.getBoundingClientRect();
@@ -20053,7 +20459,7 @@ function SessionViews(props) {
       window.removeEventListener("resize", measure);
     };
   }, [canvas, host, panes.length, current]);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react16.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const rect = geometry.panes.get(MAIN_PANE);
     if (!rect) return;
@@ -20064,11 +20470,11 @@ function SessionViews(props) {
       host.style.removeProperty("--sessivra-header-top");
     };
   }, [host, panel, geometry, size.x, size.y, size.header, panes.length]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     const retained = new Set(panes.map((pane) => pane.id));
     setLayout((previous) => paneIds(previous).filter((id2) => id2 !== MAIN_PANE && !retained.has(id2)).reduce((next, id2) => removePane(next, id2) ?? mainLayout(), previous));
   }, [panes]);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react16.useLayoutEffect)(() => {
     if (current && promotion.current?.replacement === current) {
       setLayout((previous) => promotePane(previous, current));
       promotion.current = void 0;
@@ -20079,7 +20485,7 @@ function SessionViews(props) {
     }
     if (current) props.views.close(current);
   }, [current, props.views]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!host || !canvas || panel !== null) return;
     const hit = (event) => {
       const bounds = canvas.getBoundingClientRect(), x = event.clientX - bounds.left, y = event.clientY - bounds.top;
@@ -20234,26 +20640,26 @@ function SessionViews(props) {
   };
   const previewSource = drag.current.source ?? pointerDock.current?.source;
   if (!host || panel !== null) return null;
-  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: styles5 }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
-      notice && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
+  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("style", { children: styles5 }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
+      notice && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
       panes.map((pane) => {
         const rect = geometry.panes.get(pane.id);
         if (!rect) return null;
-        return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
             event.dataTransfer.setData("text/plain", pane.id);
             event.dataTransfer.effectAllowed = "move";
           }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
-            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
+            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
         ] }, pane.id);
       }),
-      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         "div",
         {
           role: "separator",
@@ -20303,13 +20709,13 @@ function SessionViews(props) {
         },
         node.id
       )),
-      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) })
+      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) })
     ] })
   ] }), host);
 }
 
 // src/native-pane-header.tsx
-var import_jsx_runtime16 = require("react/jsx-runtime");
+var import_jsx_runtime18 = require("react/jsx-runtime");
 function mirrorNativePaneHeader(slots) {
   let disposed = false, queued = false;
   let cleanup = [];
@@ -20345,7 +20751,7 @@ function mirrorNativePaneHeader(slots) {
             if (!alias) throw new Error(`Undeclared native header child: ${name}`);
             return props[method](alias, ...args);
           };
-          return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
+          return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
         };
         cleanup.push(slots.register({
           name: target2,
@@ -20370,7 +20776,7 @@ function mirrorNativePaneHeader(slots) {
 }
 
 // src/header-views.tsx
-var import_react15 = require("react");
+var import_react17 = require("react");
 function createHeaderViews() {
   let snapshot2 = /* @__PURE__ */ new Map();
   const listeners = /* @__PURE__ */ new Set();
@@ -20400,7 +20806,7 @@ function createHeaderViews() {
 }
 function HeaderViewsBridge(props) {
   const views = props.useConversationViews((views2) => views2), current = props.useStore((state) => state.view);
-  (0, import_react15.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
+  (0, import_react17.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
   return null;
 }
 function wireHeaderViews(slots, headerViews) {
@@ -20427,7 +20833,7 @@ function wireHeaderViews(slots, headerViews) {
 }
 
 // src/session-reference-drop.tsx
-var import_react16 = require("react");
+var import_react18 = require("react");
 function createSessionReferenceDrop() {
   const inputs = /* @__PURE__ */ new Map();
   return {
@@ -20454,14 +20860,14 @@ function createSessionReferenceDrop() {
   };
 }
 function SessionReferenceDropInput(props) {
-  (0, import_react16.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
+  (0, import_react18.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
   return null;
 }
 
 // src/client.tsx
-var import_jsx_runtime17 = require("react/jsx-runtime");
+var import_jsx_runtime19 = require("react/jsx-runtime");
 var reportLabels = { code: { copyLabel: "\u590D\u5236\u4EE3\u7801", copiedLabel: "\u5DF2\u590D\u5236" }, footnotes: "\u811A\u6CE8" };
-var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
+var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
 var bookmarkFish = { path: import_dsh_client_ui_primitives3.FISH_LOGO_PATH, ...import_dsh_client_ui_primitives3.FISH_LOGO_VIEWBOX };
 var inject = ["slots", "remote"];
 async function apply(ctx) {
@@ -20473,6 +20879,11 @@ async function apply(ctx) {
       const store = createSessionTreeStore(treeCtx.remote.sessionCollaboration);
       const dialogs = createSessionDialogStore();
       const sessions = treeCtx.sessions;
+      const attention = createSessionAttention();
+      treeCtx.inject(["uiSession"], (statusCtx) => {
+        const status = statusCtx.uiSession?.sessionStatus;
+        if (status) statusCtx.effect(() => attention.connect(status), "sessivra: session attention");
+      });
       const archiveView = createWorkspaceArchiveSource(treeSlots);
       treeCtx.inject(["inputTriggers", "workspaces"], (mentionCtx) => {
         const host = mentionCtx;
@@ -20489,11 +20900,20 @@ async function apply(ctx) {
       let searchHistory;
       let openMessage;
       let memoryApi;
+      let syncImported;
       let taskAction;
       treeCtx.inject(["remote.sessivraImport", "layout"], (importCtx) => {
         const panelId = "sessivra-import";
         const catalog = createImportCatalogState();
         const api = importCtx.remote.sessivraImport;
+        syncImported = async (id2) => {
+          if (!isImportedSession(id2) || typeof api.syncSession !== "function") return;
+          const res = await api.syncSession(id2).catch(() => null);
+          if (res?.ok && res.value.updated) await sessions.refresh();
+        };
+        importCtx.effect(() => () => {
+          syncImported = void 0;
+        });
         const listeners = /* @__PURE__ */ new Set();
         let selection = { key: 0 };
         const show = (id2) => {
@@ -20506,15 +20926,15 @@ async function apply(ctx) {
           id: panelId,
           order: 22,
           label: () => "\u5BFC\u5165\u4F1A\u8BDD"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
         treeSlots.inject("main", () => treeSlots.register({ name: "main", key: panelId }, function MountedImport() {
-          const current = import_react17.default.useSyncExternalStore((listener) => {
+          const current = import_react19.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
           }, () => selection);
-          return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             ImportPanel,
             {
               api,
@@ -20523,6 +20943,7 @@ async function apply(ctx) {
               pickDirectory: () => treeCtx.uiWorkspace.pickDirectory(),
               back: () => show(),
               open: async (id2) => {
+                await syncImported?.(id2);
                 await sessions.refresh();
                 treeCtx.uiWorkspace.openSession(id2);
               }
@@ -20537,10 +20958,16 @@ async function apply(ctx) {
         }, ({ sessionId, useMenuOpenState }) => {
           const [, setOpen] = useMenuOpenState();
           if (!/^sessivra-import-[a-f0-9]{32}$/.test(sessionId)) return null;
-          return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
-            setOpen(false);
-            show(sessionId);
-          }, children: "\u67E5\u770B\u5BFC\u5165\u539F\u6863" });
+          return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+              setOpen(false);
+              void syncImported?.(sessionId);
+            }, children: "\u540C\u6B65\u5916\u90E8\u65B0\u6D88\u606F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+              setOpen(false);
+              show(sessionId);
+            }, children: "\u67E5\u770B\u5BFC\u5165\u539F\u6863" })
+          ] });
         }));
       });
       treeCtx.inject(["remote.sessivraTaskPanel", "layout"], (panelCtx) => {
@@ -20591,8 +21018,8 @@ async function apply(ctx) {
           id: memoryPanelId,
           order: 23,
           label: () => "\u8BB0\u5FC6\u5E93"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" }) })));
-        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: memoryPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: memoryPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
           MemoryLibrary,
           {
             api,
@@ -20618,8 +21045,14 @@ async function apply(ctx) {
             const result2 = await api.cliChatProviders();
             return result2.ok ? result2.value : [];
           });
+          const slash = createCliSlashSource(async (sessionId) => {
+            if (typeof api.cliSessionConfig !== "function") return null;
+            const result2 = await api.cliSessionConfig(sessionId);
+            return result2.ok ? result2.value : null;
+          });
           const registry2 = mentionCtx.inputTriggers;
           mentionCtx.effect(() => registry2.registerSource(cli), "sessivra: CLI chat mentions");
+          mentionCtx.effect(() => registry2.registerSource(slash), "sessivra: CLI slash commands");
           const source2 = createBookmarkMentionSource(loadBookmarks2, async (origin, turn) => {
             const result2 = await api.bookmarkReference(origin, turn);
             if (!result2.ok) throw new Error(result2.error.message);
@@ -20652,13 +21085,13 @@ async function apply(ctx) {
             name: "conversation.user.text.node",
             key: cliUserText.id,
             priority: 100
-          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("strong", { children: node.data.label })));
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: node.data.label })));
           textCtx.effect(() => uiConversation.userText.register(bookmarkUserText), "sessivra: display sent bookmark references");
           panelSlots.inject("conversation.user.text.node", () => panelSlots.register({
             name: "conversation.user.text.node",
             key: bookmarkUserText.id,
             priority: 100
-          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote) => {
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote) => {
             const result2 = await api.locateLegacyBookmark(quote);
             if (!result2.ok) throw new Error(result2.error.message);
             return result2.value;
@@ -20669,37 +21102,42 @@ async function apply(ctx) {
           id: bookmarkPanelId,
           order: 21,
           label: () => "\u6536\u85CF"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: bookmarkFish.path }) })));
-        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: bookmarkFish.path }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
         panelSlots.inject("shell.overlay", () => panelSlots.register({
           name: "shell.overlay",
           id: "sessivra-message-origin",
           inject: () => ({ navigator: navigator2, Button: import_dsh_client_ui_primitives3.Button })
         }, MessageJumpNotice));
+        panelSlots.inject("conversation.session.header.actions", () => panelSlots.register({
+          name: "conversation.session.header.actions",
+          id: "sessivra-cli-header-controls"
+        }, ({ sessionId }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CliSessionControls, { sessionId, api })));
         panelSlots.inject("sidebar.panellist", () => panelSlots.register({
           name: "sidebar.panellist",
           id: panelId,
           order: 20,
           label: () => taskPanelTitle
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
         panelSlots.inject("main", () => panelSlots.register({ name: "main", key: panelId }, function Mounted(props) {
           const current = props.useSessions((s) => Object.values(s.byId).find((row) => row.retainedBy.mainView)?.id);
-          const selection = import_react17.default.useSyncExternalStore((listener) => {
+          const selection = import_react19.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
           }, () => requested);
-          import_react17.default.useEffect(() => () => {
+          import_react19.default.useEffect(() => () => {
             if (requested === selection && selection.source) requested = { key: selection.key + 1 };
           }, [selection]);
           const initialSession = selection.source ? selection.source.child?.parentSessionId ?? selection.source.origin.sessionId : current;
-          return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             TaskPanel,
             {
               initialSession,
               initialTask: selection.task,
               source: selection.source,
+              sessionAttention: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SessionAttention, { attention, tree: store, useSessions: props.useSessions, select: (target2) => panelCtx.uiWorkspace.openSession(target2) }),
               openOrigin: (origin) => {
                 void navigator2.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId);
               },
@@ -20736,7 +21174,14 @@ async function apply(ctx) {
       treeSlots.inject("sessivra.conversation.header", () => mirrorNativePaneHeader(treeCtx.slots));
       const openSession = (session) => {
         if (session.subagent && !session.openable) return;
-        treeCtx.uiWorkspace.openSession(session.subagent ? { parentSessionId: session.parentId, childSessionId: session.id, mode: session.subagentMode } : session.id);
+        const target2 = session.subagent ? { parentSessionId: session.parentId, childSessionId: session.id, mode: session.subagentMode } : session.id;
+        if (!session.subagent && syncImported && isImportedSession(session.id)) {
+          void syncImported(session.id).finally(() => {
+            treeCtx.uiWorkspace.openSession(target2);
+          });
+          return;
+        }
+        treeCtx.uiWorkspace.openSession(target2);
       };
       treeCtx.effect(() => () => store.dispose(), "session-messenger: native tree");
       treeCtx.effect(() => () => dialogs.dispose(), "session-messenger: session dialogs");
