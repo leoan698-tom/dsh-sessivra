@@ -11,14 +11,28 @@ import {
   DOC_MAX_TABS,
   DOC_QUOTE_MAX,
   DOC_TITLE_MAX,
+  resolveDocKind,
   type DocAuthor,
   type DocComment,
+  type DocCommentAnchor,
+  type DocKind,
   type DocRecord,
   type DocState,
   type DocSuggestion,
   type DocTab,
   type DocVersionSnapshot,
 } from './doc-schema.js';
+import {
+  applySheetPatch,
+  createStarterSheet,
+  evaluateSheet,
+  parseCsvToSheet,
+  parseSheetContent,
+  serializeSheetContent,
+  sheetToCsv,
+  sheetToMarkdownTable,
+  type SheetPatch,
+} from './doc-sheet-formula.js';
 
 export interface DocStoreAdapter {
   read(): DocState;
@@ -30,6 +44,7 @@ export interface DocSummary {
   sessionId: string;
   workspace: string | null;
   title: string;
+  kind: DocKind;
   revision: number;
   createdBy: DocAuthor;
   lastEditedBy: DocAuthor;
@@ -51,7 +66,7 @@ export interface DocTextEdit {
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'out', '.next', '.turbo', 'build', 'coverage']);
 const MAX_WORKSPACE_FILES = 120;
 const MAX_SCAN_DEPTH = 4;
-const ALLOWED_IMPORT_EXT = new Set(['.md', '.markdown', '.mdx', '.txt']);
+const ALLOWED_IMPORT_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.csv', '.tsv']);
 
 function cloneDoc(doc: DocRecord): DocRecord {
   return structuredClone(doc);
@@ -61,6 +76,7 @@ function makeSnapshot(doc: DocRecord, summary?: string): DocVersionSnapshot {
   return {
     revision: doc.revision,
     title: doc.title,
+    ...(doc.kind ? { kind: doc.kind } : {}),
     content: doc.content,
     ...(doc.tabs?.length ? { tabs: structuredClone(doc.tabs) } : {}),
     author: doc.lastEditedBy,
@@ -118,6 +134,7 @@ export function summarizeDoc(doc: DocRecord): DocSummary {
     sessionId: doc.sessionId,
     workspace: doc.workspace,
     title: doc.title,
+    kind: resolveDocKind(doc),
     revision: doc.revision,
     createdBy: doc.createdBy,
     lastEditedBy: doc.lastEditedBy,
@@ -231,26 +248,39 @@ export class DocsService {
     sessionId: string;
     workspace: string | null;
     title: string;
+    kind?: DocKind;
     content?: string;
-    tabs?: { title: string; content: string }[];
+    tabs?: { title: string; kind?: DocKind; content: string }[];
     author: DocAuthor;
     sourcePath?: string;
-    comments?: { quote: string; occurrence?: number; body: string; tabId?: string }[];
+    comments?: { quote: string; occurrence?: number; anchor?: DocCommentAnchor; body: string; tabId?: string }[];
   }): Promise<DocRecord> {
     return this.serialize(async () => {
       const title = input.title.trim();
       if (!title || title.length > DOC_TITLE_MAX) throw new Error('DOC_INVALID_TITLE');
+      const rootKind: DocKind = input.kind ?? 'doc';
+      const defaultContentFor = (kind: DocKind, rawContent: string) =>
+        kind === 'sheet' && !rawContent.trim() ? serializeSheetContent(createStarterSheet()) : rawContent;
+
       let tabs: DocTab[] | undefined;
-      let content = input.content ?? '';
+      let content = defaultContentFor(rootKind, input.content ?? '');
       if (input.tabs?.length) {
         tabs = input.tabs.slice(0, DOC_MAX_TABS).map((tab, idx) => {
+          const tabKind: DocKind = tab.kind ?? rootKind;
           const tabTitle = tab.title.trim() || `页签 ${idx + 1}`;
-          if (tab.content.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
-          return { id: `tab-${randomUUID().slice(0, 8)}`, title: tabTitle.slice(0, 120), content: tab.content };
+          const tabContent = defaultContentFor(tabKind, tab.content);
+          if (tabContent.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
+          return {
+            id: `tab-${randomUUID().slice(0, 8)}`,
+            title: tabTitle.slice(0, 120),
+            ...(tabKind !== 'doc' ? { kind: tabKind } : {}),
+            content: tabContent,
+          };
         });
         content = tabs[0].content;
       }
       if (content.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
+      const effectiveKind: DocKind = tabs?.[0]?.kind ?? rootKind;
       const ts = this.now();
       const id = `doc-${randomUUID().slice(0, 12)}`;
       const comments: DocComment[] = (input.comments ?? []).slice(0, DOC_MAX_COMMENTS).map(entry => ({
@@ -258,6 +288,7 @@ export class DocsService {
         ...(entry.tabId ? { tabId: entry.tabId } : {}),
         quote: entry.quote.slice(0, DOC_QUOTE_MAX),
         occurrence: Math.max(0, entry.occurrence ?? 0),
+        ...(entry.anchor ? { anchor: entry.anchor } : {}),
         author: input.author,
         body: entry.body.trim().slice(0, DOC_COMMENT_MAX),
         createdAt: ts,
@@ -270,6 +301,7 @@ export class DocsService {
         sessionId: input.sessionId,
         workspace: input.workspace,
         title,
+        ...(effectiveKind !== 'doc' ? { kind: effectiveKind } : {}),
         content,
         ...(tabs ? { tabs } : {}),
         revision: 1,
@@ -339,6 +371,47 @@ export class DocsService {
     });
   }
 
+  patchSheet(input: {
+    docId: string;
+    expectedRevision: number;
+    author: DocAuthor;
+    tabId?: string;
+    title?: string;
+    summary?: string;
+    patch: SheetPatch;
+  }): Promise<DocRecord> {
+    return this.serialize(async () => {
+      const next = this.state();
+      const existing = next.docs[input.docId];
+      if (!existing) throw new Error('DOC_NOT_FOUND');
+      if (existing.revision !== input.expectedRevision) {
+        throw new Error(`DOC_REVISION_CONFLICT:expected=${input.expectedRevision}:actual=${existing.revision}`);
+      }
+      const kind = resolveDocKind(existing, input.tabId);
+      if (kind !== 'sheet') throw new Error('DOC_NOT_A_SHEET');
+
+      const doc = cloneDoc(existing);
+      const { content: currentContent } = getDocTabContent(doc, input.tabId);
+      const parsed = parseSheetContent(currentContent);
+      const patched = applySheetPatch(parsed, input.patch);
+      const nextContent = serializeSheetContent(patched);
+      if (nextContent.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
+
+      const title = input.title !== undefined ? input.title.trim() : existing.title;
+      if (!title || title.length > DOC_TITLE_MAX) throw new Error('DOC_INVALID_TITLE');
+
+      doc.history = pushHistory(existing, input.summary ?? (input.author === 'assistant' ? 'AI 更新表格' : '编辑表格'));
+      doc.title = title;
+      setDocTabContent(doc, nextContent, input.tabId);
+      doc.revision = existing.revision + 1;
+      doc.lastEditedBy = input.author;
+      doc.updatedAt = this.now();
+      next.docs[existing.id] = doc;
+      await this.store.write(next);
+      return cloneDoc(doc);
+    });
+  }
+
   remove(docId: string): Promise<{ deleted: true; docId: string }> {
     return this.serialize(async () => {
       const next = this.state();
@@ -355,6 +428,7 @@ export class DocsService {
     action: 'add' | 'rename' | 'remove';
     tabId?: string;
     title?: string;
+    kind?: DocKind;
     content?: string;
   }): Promise<{ doc: DocRecord; tabId?: string }> {
     return this.serialize(async () => {
@@ -363,17 +437,33 @@ export class DocsService {
       if (!existing) throw new Error('DOC_NOT_FOUND');
       const doc = cloneDoc(existing);
       if (!doc.tabs?.length) {
-        doc.tabs = [{ id: `tab-${randomUUID().slice(0, 8)}`, title: '正文', content: doc.content }];
+        const rootKind = doc.kind ?? 'doc';
+        doc.tabs = [
+          {
+            id: `tab-${randomUUID().slice(0, 8)}`,
+            title: rootKind === 'sheet' ? '表格 1' : '正文',
+            ...(rootKind !== 'doc' ? { kind: rootKind } : {}),
+            content: doc.content,
+          },
+        ];
       }
       const history = pushHistory(existing, `页签操作：${input.action}`);
       let activeTabId: string | undefined;
 
       if (input.action === 'add') {
         if (doc.tabs.length >= DOC_MAX_TABS) throw new Error('DOC_TAB_LIMIT_REACHED');
-        const tabTitle = (input.title ?? '').trim() || `页签 ${doc.tabs.length + 1}`;
-        const tabContent = input.content ?? '';
+        const tabKind: DocKind = input.kind ?? 'doc';
+        const tabTitle = (input.title ?? '').trim() || (tabKind === 'sheet' ? `表格 ${doc.tabs.length + 1}` : `页签 ${doc.tabs.length + 1}`);
+        const rawTabContent = input.content ?? '';
+        const tabContent =
+          tabKind === 'sheet' && !rawTabContent.trim() ? serializeSheetContent(createStarterSheet()) : rawTabContent;
         if (tabContent.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
-        const created: DocTab = { id: `tab-${randomUUID().slice(0, 8)}`, title: tabTitle.slice(0, 120), content: tabContent };
+        const created: DocTab = {
+          id: `tab-${randomUUID().slice(0, 8)}`,
+          title: tabTitle.slice(0, 120),
+          ...(tabKind !== 'doc' ? { kind: tabKind } : {}),
+          content: tabContent,
+        };
         doc.tabs.push(created);
         activeTabId = created.id;
       } else if (input.action === 'rename') {
@@ -389,6 +479,8 @@ export class DocsService {
         doc.tabs = doc.tabs.filter(t => t.id !== input.tabId);
         if (doc.tabs.length === before) throw new Error('DOC_TAB_NOT_FOUND');
         doc.content = doc.tabs[0].content;
+        if (doc.tabs[0].kind && doc.tabs[0].kind !== 'doc') doc.kind = doc.tabs[0].kind;
+        else delete doc.kind;
         activeTabId = doc.tabs[0].id;
       }
 
@@ -499,6 +591,8 @@ export class DocsService {
       const doc = cloneDoc(existing);
       doc.history = pushHistory(existing, `恢复到历史版本 v${input.revision}`);
       doc.title = snap.title;
+      if (snap.kind && snap.kind !== 'doc') doc.kind = snap.kind;
+      else delete doc.kind;
       doc.content = snap.content;
       if (snap.tabs?.length) {
         doc.tabs = structuredClone(snap.tabs);
@@ -520,6 +614,7 @@ export class DocsService {
     tabId?: string;
     quote: string;
     occurrence?: number;
+    anchor?: DocCommentAnchor;
     body: string;
     sendToAi?: boolean;
   }): Promise<{ doc: DocRecord; comment: DocComment }> {
@@ -537,6 +632,7 @@ export class DocsService {
         ...(input.tabId ? { tabId: input.tabId } : {}),
         quote: input.quote,
         occurrence: Math.max(0, input.occurrence ?? 0),
+        ...(input.anchor ? { anchor: input.anchor } : {}),
         author: input.author,
         body,
         createdAt: ts,
@@ -690,12 +786,15 @@ export class DocsService {
     const info = await stat(resolved.abs);
     if (!info.isFile()) throw new Error('DOC_NOT_A_FILE');
     if (info.size > DOC_CONTENT_MAX) throw new Error('DOC_FILE_TOO_LARGE');
-    const content = await readFile(resolved.abs, 'utf8');
+    const rawContent = await readFile(resolved.abs, 'utf8');
     const title = basename(resolved.rel, ext) || basename(resolved.rel);
+    const isCsv = ext === '.csv' || ext === '.tsv';
+    const content = isCsv ? serializeSheetContent(parseCsvToSheet(rawContent)) : rawContent;
     return this.create({
       sessionId: input.sessionId,
       workspace: input.workspaceDir,
       title,
+      ...(isCsv ? { kind: 'sheet' as const } : {}),
       content,
       author: 'user',
       sourcePath: resolved.rel,
@@ -711,14 +810,24 @@ export class DocsService {
     const existing = this.get(input.docId);
     const root = input.workspaceDir ?? existing.workspace;
     if (!root) throw new Error('DOC_WORKSPACE_REQUIRED');
+    const activeKind = resolveDocKind(existing, input.tabId);
     const raw = input.relativePath.trim();
-    const targetPath = extname(raw) ? raw : `${raw}.md`;
+    const targetPath = extname(raw) ? raw : `${raw}${activeKind === 'sheet' ? '.csv' : '.md'}`;
     const resolved = await resolveSafeWorkspacePath(root, targetPath, false);
     const ext = extname(resolved.abs).toLowerCase();
     if (!ALLOWED_IMPORT_EXT.has(ext)) throw new Error('DOC_UNSUPPORTED_FILE_TYPE');
     const { content } = getDocTabContent(existing, input.tabId);
+    let outText = content;
+    if (activeKind === 'sheet') {
+      const sheet = parseSheetContent(content);
+      const evaluated = evaluateSheet(sheet);
+      outText =
+        ext === '.csv' || ext === '.tsv'
+          ? sheetToCsv(sheet, evaluated)
+          : `# ${existing.title}\n\n${sheetToMarkdownTable(sheet, evaluated)}\n`;
+    }
     await mkdir(dirname(resolved.abs), { recursive: true });
-    await writeFile(resolved.abs, content, 'utf8');
+    await writeFile(resolved.abs, outText, 'utf8');
     const updated = await this.serialize(async () => {
       const next = this.state();
       const latest = next.docs[input.docId];
@@ -744,14 +853,18 @@ export class DocsService {
       const open = doc.comments.filter(c => c.status === 'open');
       const pending = open.filter(c => c.pendingForAi);
       const pendingSuggestions = (doc.suggestions ?? []).filter(s => s.status === 'pending');
-      const tabsInfo = doc.tabs?.length ? `, tabs: ${doc.tabs.map(t => `${t.title}(${t.id})`).join(', ')}` : '';
+      const tabsInfo = doc.tabs?.length
+        ? `, tabs: ${doc.tabs.map(t => `${t.title}(${t.id}${t.kind ? `:${t.kind}` : ''})`).join(', ')}`
+        : '';
+      const docKind = resolveDocKind(doc);
       lines.push(
-        `- [${doc.id}] "${doc.title}" (rev ${doc.revision}${tabsInfo}${doc.sourcePath ? `, file: ${doc.sourcePath}` : ''}, open comments: ${open.length}${pending.length ? `, awaiting AI reply: ${pending.length}` : ''}${pendingSuggestions.length ? `, pending suggestions: ${pendingSuggestions.length}` : ''})`,
+        `- [${doc.id}] [${docKind}] "${doc.title}" (rev ${doc.revision}${tabsInfo}${doc.sourcePath ? `, file: ${doc.sourcePath}` : ''}, open comments: ${open.length}${pending.length ? `, awaiting AI reply: ${pending.length}` : ''}${pendingSuggestions.length ? `, pending suggestions: ${pendingSuggestions.length}` : ''})`,
       );
       for (const comment of open.slice(0, 6)) {
         const latest = comment.replies.at(-1);
         const tail = latest ? `latest(${latest.author}): ${latest.body.slice(0, 140)}` : `${comment.author}: ${comment.body.slice(0, 140)}`;
-        lines.push(`  * comment[${comment.id}]${comment.pendingForAi ? ' [NEEDS_AI_REPLY]' : ''} quote="${comment.quote.slice(0, 80)}" -> ${tail}`);
+        const anchorInfo = comment.anchor?.ref ? ` anchor=${comment.anchor.ref}` : '';
+        lines.push(`  * comment[${comment.id}]${comment.pendingForAi ? ' [NEEDS_AI_REPLY]' : ''}${anchorInfo} quote="${comment.quote.slice(0, 80)}" -> ${tail}`);
       }
     }
     return lines.join('\n');

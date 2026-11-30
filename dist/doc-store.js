@@ -208,25 +208,59 @@ export function createDocStore(api, options) {
             patch({ activeDocId: docId, activeTabId: undefined, selectedCommentId: undefined, open: true });
             await loadDoc(docId, false);
         },
-        async createDoc(title, content = '') {
+        async createDoc(title, content = '', kind) {
             if (!state.sessionId)
                 return undefined;
             patch({ saving: true, error: undefined });
             try {
-                const doc = await unwrap(api.create({ sessionId: state.sessionId, title, content }));
+                const doc = await unwrap(api.create({
+                    sessionId: state.sessionId,
+                    title,
+                    ...(kind ? { kind } : {}),
+                    content,
+                }));
                 patch({
                     activeDocId: doc.id,
                     activeDoc: doc,
                     activeTabId: resolveActiveTabId(doc, undefined),
                     open: true,
                     saving: false,
-                    notice: '已新建文档',
+                    notice: kind === 'sheet' ? '已新建协作表格' : '已新建文档',
                 });
                 await refresh(state.sessionId, { autoOpen: false });
                 return doc;
             }
             catch (error) {
                 patch({ saving: false, error: error instanceof Error ? error.message : String(error) });
+                return undefined;
+            }
+        },
+        async patchSheet(input) {
+            const current = state.activeDoc;
+            if (!current)
+                return undefined;
+            patch({ saving: true, error: undefined });
+            try {
+                const tabId = input.tabId ?? state.activeTabId;
+                const doc = await unwrap(api.patchSheet({
+                    ...input,
+                    docId: current.id,
+                    expectedRevision: current.revision,
+                    ...(tabId ? { tabId } : {}),
+                }));
+                patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });
+                if (state.sessionId)
+                    void refresh(state.sessionId, { autoOpen: false });
+                return doc;
+            }
+            catch (error) {
+                const msg = error instanceof Error ? error.message : String(error);
+                if (msg.includes('DOC_REVISION_CONFLICT')) {
+                    patch({ saving: false, error: '表格已被 AI 更新，请点击刷新加载最新版本' });
+                }
+                else {
+                    patch({ saving: false, error: msg });
+                }
                 return undefined;
             }
         },
@@ -263,7 +297,7 @@ export function createDocStore(api, options) {
         async removeDoc(docId) {
             patch({ saving: true, error: undefined });
             try {
-                await unwrap(api.remove(docId));
+                await unwrap(api.deleteDoc(docId));
                 const remaining = state.docs.filter(d => d.id !== docId);
                 const nextId = remaining[0]?.id;
                 patch({
@@ -282,13 +316,19 @@ export function createDocStore(api, options) {
                 patch({ saving: false, error: error instanceof Error ? error.message : String(error) });
             }
         },
-        async addTab(title, content = '') {
+        async addTab(title, content = '', kind) {
             const current = state.activeDoc;
             if (!current)
                 return undefined;
             patch({ saving: true, error: undefined });
             try {
-                const res = await unwrap(api.manageTab({ docId: current.id, action: 'add', title, content }));
+                const res = await unwrap(api.manageTab({
+                    docId: current.id,
+                    action: 'add',
+                    title,
+                    ...(kind ? { kind } : {}),
+                    content,
+                }));
                 patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId), saving: false });
                 if (state.sessionId)
                     void refresh(state.sessionId, { autoOpen: false });
@@ -408,6 +448,7 @@ export function createDocStore(api, options) {
                     ...(state.activeTabId ? { tabId: state.activeTabId } : {}),
                     quote: input.quote,
                     occurrence: input.occurrence,
+                    ...(input.anchor ? { anchor: input.anchor } : {}),
                     body: input.body,
                     sendToAi: input.sendToAi,
                 }));

@@ -18,6 +18,18 @@ import {
 import { renderMermaidSvg } from '../dist/doc-diagram.js';
 import { createDocStore } from '../dist/doc-store.js';
 import { DocPane } from '../dist/doc-pane.js';
+import {
+  applySheetPatch,
+  createDefaultSheet,
+  createStarterSheet,
+  evaluateSheet,
+  parseCsvToSheet,
+  parseMarkdownTableToSheet,
+  parseSheetContent,
+  serializeSheetContent,
+  sheetToCsv,
+  sheetToMarkdownTable,
+} from '../dist/doc-sheet-formula.js';
 
 test('markdown block parser round-trips headings, tables, checklists, quotes and code', () => {
   const sample = [
@@ -331,6 +343,9 @@ test('DocStore auto-opens on assistant doc creation and DocPane renders comments
       doc.lastEditedBy = 'user';
       return { ok: true, value: structuredClone(doc) };
     },
+    async patchSheet() {
+      return { ok: false, error: { message: 'unused' } };
+    },
     async deleteDoc() {
       return { ok: true, value: { deleted: true } };
     },
@@ -621,6 +636,7 @@ test('remoteContribution mounts cleanly on real dsh-api-gateway client and doc t
   assert.ok(ctx.remote, 'real ClientRemoteService mounted');
   await ctx.remote.$mount(remoteContribution);
   assert.equal(typeof ctx.remote.sessivraDocs.deleteDoc, 'function');
+  assert.equal(typeof ctx.remote.sessivraDocs.patchSheet, 'function');
   assert.equal(typeof ctx.remote.sessivraDocs.list, 'function');
 
   // Verify all doc_* tool parameter schemas stay within the DSH 0.2.2+ JSON Schema subset
@@ -669,9 +685,351 @@ test('remoteContribution mounts cleanly on real dsh-api-gateway client and doc t
     },
   };
   await installDocs(docCtx, () => false);
-  assert.equal(registeredTools.length, 9);
+  assert.equal(registeredTools.length, 10);
   for (const tool of registeredTools) {
     assert.equal(tool.parameters.type, 'object', `${tool.name} parameters must have root type: "object"`);
     checkNode(tool.parameters, `${tool.name}.parameters`);
+  }
+});
+
+test('sheet formula engine evaluates functions, guards cycles/errors, and round-trips CSV & Markdown tables', () => {
+  const starter = createStarterSheet();
+  const ev = evaluateSheet(starter);
+  assert.equal(ev.get(3, 0).value, 300);
+  assert.equal(ev.get(3, 0).display, '¥300.00');
+  assert.equal(ev.get(3, 1).value, 600);
+  assert.equal(ev.get(3, 2).value, 900);
+  assert.equal(ev.get(1, 2).value, 5);
+
+  // Additional functions + error / cycle guards
+  const edgeSheet = createDefaultSheet({
+    columns: ['A', 'B', 'C', 'D'],
+    rows: [
+      ['10', '20', '=AVERAGE(A1:B1)', '=IF(C1>12,"高","低")'],
+      ['=1/0', '=A1+Z99', '=C2', '=B2'],
+    ],
+  });
+  const edgeEv = evaluateSheet(edgeSheet);
+  assert.equal(edgeEv.get(2, 0).value, 15);
+  assert.equal(edgeEv.get(3, 0).value, '高');
+  assert.equal(edgeEv.get(0, 1).error, '#DIV/0!');
+  assert.equal(edgeEv.get(1, 1).error, '#REF!');
+  // Cycle D2 -> B2 (ok) vs true cycle via patch
+  const cycSheet = applySheetPatch(edgeSheet, {
+    setCells: [
+      { ref: 'A2', value: '=B2' },
+      { ref: 'B2', value: '=A2' },
+    ],
+  });
+  const cycEv = evaluateSheet(cycSheet);
+  assert.equal(cycEv.get(0, 1).error, '#CYCLE!');
+
+  // CSV round-trip with quoted comma
+  const csvSheet = createDefaultSheet({
+    columns: ['名称', '说明', '数量'],
+    rows: [
+      ['网关', '支持 "HTTP, WS"', '2'],
+      ['存储', '本地 JSON', '5'],
+    ],
+  });
+  const csv = sheetToCsv(csvSheet);
+  const reparsed = parseCsvToSheet(csv);
+  assert.equal(reparsed.columns.length, 3);
+  assert.equal(reparsed.rows[0].cells[reparsed.columns[1].id], '支持 "HTTP, WS"');
+
+  // Markdown table round-trip
+  const md = sheetToMarkdownTable(starter, ev);
+  assert.match(md, /¥300\.00/);
+  const fromMd = parseMarkdownTableToSheet(md);
+  assert.ok(fromMd);
+  assert.equal(fromMd.columns.length, 4);
+  assert.equal(fromMd.rows.length, 3);
+});
+
+test('server AI sheet tools (doc_create, doc_sheet_patch, doc_comment, doc_read) and CSV workspace sync work end-to-end', async () => {
+  const env = await host();
+  try {
+    await mkdir(join(env.root, 'data'), { recursive: true });
+    await writeFile(join(env.root, 'data/input.csv'), '模块,天数,单价\n后端,2,1000\n前端,3,800\n', 'utf8');
+
+    const { agent } = await env.create('sess-sheet-1', env.root);
+    const docsRpc = (method, args = {}) =>
+      env.ctx.typertGateway.invoke({ namespace: 'sessivraDocs', method, args, peer: env.peer });
+
+    // Create spreadsheet with formulas + initial cell comment
+    const created = value(
+      await env.tool(agent, 'doc_create', {
+        title: '项目预算表',
+        kind: 'sheet',
+        sheet: {
+          columns: ['模块', '人天', '日薪', '小计'],
+          rows: [
+            ['后端开发', '3', '1000', '=B1*C1'],
+            ['前端开发', '2', '800', '=B2*C2'],
+            ['合计', '=SUM(B1:B2)', '', '=SUM(D1:D2)'],
+          ],
+        },
+        comments: [{ quote: 'C1: 1000', anchorRef: 'C1', body: '确认后端日薪标准是否按 1000 计算？' }],
+      }),
+    );
+    assert.equal(created.kind, 'sheet');
+    assert.equal(created.revision, 1);
+
+    // Patch sheet incrementally via doc_sheet_patch
+    const patched = value(
+      await env.tool(agent, 'doc_sheet_patch', {
+        docId: created.id,
+        expectedRevision: 1,
+        setCells: [{ ref: 'C1', value: '1200' }],
+        appendRows: [['测试验收', '1', '600', '=B4*C4']],
+        summary: '调高后端日薪并新增测试行',
+      }),
+    );
+    assert.equal(patched.revision, 2);
+    assert.equal(patched.rowCount, 4);
+    assert.match(patched.previewMarkdown, /3600/);
+
+    // doc_read returns evaluatedMarkdown
+    const readRes = value(await env.tool(agent, 'doc_read', { docId: created.id }));
+    assert.match(readRes.evaluatedMarkdown, /3600/);
+
+    // Remote workspace import (.csv) & save (.csv + .md)
+    const imported = await docsRpc('importWorkspaceFile', {
+      input: { sessionId: agent.id, relativePath: 'data/input.csv' },
+    });
+    assert.equal(imported.kind, 'sheet');
+    const parsedImported = parseSheetContent(imported.content);
+    assert.equal(parsedImported.columns[0].title, '模块');
+    assert.equal(parsedImported.rows.length, 2);
+
+    const savedCsv = await docsRpc('saveWorkspaceFile', {
+      input: { docId: created.id, relativePath: 'data/budget.csv' },
+    });
+    assert.equal(savedCsv.savedPath, 'data/budget.csv');
+    const diskCsv = await readFile(join(env.root, 'data/budget.csv'), 'utf8');
+    assert.match(diskCsv, /后端开发,3,1200,3600/);
+
+    // Mixed tabs via remote RPC
+    const addTab = await docsRpc('manageTab', {
+      input: {
+        docId: created.id,
+        action: 'add',
+        title: '说明文档',
+        kind: 'doc',
+        content: '# 说明\n\n配合预算表使用',
+      },
+    });
+    assert.equal(addTab.doc.tabs.length, 2);
+  } finally {
+    await env.close();
+  }
+});
+
+test('DocPane renders interactive Sheet UI, computed formulas, cell comments, mixed tabs, and zero Share UI', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', {
+    url: 'http://localhost/',
+  });
+  const keys = ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Event', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const starterSheet = createStarterSheet();
+  const docObj = {
+    id: 'doc-sheet-ui',
+    sessionId: 'sess-ui-sheet',
+    workspace: null,
+    title: '成本测算表',
+    kind: 'sheet',
+    content: serializeSheetContent(starterSheet),
+    tabs: [
+      { id: 'tab-sheet', title: '测算明细', kind: 'sheet', content: serializeSheetContent(starterSheet) },
+      { id: 'tab-doc', title: '方案说明', kind: 'doc', content: '# 测算口径\n\n按模块计费。' },
+    ],
+    revision: 1,
+    createdBy: 'assistant',
+    lastEditedBy: 'assistant',
+    createdAt: 1000,
+    updatedAt: 1000,
+    comments: [
+      {
+        id: 'cmt-cell',
+        tabId: 'tab-sheet',
+        quote: 'C1 (单价): ¥150.00',
+        occurrence: 0,
+        anchor: { type: 'cell', ref: 'C1' },
+        author: 'assistant',
+        body: '模块 A 单价暂按 150 元/件估算',
+        createdAt: 1000,
+        updatedAt: 1000,
+        status: 'open',
+        replies: [],
+      },
+    ],
+    suggestions: [],
+    history: [],
+  };
+
+  let savedUpdates = [];
+  const api = {
+    async list() {
+      return {
+        ok: true,
+        value: {
+          docs: [
+            {
+              id: docObj.id,
+              sessionId: docObj.sessionId,
+              workspace: null,
+              title: docObj.title,
+              kind: 'sheet',
+              revision: docObj.revision,
+              createdBy: 'assistant',
+              lastEditedBy: 'assistant',
+              createdAt: docObj.createdAt,
+              updatedAt: docObj.updatedAt,
+              openComments: 1,
+              pendingForAi: 0,
+              pendingSuggestions: 0,
+              tabCount: 2,
+            },
+          ],
+        },
+      };
+    },
+    async get() {
+      return { ok: true, value: structuredClone(docObj) };
+    },
+    async create() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async update({ title, content, tabId }) {
+      docObj.revision += 1;
+      if (title !== undefined) docObj.title = title;
+      if (content !== undefined) {
+        if (tabId) {
+          const target = docObj.tabs.find(t => t.id === tabId);
+          if (target) target.content = content;
+        }
+        docObj.content = content;
+      }
+      savedUpdates.push({ revision: docObj.revision, content });
+      return { ok: true, value: structuredClone(docObj) };
+    },
+    async patchSheet() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async deleteDoc() {
+      return { ok: true, value: { deleted: true } };
+    },
+    async manageTab() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async addSuggestion() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async decideSuggestion() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async restoreVersion() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async addComment() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async replyComment() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async setCommentStatus() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async deleteComment() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async listWorkspaceFiles() {
+      return { ok: true, value: { workspace: null, files: [] } };
+    },
+    async importWorkspaceFile() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async saveWorkspaceFile() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+  };
+
+  const store = createDocStore(api, { pollMs: 0 });
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('app'));
+  const StubMenu = ({ anchor }) => React.createElement(React.Fragment, null, anchor);
+
+  try {
+    await act(async () => {
+      store.setSession('sess-ui-sheet');
+      await store.refresh('sess-ui-sheet', { autoOpen: false });
+      store.setOpen(true);
+      root.render(
+        React.createElement(DocPane, {
+          store,
+          Menu: StubMenu,
+          style: { width: '760px', height: '600px' },
+          sendToSession: async () => true,
+        }),
+      );
+    });
+    await new Promise(resolve => setTimeout(resolve, 40));
+
+    const container = dom.window.document.getElementById('app');
+    assert.ok(container.querySelector('[data-sessivra-sheet-editor="true"]'), 'Sheet editor rendered');
+    assert.doesNotMatch(container.textContent ?? '', /\bShare\b|分享/, 'no Share UI');
+    assert.match(container.textContent ?? '', /¥300\.00/);
+    assert.match(container.textContent ?? '', /¥600\.00/);
+    assert.match(container.textContent ?? '', /¥900\.00/);
+
+    // Verify commented cell C1 has indicator & non-Claude AI button exists
+    const c1 = container.querySelector('[data-cell-ref="C1"]');
+    assert.ok(c1);
+    assert.equal(c1.getAttribute('data-commented'), 'true');
+    assert.ok(container.querySelector('[data-sessivra-sheet-ai-btn="true"]'), 'Sheet AI assistant button rendered');
+
+    // Click B1, verify formula bar ref updates to B1, change B1 via formula bar and verify recalculation + debounced save
+    const b1 = container.querySelector('[data-cell-ref="B1"]');
+    await act(async () => {
+      b1.click();
+    });
+    assert.equal(container.querySelector('[data-sessivra-sheet-ref="true"]')?.textContent, 'B1');
+    const formulaInput = container.querySelector('.sessivra-sheet-formula-input');
+    assert.equal(formulaInput.value, '2');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+      setter.call(formulaInput, '4');
+      formulaInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      formulaInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    assert.match(container.textContent ?? '', /¥600\.00/);
+    assert.match(container.textContent ?? '', /¥1,200\.00/);
+    await new Promise(resolve => setTimeout(resolve, 560));
+    assert.equal(savedUpdates.length >= 1, true, 'debounced sheet save persisted to DocStore');
+
+    // Switch to mixed doc tab and confirm RichDocEditor renders
+    const docTab = container.querySelector('[data-doc-tab-id="tab-doc"]');
+    await act(async () => {
+      docTab.click();
+    });
+    assert.equal(container.querySelector('[data-sessivra-sheet-editor="true"]'), null);
+    assert.match(container.textContent ?? '', /测算口径/);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    store.dispose();
+    Object.assign(globalThis, previous);
+    dom.window.close();
   }
 });

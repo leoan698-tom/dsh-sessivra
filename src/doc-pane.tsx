@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Menu as HostMenu } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { DocComment, DocSuggestion, DocVersionSnapshot } from './doc-schema.js';
+import {
+  resolveDocKind,
+  type DocComment,
+  type DocCommentAnchor,
+  type DocKind,
+  type DocSuggestion,
+  type DocVersionSnapshot,
+} from './doc-schema.js';
 import {
   buildAiFeedbackPrompt,
   computeLineDiff,
@@ -8,9 +15,30 @@ import {
   isSafeImageSrc,
   renderDocHtmlExport,
 } from './doc-markdown.js';
+import {
+  evaluateSheet,
+  parseCellRef,
+  parseRangeRef,
+  parseSheetContent,
+  sheetToCsv,
+  sheetToMarkdownTable,
+} from './doc-sheet-formula.js';
 import type { DocEditorMode, DocStore } from './doc-store.js';
 import { RichDocEditor } from './doc-editor.js';
+import { DocSheetEditor } from './doc-sheet-editor.js';
 import { docPaneStyles } from './doc-styles.js';
+
+function anchorFromRef(ref: string | undefined): DocCommentAnchor | undefined {
+  const clean = ref?.trim();
+  if (!clean) return undefined;
+  if (clean.includes(':') && parseRangeRef(clean)) {
+    return { type: 'range', ref: clean.toUpperCase() };
+  }
+  if (parseCellRef(clean)) {
+    return { type: 'cell', ref: clean.toUpperCase() };
+  }
+  return { type: 'text', ref: clean };
+}
 
 function formatTime(ts: number): string {
   try {
@@ -325,6 +353,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     return doc.tabs.find(t => t.id === snap.activeTabId) ?? doc.tabs[0];
   }, [doc?.tabs, snap.activeTabId]);
   const docContent = activeTab ? activeTab.content : doc?.content ?? '';
+  const activeKind: DocKind = resolveDocKind(doc, activeTab?.id);
 
   const [localTitle, setLocalTitle] = useState(doc?.title ?? '');
   const [localContent, setLocalContent] = useState(docContent);
@@ -345,9 +374,16 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   const [renamingTabTitle, setRenamingTabTitle] = useState('');
   const [addingTab, setAddingTab] = useState(false);
   const [newTabTitle, setNewTabTitle] = useState('');
+  const [newTabKind, setNewTabKind] = useState<'doc' | 'sheet'>('doc');
 
   const [selectionBar, setSelectionBar] = useState<{ quote: string; top: number; left: number } | null>(null);
-  const [composer, setComposer] = useState<{ kind: 'comment' | 'ask'; quote: string; text: string; sendToAi: boolean } | null>(null);
+  const [composer, setComposer] = useState<{
+    kind: 'comment' | 'ask';
+    quote: string;
+    anchor?: DocCommentAnchor;
+    text: string;
+    sendToAi: boolean;
+  } | null>(null);
   const [workspaceModal, setWorkspaceModal] = useState<'import' | 'save' | null>(null);
   const [workspacePathInput, setWorkspacePathInput] = useState('');
   const [imageModal, setImageModal] = useState(false);
@@ -359,6 +395,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     dirtyRef.current = false;
     setLocalTitle(doc?.title ?? '');
     setLocalContent(docContent);
+    setSelectionBar(null);
   }, [doc?.id, doc?.revision, activeTab?.id]);
 
   useEffect(() => () => {
@@ -431,6 +468,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   };
 
   const handleMouseUpInDoc = () => {
+    if (activeKind !== 'doc') {
+      setSelectionBar(null);
+      return;
+    }
     const sel = window.getSelection?.();
     const container = scrollRef.current;
     if (!sel || !container || sel.isCollapsed) {
@@ -472,6 +513,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       const quote = composer.quote || doc.title;
       const created = await store.addComment({
         quote,
+        ...(composer.anchor ? { anchor: composer.anchor } : {}),
         body: text,
         sendToAi: composer.sendToAi,
       });
@@ -482,6 +524,9 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           buildAiFeedbackPrompt({
             docId: doc.id,
             title: doc.title,
+            kind: activeKind,
+            tabId: activeTab?.id,
+            anchorRef: composer.anchor?.ref,
             commentId: created.comment.id,
             quote,
             userMessage: text,
@@ -491,10 +536,15 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       return;
     }
     const suggestHint =
-      snap.mode === 'suggest' ? '\n（当前处于修订建议模式，请使用 doc_suggest 提出修改建议供我逐条接受或拒绝。）' : '';
+      activeKind === 'doc' && snap.mode === 'suggest'
+        ? '\n（当前处于修订建议模式，请使用 doc_suggest 提出修改建议供我逐条接受或拒绝。）'
+        : '';
     const prompt = buildAiFeedbackPrompt({
       docId: doc.id,
       title: doc.title,
+      kind: activeKind,
+      tabId: activeTab?.id,
+      anchorRef: composer.anchor?.ref,
       quote: composer.quote || undefined,
       userMessage: `${text}${suggestHint}`,
     });
@@ -511,6 +561,9 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
         buildAiFeedbackPrompt({
           docId: doc.id,
           title: doc.title,
+          kind: activeKind,
+          tabId: activeTab?.id,
+          anchorRef: comment.anchor?.ref,
           commentId: comment.id,
           quote: comment.quote,
           userMessage: body,
@@ -522,7 +575,9 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   const openWorkspaceDialog = async (kind: 'import' | 'save') => {
     setWorkspaceModal(kind);
     if (kind === 'save') {
-      setWorkspacePathInput(doc?.sourcePath ?? sanitizeFileName(localTitle || 'document', '.md'));
+      const defaultExt = activeKind === 'sheet' ? '.csv' : '.md';
+      const fallback = sanitizeFileName(localTitle || (activeKind === 'sheet' ? 'sheet' : 'document'), defaultExt);
+      setWorkspacePathInput(doc?.sourcePath && doc.sourcePath.endsWith(defaultExt) ? doc.sourcePath : fallback);
     } else {
       setWorkspacePathInput('');
     }
@@ -575,23 +630,57 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   };
 
   const docMenuItems = [
-    ...snap.docs.map(item => ({
-      id: `doc:${item.id}`,
-      label: item.openComments > 0 ? `${item.title} (${item.openComments})` : item.title,
-      icon: item.id === snap.activeDocId ? <span>✓</span> : <span />,
-    })),
-    { id: 'action:new', label: '+ 新建协作文档' },
-    ...(doc ? [{ id: 'action:add-tab', label: '+ 添加文档页签' }] : []),
-    { id: 'action:import', label: '从工作区导入 .md' },
+    ...snap.docs.map(item => {
+      const prefix = item.kind === 'sheet' ? '⊞ ' : '';
+      return {
+        id: `doc:${item.id}`,
+        label: item.openComments > 0 ? `${prefix}${item.title} (${item.openComments})` : `${prefix}${item.title}`,
+        icon: item.id === snap.activeDocId ? <span>✓</span> : <span />,
+      };
+    }),
+    { id: 'action:new-doc', label: '+ 新建协作文档' },
+    { id: 'action:new-sheet', label: '+ 新建协作表格' },
+    ...(doc
+      ? [
+          { id: 'action:add-doc-tab', label: '+ 添加文档页签' },
+          { id: 'action:add-sheet-tab', label: '+ 添加表格页签' },
+        ]
+      : []),
+    { id: 'action:import', label: '从工作区导入 (.md / .csv)' },
     ...(doc ? [{ id: 'action:delete', label: '删除当前文档' }] : []),
   ];
 
-  const exportItems = [
-    { id: 'copy-md', label: '复制 Markdown' },
-    { id: 'download-md', label: '下载 .md 文件' },
-    { id: 'download-html', label: '导出 HTML（可打印 PDF）' },
-    { id: 'save-workspace', label: '保存到工作区文件…' },
-  ];
+  const activeModeLabels: Partial<Record<DocEditorMode, string>> =
+    activeKind === 'sheet'
+      ? { rich: '表格编辑', review: '阅读批注', source: 'JSON 源码' }
+      : modeLabels;
+
+  const exportItems =
+    activeKind === 'sheet'
+      ? [
+          { id: 'copy-csv', label: '复制 CSV' },
+          { id: 'copy-sheet-md', label: '复制 Markdown 表格' },
+          { id: 'download-csv', label: '下载 .csv 文件' },
+          { id: 'download-sheet-md', label: '下载 .md 表格' },
+          { id: 'save-workspace', label: '保存到工作区文件…' },
+        ]
+      : [
+          { id: 'copy-md', label: '复制 Markdown' },
+          { id: 'download-md', label: '下载 .md 文件' },
+          { id: 'download-html', label: '导出 HTML（可打印 PDF）' },
+          { id: 'save-workspace', label: '保存到工作区文件…' },
+        ];
+
+  const confirmAddTab = () => {
+    const name = newTabTitle.trim();
+    setAddingTab(false);
+    if (!name) return;
+    if (newTabKind === 'sheet') {
+      void store.addTab(name, '', 'sheet');
+    } else {
+      void store.addTab(name, `## ${name}\n\n在这里撰写内容…`, 'doc');
+    }
+  };
 
   const totalPendingBadge = openComments.length + pendingSuggestions.length;
 
@@ -608,7 +697,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       {/* Top Bar — No Share button */}
       <header className="sessivra-doc-topbar">
         <div className="sessivra-doc-topbar-left">
-          {doc && (
+          {doc && activeKind === 'doc' && (
             <button
               type="button"
               className="sessivra-doc-icon-btn"
@@ -636,16 +725,25 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 aria-label="切换协作文档"
                 onClick={() => setDocMenuOpen(!docMenuOpen)}
               >
-                <span className="sessivra-doc-switcher-title">{doc?.title ?? '协作文档'}</span>
+                <span className="sessivra-doc-switcher-title">
+                  {doc ? `${activeKind === 'sheet' ? '⊞ ' : ''}${doc.title}` : '协作文档 / 表格'}
+                </span>
                 <span aria-hidden="true">▾</span>
               </button>
             }
             items={docMenuItems}
             onSelect={selected => {
               setDocMenuOpen(false);
-              if (selected === 'action:new') {
-                void store.createDoc('未命名方案文档', '## 背景与目标\n\n在这里撰写方案要点…');
-              } else if (selected === 'action:add-tab') {
+              if (selected === 'action:new-doc') {
+                void store.createDoc('未命名方案文档', '## 背景与目标\n\n在这里撰写方案要点…', 'doc');
+              } else if (selected === 'action:new-sheet') {
+                void store.createDoc('未命名协作表格', '', 'sheet');
+              } else if (selected === 'action:add-doc-tab') {
+                setNewTabKind('doc');
+                setAddingTab(true);
+                setNewTabTitle('');
+              } else if (selected === 'action:add-sheet-tab') {
+                setNewTabKind('sheet');
                 setAddingTab(true);
                 setNewTabTitle('');
               } else if (selected === 'action:import') {
@@ -672,17 +770,17 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   <button
                     type="button"
                     className="sessivra-doc-btn"
-                    data-active={snap.mode === 'suggest'}
+                    data-active={activeKind === 'doc' && snap.mode === 'suggest'}
                     aria-label="切换编辑模式"
                     onClick={() => setModeMenuOpen(!modeMenuOpen)}
                   >
-                    <span>{modeLabels[snap.mode]}</span>
+                    <span>{activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : modeLabels[snap.mode])}</span>
                     <span aria-hidden="true">▾</span>
                   </button>
                 }
-                items={(Object.keys(modeLabels) as DocEditorMode[]).map(m => ({
+                items={(Object.keys(activeModeLabels) as DocEditorMode[]).map(m => ({
                   id: m,
-                  label: modeLabels[m],
+                  label: activeModeLabels[m]!,
                   icon: m === snap.mode ? <span>✓</span> : <span />,
                 }))}
                 onSelect={id => {
@@ -710,6 +808,26 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 items={exportItems}
                 onSelect={id => {
                   setExportMenuOpen(false);
+                  if (activeKind === 'sheet') {
+                    const sheet = parseSheetContent(localContent);
+                    const evaluated = evaluateSheet(sheet);
+                    if (id === 'copy-csv') {
+                      void navigator.clipboard?.writeText(sheetToCsv(sheet, evaluated));
+                    } else if (id === 'copy-sheet-md') {
+                      void navigator.clipboard?.writeText(sheetToMarkdownTable(sheet, evaluated));
+                    } else if (id === 'download-csv') {
+                      downloadTextFile(sanitizeFileName(localTitle, '.csv'), sheetToCsv(sheet, evaluated), 'text/csv;charset=utf-8');
+                    } else if (id === 'download-sheet-md') {
+                      downloadTextFile(
+                        sanitizeFileName(localTitle, '.md'),
+                        `# ${localTitle}\n\n${sheetToMarkdownTable(sheet, evaluated)}\n`,
+                        'text/markdown;charset=utf-8',
+                      );
+                    } else if (id === 'save-workspace') {
+                      void openWorkspaceDialog('save');
+                    }
+                    return;
+                  }
                   if (id === 'copy-md') {
                     void navigator.clipboard?.writeText(localContent);
                   } else if (id === 'download-md') {
@@ -787,6 +905,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
         <div className="sessivra-doc-tabs" data-sessivra-doc-tabs="true" role="tablist" aria-label="文档页签">
           {(doc.tabs ?? []).map(tab => {
             const isActive = activeTab?.id === tab.id;
+            const tabKind = tab.kind ?? doc.kind ?? 'doc';
             if (renamingTabId === tab.id) {
               return (
                 <input
@@ -828,7 +947,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 }}
                 title="点击切换，双击重命名"
               >
-                <span>{tab.title}</span>
+                <span>{`${tabKind === 'sheet' ? '⊞ ' : ''}${tab.title}`}</span>
                 {(doc.tabs?.length ?? 0) > 1 && (
                   <button
                     type="button"
@@ -846,35 +965,47 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
             );
           })}
           {addingTab ? (
-            <input
-              className="sessivra-doc-edit-input"
-              aria-label="新页签名称"
-              placeholder="输入页签名称，回车确认"
-              style={{ width: 150, height: 24, padding: '2px 6px', fontSize: 12 }}
-              autoFocus
-              value={newTabTitle}
-              onChange={e => setNewTabTitle(e.target.value)}
-              onBlur={() => {
-                const name = newTabTitle.trim();
-                setAddingTab(false);
-                if (name) void store.addTab(name, `## ${name}\n\n在这里撰写内容…`);
-              }}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  const name = newTabTitle.trim();
-                  setAddingTab(false);
-                  if (name) void store.addTab(name, `## ${name}\n\n在这里撰写内容…`);
-                } else if (e.key === 'Escape') {
-                  setAddingTab(false);
-                }
-              }}
-            />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <select
+                className="sessivra-sheet-select"
+                aria-label="新页签类型"
+                style={{ height: 24 }}
+                value={newTabKind}
+                onChange={e => setNewTabKind(e.target.value as 'doc' | 'sheet')}
+              >
+                <option value="doc">文档</option>
+                <option value="sheet">表格</option>
+              </select>
+              <input
+                className="sessivra-doc-edit-input"
+                aria-label="新页签名称"
+                placeholder="页签名称，回车确认"
+                style={{ width: 130, height: 24, padding: '2px 6px', fontSize: 12 }}
+                autoFocus
+                value={newTabTitle}
+                onChange={e => setNewTabTitle(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    confirmAddTab();
+                  } else if (e.key === 'Escape') {
+                    setAddingTab(false);
+                  }
+                }}
+              />
+              <button type="button" className="sessivra-doc-btn" style={{ height: 24, padding: '0 6px' }} onClick={confirmAddTab}>
+                添加
+              </button>
+              <button type="button" className="sessivra-doc-icon-btn" style={{ width: 22, height: 22 }} aria-label="取消新增页签" onClick={() => setAddingTab(false)}>
+                ×
+              </button>
+            </span>
           ) : (
             <button
               type="button"
               className="sessivra-doc-tab"
               aria-label="新增页签"
               onClick={() => {
+                setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
                 setAddingTab(true);
                 setNewTabTitle('');
               }}
@@ -906,27 +1037,34 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       {!doc ? (
         <div className="sessivra-doc-empty">
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--dsw-alias-label-primary,#1f2328)' }}>
-            当前会话还没有协作文档
+            当前会话还没有协作文档或表格
           </div>
-          <div style={{ fontSize: 12.5, maxWidth: 280 }}>
-            你可以直接让左侧 AI 帮你起草方案文档，或者手动新建 / 从工作区导入 Markdown 文件。
+          <div style={{ fontSize: 12.5, maxWidth: 300 }}>
+            你可以直接让左侧 AI 帮你起草方案文档或测算表格，或者手动新建 / 从工作区导入 .md、.csv 文件。
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               type="button"
               className="sessivra-doc-btn"
-              onClick={() => void store.createDoc('未命名方案文档', '## 方案概述\n\n在这里撰写内容…')}
+              onClick={() => void store.createDoc('未命名方案文档', '## 方案概述\n\n在这里撰写内容…', 'doc')}
             >
               + 新建文档
             </button>
+            <button
+              type="button"
+              className="sessivra-doc-btn"
+              onClick={() => void store.createDoc('未命名协作表格', '', 'sheet')}
+            >
+              + 新建表格
+            </button>
             <button type="button" className="sessivra-doc-btn" onClick={() => void openWorkspaceDialog('import')}>
-              从工作区导入 .md
+              从工作区导入 (.md / .csv)
             </button>
           </div>
         </div>
       ) : (
         <div className="sessivra-doc-body">
-          {showOutline && (
+          {showOutline && activeKind === 'doc' && (
             <nav className="sessivra-doc-outline" data-sessivra-doc-outline="true" aria-label="文档目录大纲">
               <div className="sessivra-doc-outline-head">
                 <span>目录大纲</span>
@@ -965,7 +1103,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           )}
 
           <div ref={scrollRef} className="sessivra-doc-scroll" onMouseUp={handleMouseUpInDoc}>
-            <div className="sessivra-doc-page">
+            <div className="sessivra-doc-page" style={activeKind === 'sheet' ? { maxWidth: 1080 } : undefined}>
               <input
                 className="sessivra-doc-title-input"
                 aria-label="文档标题"
@@ -976,7 +1114,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               <div className="sessivra-doc-meta">
                 <span>版本 v{doc.revision}</span>
                 <span>最近编辑：{doc.lastEditedBy === 'assistant' ? 'AI 助手' : '我'}</span>
-                {snap.mode === 'suggest' && (
+                {activeKind === 'doc' && snap.mode === 'suggest' && (
                   <span style={{ color: '#15803d', fontWeight: 600 }}>修订建议模式：编辑将生成待确认建议</span>
                 )}
                 {doc.sourcePath && <span>工作区：{doc.sourcePath}</span>}
@@ -987,6 +1125,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     className="sessivra-doc-block-btn"
                     style={{ width: 'auto', padding: '0 6px', fontSize: 11 }}
                     onClick={() => {
+                      setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
                       setAddingTab(true);
                       setNewTabTitle('');
                     }}
@@ -996,42 +1135,96 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 )}
               </div>
 
-              <RichDocEditor
-                content={localContent}
-                mode={snap.mode}
-                comments={tabComments}
-                suggestions={pendingSuggestions}
-                selectedCommentId={snap.selectedCommentId}
-                onSelectComment={id => store.selectComment(id)}
-                onChangeContent={handleContentChange}
-                onProposeEdit={(oldText, newText) => {
-                  void store.addSuggestion({ oldText, newText, reason: '修订建议模式编辑' });
-                }}
-                onDecideSuggestion={(id, decision) => {
-                  void store.decideSuggestion(id, decision);
-                }}
-                onQuickRewrite={(blockText, instruction) => {
-                  const finalInstruction =
-                    snap.mode === 'suggest'
-                      ? `${instruction}（请使用 doc_suggest 提出修改建议，不要直接覆盖原文。）`
-                      : instruction;
-                  void dispatchFeedback(
-                    buildAiFeedbackPrompt({
-                      docId: doc.id,
-                      title: doc.title,
-                      quote: blockText,
-                      userMessage: finalInstruction,
-                    }),
-                  );
-                }}
-                onCustomAskBlock={blockText => {
-                  setComposer({ kind: 'ask', quote: blockText, text: '', sendToAi: true });
-                }}
-              />
+              {activeKind === 'sheet' ? (
+                snap.mode === 'source' ? (
+                  <textarea
+                    className="sessivra-doc-source-area"
+                    aria-label="表格 JSON 源码编辑器"
+                    value={localContent}
+                    onChange={e => handleContentChange(e.target.value)}
+                    spellCheck={false}
+                  />
+                ) : (
+                  <DocSheetEditor
+                    content={localContent}
+                    readOnly={snap.mode === 'review'}
+                    comments={tabComments}
+                    onSelectComment={id => store.selectComment(id)}
+                    onChangeContent={handleContentChange}
+                    onRequestComment={(anchorRef, quote) => {
+                      setComposer({
+                        kind: 'comment',
+                        quote,
+                        anchor: anchorFromRef(anchorRef),
+                        text: '',
+                        sendToAi: true,
+                      });
+                    }}
+                    onRequestAskAi={(anchorRef, quote, instruction) => {
+                      if (instruction) {
+                        void dispatchFeedback(
+                          buildAiFeedbackPrompt({
+                            docId: doc.id,
+                            title: doc.title,
+                            kind: 'sheet',
+                            tabId: activeTab?.id,
+                            anchorRef,
+                            quote,
+                            userMessage: instruction,
+                          }),
+                        );
+                      } else {
+                        setComposer({
+                          kind: 'ask',
+                          quote,
+                          anchor: anchorFromRef(anchorRef),
+                          text: '',
+                          sendToAi: true,
+                        });
+                      }
+                    }}
+                  />
+                )
+              ) : (
+                <RichDocEditor
+                  content={localContent}
+                  mode={snap.mode}
+                  comments={tabComments}
+                  suggestions={pendingSuggestions}
+                  selectedCommentId={snap.selectedCommentId}
+                  onSelectComment={id => store.selectComment(id)}
+                  onChangeContent={handleContentChange}
+                  onProposeEdit={(oldText, newText) => {
+                    void store.addSuggestion({ oldText, newText, reason: '修订建议模式编辑' });
+                  }}
+                  onDecideSuggestion={(id, decision) => {
+                    void store.decideSuggestion(id, decision);
+                  }}
+                  onQuickRewrite={(blockText, instruction) => {
+                    const finalInstruction =
+                      snap.mode === 'suggest'
+                        ? `${instruction}（请使用 doc_suggest 提出修改建议，不要直接覆盖原文。）`
+                        : instruction;
+                    void dispatchFeedback(
+                      buildAiFeedbackPrompt({
+                        docId: doc.id,
+                        title: doc.title,
+                        kind: 'doc',
+                        tabId: activeTab?.id,
+                        quote: blockText,
+                        userMessage: finalInstruction,
+                      }),
+                    );
+                  }}
+                  onCustomAskBlock={blockText => {
+                    setComposer({ kind: 'ask', quote: blockText, text: '', sendToAi: true });
+                  }}
+                />
+              )}
             </div>
 
             {/* Floating Selection Popover */}
-            {selectionBar && (
+            {selectionBar && activeKind === 'doc' && (
               <div
                 className="sessivra-doc-selection-bar"
                 style={{ top: selectionBar.top, left: selectionBar.left }}
@@ -1065,7 +1258,13 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               <div className="sessivra-doc-composer-pop" data-sessivra-doc-composer={composer.kind}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <strong style={{ fontSize: 12.5 }}>
-                    {composer.kind === 'comment' ? '添加行内批注' : '针对选中内容问 AI'}
+                    {composer.kind === 'comment'
+                      ? composer.anchor?.ref
+                        ? `添加批注 (${composer.anchor.ref})`
+                        : '添加行内批注'
+                      : composer.anchor?.ref
+                        ? `针对 ${composer.anchor.ref} 问 AI`
+                        : '针对选中内容问 AI'}
                   </strong>
                   <button type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setComposer(null)}>
                     ×
@@ -1115,8 +1314,9 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               </div>
             )}
 
-            {/* Bottom Floating Toolbar */}
-            <div className="sessivra-doc-toolbar" role="toolbar" aria-label="文档快捷工具栏">
+            {/* Bottom Floating Toolbar (Doc mode only) */}
+            {activeKind === 'doc' && (
+              <div className="sessivra-doc-toolbar" role="toolbar" aria-label="文档快捷工具栏">
               <button type="button" className="sessivra-doc-tool-btn" title="插入二级标题" onClick={() => insertSnippet('## 新章节标题')}>
                 T<sub>T</sub>
               </button>
@@ -1179,7 +1379,8 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               >
                 ✨ 问 AI
               </button>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Right Inspector: Comments / Suggestions / Version History */}
@@ -1369,7 +1570,11 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           <div className="sessivra-doc-modal" onClick={e => e.stopPropagation()} role="dialog" aria-label="工作区文件">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong style={{ fontSize: 13.5 }}>
-                {workspaceModal === 'import' ? '从工作区导入 Markdown 文件' : '保存到工作区 Markdown 文件'}
+                {workspaceModal === 'import'
+                  ? '从工作区导入文件 (.md / .csv)'
+                  : activeKind === 'sheet'
+                    ? '保存表格到工作区 (.csv / .md)'
+                    : '保存到工作区 Markdown 文件'}
               </strong>
               <button type="button" className="sessivra-doc-icon-btn" aria-label="关闭弹窗" onClick={() => setWorkspaceModal(null)}>
                 ×
@@ -1380,7 +1585,13 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
             </div>
             <input
               className="sessivra-doc-edit-input"
-              placeholder={workspaceModal === 'import' ? '相对路径，例如 docs/spec.md' : '相对路径，例如 docs/proposal.md'}
+              placeholder={
+                workspaceModal === 'import'
+                  ? '相对路径，例如 docs/spec.md 或 data/budget.csv'
+                  : activeKind === 'sheet'
+                    ? '相对路径，例如 data/budget.csv 或 docs/table.md'
+                    : '相对路径，例如 docs/proposal.md'
+              }
               value={workspacePathInput}
               onChange={e => setWorkspacePathInput(e.target.value)}
               onKeyDown={e => {

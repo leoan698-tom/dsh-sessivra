@@ -16,6 +16,7 @@ import {
   docRestoreVersionInput,
   docSaveWorkspaceInput,
   docSetCommentStatusInput,
+  docSheetPatchInput,
   docUpdateInput,
 } from './doc-contract.js';
 import type { DocsService } from './docs.js';
@@ -67,6 +68,7 @@ export class SessivraDocsRemote extends TypertRemoteService {
       sessionId: input.sessionId,
       workspace: cwd,
       title: input.title,
+      kind: input.kind,
       content: input.content,
       tabs: input.tabs,
       author: 'user',
@@ -84,6 +86,26 @@ export class SessivraDocsRemote extends TypertRemoteService {
       title: input.title,
       content: input.content,
       summary: input.summary,
+    });
+  }
+
+  @Remote patchSheet(raw: unknown) {
+    this.owner();
+    const input = docSheetPatchInput.parse(raw);
+    return this.docs.patchSheet({
+      docId: input.docId,
+      expectedRevision: input.expectedRevision,
+      author: 'user',
+      tabId: input.tabId,
+      title: input.title,
+      summary: input.summary,
+      patch: {
+        upsertColumns: input.upsertColumns,
+        deleteColumnIds: input.deleteColumnIds,
+        setCells: input.setCells,
+        appendRows: input.appendRows,
+        deleteRowIndices: input.deleteRowIndices,
+      },
     });
   }
 
@@ -142,6 +164,7 @@ export class SessivraDocsRemote extends TypertRemoteService {
       tabId: input.tabId,
       quote: input.quote,
       occurrence: input.occurrence,
+      anchor: input.anchor,
       body: input.body,
       sendToAi: input.sendToAi,
     });

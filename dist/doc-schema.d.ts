@@ -13,9 +13,34 @@ export declare const docAuthorSchema: z.ZodEnum<{
     user: "user";
 }>;
 export type DocAuthor = z.infer<typeof docAuthorSchema>;
+export declare const docKindSchema: z.ZodEnum<{
+    doc: "doc";
+    sheet: "sheet";
+    board: "board";
+}>;
+export type DocKind = z.infer<typeof docKindSchema>;
+export declare const docCommentAnchorSchema: z.ZodObject<{
+    type: z.ZodEnum<{
+        text: "text";
+        cell: "cell";
+        range: "range";
+        node: "node";
+        edge: "edge";
+        point: "point";
+    }>;
+    ref: z.ZodOptional<z.ZodString>;
+    x: z.ZodOptional<z.ZodNumber>;
+    y: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strict>;
+export type DocCommentAnchor = z.infer<typeof docCommentAnchorSchema>;
 export declare const docTabSchema: z.ZodObject<{
     id: z.ZodString;
     title: z.ZodString;
+    kind: z.ZodOptional<z.ZodEnum<{
+        doc: "doc";
+        sheet: "sheet";
+        board: "board";
+    }>>;
     content: z.ZodString;
 }, z.core.$strict>;
 export type DocTab = z.infer<typeof docTabSchema>;
@@ -42,10 +67,20 @@ export type DocSuggestion = z.infer<typeof docSuggestionSchema>;
 export declare const docVersionSnapshotSchema: z.ZodObject<{
     revision: z.ZodNumber;
     title: z.ZodString;
+    kind: z.ZodOptional<z.ZodEnum<{
+        doc: "doc";
+        sheet: "sheet";
+        board: "board";
+    }>>;
     content: z.ZodString;
     tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         title: z.ZodString;
+        kind: z.ZodOptional<z.ZodEnum<{
+            doc: "doc";
+            sheet: "sheet";
+            board: "board";
+        }>>;
         content: z.ZodString;
     }, z.core.$strict>>>;
     author: z.ZodEnum<{
@@ -72,6 +107,19 @@ export declare const docCommentSchema: z.ZodObject<{
     tabId: z.ZodOptional<z.ZodString>;
     quote: z.ZodString;
     occurrence: z.ZodDefault<z.ZodNumber>;
+    anchor: z.ZodOptional<z.ZodObject<{
+        type: z.ZodEnum<{
+            text: "text";
+            cell: "cell";
+            range: "range";
+            node: "node";
+            edge: "edge";
+            point: "point";
+        }>;
+        ref: z.ZodOptional<z.ZodString>;
+        x: z.ZodOptional<z.ZodNumber>;
+        y: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strict>>;
     author: z.ZodEnum<{
         assistant: "assistant";
         user: "user";
@@ -101,10 +149,20 @@ export declare const docRecordSchema: z.ZodObject<{
     sessionId: z.ZodString;
     workspace: z.ZodNullable<z.ZodString>;
     title: z.ZodString;
+    kind: z.ZodOptional<z.ZodEnum<{
+        doc: "doc";
+        sheet: "sheet";
+        board: "board";
+    }>>;
     content: z.ZodString;
     tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         title: z.ZodString;
+        kind: z.ZodOptional<z.ZodEnum<{
+            doc: "doc";
+            sheet: "sheet";
+            board: "board";
+        }>>;
         content: z.ZodString;
     }, z.core.$strict>>>;
     revision: z.ZodNumber;
@@ -124,6 +182,19 @@ export declare const docRecordSchema: z.ZodObject<{
         tabId: z.ZodOptional<z.ZodString>;
         quote: z.ZodString;
         occurrence: z.ZodDefault<z.ZodNumber>;
+        anchor: z.ZodOptional<z.ZodObject<{
+            type: z.ZodEnum<{
+                text: "text";
+                cell: "cell";
+                range: "range";
+                node: "node";
+                edge: "edge";
+                point: "point";
+            }>;
+            ref: z.ZodOptional<z.ZodString>;
+            x: z.ZodOptional<z.ZodNumber>;
+            y: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
         author: z.ZodEnum<{
             assistant: "assistant";
             user: "user";
@@ -169,10 +240,20 @@ export declare const docRecordSchema: z.ZodObject<{
     history: z.ZodOptional<z.ZodArray<z.ZodObject<{
         revision: z.ZodNumber;
         title: z.ZodString;
+        kind: z.ZodOptional<z.ZodEnum<{
+            doc: "doc";
+            sheet: "sheet";
+            board: "board";
+        }>>;
         content: z.ZodString;
         tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             title: z.ZodString;
+            kind: z.ZodOptional<z.ZodEnum<{
+                doc: "doc";
+                sheet: "sheet";
+                board: "board";
+            }>>;
             content: z.ZodString;
         }, z.core.$strict>>>;
         author: z.ZodEnum<{
@@ -184,16 +265,27 @@ export declare const docRecordSchema: z.ZodObject<{
     }, z.core.$strict>>>;
 }, z.core.$strict>;
 export type DocRecord = z.infer<typeof docRecordSchema>;
+export declare function resolveDocKind(doc: Pick<DocRecord, 'kind' | 'tabs'> | undefined, tabId?: string): DocKind;
 export declare const docStateSchema: z.ZodObject<{
     docs: z.ZodRecord<z.ZodString, z.ZodObject<{
         id: z.ZodString;
         sessionId: z.ZodString;
         workspace: z.ZodNullable<z.ZodString>;
         title: z.ZodString;
+        kind: z.ZodOptional<z.ZodEnum<{
+            doc: "doc";
+            sheet: "sheet";
+            board: "board";
+        }>>;
         content: z.ZodString;
         tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             title: z.ZodString;
+            kind: z.ZodOptional<z.ZodEnum<{
+                doc: "doc";
+                sheet: "sheet";
+                board: "board";
+            }>>;
             content: z.ZodString;
         }, z.core.$strict>>>;
         revision: z.ZodNumber;
@@ -213,6 +305,19 @@ export declare const docStateSchema: z.ZodObject<{
             tabId: z.ZodOptional<z.ZodString>;
             quote: z.ZodString;
             occurrence: z.ZodDefault<z.ZodNumber>;
+            anchor: z.ZodOptional<z.ZodObject<{
+                type: z.ZodEnum<{
+                    text: "text";
+                    cell: "cell";
+                    range: "range";
+                    node: "node";
+                    edge: "edge";
+                    point: "point";
+                }>;
+                ref: z.ZodOptional<z.ZodString>;
+                x: z.ZodOptional<z.ZodNumber>;
+                y: z.ZodOptional<z.ZodNumber>;
+            }, z.core.$strict>>;
             author: z.ZodEnum<{
                 assistant: "assistant";
                 user: "user";
@@ -258,10 +363,20 @@ export declare const docStateSchema: z.ZodObject<{
         history: z.ZodOptional<z.ZodArray<z.ZodObject<{
             revision: z.ZodNumber;
             title: z.ZodString;
+            kind: z.ZodOptional<z.ZodEnum<{
+                doc: "doc";
+                sheet: "sheet";
+                board: "board";
+            }>>;
             content: z.ZodString;
             tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
                 id: z.ZodString;
                 title: z.ZodString;
+                kind: z.ZodOptional<z.ZodEnum<{
+                    doc: "doc";
+                    sheet: "sheet";
+                    board: "board";
+                }>>;
                 content: z.ZodString;
             }, z.core.$strict>>>;
             author: z.ZodEnum<{
@@ -285,10 +400,20 @@ export declare const docDomainSpec: {
                 sessionId: z.ZodString;
                 workspace: z.ZodNullable<z.ZodString>;
                 title: z.ZodString;
+                kind: z.ZodOptional<z.ZodEnum<{
+                    doc: "doc";
+                    sheet: "sheet";
+                    board: "board";
+                }>>;
                 content: z.ZodString;
                 tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
                     id: z.ZodString;
                     title: z.ZodString;
+                    kind: z.ZodOptional<z.ZodEnum<{
+                        doc: "doc";
+                        sheet: "sheet";
+                        board: "board";
+                    }>>;
                     content: z.ZodString;
                 }, z.core.$strict>>>;
                 revision: z.ZodNumber;
@@ -308,6 +433,19 @@ export declare const docDomainSpec: {
                     tabId: z.ZodOptional<z.ZodString>;
                     quote: z.ZodString;
                     occurrence: z.ZodDefault<z.ZodNumber>;
+                    anchor: z.ZodOptional<z.ZodObject<{
+                        type: z.ZodEnum<{
+                            text: "text";
+                            cell: "cell";
+                            range: "range";
+                            node: "node";
+                            edge: "edge";
+                            point: "point";
+                        }>;
+                        ref: z.ZodOptional<z.ZodString>;
+                        x: z.ZodOptional<z.ZodNumber>;
+                        y: z.ZodOptional<z.ZodNumber>;
+                    }, z.core.$strict>>;
                     author: z.ZodEnum<{
                         assistant: "assistant";
                         user: "user";
@@ -353,10 +491,20 @@ export declare const docDomainSpec: {
                 history: z.ZodOptional<z.ZodArray<z.ZodObject<{
                     revision: z.ZodNumber;
                     title: z.ZodString;
+                    kind: z.ZodOptional<z.ZodEnum<{
+                        doc: "doc";
+                        sheet: "sheet";
+                        board: "board";
+                    }>>;
                     content: z.ZodString;
                     tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
                         id: z.ZodString;
                         title: z.ZodString;
+                        kind: z.ZodOptional<z.ZodEnum<{
+                            doc: "doc";
+                            sheet: "sheet";
+                            board: "board";
+                        }>>;
                         content: z.ZodString;
                     }, z.core.$strict>>>;
                     author: z.ZodEnum<{

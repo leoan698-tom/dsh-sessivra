@@ -14,10 +14,24 @@ export const DOC_MAX_HISTORY = 30;
 export const docAuthorSchema = z.enum(['user', 'assistant']);
 export type DocAuthor = z.infer<typeof docAuthorSchema>;
 
+export const docKindSchema = z.enum(['doc', 'sheet', 'board']);
+export type DocKind = z.infer<typeof docKindSchema>;
+
+export const docCommentAnchorSchema = z
+  .object({
+    type: z.enum(['text', 'cell', 'range', 'node', 'edge', 'point']),
+    ref: z.string().min(1).max(160).optional(),
+    x: z.number().optional(),
+    y: z.number().optional(),
+  })
+  .strict();
+export type DocCommentAnchor = z.infer<typeof docCommentAnchorSchema>;
+
 export const docTabSchema = z
   .object({
     id: z.string().min(1).max(160),
     title: z.string().min(1).max(120),
+    kind: docKindSchema.optional(),
     content: z.string().max(DOC_CONTENT_MAX),
   })
   .strict();
@@ -43,6 +57,7 @@ export const docVersionSnapshotSchema = z
   .object({
     revision: z.number().int().positive(),
     title: z.string().min(1).max(DOC_TITLE_MAX),
+    kind: docKindSchema.optional(),
     content: z.string().max(DOC_CONTENT_MAX),
     tabs: z.array(docTabSchema).max(DOC_MAX_TABS).optional(),
     author: docAuthorSchema,
@@ -69,6 +84,7 @@ export const docCommentSchema = z
     tabId: z.string().min(1).max(160).optional(),
     quote: z.string().min(1).max(DOC_QUOTE_MAX),
     occurrence: z.number().int().min(0).default(0),
+    anchor: docCommentAnchorSchema.optional(),
     author: docAuthorSchema,
     body: z.string().min(1).max(DOC_COMMENT_MAX),
     createdAt: z.number().int(),
@@ -86,6 +102,7 @@ export const docRecordSchema = z
     sessionId: z.string().min(1).max(160),
     workspace: z.string().nullable(),
     title: z.string().min(1).max(DOC_TITLE_MAX),
+    kind: docKindSchema.optional(),
     content: z.string().max(DOC_CONTENT_MAX),
     tabs: z.array(docTabSchema).max(DOC_MAX_TABS).optional(),
     revision: z.number().int().positive(),
@@ -100,6 +117,15 @@ export const docRecordSchema = z
   })
   .strict();
 export type DocRecord = z.infer<typeof docRecordSchema>;
+
+export function resolveDocKind(doc: Pick<DocRecord, 'kind' | 'tabs'> | undefined, tabId?: string): DocKind {
+  if (!doc) return 'doc';
+  if (doc.tabs?.length) {
+    const tab = tabId ? doc.tabs.find(t => t.id === tabId) ?? doc.tabs[0] : doc.tabs[0];
+    return tab?.kind ?? doc.kind ?? 'doc';
+  }
+  return doc.kind ?? 'doc';
+}
 
 export const docStateSchema = z
   .object({

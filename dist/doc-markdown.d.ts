@@ -54,6 +54,9 @@ export declare function renderDocHtmlExport(title: string, content: string): str
 export declare function buildAiFeedbackPrompt(input: {
     docId: string;
     title: string;
+    kind?: 'doc' | 'sheet' | 'board';
+    tabId?: string;
+    anchorRef?: string;
     commentId?: string;
     quote?: string;
     userMessage: string;

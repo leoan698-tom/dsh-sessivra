@@ -1,4 +1,5 @@
-import { type DocAuthor, type DocComment, type DocRecord, type DocState, type DocSuggestion, type DocTab } from './doc-schema.js';
+import { type DocAuthor, type DocComment, type DocCommentAnchor, type DocKind, type DocRecord, type DocState, type DocSuggestion, type DocTab } from './doc-schema.js';
+import { type SheetPatch } from './doc-sheet-formula.js';
 export interface DocStoreAdapter {
     read(): DocState;
     write(state: DocState): Promise<void>;
@@ -8,6 +9,7 @@ export interface DocSummary {
     sessionId: string;
     workspace: string | null;
     title: string;
+    kind: DocKind;
     revision: number;
     createdBy: DocAuthor;
     lastEditedBy: DocAuthor;
@@ -48,9 +50,11 @@ export declare class DocsService {
         sessionId: string;
         workspace: string | null;
         title: string;
+        kind?: DocKind;
         content?: string;
         tabs?: {
             title: string;
+            kind?: DocKind;
             content: string;
         }[];
         author: DocAuthor;
@@ -58,6 +62,7 @@ export declare class DocsService {
         comments?: {
             quote: string;
             occurrence?: number;
+            anchor?: DocCommentAnchor;
             body: string;
             tabId?: string;
         }[];
@@ -72,6 +77,15 @@ export declare class DocsService {
         edits?: DocTextEdit[];
         summary?: string;
     }): Promise<DocRecord>;
+    patchSheet(input: {
+        docId: string;
+        expectedRevision: number;
+        author: DocAuthor;
+        tabId?: string;
+        title?: string;
+        summary?: string;
+        patch: SheetPatch;
+    }): Promise<DocRecord>;
     remove(docId: string): Promise<{
         deleted: true;
         docId: string;
@@ -82,6 +96,7 @@ export declare class DocsService {
         action: 'add' | 'rename' | 'remove';
         tabId?: string;
         title?: string;
+        kind?: DocKind;
         content?: string;
     }): Promise<{
         doc: DocRecord;
@@ -119,6 +134,7 @@ export declare class DocsService {
         tabId?: string;
         quote: string;
         occurrence?: number;
+        anchor?: DocCommentAnchor;
         body: string;
         sendToAi?: boolean;
     }): Promise<{

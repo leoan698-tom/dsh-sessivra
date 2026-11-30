@@ -6,9 +6,19 @@ export declare const docListQuery: z.ZodObject<{
 export declare const docCreateInput: z.ZodObject<{
     sessionId: z.ZodString;
     title: z.ZodString;
+    kind: z.ZodOptional<z.ZodEnum<{
+        doc: "doc";
+        sheet: "sheet";
+        board: "board";
+    }>>;
     content: z.ZodDefault<z.ZodString>;
     tabs: z.ZodOptional<z.ZodArray<z.ZodObject<{
         title: z.ZodString;
+        kind: z.ZodOptional<z.ZodEnum<{
+            doc: "doc";
+            sheet: "sheet";
+            board: "board";
+        }>>;
         content: z.ZodString;
     }, z.core.$strict>>>;
 }, z.core.$strict>;
@@ -25,6 +35,19 @@ export declare const docAddCommentInput: z.ZodObject<{
     tabId: z.ZodOptional<z.ZodString>;
     quote: z.ZodString;
     occurrence: z.ZodOptional<z.ZodNumber>;
+    anchor: z.ZodOptional<z.ZodObject<{
+        type: z.ZodEnum<{
+            text: "text";
+            cell: "cell";
+            range: "range";
+            node: "node";
+            edge: "edge";
+            point: "point";
+        }>;
+        ref: z.ZodOptional<z.ZodString>;
+        x: z.ZodOptional<z.ZodNumber>;
+        y: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strict>>;
     body: z.ZodString;
     sendToAi: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strict>;
@@ -70,6 +93,11 @@ export declare const docManageTabInput: z.ZodDiscriminatedUnion<[z.ZodObject<{
     docId: z.ZodString;
     action: z.ZodLiteral<"add">;
     title: z.ZodString;
+    kind: z.ZodOptional<z.ZodEnum<{
+        doc: "doc";
+        sheet: "sheet";
+        board: "board";
+    }>>;
     content: z.ZodOptional<z.ZodString>;
 }, z.core.$strict>, z.ZodObject<{
     docId: z.ZodString;
@@ -81,6 +109,37 @@ export declare const docManageTabInput: z.ZodDiscriminatedUnion<[z.ZodObject<{
     action: z.ZodLiteral<"remove">;
     tabId: z.ZodString;
 }, z.core.$strict>], "action">;
+export declare const docSheetPatchInput: z.ZodObject<{
+    docId: z.ZodString;
+    expectedRevision: z.ZodNumber;
+    tabId: z.ZodOptional<z.ZodString>;
+    title: z.ZodOptional<z.ZodString>;
+    summary: z.ZodOptional<z.ZodString>;
+    upsertColumns: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodOptional<z.ZodString>;
+        index: z.ZodOptional<z.ZodNumber>;
+        title: z.ZodString;
+        width: z.ZodOptional<z.ZodNumber>;
+        align: z.ZodOptional<z.ZodEnum<{
+            center: "center";
+            left: "left";
+            right: "right";
+        }>>;
+        format: z.ZodOptional<z.ZodEnum<{
+            number: "number";
+            text: "text";
+            percent: "percent";
+            currency: "currency";
+        }>>;
+    }, z.core.$strict>>>;
+    deleteColumnIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    setCells: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        ref: z.ZodString;
+        value: z.ZodString;
+    }, z.core.$strict>>>;
+    appendRows: z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodString>>>;
+    deleteRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+}, z.core.$strict>;
 export declare const docImportWorkspaceInput: z.ZodObject<{
     sessionId: z.ZodString;
     relativePath: z.ZodString;
@@ -104,6 +163,7 @@ export type DocAddSuggestionInput = z.infer<typeof docAddSuggestionInput>;
 export type DocDecideSuggestionInput = z.infer<typeof docDecideSuggestionInput>;
 export type DocRestoreVersionInput = z.infer<typeof docRestoreVersionInput>;
 export type DocManageTabInput = z.infer<typeof docManageTabInput>;
+export type DocSheetPatchInput = z.infer<typeof docSheetPatchInput>;
 export type DocImportWorkspaceInput = z.infer<typeof docImportWorkspaceInput>;
 export type DocSaveWorkspaceInput = z.infer<typeof docSaveWorkspaceInput>;
 export type DocListWorkspaceFilesInput = z.infer<typeof docListWorkspaceFilesInput>;

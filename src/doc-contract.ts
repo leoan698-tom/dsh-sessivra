@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { DOC_COMMENT_MAX, DOC_CONTENT_MAX, DOC_QUOTE_MAX, DOC_TITLE_MAX } from './doc-schema.js';
+import {
+  DOC_COMMENT_MAX,
+  DOC_CONTENT_MAX,
+  DOC_QUOTE_MAX,
+  DOC_TITLE_MAX,
+  docCommentAnchorSchema,
+  docKindSchema,
+} from './doc-schema.js';
+import { SHEET_CELL_MAX, SHEET_MAX_COLS, SHEET_MAX_ROWS, sheetCellAlignSchema, sheetCellFormatSchema } from './doc-sheet-formula.js';
 
 const id = z.string().trim().min(1).max(160);
 const title = z.string().trim().min(1).max(DOC_TITLE_MAX);
@@ -20,8 +28,9 @@ export const docCreateInput = z
   .object({
     sessionId: id,
     title,
+    kind: docKindSchema.optional(),
     content: content.default(''),
-    tabs: z.array(z.object({ title: tabTitle, content }).strict()).max(16).optional(),
+    tabs: z.array(z.object({ title: tabTitle, kind: docKindSchema.optional(), content }).strict()).max(16).optional(),
   })
   .strict();
 
@@ -42,6 +51,7 @@ export const docAddCommentInput = z
     tabId: id.optional(),
     quote,
     occurrence: z.number().int().min(0).optional(),
+    anchor: docCommentAnchorSchema.optional(),
     body,
     sendToAi: z.boolean().optional(),
   })
@@ -99,10 +109,49 @@ export const docRestoreVersionInput = z
 
 export const docManageTabInput = z
   .discriminatedUnion('action', [
-    z.object({ docId: id, action: z.literal('add'), title: tabTitle, content: content.optional() }).strict(),
+    z.object({ docId: id, action: z.literal('add'), title: tabTitle, kind: docKindSchema.optional(), content: content.optional() }).strict(),
     z.object({ docId: id, action: z.literal('rename'), tabId: id, title: tabTitle }).strict(),
     z.object({ docId: id, action: z.literal('remove'), tabId: id }).strict(),
   ]);
+
+export const docSheetPatchInput = z
+  .object({
+    docId: id,
+    expectedRevision: z.number().int().positive(),
+    tabId: id.optional(),
+    title: title.optional(),
+    summary: z.string().max(300).optional(),
+    upsertColumns: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(64).optional(),
+            index: z.number().int().min(0).max(SHEET_MAX_COLS - 1).optional(),
+            title: tabTitle,
+            width: z.number().int().min(60).max(600).optional(),
+            align: sheetCellAlignSchema.optional(),
+            format: sheetCellFormatSchema.optional(),
+          })
+          .strict(),
+      )
+      .max(SHEET_MAX_COLS)
+      .optional(),
+    deleteColumnIds: z.array(z.string().min(1).max(64)).max(SHEET_MAX_COLS).optional(),
+    setCells: z
+      .array(
+        z
+          .object({
+            ref: z.string().trim().min(2).max(16),
+            value: z.string().max(SHEET_CELL_MAX),
+          })
+          .strict(),
+      )
+      .max(SHEET_MAX_ROWS)
+      .optional(),
+    appendRows: z.array(z.array(z.string().max(SHEET_CELL_MAX)).max(SHEET_MAX_COLS)).max(200).optional(),
+    deleteRowIndices: z.array(z.number().int().min(1).max(SHEET_MAX_ROWS)).max(200).optional(),
+  })
+  .strict();
 
 export const docImportWorkspaceInput = z
   .object({
@@ -136,6 +185,7 @@ export type DocAddSuggestionInput = z.infer<typeof docAddSuggestionInput>;
 export type DocDecideSuggestionInput = z.infer<typeof docDecideSuggestionInput>;
 export type DocRestoreVersionInput = z.infer<typeof docRestoreVersionInput>;
 export type DocManageTabInput = z.infer<typeof docManageTabInput>;
+export type DocSheetPatchInput = z.infer<typeof docSheetPatchInput>;
 export type DocImportWorkspaceInput = z.infer<typeof docImportWorkspaceInput>;
 export type DocSaveWorkspaceInput = z.infer<typeof docSaveWorkspaceInput>;
 export type DocListWorkspaceFilesInput = z.infer<typeof docListWorkspaceFilesInput>;

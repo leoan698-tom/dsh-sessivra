@@ -34,7 +34,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { workspace } from './core.js';
-import { docAddCommentInput, docAddSuggestionInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docUpdateInput, } from './doc-contract.js';
+import { docAddCommentInput, docAddSuggestionInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docSheetPatchInput, docUpdateInput, } from './doc-contract.js';
 let SessivraDocsRemote = (() => {
     let _classSuper = TypertRemoteService;
     let _instanceExtraInitializers = [];
@@ -42,7 +42,8 @@ let SessivraDocsRemote = (() => {
     let _get_decorators;
     let _create_decorators;
     let _update_decorators;
-    let _remove_decorators;
+    let _patchSheet_decorators;
+    let _deleteDoc_decorators;
     let _manageTab_decorators;
     let _addSuggestion_decorators;
     let _decideSuggestion_decorators;
@@ -61,7 +62,8 @@ let SessivraDocsRemote = (() => {
             _get_decorators = [Remote];
             _create_decorators = [Remote];
             _update_decorators = [Remote];
-            _remove_decorators = [Remote];
+            _patchSheet_decorators = [Remote];
+            _deleteDoc_decorators = [Remote];
             _manageTab_decorators = [Remote];
             _addSuggestion_decorators = [Remote];
             _decideSuggestion_decorators = [Remote];
@@ -77,7 +79,8 @@ let SessivraDocsRemote = (() => {
             __esDecorate(this, null, _get_decorators, { kind: "method", name: "get", static: false, private: false, access: { has: obj => "get" in obj, get: obj => obj.get }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _create_decorators, { kind: "method", name: "create", static: false, private: false, access: { has: obj => "create" in obj, get: obj => obj.create }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _update_decorators, { kind: "method", name: "update", static: false, private: false, access: { has: obj => "update" in obj, get: obj => obj.update }, metadata: _metadata }, null, _instanceExtraInitializers);
-            __esDecorate(this, null, _remove_decorators, { kind: "method", name: "remove", static: false, private: false, access: { has: obj => "remove" in obj, get: obj => obj.remove }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _patchSheet_decorators, { kind: "method", name: "patchSheet", static: false, private: false, access: { has: obj => "patchSheet" in obj, get: obj => obj.patchSheet }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _deleteDoc_decorators, { kind: "method", name: "deleteDoc", static: false, private: false, access: { has: obj => "deleteDoc" in obj, get: obj => obj.deleteDoc }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _manageTab_decorators, { kind: "method", name: "manageTab", static: false, private: false, access: { has: obj => "manageTab" in obj, get: obj => obj.manageTab }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _addSuggestion_decorators, { kind: "method", name: "addSuggestion", static: false, private: false, access: { has: obj => "addSuggestion" in obj, get: obj => obj.addSuggestion }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _decideSuggestion_decorators, { kind: "method", name: "decideSuggestion", static: false, private: false, access: { has: obj => "decideSuggestion" in obj, get: obj => obj.decideSuggestion }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -135,6 +138,7 @@ let SessivraDocsRemote = (() => {
                 sessionId: input.sessionId,
                 workspace: cwd,
                 title: input.title,
+                kind: input.kind,
                 content: input.content,
                 tabs: input.tabs,
                 author: 'user',
@@ -153,7 +157,26 @@ let SessivraDocsRemote = (() => {
                 summary: input.summary,
             });
         }
-        remove(docId) {
+        patchSheet(raw) {
+            this.owner();
+            const input = docSheetPatchInput.parse(raw);
+            return this.docs.patchSheet({
+                docId: input.docId,
+                expectedRevision: input.expectedRevision,
+                author: 'user',
+                tabId: input.tabId,
+                title: input.title,
+                summary: input.summary,
+                patch: {
+                    upsertColumns: input.upsertColumns,
+                    deleteColumnIds: input.deleteColumnIds,
+                    setCells: input.setCells,
+                    appendRows: input.appendRows,
+                    deleteRowIndices: input.deleteRowIndices,
+                },
+            });
+        }
+        deleteDoc(docId) {
             this.owner();
             return this.docs.remove(docId);
         }
@@ -203,6 +226,7 @@ let SessivraDocsRemote = (() => {
                 tabId: input.tabId,
                 quote: input.quote,
                 occurrence: input.occurrence,
+                anchor: input.anchor,
                 body: input.body,
                 sendToAi: input.sendToAi,
             });

@@ -5,8 +5,31 @@ import type {} from '@deepseek-ai/dsh-system-prompt';
 import { z } from 'zod';
 import { workspace } from './core.js';
 import { docManageTabInput } from './doc-contract.js';
-import { DOC_COMMENT_MAX, DOC_CONTENT_MAX, DOC_MAX_TABS, DOC_QUOTE_MAX, DOC_TITLE_MAX, docDomainSpec } from './doc-schema.js';
-import { DocsService } from './docs.js';
+import {
+  DOC_COMMENT_MAX,
+  DOC_CONTENT_MAX,
+  DOC_MAX_TABS,
+  DOC_QUOTE_MAX,
+  DOC_TITLE_MAX,
+  docDomainSpec,
+  resolveDocKind,
+  type DocCommentAnchor,
+} from './doc-schema.js';
+import {
+  SHEET_CELL_MAX,
+  SHEET_MAX_COLS,
+  SHEET_MAX_ROWS,
+  createDefaultSheet,
+  evaluateSheet,
+  parseCellRef,
+  parseRangeRef,
+  parseSheetContent,
+  serializeSheetContent,
+  sheetCellAlignSchema,
+  sheetCellFormatSchema,
+  sheetToMarkdownTable,
+} from './doc-sheet-formula.js';
+import { DocsService, getDocTabContent } from './docs.js';
 import { SessivraDocsRemote } from './doc-service.js';
 import { persistWithContentionRetry } from './storage-write.js';
 
@@ -16,15 +39,30 @@ const tabTitle = z.string().trim().min(1).max(120);
 const content = z.string().max(DOC_CONTENT_MAX);
 const quote = z.string().min(1).max(DOC_QUOTE_MAX);
 const commentBody = z.string().trim().min(1).max(DOC_COMMENT_MAX);
+const anchorRefSchema = z.string().trim().min(1).max(160);
 
-const docRules = `Sessivra Docs (collaborative side-by-side documents):
-- When the user asks for a proposal, spec, plan, report, structured table, or any substantial document that benefits from side-by-side editing and review, create or update a collaborative document with doc_create / doc_update instead of dumping the entire document into chat.
-- For multi-part documents (e.g. proposal + architecture + schedule), you can organize sections into multiple tabs via tabs in doc_create or doc_manage_tab.
-- Keep your chat reply concise: summarize what you wrote or changed and point out key open questions for the user to review in the doc pane.
-- Whenever you make an uncertain assumption or want user confirmation on a specific sentence, rule, or table cell, call doc_comment with an exact quote from the document so the user sees a yellow highlight and margin comment they can reply to directly.
-- When the user asks for proposed edits / tracked changes (or when making sensitive wording changes the user should approve first), use doc_suggest instead of direct overwrite so the user can review the red/green diff and Accept or Reject each suggestion.
-- Before calling doc_update, make sure you have the latest expectedRevision (call doc_read if the user may have edited the doc or after a conflict). Prefer targeted edits (oldText/newText) for small revisions and full content only for major rewrites.
-- When the user sends feedback from a doc comment (referencing docId and commentId), apply the requested document edit with doc_update (or doc_suggest if asked for suggestions) and reply inside that thread using doc_reply_comment (set resolve=true when the feedback is fully addressed).`;
+function anchorFromRef(ref: string | undefined): DocCommentAnchor | undefined {
+  const clean = ref?.trim();
+  if (!clean) return undefined;
+  if (clean.includes(':') && parseRangeRef(clean)) {
+    return { type: 'range', ref: clean.toUpperCase() };
+  }
+  if (parseCellRef(clean)) {
+    return { type: 'cell', ref: clean.toUpperCase() };
+  }
+  return { type: 'text', ref: clean };
+}
+
+const docRules = `Sessivra Docs & Sheets (collaborative side-by-side workspace):
+- When the user asks for a proposal, spec, plan, report, or any substantial document that benefits from side-by-side editing and review, create or update a collaborative document with doc_create / doc_update instead of dumping the entire document into chat.
+- When the user asks for a spreadsheet, budget, schedule, comparison matrix, cost breakdown, or data table with formulas, set kind="sheet" in doc_create (passing sheet={ columns, rows }) or add a sheet tab via doc_manage_tab(kind="sheet"). Supported formulas: =SUM(B1:B5), =AVERAGE(...), =MIN(...), =MAX(...), =COUNT(...), =IF(...), =ROUND(...), arithmetic & A1 references (rows are 1-based: B1 is row 1 column B).
+- Use doc_sheet_patch to incrementally update cells (setCells: [{ ref: "B4", value: "=B2*C2" }]), appendRows, deleteRowIndices, or upsertColumns instead of rewriting full sheet JSON.
+- For multi-part projects (e.g. proposal + budget sheet + milestone table), combine doc and sheet tabs inside one document via tabs in doc_create or doc_manage_tab.
+- Keep your chat reply concise: summarize what you wrote or changed and point out key open questions for the user to review in the doc/sheet pane.
+- Whenever you make an uncertain assumption or want user confirmation on a specific sentence, rule, or spreadsheet cell, call doc_comment with an exact quote (and anchorRef like "B4" for sheet cells) so the user sees a highlight and margin comment they can reply to directly.
+- When the user asks for proposed edits / tracked changes on a doc, use doc_suggest instead of direct overwrite so the user can review the red/green diff and Accept or Reject each suggestion.
+- Before calling doc_update or doc_sheet_patch, make sure you have the latest expectedRevision (call doc_read if the user may have edited the doc or after a conflict).
+- When the user sends feedback from a doc/sheet comment (referencing docId and commentId), apply the requested edit with doc_update / doc_sheet_patch and reply inside that thread using doc_reply_comment (set resolve=true when addressed).`;
 
 const SUPPORTED_SCHEMA_KEYS = new Set([
   'type',
@@ -114,48 +152,97 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
 
   register(
     'doc_create',
-    'Create a new collaborative Markdown document displayed side-by-side in the user\'s Doc pane. Supports optional multi-tab structure and initial margin comments highlighting uncertain assumptions for the user to confirm.',
+    'Create a new collaborative Markdown document (kind="doc") or interactive formula spreadsheet (kind="sheet") displayed side-by-side in the user\'s Doc pane. Supports optional multi-tab structure and initial margin comments.',
     z
       .object({
         title,
+        kind: z.enum(['doc', 'sheet']).optional(),
         content: content.default(''),
-        tabs: z.array(z.object({ title: tabTitle, content }).strict()).max(DOC_MAX_TABS).optional(),
+        sheet: z
+          .object({
+            columns: z.array(tabTitle).min(1).max(SHEET_MAX_COLS),
+            rows: z.array(z.array(z.string().max(SHEET_CELL_MAX)).max(SHEET_MAX_COLS)).max(SHEET_MAX_ROWS).optional(),
+          })
+          .strict()
+          .optional(),
+        tabs: z
+          .array(z.object({ title: tabTitle, kind: z.enum(['doc', 'sheet']).optional(), content }).strict())
+          .max(DOC_MAX_TABS)
+          .optional(),
         comments: z
-          .array(z.object({ quote, occurrence: z.number().int().min(0).optional(), body: commentBody }).strict())
+          .array(
+            z
+              .object({
+                quote,
+                occurrence: z.number().int().min(0).optional(),
+                anchorRef: anchorRefSchema.optional(),
+                body: commentBody,
+              })
+              .strict(),
+          )
           .max(20)
           .optional(),
       })
       .strict(),
     async (args, exec) => {
       const agent = caller(exec.agent);
+      const effectiveKind = args.sheet ? ('sheet' as const) : args.kind;
+      const effectiveContent = args.sheet
+        ? serializeSheetContent(createDefaultSheet(args.sheet))
+        : args.content;
+      const comments = args.comments?.map(entry => {
+        const anchor = anchorFromRef(entry.anchorRef);
+        return {
+          quote: entry.quote,
+          ...(entry.occurrence !== undefined ? { occurrence: entry.occurrence } : {}),
+          ...(anchor ? { anchor } : {}),
+          body: entry.body,
+        };
+      });
       const doc = await docs.create({
         sessionId: agent.id,
         workspace: workspace(agent.session.header.cwd),
         title: args.title,
-        content: args.content,
+        ...(effectiveKind ? { kind: effectiveKind } : {}),
+        content: effectiveContent,
         tabs: args.tabs,
         author: 'assistant',
-        comments: args.comments,
+        ...(comments ? { comments } : {}),
       });
       return {
         id: doc.id,
         title: doc.title,
+        kind: doc.kind ?? 'doc',
         revision: doc.revision,
         openComments: doc.comments.length,
-        ...(doc.tabs ? { tabs: doc.tabs.map(t => ({ id: t.id, title: t.title })) } : {}),
+        ...(doc.tabs ? { tabs: doc.tabs.map(t => ({ id: t.id, title: t.title, kind: t.kind ?? 'doc' })) } : {}),
       };
     },
   );
 
   register(
     'doc_read',
-    'Read the full title, Markdown content, tabs, current revision, inline comments, pending suggestions, and version history summary of a collaborative document.',
+    'Read the full title, kind, content, tabs, current revision, inline comments, pending suggestions, and version history summary of a collaborative document or sheet (includes evaluatedMarkdown for sheets).',
     z.object({ docId: id }).strict(),
     async (args, exec) => {
       caller(exec.agent);
       const doc = docs.get(args.docId);
+      const rootKind = resolveDocKind(doc);
+      const hasSheetTab = rootKind === 'sheet' || Boolean(doc.tabs?.some(t => t.kind === 'sheet'));
+      const evaluatedMarkdown = hasSheetTab
+        ? doc.tabs?.length
+          ? doc.tabs
+              .filter(t => (t.kind ?? doc.kind ?? 'doc') === 'sheet')
+              .map(t => {
+                const parsed = parseSheetContent(t.content);
+                return `### ${t.title}\n\n${sheetToMarkdownTable(parsed, evaluateSheet(parsed))}`;
+              })
+              .join('\n\n')
+          : sheetToMarkdownTable(parseSheetContent(doc.content), evaluateSheet(parseSheetContent(doc.content)))
+        : undefined;
       return {
         ...doc,
+        ...(evaluatedMarkdown !== undefined ? { evaluatedMarkdown } : {}),
         history: (doc.history ?? []).map(h => ({
           revision: h.revision,
           title: h.title,
@@ -238,14 +325,86 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
   );
 
   register(
+    'doc_sheet_patch',
+    'Incrementally update a collaborative spreadsheet (set cells by A1 ref, append rows, delete 1-based row indices, or upsert/delete columns). Pass expectedRevision from the latest doc_create/doc_read/doc_sheet_patch.',
+    z
+      .object({
+        docId: id,
+        expectedRevision: z.number().int().positive(),
+        tabId: id.optional(),
+        title: title.optional(),
+        summary: z.string().max(300).optional(),
+        upsertColumns: z
+          .array(
+            z
+              .object({
+                id: z.string().min(1).max(64).optional(),
+                index: z.number().int().min(0).max(SHEET_MAX_COLS - 1).optional(),
+                title: tabTitle,
+                width: z.number().int().min(60).max(600).optional(),
+                align: sheetCellAlignSchema.optional(),
+                format: sheetCellFormatSchema.optional(),
+              })
+              .strict(),
+          )
+          .max(SHEET_MAX_COLS)
+          .optional(),
+        deleteColumnIds: z.array(z.string().min(1).max(64)).max(SHEET_MAX_COLS).optional(),
+        setCells: z
+          .array(
+            z
+              .object({
+                ref: z.string().trim().min(2).max(16),
+                value: z.string().max(SHEET_CELL_MAX),
+              })
+              .strict(),
+          )
+          .max(SHEET_MAX_ROWS)
+          .optional(),
+        appendRows: z.array(z.array(z.string().max(SHEET_CELL_MAX)).max(SHEET_MAX_COLS)).max(200).optional(),
+        deleteRowIndices: z.array(z.number().int().min(1).max(SHEET_MAX_ROWS)).max(200).optional(),
+      })
+      .strict(),
+    async (args, exec) => {
+      caller(exec.agent);
+      const updated = await docs.patchSheet({
+        docId: args.docId,
+        expectedRevision: args.expectedRevision,
+        author: 'assistant',
+        tabId: args.tabId,
+        title: args.title,
+        summary: args.summary,
+        patch: {
+          upsertColumns: args.upsertColumns,
+          deleteColumnIds: args.deleteColumnIds,
+          setCells: args.setCells,
+          appendRows: args.appendRows,
+          deleteRowIndices: args.deleteRowIndices,
+        },
+      });
+      const { content: tabContent } = getDocTabContent(updated, args.tabId);
+      const sheet = parseSheetContent(tabContent);
+      return {
+        id: updated.id,
+        title: updated.title,
+        revision: updated.revision,
+        rowCount: sheet.rows.length,
+        columnCount: sheet.columns.length,
+        previewMarkdown: sheetToMarkdownTable(sheet, evaluateSheet(sheet)),
+      };
+    },
+  );
+
+  register(
     'doc_manage_tab',
-    'Add, rename, or remove a tab inside a collaborative document. Pass action="add" (requires title, optional content), action="rename" (requires tabId and title), or action="remove" (requires tabId).',
+    'Add, rename, or remove a tab inside a collaborative document. Pass action="add" (requires title, optional kind="doc"|"sheet" and content), action="rename" (requires tabId and title), or action="remove" (requires tabId).',
     z
       .object({
         docId: id,
         action: z.enum(['add', 'rename', 'remove']),
         tabId: id.optional(),
         title: tabTitle.optional(),
+        kind: z.enum(['doc', 'sheet']).optional(),
         content: content.optional(),
       })
       .strict(),
@@ -257,31 +416,34 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
         docId: result.doc.id,
         revision: result.doc.revision,
         ...(result.tabId ? { tabId: result.tabId } : {}),
-        ...(result.doc.tabs ? { tabs: result.doc.tabs.map(t => ({ id: t.id, title: t.title })) } : {}),
+        ...(result.doc.tabs ? { tabs: result.doc.tabs.map(t => ({ id: t.id, title: t.title, kind: t.kind ?? 'doc' })) } : {}),
       };
     },
   );
 
   register(
     'doc_comment',
-    'Highlight an exact text quote inside a collaborative document and post an inline margin comment asking the user a clarifying question or explaining an assumption.',
+    'Highlight an exact text quote (or cell coordinate like anchorRef="B4" in a sheet) inside a collaborative document/sheet and post an inline margin comment asking the user a clarifying question.',
     z
       .object({
         docId: id,
         tabId: id.optional(),
         quote,
         occurrence: z.number().int().min(0).optional(),
+        anchorRef: anchorRefSchema.optional(),
         body: commentBody,
       })
       .strict(),
     async (args, exec) => {
       caller(exec.agent);
+      const anchor = anchorFromRef(args.anchorRef);
       const result = await docs.addComment({
         docId: args.docId,
         author: 'assistant',
         tabId: args.tabId,
         quote: args.quote,
         occurrence: args.occurrence,
+        ...(anchor ? { anchor } : {}),
         body: args.body,
       });
       return { docId: result.doc.id, revision: result.doc.revision, comment: result.comment };

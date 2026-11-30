@@ -437,18 +437,32 @@ ${body}
 export function buildAiFeedbackPrompt(input: {
   docId: string;
   title: string;
+  kind?: 'doc' | 'sheet' | 'board';
+  tabId?: string;
+  anchorRef?: string;
   commentId?: string;
   quote?: string;
   userMessage: string;
 }): string {
-  const lines = [`[协作文档反馈 · docId: ${input.docId}]`, `文档：《${input.title}》`];
+  const label = input.kind === 'sheet' ? '表格' : input.kind === 'board' ? '白板' : '文档';
+  const lines = [`[协作${label}反馈 · docId: ${input.docId}]`, `${label}：《${input.title}》`];
+  if (input.tabId) lines.push(`页签 ID：${input.tabId}`);
+  if (input.anchorRef) lines.push(`定位坐标：${input.anchorRef}`);
   if (input.quote) lines.push(`选中内容：“${input.quote}”`);
   if (input.commentId) lines.push(`批注 ID：${input.commentId}`);
   lines.push(`我的意见：${input.userMessage.trim()}`);
-  lines.push(
-    input.commentId
-      ? '请根据我的意见使用 doc_update 修改文档（如有需要），并用 doc_reply_comment 在该批注下回复确认。'
-      : '请结合该协作文档回答或直接用 doc_update 更新文档。',
-  );
+  if (input.kind === 'sheet') {
+    lines.push(
+      input.commentId
+        ? '请根据我的意见使用 doc_sheet_patch 修改表格（如有需要），并用 doc_reply_comment 在该批注下回复确认。'
+        : '请结合该协作表格回答或直接使用 doc_sheet_patch 更新单元格/公式/行列。',
+    );
+  } else {
+    lines.push(
+      input.commentId
+        ? '请根据我的意见使用 doc_update 修改文档（如有需要），并用 doc_reply_comment 在该批注下回复确认。'
+        : '请结合该协作文档回答或直接用 doc_update 更新文档。',
+    );
+  }
   return lines.join('\n');
 }
