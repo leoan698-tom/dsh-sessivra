@@ -49,10 +49,11 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
     schema: S,
     execute: (args: z.output<S>, exec: Parameters<ToolDefinition['execute']>[1]) => Promise<unknown>,
   ) => {
+    const parameters = JSON.parse(JSON.stringify(z.toJSONSchema(schema, { target: 'draft-7' }))) as ToolDefinition['parameters'];
     ctx.tools.register({
       name,
       description,
-      parameters: z.toJSONSchema(schema, { target: 'draft-7' }) as ToolDefinition['parameters'],
+      parameters,
       output: { schema: {}, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       execute: async (raw, exec) => {
         exec.signal.throwIfAborted();

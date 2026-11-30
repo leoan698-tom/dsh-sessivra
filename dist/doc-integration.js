@@ -37,10 +37,11 @@ export async function installDocs(ctx, isForeign) {
         return agent;
     };
     const register = (name, description, schema, execute) => {
+        const parameters = JSON.parse(JSON.stringify(z.toJSONSchema(schema, { target: 'draft-7' })));
         ctx.tools.register({
             name,
             description,
-            parameters: z.toJSONSchema(schema, { target: 'draft-7' }),
+            parameters,
             output: { schema: {}, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
             execute: async (raw, exec) => {
                 exec.signal.throwIfAborted();
