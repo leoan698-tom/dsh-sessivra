@@ -12,6 +12,8 @@ import type { Menu as HostMenu } from '@deepseek-ai/dsh-client-ui-primitives';
 import { CompactHeaders } from './compact-headers.js';
 import { promotePane } from './split-layout.js';
 import type { HeaderViews } from './header-views.js';
+import { DocPane } from './doc-pane.js';
+import type { DocPaneState, DocStore } from './doc-store.js';
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
@@ -69,7 +71,11 @@ type ViewProps = PropsRuntime<'shell.overlay'> & PropsRenderSlots<'sessivra.conv
   views: Views; store: TreeStore; referenceDrop: ReturnType<typeof createSessionReferenceDrop>;
   Menu: typeof HostMenu; selectSession(target: SessionTarget): void; startSession(): void;
   headerViews: HeaderViews;
+  docStore?: DocStore;
+  sendToSession?: (sessionId: string, prompt: string) => Promise<boolean>;
 };
+const noopSubscribe = () => () => {};
+const emptyDocState: DocPaneState | undefined = undefined;
 const styles = `
 [data-sessivra-views]{display:flex!important;flex-direction:column;position:relative!important;min-height:0;isolation:isolate;overflow:hidden}
 [data-sessivra-views]>[data-conversation-content]{position:absolute!important;left:var(--sessivra-main-left,0px)!important;top:var(--sessivra-main-top,0px)!important;width:var(--sessivra-main-width,100%)!important;height:var(--sessivra-main-height,0px)!important;min-width:0!important;min-height:0!important;max-width:none!important;box-sizing:border-box;z-index:1;overflow:hidden}
@@ -99,6 +105,11 @@ const position = (rect: Rect): React.CSSProperties => ({ left: rect.x, top: rect
 export function SessionViews(props: ViewProps) {
   const panes = useSyncExternalStore(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
   useSyncExternalStore(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  const docSnap = useSyncExternalStore(
+    props.docStore ? props.docStore.subscribe : noopSubscribe,
+    props.docStore ? props.docStore.getSnapshot : () => emptyDocState,
+    props.docStore ? props.docStore.getSnapshot : () => emptyDocState,
+  );
   const listedCurrent = props.useSessions(list => Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)?.id);
   const [nativeCurrent, setNativeCurrent] = useState<string>();
   const current = listedCurrent ?? nativeCurrent;
@@ -111,11 +122,27 @@ export function SessionViews(props: ViewProps) {
   const [preview, setPreview] = useState<{ target: string; edge: Edge }>();
   const drag = useRef<{ source?: string; consumed: boolean }>({ consumed: false });
   const resize = useRef<{ id: string; pointer: number; axis: 'x' | 'y'; start: number; length: number; ratio: number }>();
+  const docResize = useRef<{ pointer: number; startRatio: number }>();
   const pointerDock = useRef<{ source: string; x: number; y: number; overCanvas: boolean }>();
   const suppressClick = useRef(0);
   const splitSerial = useRef(0);
   const promotion = useRef<{ closed: string; replacement: string }>();
   const [promoting, setPromoting] = useState<string>();
+
+  useEffect(() => {
+    props.docStore?.setSession(current);
+  }, [props.docStore, current]);
+
+  const docOpen = Boolean(props.docStore && docSnap?.open && current);
+  const docFullscreen = Boolean(docOpen && docSnap?.fullscreen);
+  const docGap = docOpen && !docFullscreen ? Math.min(6, size.width) : 0;
+  const docWidth = docFullscreen
+    ? size.width
+    : docOpen && size.width > 0
+      ? Math.max(240, Math.min(Math.max(240, size.width - 240), Math.round((size.width - docGap) * (docSnap?.widthRatio ?? 0.48))))
+      : 0;
+  const chatWidth = docFullscreen ? 0 : Math.max(0, size.width - docWidth - docGap);
+  const splitActive = panes.length > 0 || docOpen;
   const labelFor = (id: string) => props.store.getSnapshot().nodes.get(id === MAIN_PANE ? current ?? '' : id)?.label ?? panes.find(pane => pane.id === id)?.label ?? '会话';
   const close = (id: string) => {
     if (id !== MAIN_PANE) { props.views.close(id); return; }
@@ -136,7 +163,7 @@ export function SessionViews(props: ViewProps) {
     }, 10000);
     return () => window.clearTimeout(timer);
   }, [promoting, props.selectSession, props.store]);
-  const geometry = useMemo(() => splitGeometry(layout, size.width, size.height), [layout, size.width, size.height]);
+  const geometry = useMemo(() => splitGeometry(layout, chatWidth, size.height), [layout, chatWidth, size.height]);
   const focus = (id: string) => queueMicrotask(() => [...document.querySelectorAll<HTMLElement>('[data-sessivra-pane]')].find(element => element.dataset.sessivraPane === id)?.focus());
   const dock = (id: string, destination: string, edge: Edge) => {
     const source = id === current ? MAIN_PANE : id;
@@ -177,13 +204,13 @@ export function SessionViews(props: ViewProps) {
   useLayoutEffect(() => {
     if (!host || panel !== null) return;
     const header = host.querySelector<HTMLElement>(':scope > [data-slot="conversation.header"] header') ?? host.querySelector<HTMLElement>(':scope > header');
-    host.dataset.sessivraSplit = String(panes.length > 0);
+    host.dataset.sessivraSplit = String(splitActive);
     if (header) { header.dataset.sessivraMainHeader = ''; header.dataset.viewSource = MAIN_PANE; header.draggable = panes.length > 0; }
     return () => {
       delete host.dataset.sessivraSplit;
       if (header) { delete header.dataset.sessivraMainHeader; delete header.dataset.viewSource; header.removeAttribute('draggable'); }
     };
-  }, [host, panel, panes.length, current]);
+  }, [host, panel, panes.length, splitActive, current]);
   useEffect(() => {
     const visible = new Set(panel === null ? [current, ...panes.map(pane => pane.id)] : []);
     const marked = new Set<HTMLElement>();
@@ -216,11 +243,11 @@ export function SessionViews(props: ViewProps) {
     if (!host || panel !== null) return;
     const rect = geometry.panes.get(MAIN_PANE);
     if (!rect) return;
-    const header = panes.length ? Math.min(size.header, rect.height) : 0;
+    const header = splitActive ? Math.min(size.header, rect.height) : 0;
     host.style.setProperty('--sessivra-header-top', `${rect.y + size.y}px`);
     for (const [name, value] of Object.entries({ left: rect.x + size.x, top: rect.y + size.y + header, width: rect.width, height: rect.height - header })) host.style.setProperty(`--sessivra-main-${name}`, `${value}px`);
     return () => { host.style.removeProperty('--sessivra-header-top'); };
-  }, [host, panel, geometry, size.x, size.y, size.header, panes.length]);
+  }, [host, panel, geometry, size.x, size.y, size.header, splitActive]);
   // Close/selection collapse only the removed leaf's parent, not the whole layout.
   useEffect(() => {
     const retained = new Set(panes.map(pane => pane.id));
@@ -265,7 +292,7 @@ export function SessionViews(props: ViewProps) {
       return id && (id === MAIN_PANE || props.store.getSnapshot().nodes.has(id) || panes.some(pane => pane.id === id)) ? id : undefined;
     };
     const pointerDown = (event: PointerEvent) => {
-      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button:not([data-view-source]),input,select,textarea,[contenteditable=true]'))) return;
+      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('[data-sessivra-doc-pane],button:not([data-view-source]),input,select,textarea,[contenteditable=true]'))) return;
       const source = sourceAt(event);
       pointerDock.current = source ? { source, x: event.clientX, y: event.clientY, overCanvas: false } : undefined;
     };
@@ -367,6 +394,63 @@ export function SessionViews(props: ViewProps) {
           }
         }} />)}
       {preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && <div className="sessivra-drop-preview" aria-hidden="true" data-drop-edge={preview.edge} data-drop-target={preview.target} style={position(edgePreview(geometry.panes.get(preview.target)!, preview.edge))} />}
+      {docOpen && !docFullscreen && props.docStore && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-label="调整协作文档宽度"
+          aria-orientation="vertical"
+          aria-valuemin={25}
+          aria-valuemax={75}
+          aria-valuenow={Math.round((docSnap?.widthRatio ?? 0.48) * 100)}
+          className="sessivra-divider"
+          data-axis="x"
+          data-doc-divider="true"
+          style={position({ x: chatWidth, y: 0, width: docGap, height: size.height })}
+          onPointerDown={event => {
+            if (event.button !== 0 || !canvas || !props.docStore) return;
+            event.preventDefault();
+            event.currentTarget.focus();
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            docResize.current = { pointer: event.pointerId, startRatio: docSnap?.widthRatio ?? 0.48 };
+          }}
+          onPointerMove={event => {
+            if (!docResize.current || docResize.current.pointer !== event.pointerId || !canvas || !props.docStore) return;
+            const bounds = canvas.getBoundingClientRect();
+            const ratio = (bounds.right - event.clientX) / Math.max(1, bounds.width);
+            props.docStore.setWidthRatio(ratio);
+          }}
+          onPointerUp={event => {
+            if (docResize.current?.pointer === event.pointerId) {
+              docResize.current = undefined;
+              event.currentTarget.releasePointerCapture?.(event.pointerId);
+            }
+          }}
+          onPointerCancel={() => {
+            if (docResize.current && props.docStore) {
+              props.docStore.setWidthRatio(docResize.current.startRatio);
+              docResize.current = undefined;
+            }
+          }}
+          onLostPointerCapture={() => { docResize.current = undefined; }}
+          onKeyDown={event => {
+            if (!props.docStore) return;
+            const ratio = docSnap?.widthRatio ?? 0.48;
+            if (event.key === 'ArrowLeft') { event.preventDefault(); props.docStore.setWidthRatio(ratio + (event.shiftKey ? 0.1 : 0.02)); }
+            else if (event.key === 'ArrowRight') { event.preventDefault(); props.docStore.setWidthRatio(ratio - (event.shiftKey ? 0.1 : 0.02)); }
+            else if (event.key === 'Home') { event.preventDefault(); props.docStore.setWidthRatio(0.75); }
+            else if (event.key === 'End') { event.preventDefault(); props.docStore.setWidthRatio(0.25); }
+          }}
+        />
+      )}
+      {docOpen && props.docStore && (
+        <DocPane
+          store={props.docStore}
+          Menu={props.Menu}
+          style={position({ x: docFullscreen ? 0 : chatWidth + docGap, y: 0, width: docWidth, height: size.height })}
+          sendToSession={props.sendToSession ?? (async () => false)}
+        />
+      )}
     </div>
   </>, host);
 }

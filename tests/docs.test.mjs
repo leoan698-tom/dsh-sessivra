@@ -1,0 +1,592 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import React, { act } from 'react';
+import { JSDOM } from 'jsdom';
+import { host, value } from './fixture.mjs';
+import {
+  buildAiFeedbackPrompt,
+  computeLineDiff,
+  extractDocOutline,
+  isSafeImageSrc,
+  parseMarkdownBlocks,
+  renderDocHtmlExport,
+  serializeMarkdownBlocks,
+  splitHighlightSegments,
+} from '../dist/doc-markdown.js';
+import { renderMermaidSvg } from '../dist/doc-diagram.js';
+import { createDocStore } from '../dist/doc-store.js';
+import { DocPane } from '../dist/doc-pane.js';
+
+test('markdown block parser round-trips headings, tables, checklists, quotes and code', () => {
+  const sample = [
+    '# 采集与过滤规则',
+    '采集用白名单：只有你列出的程序里的复制才会被记录。',
+    '| 规则 | 初始值 | 说明 |\n| --- | --- | --- |\n| 来源白名单 | 浏览器、终端 | 微信、飞书默认不记录 |\n| 长度 | 少于 20 字丢弃 | 变量名、短路径 |',
+    '- [ ] 确认微信是否加入白名单\n- [x] 保留隐私标记过滤',
+    '> 这是引用说明',
+    '```ts\nconst ok = true;\n```',
+    '---',
+  ].join('\n\n');
+
+  const blocks = parseMarkdownBlocks(sample);
+  assert.deepEqual(
+    blocks.map(b => b.type),
+    ['heading', 'paragraph', 'table', 'list', 'blockquote', 'code', 'hr'],
+  );
+  assert.equal(blocks[2].headers.length, 3);
+  assert.equal(blocks[2].rows.length, 2);
+  assert.equal(blocks[3].items[0].checked, false);
+  assert.equal(blocks[3].items[1].checked, true);
+
+  const serialized = serializeMarkdownBlocks(blocks);
+  assert.deepEqual(parseMarkdownBlocks(serialized), blocks);
+});
+
+test('highlight segmenter marks open comments and ignores resolved ones', () => {
+  const text = '微信、飞书等聊天软件默认不记录消息内容';
+  const segments = splitHighlightSegments(text, [
+    { id: 'c1', quote: '微信、飞书等聊天软件', status: 'open' },
+    { id: 'c2', quote: '消息内容', status: 'resolved' },
+  ]);
+  assert.deepEqual(segments, [
+    { text: '微信、飞书等聊天软件', commentId: 'c1' },
+    { text: '默认不记录消息内容' },
+  ]);
+});
+
+test('HTML export escapes untrusted markup and builds structured feedback prompts', () => {
+  const html = renderDocHtmlExport('方案 <script>alert(1)</script>', '正文 **加粗** `<img src=x>`');
+  assert.ok(!html.includes('<script>alert(1)</script>'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('<strong>加粗</strong>'));
+
+  const prompt = buildAiFeedbackPrompt({
+    docId: 'doc-123',
+    title: 'JARVIS 新方案',
+    commentId: 'cmt-1',
+    quote: '微信、飞书等聊天软件',
+    userMessage: '先只加飞书，不加微信',
+  });
+  assert.match(prompt, /docId: doc-123/);
+  assert.match(prompt, /批注 ID：cmt-1/);
+  assert.match(prompt, /先只加飞书，不加微信/);
+});
+
+test('outline extractor and offline Mermaid SVG renderer handle headings, flowcharts and sequence diagrams', () => {
+  const md = '# 总览\n\n正文\n\n## 架构\n\n### 数据流\n\n```mermaid\nflowchart LR\n  A[Ctrl+C 笔记] -->|入库| B[笔记库]\n  B --> C{审核}\n```';
+  const outline = extractDocOutline(md);
+  assert.deepEqual(
+    outline.map(i => [i.level, i.text]),
+    [
+      [1, '总览'],
+      [2, '架构'],
+      [3, '数据流'],
+    ],
+  );
+
+  const flow = renderMermaidSvg('flowchart LR\n  A[Ctrl+C 笔记] -->|入库| B[笔记库]\n  B --> C{审核}');
+  assert.equal(flow?.kind, 'flowchart');
+  assert.equal(flow?.nodeCount, 3);
+  assert.match(flow?.svg ?? '', /<svg /);
+  assert.match(flow?.svg ?? '', /Ctrl\+C 笔记/);
+  assert.match(flow?.svg ?? '', /入库/);
+
+  const seq = renderMermaidSvg('sequenceDiagram\n  User->>AI: 批注反馈\n  AI-->>User: 更新文档');
+  assert.equal(seq?.kind, 'sequence');
+  assert.equal(seq?.nodeCount, 2);
+  assert.match(seq?.svg ?? '', /批注反馈/);
+
+  const exported = renderDocHtmlExport('流程图测试', md);
+  assert.match(exported, /<svg /);
+
+  // Image block parsing, serialization and protocol safety
+  assert.equal(isSafeImageSrc('https://example.com/a.png'), true);
+  assert.equal(isSafeImageSrc('data:image/png;base64,iVBORw0KGgo='), true);
+  assert.equal(isSafeImageSrc('javascript:alert(1)'), false);
+  assert.equal(isSafeImageSrc('data:image/svg+xml;base64,PHN2Zz4='), false);
+
+  const imgMd = '![架构示意](https://example.com/arch.png)';
+  const imgBlocks = parseMarkdownBlocks(imgMd);
+  assert.deepEqual(imgBlocks, [{ type: 'image', alt: '架构示意', src: 'https://example.com/arch.png' }]);
+  assert.equal(serializeMarkdownBlocks(imgBlocks), imgMd);
+  assert.match(renderDocHtmlExport('图片', imgMd), /<img src="https:\/\/example\.com\/arch\.png"/);
+
+  // Line diff engine
+  const diff = computeLineDiff('a\nb\nc', 'a\nb2\nc\nd');
+  assert.deepEqual(diff, [
+    { kind: 'same', text: 'a' },
+    { kind: 'removed', text: 'b' },
+    { kind: 'added', text: 'b2' },
+    { kind: 'same', text: 'c' },
+    { kind: 'added', text: 'd' },
+  ]);
+});
+
+test('server AI doc tools, optimistic locking, RPCs and safe workspace file sync work end-to-end', async () => {
+  const env = await host();
+  try {
+    const { agent } = await env.create('sess-doc-1', env.root);
+    const docsRpc = (method, args = {}) =>
+      env.ctx.typertGateway.invoke({ namespace: 'sessivraDocs', method, args, peer: env.peer });
+
+    // AI creates a document with a proactive margin comment
+    const created = value(
+      await env.tool(agent, 'doc_create', {
+        title: 'JARVIS 新方案: Ctrl+C 笔记库',
+        content: '## 采集与过滤规则\n\n| 规则 | 说明 |\n| --- | --- |\n| 来源白名单 | 微信、飞书默认不进入白名单 |',
+        comments: [
+          {
+            quote: '微信、飞书默认不进入白名单',
+            body: '我假设聊天软件不进白名单。你要不要加入微信和飞书？',
+          },
+        ],
+      }),
+    );
+    assert.ok(created.id.startsWith('doc-'));
+    assert.equal(created.revision, 1);
+    assert.equal(created.openComments, 1);
+
+    // Owner RPC reads full doc and replies with sendToAi=true
+    const fetched = await docsRpc('get', { docId: created.id });
+    assert.equal(fetched.comments.length, 1);
+    const commentId = fetched.comments[0].id;
+
+    const replied = await docsRpc('replyComment', {
+      input: { docId: created.id, commentId, body: '把飞书加入白名单，微信保持排除。', sendToAi: true },
+    });
+    assert.equal(replied.comment.pendingForAi, true);
+    assert.equal(replied.doc.revision, 2);
+
+    // Stale revision update fails cleanly
+    const stale = await env.tool(agent, 'doc_update', {
+      docId: created.id,
+      expectedRevision: 1,
+      edits: [{ oldText: '微信、飞书默认不进入白名单', newText: '微信默认排除，飞书加入白名单' }],
+    });
+    assert.equal(stale.isError, true);
+
+    // Latest revision targeted edit succeeds
+    const updated = value(
+      await env.tool(agent, 'doc_update', {
+        docId: created.id,
+        expectedRevision: 2,
+        edits: [{ oldText: '微信、飞书默认不进入白名单', newText: '微信默认排除，飞书加入白名单' }],
+      }),
+    );
+    assert.equal(updated.revision, 3);
+
+    // AI replies and resolves the comment thread
+    const aiReply = value(
+      await env.tool(agent, 'doc_reply_comment', {
+        docId: created.id,
+        commentId,
+        body: '已更新表格：飞书已加入白名单，微信保持排除。',
+        resolve: true,
+      }),
+    );
+    assert.equal(aiReply.comment.status, 'resolved');
+    assert.equal(aiReply.comment.pendingForAi, undefined);
+
+    // AI proposes a non-destructive suggestion; owner accepts it and checks version history + restore
+    const suggested = value(
+      await env.tool(agent, 'doc_suggest', {
+        docId: created.id,
+        oldText: '微信默认排除，飞书加入白名单',
+        newText: '飞书加入白名单，微信仅按需手动标记',
+        reason: '保留手动兜底入口',
+      }),
+    );
+    assert.equal(suggested.suggestion.status, 'pending');
+
+    const accepted = await docsRpc('decideSuggestion', {
+      input: { docId: created.id, suggestionId: suggested.suggestion.id, decision: 'accept' },
+    });
+    assert.equal(accepted.suggestion.status, 'accepted');
+    assert.match(accepted.doc.content, /微信仅按需手动标记/);
+    assert.ok((accepted.doc.history?.length ?? 0) >= 2, 'version history snapshots recorded');
+
+    // Restore back to revision 2 (before AI edited the table)
+    const restored = await docsRpc('restoreVersion', {
+      input: { docId: created.id, revision: 2 },
+    });
+    assert.match(restored.content, /微信、飞书默认不进入白名单/);
+    assert.ok(restored.revision > accepted.doc.revision);
+
+    // Multi-tab management (add, rename, edit specific tab, remove)
+    const addedTab = value(
+      await env.tool(agent, 'doc_manage_tab', {
+        docId: created.id,
+        action: 'add',
+        title: '架构设计',
+        content: '## 模块拆分\n\n采集器 + 过滤器',
+      }),
+    );
+    assert.equal(addedTab.tabs.length, 2);
+    const secondTabId = addedTab.tabId;
+
+    const renamedTab = await docsRpc('manageTab', {
+      input: { docId: created.id, action: 'rename', tabId: secondTabId, title: '系统架构' },
+    });
+    assert.equal(renamedTab.doc.tabs.find(t => t.id === secondTabId).title, '系统架构');
+
+    const removedTab = await docsRpc('manageTab', {
+      input: { docId: created.id, action: 'remove', tabId: secondTabId },
+    });
+    assert.equal(removedTab.doc.tabs.length, 1);
+
+    // Save to workspace and import back; reject traversal outside workspace
+    await assert.rejects(
+      docsRpc('saveWorkspaceFile', {
+        input: { docId: created.id, relativePath: '../escape.md' },
+      }),
+      /DOC_PATH_OUTSIDE_WORKSPACE/,
+    );
+
+    const saved = await docsRpc('saveWorkspaceFile', {
+      input: { docId: created.id, relativePath: 'docs/jarvis-plan.md' },
+    });
+    assert.equal(saved.savedPath, 'docs/jarvis-plan.md');
+    const diskText = await readFile(join(env.root, 'docs', 'jarvis-plan.md'), 'utf8');
+    assert.match(diskText, /微信、飞书默认不进入白名单/);
+
+    await mkdir(join(env.root, 'notes'), { recursive: true });
+    await writeFile(join(env.root, 'notes', 'import-me.md'), '# 导入测试\n\n来自工作区文件', 'utf8');
+
+    const listedFiles = await docsRpc('listWorkspaceFiles', { input: { sessionId: agent.id } });
+    assert.ok(listedFiles.files.includes('notes/import-me.md'));
+
+    const imported = await docsRpc('importWorkspaceFile', {
+      input: { sessionId: agent.id, relativePath: 'notes/import-me.md' },
+    });
+    assert.equal(imported.title, 'import-me');
+    assert.equal(imported.sourcePath, 'notes/import-me.md');
+
+    // Non-owner peer is rejected
+    const guestPeer = { ...env.peer, principal: { kind: 'guest' } };
+    await assert.rejects(
+      env.ctx.typertGateway.invoke({
+        namespace: 'sessivraDocs',
+        method: 'list',
+        args: { query: {} },
+        peer: guestPeer,
+      }),
+      /DOC_OWNER_REQUIRED|access denied/,
+    );
+  } finally {
+    await env.close();
+  }
+});
+
+test('DocStore auto-opens on assistant doc creation and DocPane renders comments, Send-to-AI and zero Share UI', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', {
+    url: 'http://localhost/',
+  });
+  const keys = ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Event', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const docs = new Map();
+  let repliesSent = [];
+  const api = {
+    async list({ sessionId }) {
+      const list = [...docs.values()]
+        .filter(d => d.sessionId === sessionId)
+        .map(d => ({
+          id: d.id,
+          sessionId: d.sessionId,
+          workspace: d.workspace,
+          title: d.title,
+          revision: d.revision,
+          createdBy: d.createdBy,
+          lastEditedBy: d.lastEditedBy,
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+          openComments: d.comments.filter(c => c.status === 'open').length,
+          pendingForAi: d.comments.filter(c => c.status === 'open' && c.pendingForAi).length,
+        }));
+      return { ok: true, value: { docs: list } };
+    },
+    async get(docId) {
+      const doc = docs.get(docId);
+      return doc ? { ok: true, value: structuredClone(doc) } : { ok: false, error: { message: 'DOC_NOT_FOUND' } };
+    },
+    async create() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async update({ docId, title, content }) {
+      const doc = docs.get(docId);
+      doc.revision += 1;
+      if (title !== undefined) doc.title = title;
+      if (content !== undefined) doc.content = content;
+      doc.lastEditedBy = 'user';
+      return { ok: true, value: structuredClone(doc) };
+    },
+    async remove() {
+      return { ok: true, value: { deleted: true } };
+    },
+    async manageTab({ docId, action, tabId, title, content }) {
+      const doc = docs.get(docId);
+      if (!doc.tabs) doc.tabs = [{ id: 'tab-1', title: '正文', content: doc.content }];
+      let outTabId = tabId;
+      if (action === 'add') {
+        outTabId = `tab-${doc.tabs.length + 1}`;
+        doc.tabs.push({ id: outTabId, title, content: content ?? '' });
+      } else if (action === 'rename') {
+        const t = doc.tabs.find(x => x.id === tabId);
+        if (t) t.title = title;
+      } else if (action === 'remove') {
+        doc.tabs = doc.tabs.filter(x => x.id !== tabId);
+        outTabId = doc.tabs[0]?.id;
+      }
+      doc.revision += 1;
+      return { ok: true, value: { doc: structuredClone(doc), tabId: outTabId } };
+    },
+    async addSuggestion({ docId, oldText, newText, reason }) {
+      const doc = docs.get(docId);
+      const sug = { id: 'sug-user', oldText, newText, occurrence: 0, reason, author: 'user', createdAt: 2000, updatedAt: 2000, status: 'pending' };
+      doc.suggestions = [...(doc.suggestions ?? []), sug];
+      doc.revision += 1;
+      return { ok: true, value: { doc: structuredClone(doc), suggestion: structuredClone(sug) } };
+    },
+    async decideSuggestion({ docId, suggestionId, decision }) {
+      const doc = docs.get(docId);
+      const sug = (doc.suggestions ?? []).find(s => s.id === suggestionId);
+      if (decision === 'accept') {
+        doc.history = [...(doc.history ?? []), { revision: doc.revision, title: doc.title, content: doc.content, author: doc.lastEditedBy, summary: '接受修订', createdAt: 1500 }];
+        doc.content = doc.content.replace(sug.oldText, sug.newText);
+        if (doc.tabs?.length) doc.tabs[0].content = doc.content;
+        sug.status = 'accepted';
+      } else {
+        sug.status = 'rejected';
+      }
+      doc.revision += 1;
+      return { ok: true, value: { doc: structuredClone(doc), suggestion: structuredClone(sug) } };
+    },
+    async restoreVersion({ docId, revision }) {
+      const doc = docs.get(docId);
+      const snap = (doc.history ?? []).find(h => h.revision === revision);
+      doc.content = snap.content;
+      if (doc.tabs?.length) doc.tabs[0].content = snap.content;
+      doc.revision += 1;
+      return { ok: true, value: structuredClone(doc) };
+    },
+    async addComment() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async replyComment({ docId, commentId, body, sendToAi }) {
+      const doc = docs.get(docId);
+      const comment = doc.comments.find(c => c.id === commentId);
+      comment.replies.push({ id: 'rep-1', author: 'user', body, createdAt: Date.now(), sentToAi: sendToAi });
+      if (sendToAi) comment.pendingForAi = true;
+      doc.revision += 1;
+      return { ok: true, value: { doc: structuredClone(doc), comment: structuredClone(comment) } };
+    },
+    async setCommentStatus({ docId, commentId, status }) {
+      const doc = docs.get(docId);
+      const comment = doc.comments.find(c => c.id === commentId);
+      comment.status = status;
+      doc.revision += 1;
+      return { ok: true, value: { doc: structuredClone(doc), comment: structuredClone(comment) } };
+    },
+    async deleteComment() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async listWorkspaceFiles() {
+      return { ok: true, value: { workspace: null, files: [] } };
+    },
+    async importWorkspaceFile() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async saveWorkspaceFile() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+  };
+
+  const store = createDocStore(api, { pollMs: 0 });
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('app'));
+  const StubMenu = ({ anchor }) => React.createElement(React.Fragment, null, anchor);
+
+  try {
+    // 1. Seed session with zero docs -> stays closed
+    store.setSession('s1');
+    await store.refresh('s1', { autoOpen: false });
+    assert.equal(store.getSnapshot().open, false);
+
+    // 2. Assistant creates a doc -> refresh auto-opens the DocPane!
+    docs.set('doc-1', {
+      id: 'doc-1',
+      sessionId: 's1',
+      workspace: null,
+      title: 'JARVIS 新方案',
+      content: '## 采集规则\n\n微信、飞书等聊天软件默认不记录。\n\n## 数据流程\n\n```mermaid\nflowchart LR\n  A[Ctrl+C 笔记] -->|入库| B[笔记库]\n```\n\n![系统图](https://example.com/sys.png)',
+      tabs: [
+        {
+          id: 'tab-main',
+          title: '方案正文',
+          content: '## 采集规则\n\n微信、飞书等聊天软件默认不记录。\n\n## 数据流程\n\n```mermaid\nflowchart LR\n  A[Ctrl+C 笔记] -->|入库| B[笔记库]\n```\n\n![系统图](https://example.com/sys.png)',
+        },
+        { id: 'tab-arch', title: '架构设计', content: '## 架构模块\n\n本地存储引擎。' },
+      ],
+      revision: 1,
+      createdBy: 'assistant',
+      lastEditedBy: 'assistant',
+      createdAt: 1000,
+      updatedAt: 1000,
+      comments: [
+        {
+          id: 'cmt-1',
+          quote: '微信、飞书等聊天软件',
+          occurrence: 0,
+          author: 'assistant',
+          body: '要不要加入微信和飞书？',
+          createdAt: 1000,
+          updatedAt: 1000,
+          status: 'open',
+          replies: [],
+        },
+      ],
+      suggestions: [
+        {
+          id: 'sug-1',
+          tabId: 'tab-main',
+          oldText: '微信、飞书等聊天软件默认不记录。',
+          newText: '飞书默认记录，微信默认排除。',
+          occurrence: 0,
+          reason: '按确认结果调整',
+          author: 'assistant',
+          createdAt: 1000,
+          updatedAt: 1000,
+          status: 'pending',
+        },
+      ],
+      history: [],
+    });
+    await store.refresh('s1', { autoOpen: true });
+    assert.equal(store.getSnapshot().open, true);
+    assert.equal(store.getSnapshot().activeDoc?.id, 'doc-1');
+
+    // 3. Render DocPane and verify highlight, comment reply + Send to AI, and NO Share button
+    await act(async () => {
+      root.render(
+        React.createElement(DocPane, {
+          store,
+          Menu: StubMenu,
+          style: { width: 640, height: 600 },
+          sendToSession: async (sessionId, prompt) => {
+            repliesSent.push({ sessionId, prompt });
+            return true;
+          },
+        }),
+      );
+    });
+
+    const container = dom.window.document.getElementById('app');
+    assert.ok(container.querySelector('mark[data-doc-comment-id="cmt-1"]'), 'highlight mark rendered');
+    assert.equal(/Share|分享/i.test(container.textContent ?? ''), false, 'no Share UI present');
+
+    const replyArea = container.querySelector('textarea[aria-label="回复批注"]');
+    assert.ok(replyArea);
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(replyArea, '加入飞书即可');
+      replyArea.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    });
+    const sendBtn = container.querySelector('button[aria-label="发送回复"]');
+    assert.equal(sendBtn.disabled, false);
+    await act(async () => {
+      sendBtn.click();
+    });
+    assert.equal(repliesSent.length, 1);
+    assert.equal(repliesSent[0].sessionId, 's1');
+    assert.match(repliesSent[0].prompt, /加入飞书即可/);
+    assert.match(repliesSent[0].prompt, /cmt-1/);
+
+    // 4. Verify Mermaid diagram rendered inline
+    const diagram = container.querySelector('[data-sessivra-diagram="mermaid"] svg');
+    assert.ok(diagram, 'mermaid flowchart rendered as inline SVG');
+    assert.match(diagram.textContent ?? '', /Ctrl\+C 笔记/);
+
+    // 5. Verify top-left outline drawer opens and lists document headings
+    const outlineBtn = container.querySelector('button[data-sessivra-outline-toggle="true"]');
+    assert.ok(outlineBtn);
+    await act(async () => {
+      outlineBtn.click();
+    });
+    const outlineNav = container.querySelector('[data-sessivra-doc-outline="true"]');
+    assert.ok(outlineNav);
+    const outlineItems = [...outlineNav.querySelectorAll('.sessivra-doc-outline-item')].map(el => el.textContent);
+    assert.deepEqual(outlineItems, ['采集规则', '数据流程']);
+
+    // 6. Verify left-gutter block AI quick-rewrite menu triggers targeted rewrite without Claude branding
+    const aiHandles = container.querySelectorAll('button[aria-label="AI 快捷改写本段"]');
+    assert.ok(aiHandles.length >= 2);
+    await act(async () => {
+      aiHandles[1].click();
+    });
+    const shorterBtn = [...container.querySelectorAll('[role="menuitem"]')].find(el => el.textContent === '更精简');
+    assert.ok(shorterBtn, 'quick rewrite menu includes 更精简');
+    await act(async () => {
+      shorterBtn.click();
+    });
+    assert.equal(repliesSent.length, 2);
+    assert.match(repliesSent[1].prompt, /微信、飞书等聊天软件默认不记录/);
+    assert.match(repliesSent[1].prompt, /精简/);
+
+    // 7. Verify embedded image, multi-tab switching, inline suggestion Accept, and Version History restore
+    assert.ok(container.querySelector('.sessivra-doc-figure img[src="https://example.com/sys.png"]'), 'image block rendered');
+    const tabBar = container.querySelector('[data-sessivra-doc-tabs="true"]');
+    assert.ok(tabBar, 'multi-tab bar rendered');
+    assert.equal(tabBar.querySelectorAll('[role="tab"]').length, 2);
+
+    // Inline suggestion accept updates content and records history
+    const inlineAccept = container.querySelector('[data-suggestion-inline="sug-1"] button');
+    assert.ok(inlineAccept, 'inline suggestion accept button rendered');
+    await act(async () => {
+      inlineAccept.click();
+    });
+    assert.match(container.textContent ?? '', /飞书默认记录，微信默认排除/);
+
+    // Open History tab and restore previous revision
+    const historyBtn = container.querySelector('button[aria-label="查看版本历史"]');
+    assert.ok(historyBtn);
+    await act(async () => {
+      historyBtn.click();
+    });
+    const historyCard = container.querySelector('[data-doc-history-rev]');
+    assert.ok(historyCard, 'history revision card rendered');
+    await act(async () => {
+      historyCard.querySelector('.sessivra-doc-card-head').click();
+    });
+    const restoreBtn = historyCard.querySelector('button[aria-label^="恢复到版本"]');
+    assert.ok(restoreBtn, 'restore button rendered after expanding diff');
+    await act(async () => {
+      restoreBtn.click();
+    });
+    assert.match(container.textContent ?? '', /微信、飞书等聊天软件默认不记录/);
+
+    // Switch to second tab
+    const secondTab = tabBar.querySelector('[data-doc-tab-id="tab-arch"]');
+    await act(async () => {
+      secondTab.click();
+    });
+    assert.match(container.textContent ?? '', /本地存储引擎/);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    store.dispose();
+    Object.assign(globalThis, previous);
+    dom.window.close();
+  }
+});

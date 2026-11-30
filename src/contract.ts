@@ -1,5 +1,21 @@
 import { z } from 'zod';
 import type { InvocationDescriptor } from '@deepseek-ai/dsh-typert-protocol';
+import {
+  docAddCommentInput,
+  docAddSuggestionInput,
+  docCreateInput,
+  docDecideSuggestionInput,
+  docDeleteCommentInput,
+  docImportWorkspaceInput,
+  docListQuery,
+  docListWorkspaceFilesInput,
+  docManageTabInput,
+  docReplyCommentInput,
+  docRestoreVersionInput,
+  docSaveWorkspaceInput,
+  docSetCommentStatusInput,
+  docUpdateInput,
+} from './doc-contract.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { policyInput } from './validation.js';
 
@@ -23,6 +39,24 @@ const endpoints = [
   { method: 'clear', parameters: [parameter('confirmation', z.literal('DELETE MESSENGER DATA'))] },
 ];
 export const descriptors: InvocationDescriptor[] = [
+  ...[
+    { method: 'list', parameters: [parameter('query', docListQuery.optional())] },
+    { method: 'get', parameters: [parameter('docId', z.string().min(1).max(160))] },
+    { method: 'create', parameters: [parameter('input', docCreateInput)] },
+    { method: 'update', parameters: [parameter('input', docUpdateInput)] },
+    { method: 'remove', parameters: [parameter('docId', z.string().min(1).max(160))] },
+    { method: 'manageTab', parameters: [parameter('input', docManageTabInput)] },
+    { method: 'addSuggestion', parameters: [parameter('input', docAddSuggestionInput)] },
+    { method: 'decideSuggestion', parameters: [parameter('input', docDecideSuggestionInput)] },
+    { method: 'restoreVersion', parameters: [parameter('input', docRestoreVersionInput)] },
+    { method: 'addComment', parameters: [parameter('input', docAddCommentInput)] },
+    { method: 'replyComment', parameters: [parameter('input', docReplyCommentInput)] },
+    { method: 'setCommentStatus', parameters: [parameter('input', docSetCommentStatusInput)] },
+    { method: 'deleteComment', parameters: [parameter('input', docDeleteCommentInput)] },
+    { method: 'listWorkspaceFiles', parameters: [parameter('input', docListWorkspaceFilesInput)] },
+    { method: 'importWorkspaceFile', parameters: [parameter('input', docImportWorkspaceInput)] },
+    { method: 'saveWorkspaceFile', parameters: [parameter('input', docSaveWorkspaceInput)] },
+  ].map(e => ({ ...e, id: `dsh-plugin-sessivra#sessivraDocs/${e.method}`, service: 'sessivraDocs', namespace: 'sessivraDocs', invocation: { kind: 'direct' as const }, result: codec('doc-result', z.json()) })),
   ...[
     {method:'list',parameters:[parameter('query',panelQuery)]},
     {method:'participants',parameters:[]},

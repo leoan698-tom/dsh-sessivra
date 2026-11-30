@@ -19,6 +19,8 @@ import { createSessionViews, SessionViews, SessionViewContent } from './session-
 import { mirrorNativePaneHeader } from './native-pane-header.js';
 import { createHeaderViews, wireHeaderViews } from './header-views.js';
 import { createSessionReferenceDrop, SessionReferenceDropInput } from './session-reference-drop.js';
+import { createDocStore, type DocRemoteApi, type DocStore } from './doc-store.js';
+import { DocHeaderTrigger } from './doc-header-trigger.js';
 
 interface Api {
   selectRecipient(sourceId: string, targetId: string, label: string): Promise<RemoteResult<unknown>>;
@@ -26,7 +28,8 @@ interface Api {
 const reportLabels = { code: { copyLabel: '复制代码', copiedLabel: '已复制' }, footnotes: '脚注' };
 const renderReport = (text: string) => <MarkdownText text={text} labels={reportLabels}/>;
 
-declare module '@deepseek-ai/dsh-typert-protocol' { interface TypertRemoteNamespaceMap { sessionMessenger: Api; sessivraTaskPanel: TaskPanelApi; sessionCollaboration: TreeApi } }
+declare module '@deepseek-ai/dsh-typert-protocol' { interface TypertRemoteNamespaceMap { sessionMessenger: Api; sessivraTaskPanel: TaskPanelApi; sessionCollaboration: TreeApi; sessivraDocs: DocRemoteApi } }
+declare module '@deepseek-ai/dsh-api-session-controller/client' { interface SessionReferenceSourceMap { sessivraDoc: unknown } }
 export const inject = ['slots', 'remote'];
 export async function apply(ctx: Context) {
   await ctx.remote.$mount(remoteContribution);
@@ -41,6 +44,61 @@ export async function apply(ctx: Context) {
       const views = createSessionViews(sessions);
       const referenceDrop = createSessionReferenceDrop();
       const headerViews = createHeaderViews();
+      let activeDocStore: DocStore | undefined;
+      const docStoreListeners = new Set<() => void>();
+      const setActiveDocStore = (next: DocStore | undefined) => {
+        if (activeDocStore === next) return;
+        activeDocStore = next;
+        for (const listener of docStoreListeners) listener();
+      };
+      const subscribeDocStore = (listener: () => void) => {
+        docStoreListeners.add(listener);
+        return () => { docStoreListeners.delete(listener); };
+      };
+      const sendToSession = async (sessionId: string, prompt: string) => {
+        try {
+          const result = await sessions.using(
+            sessionId as Parameters<ISessions['using']>[0],
+            { source: 'sessivraDoc' },
+            async reference => {
+              const session = reference.binding.session;
+              const handle = typeof session.beginSubmission === 'function'
+                ? session.beginSubmission({ mode: 'queue', text: prompt, attachments: [] })
+                : undefined;
+              const sent = await session.prompt([{ type: 'text', text: prompt }], 'queue', undefined, handle?.requestId);
+              if (!sent.ok) {
+                handle?.abandon();
+                return false;
+              }
+              return true;
+            },
+          );
+          return Boolean(result);
+        } catch {
+          return false;
+        }
+      };
+      treeCtx.inject(['remote.sessivraDocs'], docCtx => {
+        const docsApi = docCtx.remote?.sessivraDocs;
+        if (!docsApi) return;
+        const docStore = createDocStore(docsApi);
+        setActiveDocStore(docStore);
+        docCtx.effect(() => () => {
+          if (activeDocStore === docStore) setActiveDocStore(undefined);
+          docStore.dispose();
+        }, 'sessivra: docs store');
+        const docSlots = docCtx.slots as unknown as typeof treeSlots;
+        docSlots.inject('conversation.session.header.utilities', () =>
+          docSlots.register(
+            { name: 'conversation.session.header.utilities', id: 'sessivra-doc-trigger', order: 50, inject: () => ({ docStore }) },
+            DocHeaderTrigger,
+          ),
+        );
+      });
+      const SessionViewsWithDocs = (props: Omit<Parameters<typeof SessionViews>[0], 'docStore'>) => {
+        const docStore = React.useSyncExternalStore(subscribeDocStore, () => activeDocStore, () => activeDocStore);
+        return <SessionViews {...props} docStore={docStore} />;
+      };
       let requestedTask: string | undefined;
       let showTask: ((id:string) => void) | undefined;
       treeCtx.inject(['remote.sessivraTaskPanel','layout'], panelCtx => {
@@ -75,8 +133,8 @@ export async function apply(ctx: Context) {
       treeSlots.inject('shell.overlay', () => treeSlots.register({
         name: 'shell.overlay', id: 'sessivra-session-views',
         children: { 'sessivra.conversation.pane': { kind: 'single', scope: 'session' }, 'sessivra.conversation.header': { kind: 'single', scope: 'session' } },
-        inject: () => ({ views, store, referenceDrop, headerViews, Menu, selectSession: (target: Parameters<typeof treeCtx.uiWorkspace.openSession>[0]) => treeCtx.uiWorkspace.openSession(target), startSession: () => treeCtx.uiWorkspace.startSession() }),
-      }, SessionViews));
+        inject: () => ({ views, store, referenceDrop, headerViews, sendToSession, Menu, selectSession: (target: Parameters<typeof treeCtx.uiWorkspace.openSession>[0]) => treeCtx.uiWorkspace.openSession(target), startSession: () => treeCtx.uiWorkspace.startSession() }),
+      }, SessionViewsWithDocs));
       treeSlots.inject('sessivra.conversation.pane', () => treeSlots.register({ name: 'sessivra.conversation.pane' }, SessionViewContent));
       treeSlots.inject('sessivra.conversation.header', () => mirrorNativePaneHeader(treeCtx.slots));
       const openSession = (session: import('./collaboration.js').TreeSession) => {
