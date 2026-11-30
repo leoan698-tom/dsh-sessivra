@@ -1,0 +1,52 @@
+import type { Context } from '@deepseek-ai/cordis';
+import type { Agent } from '@deepseek-ai/dsh-agent';
+import { z } from 'zod';
+import { type CliChatProvider } from './cli-mention.js';
+import { type CliCommandCandidate, type CliSessionSettings } from './cli-commands.js';
+import { type CliMcpMount } from './cli-chat-wire.js';
+import { type CliCapabilities, type LocalCli } from './local-cli.js';
+export declare const cliProviderId = "sessivra-cli";
+declare const entry: z.ZodObject<{
+    id: z.ZodString;
+    cwd: z.ZodString;
+    originalCwd: z.ZodOptional<z.ZodString>;
+    sourceFile: z.ZodOptional<z.ZodString>;
+    sourceUpdatedAt: z.ZodOptional<z.ZodNumber>;
+    lastSelfWriteAt: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strip>;
+export type CliSessionBinding = z.infer<typeof entry>;
+export interface CliSessionStateView {
+    activeProvider: CliChatProvider | null;
+    settings: CliSessionSettings;
+    capabilities: CliCapabilities | null;
+    commands: CliCommandCandidate[];
+}
+export interface CliMcpProvider {
+    attach(agent: Agent, provider: CliChatProvider): Promise<{
+        mount: CliMcpMount;
+        release: () => void;
+    }>;
+    onTurnStart(agentId: string): void;
+    onTurnEnd(agentId: string): void;
+}
+export interface CliChatController {
+    bindSession(dshSessionId: string, provider: CliChatProvider, binding: CliSessionBinding): Promise<void>;
+    setPreferredProvider(dshSessionId: string, provider: CliChatProvider): Promise<void>;
+    getBinding(dshSessionId: string, provider?: CliChatProvider): {
+        provider: CliChatProvider;
+        binding: CliSessionBinding;
+    } | undefined;
+    findSessionByExternalId(provider: CliChatProvider, externalId: string): string | undefined;
+    sessionConfigView(dshSessionId: string): CliSessionStateView;
+    updateSessionSettings(dshSessionId: string, patch: {
+        subModel?: string | null;
+        mode?: string | null;
+        effort?: string | null;
+    }): Promise<CliSessionStateView>;
+    setMcpProvider(mcp: CliMcpProvider): void;
+    setTaskSnapshot(reader: (agent: Agent) => string): void;
+}
+export declare function installCliChat(ctx: Context, localCli: LocalCli, chatOptions?: {
+    maxAutoRoundtrips?: number;
+}): Promise<CliChatController>;
+export {};

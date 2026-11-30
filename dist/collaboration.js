@@ -34,6 +34,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { createHash, randomUUID } from 'node:crypto';
+import { isImportedSession } from './import-contract.js';
 /** Display discovery is broader than navigation and messaging capabilities. */
 let Collaboration = (() => {
     let _classSuper = TypertRemoteService;
@@ -53,6 +54,7 @@ let Collaboration = (() => {
         relations;
         tail = Promise.resolve();
         taskSummary;
+        prepareChild;
         constructor(ctx, messenger, relations) {
             super(ctx, 'sessionCollaboration');
             this.messenger = messenger;
@@ -111,7 +113,7 @@ let Collaboration = (() => {
                     parentRow.label = parentView.values.title;
                 const children = new Map((childrenByParent.get(parent.sessionId) ?? []).map(item => [item.sessionId, item]));
                 const team = parentView.values.agentTeam;
-                const members = new Map(team?.members.map(member => [member.id, member]) ?? []);
+                const members = new Map(team?.members?.map(member => [member.id, member]) ?? []);
                 const catalog = new Map(parentView.values.subagentCatalog?.map(entry => [entry.id, entry]) ?? []);
                 // Parent catalogs retain new/external executions before a local Session is
                 // listed. Roster placeholders retain provisioning/failed member identity.
@@ -153,14 +155,17 @@ let Collaboration = (() => {
                 }
             }
             const parents = new Set(tree.map(row => row.parentId));
-            return tree.filter(row => row.subagent || !byId.get(row.id)?.blank || edges[row.id] || row.parentId || parents.has(row.id)).map(row => {
+            return tree.filter(row => row.subagent || !byId.get(row.id)?.blank || edges[row.id] || row.parentId ||
+                parents.has(row.id) || (isImportedSession(row.id) && row.label !== '未命名会话')).map(row => {
                 const task = this.taskSummary?.(row.id);
                 return task ? { ...row, task } : row;
             });
         }
         async treeProjections(item) {
             const hints = item.projections?.values ?? {};
-            if (hints.agentTeam !== undefined && hints.subagentCatalog !== undefined && (item.origin !== 'subagent' || hints.subagent !== undefined))
+            const imported = isImportedSession(item.sessionId);
+            if (hints.agentTeam !== undefined && hints.subagentCatalog !== undefined && (item.origin !== 'subagent' || hints.subagent !== undefined) &&
+                (!imported || hints.title))
                 return { values: hints, failed: false };
             const query = this.ctx.get('sessionQuery');
             if (!query)
@@ -170,7 +175,10 @@ let Collaboration = (() => {
             try {
                 const observation = await query.observeSession(item.sessionId);
                 try {
-                    return { values: { ...hints, ...observation.projections?.values }, failed: false };
+                    const values = { ...hints, ...observation.projections?.values };
+                    if (imported && !values.title)
+                        values.title = observation.events.findLast(event => event.type === 'session/title')?.data.title;
+                    return { values, failed: false };
                 }
                 finally {
                     observation[Symbol.dispose]();
@@ -212,7 +220,7 @@ let Collaboration = (() => {
                 const initialText = `${input.prompt}\n完成任务后，请向此请求发送一次关联回复。`;
                 if (initialText.length > this.messenger.limits.maxLength)
                     throw new Error('CHILD_INITIAL_TASK_TOO_LONG');
-                const requestHash = createHash('sha256').update(JSON.stringify([input.label, input.prompt, cwd, input.reasoningEffort ?? null, ...(managed ? ['managed-task'] : [])])).digest('hex');
+                const requestHash = createHash('sha256').update(JSON.stringify([input.label, input.prompt, cwd, input.reasoningEffort ?? null, ...(input.cliProvider ? ['cli:' + input.cliProvider] : []), ...(managed ? ['managed-task'] : [])])).digest('hex');
                 const edges = structuredClone(this.relations.read());
                 const prior = edges[sessionId];
                 if (prior && (prior.parentId !== parent.id || prior.requestHash !== requestHash))
@@ -221,7 +229,7 @@ let Collaboration = (() => {
                 const previousMessage = this.messenger.snapshot(false).messages[messageId];
                 if (previousMessage) {
                     const receipt = this.messenger.status(parent, messageId);
-                    return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: true, status: receipt.status, ...(receipt.reason ? { reason: receipt.reason } : {}), messageId, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) };
+                    return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: true, status: receipt.status, ...(receipt.reason ? { reason: receipt.reason } : {}), messageId, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}), ...(input.cliProvider ? { cliProvider: input.cliProvider } : {}) };
                 }
                 // Reserve the exact identity before the Host create. An ambiguous create
                 // can then be retried by requestId without minting another conversation.
@@ -249,11 +257,16 @@ let Collaboration = (() => {
                             }
                         }
                         else {
-                            await this.ctx.agents.create({ sessionId: sessionId, agentOptions: { ...parent.options, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) }, meta: { cwd } });
+                            await this.ctx.agents.create({ sessionId: sessionId, agentOptions: { ...parent.options, ...(!input.cliProvider && input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) }, meta: { cwd } });
                         }
                         created = true;
                     }
-                    if (input.reasoningEffort && !this.ctx.agents.list().find(agent => agent.id === sessionId)?.session.requestHeader()) {
+                    if (input.cliProvider) {
+                        if (!this.prepareChild)
+                            throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
+                        await this.prepareChild(sessionId, input.cliProvider, input.reasoningEffort);
+                    }
+                    else if (input.reasoningEffort && !this.ctx.agents.list().find(agent => agent.id === sessionId)?.session.requestHeader()) {
                         const child = this.ctx.agents.list().find(agent => agent.id === sessionId);
                         if (!child || child.session.requestHeader())
                             throw new Error('CHILD_EFFORT_MUST_PRECEDE_FIRST_REQUEST');
@@ -286,13 +299,25 @@ let Collaboration = (() => {
                     const selection = await this.messenger.selectRecipient(parent, sessionId, input.label, undefined, rememberSelection);
                     const receipt = managed ? await managed(sessionId, selection.revision) : await this.messenger.send(parent, { id: messageId, target: sessionId, selectionRevision: selection.revision,
                         text: initialText }, signal);
-                    return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: Boolean(prior), status: receipt.status, messageId: receipt.id, ...('taskId' in receipt ? { taskId: receipt.taskId } : {}), ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) };
+                    return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: Boolean(prior), status: receipt.status, messageId: receipt.id, ...('taskId' in receipt ? { taskId: receipt.taskId } : {}), ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}), ...(input.cliProvider ? { cliProvider: input.cliProvider } : {}) };
                 }
                 catch (error) {
                     return { id: sessionId, parentId: parent.id, kind: 'conversation', created, reused: Boolean(prior), status: 'not-confirmed', messageId,
                         error: error instanceof Error ? error.message.slice(0, 400) : 'CHILD_CREATION_OR_INITIAL_TASK_FAILED',
                         recovery: 'Keep this id. Retry the same requestId and arguments, or inspect the existing conversation. Do not mint a replacement automatically.' };
                 }
+            });
+            this.tail = work.catch(() => { });
+            return work;
+        }
+        linkImported(id, parentId, label) {
+            const work = this.tail.then(async () => {
+                const current = this.relations.read();
+                if (current[id]?.parentId === parentId)
+                    return;
+                if (current[id])
+                    throw new Error('此会话已经关联到另一个父会话。');
+                await this.relations.write({ ...current, [id]: { parentId, label, createdAt: Date.now() } });
             });
             this.tail = work.catch(() => { });
             return work;

@@ -1,0 +1,101 @@
+import { z } from 'zod';
+import { defineDomain } from '@deepseek-ai/dsh-storage-domain';
+export const DOC_CONTENT_MAX = 200_000;
+export const DOC_TITLE_MAX = 200;
+export const DOC_COMMENT_MAX = 4_000;
+export const DOC_QUOTE_MAX = 1_000;
+export const DOC_MAX_COMMENTS = 200;
+export const DOC_MAX_REPLIES = 64;
+export const DOC_MAX_TABS = 16;
+export const DOC_MAX_SUGGESTIONS = 100;
+export const DOC_MAX_HISTORY = 30;
+export const docAuthorSchema = z.enum(['user', 'assistant']);
+export const docTabSchema = z
+    .object({
+    id: z.string().min(1).max(160),
+    title: z.string().min(1).max(120),
+    content: z.string().max(DOC_CONTENT_MAX),
+})
+    .strict();
+export const docSuggestionSchema = z
+    .object({
+    id: z.string().min(1).max(160),
+    tabId: z.string().min(1).max(160).optional(),
+    oldText: z.string().min(1).max(DOC_CONTENT_MAX),
+    newText: z.string().max(DOC_CONTENT_MAX),
+    occurrence: z.number().int().min(0).default(0),
+    reason: z.string().max(DOC_COMMENT_MAX).optional(),
+    author: docAuthorSchema,
+    createdAt: z.number().int(),
+    updatedAt: z.number().int(),
+    status: z.enum(['pending', 'accepted', 'rejected']),
+})
+    .strict();
+export const docVersionSnapshotSchema = z
+    .object({
+    revision: z.number().int().positive(),
+    title: z.string().min(1).max(DOC_TITLE_MAX),
+    content: z.string().max(DOC_CONTENT_MAX),
+    tabs: z.array(docTabSchema).max(DOC_MAX_TABS).optional(),
+    author: docAuthorSchema,
+    summary: z.string().max(300).optional(),
+    createdAt: z.number().int(),
+})
+    .strict();
+export const docCommentReplySchema = z
+    .object({
+    id: z.string().min(1).max(160),
+    author: docAuthorSchema,
+    body: z.string().min(1).max(DOC_COMMENT_MAX),
+    createdAt: z.number().int(),
+    sentToAi: z.boolean().optional(),
+})
+    .strict();
+export const docCommentSchema = z
+    .object({
+    id: z.string().min(1).max(160),
+    tabId: z.string().min(1).max(160).optional(),
+    quote: z.string().min(1).max(DOC_QUOTE_MAX),
+    occurrence: z.number().int().min(0).default(0),
+    author: docAuthorSchema,
+    body: z.string().min(1).max(DOC_COMMENT_MAX),
+    createdAt: z.number().int(),
+    updatedAt: z.number().int(),
+    status: z.enum(['open', 'resolved']),
+    replies: z.array(docCommentReplySchema).max(DOC_MAX_REPLIES),
+    pendingForAi: z.boolean().optional(),
+})
+    .strict();
+export const docRecordSchema = z
+    .object({
+    id: z.string().min(1).max(160),
+    sessionId: z.string().min(1).max(160),
+    workspace: z.string().nullable(),
+    title: z.string().min(1).max(DOC_TITLE_MAX),
+    content: z.string().max(DOC_CONTENT_MAX),
+    tabs: z.array(docTabSchema).max(DOC_MAX_TABS).optional(),
+    revision: z.number().int().positive(),
+    createdBy: docAuthorSchema,
+    lastEditedBy: docAuthorSchema,
+    createdAt: z.number().int(),
+    updatedAt: z.number().int(),
+    sourcePath: z.string().max(500).optional(),
+    comments: z.array(docCommentSchema).max(DOC_MAX_COMMENTS),
+    suggestions: z.array(docSuggestionSchema).max(DOC_MAX_SUGGESTIONS).optional(),
+    history: z.array(docVersionSnapshotSchema).max(DOC_MAX_HISTORY).optional(),
+})
+    .strict();
+export const docStateSchema = z
+    .object({
+    docs: z.record(z.string(), docRecordSchema),
+})
+    .strict();
+export const docDomainSpec = defineDomain({
+    name: 'dsh_sessivra_docs',
+    version: 1,
+    tables: {},
+    global: {
+        schema: docStateSchema,
+        initial: { docs: {} },
+    },
+});

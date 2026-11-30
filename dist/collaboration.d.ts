@@ -53,7 +53,7 @@ export interface TreeSessionProjections {
         mode: string;
     }[];
     agentTeam?: {
-        members: {
+        members?: {
             id: string;
             name: string;
             role: string;
@@ -85,6 +85,7 @@ export declare class Collaboration extends TypertRemoteService {
     private relations;
     private tail;
     taskSummary?: (id: string) => TreeSessionBase['task'];
+    prepareChild?: (sessionId: string, cliProvider: 'claude' | 'codex' | 'grok' | 'agy', reasoningEffort?: string) => Promise<void>;
     constructor(ctx: Context, messenger: Messenger, relations: RelationsStore);
     tree(): Promise<TreeSession[]>;
     private treeProjections;
@@ -94,6 +95,7 @@ export declare class Collaboration extends TypertRemoteService {
         prompt: string;
         cwd?: string;
         reasoningEffort?: string;
+        cliProvider?: 'claude' | 'codex' | 'grok' | 'agy';
         requestId?: string;
     }, signal: AbortSignal, managed?: (targetId: string, selectionRevision: string) => Promise<{
         id: string;
@@ -101,6 +103,7 @@ export declare class Collaboration extends TypertRemoteService {
         taskId: string;
         reason?: string;
     }>, rememberSelection?: boolean): Promise<{
+        cliProvider?: "claude" | "codex" | "grok" | "agy" | undefined;
         reasoningEffort?: string | undefined;
         messageId: string;
         reason?: string | undefined;
@@ -113,6 +116,7 @@ export declare class Collaboration extends TypertRemoteService {
         error?: undefined;
         recovery?: undefined;
     } | {
+        cliProvider?: "claude" | "codex" | "grok" | "agy" | undefined;
         reasoningEffort?: string | undefined;
         taskId?: string | undefined;
         id: string;
@@ -135,6 +139,7 @@ export declare class Collaboration extends TypertRemoteService {
         error: string;
         recovery: string;
     }>;
+    linkImported(id: string, parentId: string, label: string): Promise<void>;
     close(): Promise<void>;
 }
 export {};

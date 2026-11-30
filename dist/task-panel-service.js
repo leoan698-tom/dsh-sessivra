@@ -37,10 +37,19 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { open, realpath, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { MessageHistory, bookmarkedTurn, bookmarkedTurnNumbers, legacyBookmarkQuote, messageLocation, messageOrigin, readBookmarkedTurns, readBookmarkReference, readMessageOrigin } from './message-history.js';
 import { workspace } from './core.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
+import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+import { z } from 'zod';
+const cliSessionIdSchema = z.string().trim().min(1).max(256);
+const cliSettingsPatchSchema = z.object({
+    subModel: z.string().max(160).nullable().optional(),
+    mode: z.string().max(60).nullable().optional(),
+    effort: z.string().max(40).nullable().optional(),
+}).strict();
 export const labels = {
     queued: '排队',
     dispatched: '待接手',
@@ -58,6 +67,25 @@ export const labels = {
 let SessivraPanel = (() => {
     let _classSuper = TypertRemoteService;
     let _instanceExtraInitializers = [];
+    let _sessionMemory_decorators;
+    let _saveSessionMemory_decorators;
+    let _listSessionMemories_decorators;
+    let _saveMemoryEntry_decorators;
+    let _changeMemoryState_decorators;
+    let _cliStatus_decorators;
+    let _refreshCliStatus_decorators;
+    let _cliChatProviders_decorators;
+    let _cliDetails_decorators;
+    let _configureCli_decorators;
+    let _enableInstalledClis_decorators;
+    let _cliSessionConfig_decorators;
+    let _setCliSessionConfig_decorators;
+    let _cliLogin_decorators;
+    let _searchHistory_decorators;
+    let _locateMessage_decorators;
+    let _bookmarkedTurns_decorators;
+    let _bookmarkReference_decorators;
+    let _locateLegacyBookmark_decorators;
     let _participants_decorators;
     let _list_decorators;
     let _operation_decorators;
@@ -67,12 +95,50 @@ let SessivraPanel = (() => {
     return class SessivraPanel extends _classSuper {
         static {
             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            _sessionMemory_decorators = [Remote];
+            _saveSessionMemory_decorators = [Remote];
+            _listSessionMemories_decorators = [Remote];
+            _saveMemoryEntry_decorators = [Remote];
+            _changeMemoryState_decorators = [Remote];
+            _cliStatus_decorators = [Remote];
+            _refreshCliStatus_decorators = [Remote];
+            _cliChatProviders_decorators = [Remote];
+            _cliDetails_decorators = [Remote];
+            _configureCli_decorators = [Remote];
+            _enableInstalledClis_decorators = [Remote];
+            _cliSessionConfig_decorators = [Remote];
+            _setCliSessionConfig_decorators = [Remote];
+            _cliLogin_decorators = [Remote];
+            _searchHistory_decorators = [Remote];
+            _locateMessage_decorators = [Remote];
+            _bookmarkedTurns_decorators = [Remote];
+            _bookmarkReference_decorators = [Remote];
+            _locateLegacyBookmark_decorators = [Remote];
             _participants_decorators = [Remote];
             _list_decorators = [Remote];
             _operation_decorators = [Remote];
             _preview_decorators = [Remote];
             _detail_decorators = [Remote];
             _command_decorators = [Remote];
+            __esDecorate(this, null, _sessionMemory_decorators, { kind: "method", name: "sessionMemory", static: false, private: false, access: { has: obj => "sessionMemory" in obj, get: obj => obj.sessionMemory }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _saveSessionMemory_decorators, { kind: "method", name: "saveSessionMemory", static: false, private: false, access: { has: obj => "saveSessionMemory" in obj, get: obj => obj.saveSessionMemory }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _listSessionMemories_decorators, { kind: "method", name: "listSessionMemories", static: false, private: false, access: { has: obj => "listSessionMemories" in obj, get: obj => obj.listSessionMemories }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _saveMemoryEntry_decorators, { kind: "method", name: "saveMemoryEntry", static: false, private: false, access: { has: obj => "saveMemoryEntry" in obj, get: obj => obj.saveMemoryEntry }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _changeMemoryState_decorators, { kind: "method", name: "changeMemoryState", static: false, private: false, access: { has: obj => "changeMemoryState" in obj, get: obj => obj.changeMemoryState }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliStatus_decorators, { kind: "method", name: "cliStatus", static: false, private: false, access: { has: obj => "cliStatus" in obj, get: obj => obj.cliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _refreshCliStatus_decorators, { kind: "method", name: "refreshCliStatus", static: false, private: false, access: { has: obj => "refreshCliStatus" in obj, get: obj => obj.refreshCliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliChatProviders_decorators, { kind: "method", name: "cliChatProviders", static: false, private: false, access: { has: obj => "cliChatProviders" in obj, get: obj => obj.cliChatProviders }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliDetails_decorators, { kind: "method", name: "cliDetails", static: false, private: false, access: { has: obj => "cliDetails" in obj, get: obj => obj.cliDetails }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _configureCli_decorators, { kind: "method", name: "configureCli", static: false, private: false, access: { has: obj => "configureCli" in obj, get: obj => obj.configureCli }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _enableInstalledClis_decorators, { kind: "method", name: "enableInstalledClis", static: false, private: false, access: { has: obj => "enableInstalledClis" in obj, get: obj => obj.enableInstalledClis }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliSessionConfig_decorators, { kind: "method", name: "cliSessionConfig", static: false, private: false, access: { has: obj => "cliSessionConfig" in obj, get: obj => obj.cliSessionConfig }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setCliSessionConfig_decorators, { kind: "method", name: "setCliSessionConfig", static: false, private: false, access: { has: obj => "setCliSessionConfig" in obj, get: obj => obj.setCliSessionConfig }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliLogin_decorators, { kind: "method", name: "cliLogin", static: false, private: false, access: { has: obj => "cliLogin" in obj, get: obj => obj.cliLogin }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _searchHistory_decorators, { kind: "method", name: "searchHistory", static: false, private: false, access: { has: obj => "searchHistory" in obj, get: obj => obj.searchHistory }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _locateMessage_decorators, { kind: "method", name: "locateMessage", static: false, private: false, access: { has: obj => "locateMessage" in obj, get: obj => obj.locateMessage }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _bookmarkedTurns_decorators, { kind: "method", name: "bookmarkedTurns", static: false, private: false, access: { has: obj => "bookmarkedTurns" in obj, get: obj => obj.bookmarkedTurns }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _bookmarkReference_decorators, { kind: "method", name: "bookmarkReference", static: false, private: false, access: { has: obj => "bookmarkReference" in obj, get: obj => obj.bookmarkReference }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _locateLegacyBookmark_decorators, { kind: "method", name: "locateLegacyBookmark", static: false, private: false, access: { has: obj => "locateLegacyBookmark" in obj, get: obj => obj.locateLegacyBookmark }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _participants_decorators, { kind: "method", name: "participants", static: false, private: false, access: { has: obj => "participants" in obj, get: obj => obj.participants }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _list_decorators, { kind: "method", name: "list", static: false, private: false, access: { has: obj => "list" in obj, get: obj => obj.list }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _operation_decorators, { kind: "method", name: "operation", static: false, private: false, access: { has: obj => "operation" in obj, get: obj => obj.operation }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -84,15 +150,105 @@ let SessivraPanel = (() => {
         tasks = __runInitializers(this, _instanceExtraInitializers);
         collaboration;
         messenger;
-        constructor(ctx, tasks, collaboration, messenger) {
+        memory;
+        localCli;
+        cliChat;
+        history;
+        constructor(ctx, tasks, collaboration, messenger, memory, localCli, cliChat) {
             super(ctx, 'sessivraTaskPanel');
             this.tasks = tasks;
             this.collaboration = collaboration;
             this.messenger = messenger;
+            this.memory = memory;
+            this.localCli = localCli;
+            this.cliChat = cliChat;
+            this.history = new MessageHistory(ctx);
+            ctx.effect(() => () => this.history.close());
         }
         owner() {
             if (this.ctx.invocation?.peer.principal.kind !== 'owner')
                 throw new Error('PANEL_OWNER_REQUIRED');
+        }
+        async sessionMemory(sessionId, turns) {
+            this.owner();
+            return this.memory.read(memorySessionId.parse(sessionId), memoryTurns.parse(turns));
+        }
+        async saveSessionMemory(sessionId, input) {
+            this.owner();
+            return this.memory.save(memorySessionId.parse(sessionId), memoryEdit.parse(input));
+        }
+        async listSessionMemories() {
+            this.owner();
+            return this.memory.list();
+        }
+        async saveMemoryEntry(sessionId, input) {
+            this.owner();
+            return this.memory.saveEntry(memorySessionId.parse(sessionId), memoryEntryEdit.parse(input));
+        }
+        async changeMemoryState(sessionId, input) {
+            this.owner();
+            return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+        }
+        async cliStatus() {
+            this.owner();
+            return this.localCli.status();
+        }
+        async refreshCliStatus() {
+            this.owner();
+            return this.localCli.status(true);
+        }
+        cliChatProviders() {
+            this.owner();
+            return this.localCli.chatProviders();
+        }
+        cliDetails() {
+            this.owner();
+            return this.localCli.details();
+        }
+        async configureCli(input) {
+            this.owner();
+            return this.localCli.configure(input);
+        }
+        async enableInstalledClis() {
+            this.owner();
+            return this.localCli.enableAllInstalled();
+        }
+        cliSessionConfig(sessionId) {
+            this.owner();
+            const validId = cliSessionIdSchema.parse(sessionId);
+            return this.cliChat?.sessionConfigView(validId) ?? { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+        }
+        async setCliSessionConfig(sessionId, settings) {
+            this.owner();
+            const validId = cliSessionIdSchema.parse(sessionId);
+            const validPatch = cliSettingsPatchSchema.parse(settings);
+            if (!this.cliChat)
+                return { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+            return this.cliChat.updateSessionSettings(validId, validPatch);
+        }
+        async cliLogin(provider) {
+            this.owner();
+            return this.localCli.login(provider);
+        }
+        async searchHistory(query) {
+            this.owner();
+            return this.history.search(query);
+        }
+        async locateMessage(location, expectedId) {
+            this.owner();
+            return readMessageOrigin(this.ctx, messageLocation.parse(location), expectedId || undefined);
+        }
+        async bookmarkedTurns(sessionId, turns) {
+            this.owner();
+            return readBookmarkedTurns(this.ctx, sessionId, bookmarkedTurnNumbers.parse(turns));
+        }
+        async bookmarkReference(origin, turn) {
+            this.owner();
+            return readBookmarkReference(this.ctx, messageOrigin.parse(origin), bookmarkedTurn.parse(turn));
+        }
+        async locateLegacyBookmark(quote) {
+            this.owner();
+            return this.history.locateLegacyBookmark(legacyBookmarkQuote.parse(quote));
         }
         async header(id) {
             const live = this.tasks.transport.live(id);
@@ -108,10 +264,13 @@ let SessivraPanel = (() => {
             const sessions = await this.collaboration.tree();
             const byId = new Map(sessions.map((s) => [s.id, s]));
             const excluded = new Set();
+            const memoryEligible = new Set();
             await Promise.all(sessions.map(async (session) => {
                 const header = await this.header(session.id).catch(() => null);
                 if (!header || managedBySuperagent(header))
                     excluded.add(session.id);
+                else if (!header.parentSession && !session.subagent)
+                    memoryEligible.add(session.id);
             }));
             return sessions
                 .filter((s) => {
@@ -131,6 +290,8 @@ let SessivraPanel = (() => {
                 workspace: workspace(s.workspace),
                 child: s.subagent,
                 parent: s.parentId ?? null,
+                memoryEligible: memoryEligible.has(s.id),
+                projectId: this.memory.projectFor(s.id),
             }));
         }
         list(raw) {
@@ -306,6 +467,16 @@ let SessivraPanel = (() => {
                     throw new Error('请选择存在的绝对工作目录');
             }
             const coordinatorId = c.coordinator ?? 'sessivra-coordinator-' + c.operationId;
+            const requestId = 'panel-' + c.operationId;
+            const id = taskIdFor(coordinatorId, requestId);
+            const previous = this.tasks.panelLookup(id);
+            if (previous) {
+                if (previous.panelReceipts?.[requestId] !== fingerprint)
+                    throw new Error('TASK_REQUEST_ID_CONFLICT');
+                return { id };
+            }
+            if (c.origin)
+                await readMessageOrigin(this.ctx, c.origin, c.origin.messageId);
             if (c.coordinatorDirectory) {
                 const controller = this.ctx.get('sessionController');
                 if (!controller)
@@ -322,13 +493,6 @@ let SessivraPanel = (() => {
             }
             const owner = await this.coordinator(coordinatorId);
             this.tasks.transport.caller(owner);
-            const requestId = 'panel-' + c.operationId, id = taskIdFor(owner.id, requestId);
-            const previous = this.tasks.panelLookup(id);
-            if (previous) {
-                if (previous.panelReceipts?.[requestId] !== fingerprint)
-                    throw new Error('TASK_REQUEST_ID_CONFLICT');
-                return { id };
-            }
             const assign = (target) => this.tasks.assign(owner, {
                 requestId,
                 target,
@@ -338,13 +502,14 @@ let SessivraPanel = (() => {
                 scope: c.scope ?? requestId,
                 resources: c.resources,
                 requiredQuestions: c.requiredQuestions,
+                ...(c.origin ? { origin: c.origin } : {}),
             }, { scopeLabel: c.scopeLabel, fingerprint });
             if (c.assignee) {
                 await this.messenger.selectRecipient(owner, c.assignee, c.title, requestId, false);
                 await assign(c.assignee);
             }
             else {
-                const child = await this.collaboration.createChild(owner, { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort }, new AbortController().signal, async (target) => {
+                const child = await this.collaboration.createChild(owner, { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider }, new AbortController().signal, async (target) => {
                     const t = await assign(target);
                     return { id: t.id, taskId: t.id, status: t.status };
                 }, false);

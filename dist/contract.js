@@ -1,6 +1,22 @@
 import { z } from 'zod';
+import { docAddCommentInput, docAddSuggestionInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docUpdateInput, } from './doc-contract.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { policyInput } from './validation.js';
+import { importBrowse, importedId, importFileChoice, importQuery, importSelection, importToken } from './import-contract.js';
+import { bookmarkedTurn, bookmarkedTurnNumbers, legacyBookmarkQuote, messageLocation, messageOrigin } from './message-history.js';
+import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+const cliPreferenceInput = z.object({
+    provider: z.enum(['claude', 'codex', 'grok', 'agy']),
+    enabled: z.boolean().optional(),
+    executable: z.string().max(500).optional(),
+    dispatchApproval: z.enum(['ask', 'direct']).optional(),
+    timeoutSeconds: z.number().int().min(1).max(1800).optional(),
+}).strict();
+const cliSessionSettingsPatch = z.object({
+    subModel: z.string().max(160).nullable().optional(),
+    mode: z.string().max(60).nullable().optional(),
+    effort: z.string().max(40).nullable().optional(),
+}).strict();
 // Keep legacy wire IDs stable across the package rename. Host and browser share
 // the new package identity; existing messages, tool names and storage stay valid.
 const codec = (name, schema) => ({ mode: 'strict', typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
@@ -22,12 +38,61 @@ const endpoints = [
 ];
 export const descriptors = [
     ...[
+        { method: 'list', parameters: [parameter('query', docListQuery.optional())] },
+        { method: 'get', parameters: [parameter('docId', z.string().min(1).max(160))] },
+        { method: 'create', parameters: [parameter('input', docCreateInput)] },
+        { method: 'update', parameters: [parameter('input', docUpdateInput)] },
+        { method: 'remove', parameters: [parameter('docId', z.string().min(1).max(160))] },
+        { method: 'manageTab', parameters: [parameter('input', docManageTabInput)] },
+        { method: 'addSuggestion', parameters: [parameter('input', docAddSuggestionInput)] },
+        { method: 'decideSuggestion', parameters: [parameter('input', docDecideSuggestionInput)] },
+        { method: 'restoreVersion', parameters: [parameter('input', docRestoreVersionInput)] },
+        { method: 'addComment', parameters: [parameter('input', docAddCommentInput)] },
+        { method: 'replyComment', parameters: [parameter('input', docReplyCommentInput)] },
+        { method: 'setCommentStatus', parameters: [parameter('input', docSetCommentStatusInput)] },
+        { method: 'deleteComment', parameters: [parameter('input', docDeleteCommentInput)] },
+        { method: 'listWorkspaceFiles', parameters: [parameter('input', docListWorkspaceFilesInput)] },
+        { method: 'importWorkspaceFile', parameters: [parameter('input', docImportWorkspaceInput)] },
+        { method: 'saveWorkspaceFile', parameters: [parameter('input', docSaveWorkspaceInput)] },
+    ].map(e => ({ ...e, id: `dsh-plugin-sessivra#sessivraDocs/${e.method}`, service: 'sessivraDocs', namespace: 'sessivraDocs', invocation: { kind: 'direct' }, result: codec('doc-result', z.json()) })),
+    ...[
+        { method: 'preview', parameters: [parameter('query', importQuery)] },
+        { method: 'browse', parameters: [parameter('browse', importBrowse)] },
+        { method: 'pickFile', parameters: [parameter('query', importFileChoice)] },
+        { method: 'commit', parameters: [parameter('token', importToken), parameter('keys', importSelection)] },
+        { method: 'commitCatalog', parameters: [parameter('token', importToken), parameter('keys', importSelection), parameter('includeGlobalMemory', z.boolean())] },
+        { method: 'startCatalogImport', parameters: [parameter('token', importToken), parameter('keys', importSelection), parameter('includeGlobalMemory', z.boolean())] },
+        { method: 'catalogImportStatus', parameters: [parameter('id', importToken)] },
+        { method: 'syncSession', parameters: [parameter('id', importedId)] },
+        { method: 'archive', parameters: [parameter('id', importedId)] },
+        { method: 'chunk', parameters: [parameter('id', importedId), parameter('offset', z.number().int().min(0).max(5000))] },
+    ].map(e => ({ ...e, id: `dsh-plugin-sessivra#sessivraImport/${e.method}`, service: 'sessivraImport', namespace: 'sessivraImport', invocation: { kind: 'direct' }, result: codec('import-result', z.json()) })),
+    ...[
         { method: 'list', parameters: [parameter('query', panelQuery)] },
+        { method: 'cliStatus', parameters: [] },
+        { method: 'refreshCliStatus', parameters: [] },
+        { method: 'cliChatProviders', parameters: [] },
+        { method: 'cliDetails', parameters: [] },
+        { method: 'configureCli', parameters: [parameter('input', cliPreferenceInput)] },
+        { method: 'enableInstalledClis', parameters: [] },
+        { method: 'cliSessionConfig', parameters: [parameter('sessionId', z.string().min(1).max(256))] },
+        { method: 'setCliSessionConfig', parameters: [parameter('sessionId', z.string().min(1).max(256)), parameter('settings', cliSessionSettingsPatch)] },
+        { method: 'cliLogin', parameters: [parameter('provider', z.enum(['claude', 'codex', 'grok', 'agy']))] },
         { method: 'participants', parameters: [] },
         { method: 'operation', parameters: [parameter('id', z.string().uuid())] },
         { method: 'detail', parameters: [parameter('id', z.string().max(160))] },
         { method: 'preview', parameters: [parameter('id', z.string().max(160)), parameter('index', z.number().int().min(0).max(63))] },
         { method: 'command', parameters: [parameter('command', panelCommand)] },
+        { method: 'searchHistory', parameters: [parameter('query', z.string().trim().min(1).max(250))] },
+        { method: 'locateMessage', parameters: [parameter('location', messageLocation), parameter('expectedId', z.string().max(256))] },
+        { method: 'bookmarkedTurns', parameters: [parameter('sessionId', z.string().min(1).max(256)), parameter('turns', bookmarkedTurnNumbers)] },
+        { method: 'bookmarkReference', parameters: [parameter('origin', messageOrigin), parameter('turn', bookmarkedTurn)] },
+        { method: 'locateLegacyBookmark', parameters: [parameter('quote', legacyBookmarkQuote)] },
+        { method: 'sessionMemory', parameters: [parameter('sessionId', memorySessionId), parameter('turns', memoryTurns)] },
+        { method: 'saveSessionMemory', parameters: [parameter('sessionId', memorySessionId), parameter('input', memoryEdit)] },
+        { method: 'listSessionMemories', parameters: [] },
+        { method: 'saveMemoryEntry', parameters: [parameter('sessionId', memorySessionId), parameter('input', memoryEntryEdit)] },
+        { method: 'changeMemoryState', parameters: [parameter('sessionId', memorySessionId), parameter('input', memoryStateChange)] },
     ].map(e => ({ ...e, id: 'dsh-plugin-sessivra#sessivraTaskPanel/' + e.method, service: 'sessivraTaskPanel', namespace: 'sessivraTaskPanel', invocation: { kind: 'direct' }, result: codec('panel-result', z.json()) })),
     ...endpoints.map(e => ({ ...e, id: `dsh-session-messenger#sessionMessenger/${e.method}`, service: 'sessionMessenger', namespace: 'sessionMessenger', invocation: { kind: 'direct' }, result: codec('result', z.json()) })),
     { method: 'tree', parameters: [], id: 'dsh-session-messenger#sessionCollaboration/tree', service: 'sessionCollaboration', namespace: 'sessionCollaboration', invocation: { kind: 'direct' }, result: codec('tree-result', z.json()) },

@@ -1,0 +1,722 @@
+import { spawn } from 'node:child_process';
+import { access, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { homedir } from 'node:os';
+import { delimiter, isAbsolute, join, normalize } from 'node:path';
+import { createInterface } from 'node:readline';
+import { defineDomain } from '@deepseek-ai/dsh-storage-domain';
+import { z } from 'zod';
+import { externalProvider, externalProviders, runCliProcess, terminateCliProcess } from './external-cli.js';
+import { persistWithContentionRetry } from './storage-write.js';
+const capabilitySchema = z.object({
+    loadSession: z.boolean().optional(),
+    resumeSession: z.boolean().optional(),
+    listSessions: z.boolean().optional(),
+    imageInput: z.boolean().optional(),
+    efforts: z.array(z.string()).optional(),
+    models: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+    modes: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().optional() })).optional(),
+    commands: z.array(z.object({ name: z.string(), description: z.string().optional() })).optional(),
+});
+const statusRecord = z.object({
+    provider: externalProvider, installed: z.boolean(), version: z.string().nullable(),
+    auth: z.enum(['signed-in', 'signed-out', 'unknown']), dispatchConfigured: z.boolean(),
+    authUnverified: z.boolean().optional(),
+});
+const desktopPref = z.object({
+    enabled: z.boolean(),
+    executable: z.string().optional(),
+    timeoutSeconds: z.number().int().min(1).max(1800).default(600),
+    dispatchApproval: z.enum(['ask', 'direct']).default('ask'),
+    concurrentWriteSeconds: z.number().min(0).max(300).default(5),
+});
+const detailRecord = z.object({
+    authMethod: z.string().nullable().default(null),
+    capabilities: capabilitySchema.default({}),
+});
+export const cliPreferenceInput = z.object({
+    provider: externalProvider,
+    enabled: z.boolean().optional(),
+    executable: z.string().max(500).optional(),
+    dispatchApproval: z.enum(['ask', 'direct']).optional(),
+    timeoutSeconds: z.number().int().min(1).max(1800).optional(),
+}).strict();
+const cacheDomain = defineDomain({
+    name: 'dsh_sessivra_local_cli_status', version: 1, tables: {},
+    global: {
+        schema: z.object({
+            rows: z.array(statusRecord),
+            desktop: z.partialRecord(externalProvider, desktopPref).optional(),
+            details: z.partialRecord(externalProvider, detailRecord).optional(),
+        }),
+        initial: { rows: [], desktop: undefined, details: undefined },
+    },
+});
+export const cliLoginCommands = {
+    claude: 'claude auth login',
+    codex: 'codex login',
+    grok: 'grok login --oauth',
+    agy: 'agy acp --login',
+};
+const defaultCapabilities = {
+    claude: {
+        loadSession: true, resumeSession: true, listSessions: true, imageInput: true,
+        efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+        models: [
+            { id: 'sonnet', name: 'Claude Sonnet' },
+            { id: 'opus', name: 'Claude Opus' },
+            { id: 'haiku', name: 'Claude Haiku' },
+        ],
+        modes: [
+            { id: 'default', name: 'Default' },
+            { id: 'acceptEdits', name: 'Accept edits' },
+            { id: 'plan', name: 'Plan' },
+            { id: 'auto', name: 'Auto' },
+        ],
+    },
+    codex: {
+        loadSession: true, resumeSession: true, listSessions: true, imageInput: true,
+        efforts: ['low', 'medium', 'high', 'xhigh'],
+        modes: [
+            { id: 'default', name: 'Default' },
+            { id: 'plan', name: 'Plan' },
+        ],
+    },
+    grok: {
+        loadSession: true, resumeSession: true, listSessions: true, imageInput: true,
+        efforts: ['low', 'medium', 'high', 'xhigh'],
+    },
+    agy: {
+        loadSession: true, resumeSession: true, listSessions: true, imageInput: true,
+        efforts: ['low', 'medium', 'high', 'xhigh'],
+        models: [
+            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' },
+            { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+        ],
+        modes: [
+            { id: 'default', name: 'Default' },
+            { id: 'accept-edits', name: 'Accept edits' },
+            { id: 'auto', name: 'Auto' },
+            { id: 'plan', name: 'Plan' },
+        ],
+    },
+};
+export async function openLocalCli(ctx, config) {
+    const domain = await ctx.storageDomain.open(cacheDomain);
+    const current = domain.global.get();
+    const cli = new LocalCli(config, current.rows, undefined, current.desktop ?? {}, current.details ?? {}, data => persistWithContentionRetry(() => domain.global.set(data)));
+    ctx.effect(() => async () => { await cli.close(); await domain.close(); });
+    return cli;
+}
+const loginArgs = { claude: ['auth', 'login'], codex: ['login'], grok: ['login', '--oauth'], agy: ['acp', '--login'] };
+const statusArgs = {
+    claude: ['auth', 'status', '--json'],
+    codex: ['login', 'status'],
+    grok: ['--no-auto-update', 'agent', '--no-leader', 'stdio'],
+};
+const initialize = JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: 1, clientCapabilities: {} },
+}) + '\n' + JSON.stringify({
+    jsonrpc: '2.0', id: 2, method: 'authenticate', params: { methodId: 'cached_token', _meta: { headless: true } },
+}) + '\n';
+function parseJson(line) {
+    try {
+        return JSON.parse(line);
+    }
+    catch {
+        return null;
+    }
+}
+function record(value) {
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+function parseProbe(provider, result) {
+    if (provider !== 'grok' && (result.stopped || result.exitCode === null))
+        return { auth: 'unknown', authMethod: null };
+    if (provider === 'claude') {
+        const response = record(parseJson(result.stdout.text));
+        const method = typeof response.authMethod === 'string' ? response.authMethod
+            : typeof response.apiProvider === 'string' ? response.apiProvider : null;
+        if (result.exitCode === 0 && response.loggedIn === true)
+            return { auth: 'signed-in', authMethod: method ?? 'claude' };
+        if (result.exitCode === 1 && response.loggedIn === false)
+            return { auth: 'signed-out', authMethod: method };
+    }
+    if (provider === 'codex') {
+        const output = result.stdout.text + '\n' + result.stderr.text;
+        const methodMatch = output.match(/Logged in(?:\s+using\s+([^\r\n]+))?/i);
+        if (result.exitCode === 0 && methodMatch)
+            return { auth: 'signed-in', authMethod: methodMatch[1]?.trim() || 'codex' };
+        if (result.exitCode === 1 && /^Not logged in\b/im.test(output))
+            return { auth: 'signed-out', authMethod: null };
+    }
+    if (provider === 'grok') {
+        const lines = result.stdout.text.split(/\r?\n/).map(line => record(parseJson(line)));
+        const authResp = lines.find(r => r.id === 2);
+        const authRejected = Boolean(authResp?.error);
+        for (const response of lines) {
+            if (response.id !== 1)
+                continue;
+            const res = record(response.result);
+            const rawMethods = Array.isArray(res.authMethods) ? res.authMethods.map(record) : [];
+            if (!rawMethods.length)
+                continue;
+            const methods = rawMethods.map(method => typeof method.id === 'string' ? method.id : '');
+            const caps = record(res.agentCapabilities);
+            const promptCaps = record(caps.promptCapabilities);
+            const sessionCaps = record(caps.sessionCapabilities);
+            const meta = record(res._meta);
+            const modelState = record(meta.modelState);
+            const rawModels = Array.isArray(modelState.availableModels) ? modelState.availableModels.map(record) : [];
+            const models = rawModels.flatMap(item => typeof item.modelId === 'string'
+                ? [{ id: item.modelId, name: typeof item.name === 'string' ? item.name : item.modelId }] : []);
+            const firstEfforts = Array.isArray(record(rawModels[0]?._meta).reasoningEfforts)
+                ? record(rawModels[0]?._meta).reasoningEfforts.map(record)
+                    .flatMap(e => typeof e.id === 'string' ? [e.id] : []) : undefined;
+            const commands = Array.isArray(meta.availableCommands)
+                ? meta.availableCommands.map(record).flatMap(cmd => typeof cmd.name === 'string'
+                    ? [{ name: cmd.name, ...(typeof cmd.description === 'string' ? { description: cmd.description } : {}) }] : [])
+                : undefined;
+            const capabilities = {
+                loadSession: caps.loadSession === true,
+                resumeSession: Boolean(sessionCaps.resume || caps.loadSession === true),
+                listSessions: Boolean(sessionCaps.list),
+                imageInput: promptCaps.image === true,
+                ...(firstEfforts?.length ? { efforts: firstEfforts } : {}),
+                ...(models.length ? { models } : {}),
+                ...(commands?.length ? { commands } : {}),
+            };
+            if (methods.includes('cached_token') && !authRejected)
+                return { auth: 'signed-in', authMethod: 'cached_token', capabilities };
+            if (methods.includes('xai.api_key') && process.env.XAI_API_KEY)
+                return { auth: 'signed-in', authMethod: 'xai.api_key', capabilities };
+            if (authRejected || (!result.stopped && result.exitCode === 0 && !methods.includes('cached_token') && methods.includes('grok.com'))) {
+                return { auth: 'signed-out', authMethod: null, capabilities };
+            }
+            return { auth: 'unknown', authMethod: null, capabilities };
+        }
+    }
+    return { auth: 'unknown', authMethod: null };
+}
+function codexCapabilitiesProbe(executablePath, parentSignal) {
+    const signal = parentSignal ? AbortSignal.any([parentSignal, AbortSignal.timeout(6000)]) : AbortSignal.timeout(6000);
+    const child = spawn(normalize(executablePath), ['app-server', '--listen', 'stdio://'], {
+        cwd: homedir(), windowsHide: true, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    child.stdin.on('error', () => { });
+    const reader = createInterface({ input: child.stdout, crlfDelay: Infinity });
+    let settled = false;
+    let auth;
+    let authMethod;
+    let models;
+    let efforts;
+    let imageInput;
+    let modes;
+    let received = 0;
+    const result = new Promise(resolve => {
+        const finish = () => {
+            if (settled)
+                return;
+            settled = true;
+            resolve(received ? {
+                auth, authMethod,
+                capabilities: {
+                    loadSession: true, resumeSession: true, listSessions: true,
+                    ...(imageInput !== undefined ? { imageInput } : {}),
+                    ...(efforts?.length ? { efforts } : {}),
+                    ...(models?.length ? { models } : {}),
+                    ...(modes?.length ? { modes } : {}),
+                },
+            } : null);
+        };
+        reader.on('line', line => {
+            const msg = record(parseJson(line));
+            if (msg.id === 1 && msg.result) {
+                child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'initialized', params: {} }) + '\n');
+                child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'account/read', params: { refreshToken: false } }) + '\n');
+                child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'model/list', params: {} }) + '\n');
+                child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'collaborationMode/list', params: {} }) + '\n');
+            }
+            else if (msg.id === 2) {
+                received++;
+                const r = record(msg.result);
+                const acc = record(r.account);
+                if (r.account && typeof acc.type === 'string') {
+                    auth = 'signed-in';
+                    authMethod = acc.type;
+                }
+                else if (r.requiresOpenaiAuth === true && r.account === null) {
+                    auth = 'signed-out';
+                    authMethod = null;
+                }
+            }
+            else if (msg.id === 3) {
+                received++;
+                const data = Array.isArray(record(msg.result).data) ? record(msg.result).data.map(record) : [];
+                models = data.filter(m => m.hidden !== true && typeof m.model === 'string')
+                    .map(m => ({ id: m.model, name: typeof m.displayName === 'string' ? m.displayName : m.model }));
+                const defaultModel = data.find(m => m.isDefault === true) ?? data[0];
+                if (defaultModel && Array.isArray(defaultModel.supportedReasoningEfforts)) {
+                    const parsed = defaultModel.supportedReasoningEfforts.map(e => typeof e === 'string' ? e : typeof record(e).reasoningEffort === 'string' ? record(e).reasoningEffort : '').filter(Boolean);
+                    if (parsed.length)
+                        efforts = parsed;
+                }
+                if (defaultModel && Array.isArray(defaultModel.inputModalities)) {
+                    imageInput = defaultModel.inputModalities.includes('image');
+                }
+            }
+            else if (msg.id === 4) {
+                received++;
+                const data = Array.isArray(record(msg.result).data) ? record(msg.result).data.map(record) : [];
+                modes = data.flatMap(m => typeof m.mode === 'string'
+                    ? [{ id: m.mode, name: typeof m.name === 'string' ? m.name : m.mode }] : []);
+            }
+            if (received >= 3)
+                finish();
+        });
+        child.once('close', finish);
+        child.once('error', finish);
+        signal.addEventListener('abort', finish, { once: true });
+    });
+    child.stdin.write(JSON.stringify({
+        jsonrpc: '2.0', id: 1, method: 'initialize',
+        params: { clientInfo: { name: 'sessivra', title: 'DSH Sessivra', version: '0.3.0' }, capabilities: { experimentalApi: true } },
+    }) + '\n');
+    return result.finally(() => { terminateCliProcess(child); reader.close(); });
+}
+function agyProbe(executablePath, parentSignal) {
+    const signal = parentSignal ? AbortSignal.any([parentSignal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000);
+    const child = spawn(normalize(executablePath), ['acp', '--stdio'], {
+        cwd: homedir(), windowsHide: true, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    child.stdin.on('error', () => { });
+    const reader = createInterface({ input: child.stdout, crlfDelay: Infinity });
+    let settled = false;
+    let capabilities = {};
+    let authMethod = null;
+    const result = new Promise(resolve => {
+        const finish = (auth) => {
+            if (!settled) {
+                settled = true;
+                resolve({ auth, authMethod, capabilities });
+            }
+        };
+        reader.on('line', line => {
+            const message = record(parseJson(line));
+            if (message.id === 1 && message.result) {
+                const res = record(message.result);
+                const caps = record(res.agentCapabilities);
+                const sessionCaps = record(caps.sessionCapabilities ?? caps.session_capabilities);
+                const promptCaps = record(caps.promptCapabilities);
+                const methods = Array.isArray(res.authMethods) ? res.authMethods.map(record) : [];
+                authMethod = typeof methods[0]?.id === 'string' ? methods[0].id : null;
+                capabilities = {
+                    loadSession: Boolean(caps.loadSession || caps.load_session || sessionCaps.load),
+                    resumeSession: Boolean(sessionCaps.resume),
+                    listSessions: Boolean(sessionCaps.list),
+                    imageInput: promptCaps.image === true,
+                };
+                child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'session/list', params: {} }) + '\n');
+                return;
+            }
+            if (message.id !== 2)
+                return;
+            const res = record(message.result);
+            const err = record(message.error);
+            if (Array.isArray(res.sessions))
+                finish('signed-in');
+            else if (typeof err.message === 'string' && /auth|login|unauthor/i.test(err.message))
+                finish('signed-out');
+            else
+                finish('unknown');
+        });
+        child.once('close', () => finish('unknown'));
+        child.once('error', () => finish('unknown'));
+        signal.addEventListener('abort', () => finish('unknown'), { once: true });
+    });
+    child.stdin.write(initialize);
+    return result.finally(() => { terminateCliProcess(child); reader.close(); });
+}
+export async function isExecutableFile(path) {
+    if (!isAbsolute(path) || (process.platform === 'win32' && !/\.exe$/i.test(path)))
+        return false;
+    try {
+        await access(path, constants.X_OK);
+        return (await stat(path)).isFile();
+    }
+    catch {
+        return false;
+    }
+}
+export async function findCli(provider, configured) {
+    const home = homedir();
+    const paths = (process.env.PATH ?? '').split(delimiter).map(path => path.replace(/^"|"$/g, '')).filter(isAbsolute);
+    const npm = process.env.APPDATA && join(process.env.APPDATA, 'npm');
+    if (npm && isAbsolute(npm))
+        paths.push(npm);
+    const windows = process.platform === 'win32';
+    const name = provider + (windows ? '.exe' : '');
+    const common = { claude: '.local', codex: '.local', grok: '.grok' };
+    const homeBinary = provider in common ? [join(home, common[provider], 'bin', name)] : [];
+    const antigravity = provider === 'agy' && process.env.LOCALAPPDATA
+        ? [join(process.env.LOCALAPPDATA, 'agy', 'bin', name)] : [];
+    const native = [...antigravity, ...homeBinary, ...paths.map(path => join(path, name))];
+    const triple = process.arch === 'arm64' ? 'aarch64-pc-windows-msvc' : 'x86_64-pc-windows-msvc';
+    const variant = process.arch === 'arm64' ? 'codex-win32-arm64' : 'codex-win32-x64';
+    const npmBinaries = windows ? paths.flatMap(path => {
+        if (provider === 'claude')
+            return [join(path, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', name)];
+        if (provider === 'codex')
+            return [
+                join(path, 'node_modules', '@openai', 'codex', 'node_modules', '@openai', variant, 'vendor', triple, 'bin', name),
+                join(path, 'node_modules', '@openai', 'codex', 'vendor', triple, 'codex', name),
+            ];
+        return [];
+    }) : [];
+    const candidates = new Set([...(configured ? [normalize(configured)] : []), ...native, ...npmBinaries]);
+    for (const path of candidates)
+        if (await isExecutableFile(path))
+            return path;
+    return null;
+}
+export class LocalCli {
+    config;
+    cached;
+    save;
+    desktop;
+    detailsMap;
+    saveDomain;
+    scan;
+    logins = new Map();
+    failures = new Set();
+    saving = Promise.resolve();
+    listeners = new Set();
+    closed = false;
+    lifetime = new AbortController();
+    constructor(config, cached = [], save, desktop = {}, detailsMap = {}, saveDomain) {
+        this.config = config;
+        this.cached = cached;
+        this.save = save;
+        this.desktop = desktop;
+        this.detailsMap = detailsMap;
+        this.saveDomain = saveDomain;
+    }
+    async close() {
+        this.closed = true;
+        this.lifetime.abort();
+        this.listeners.clear();
+        await this.saving;
+    }
+    onChange(listener) {
+        this.listeners.add(listener);
+        return () => { this.listeners.delete(listener); };
+    }
+    notify() {
+        for (const listener of this.listeners) {
+            try {
+                listener();
+            }
+            catch { /* Observer errors never break state updates. */ }
+        }
+    }
+    effectiveConfig(provider) {
+        const patch = this.config[provider];
+        if (patch)
+            return { ...patch, source: 'patch' };
+        const pref = this.desktop[provider];
+        if (pref?.enabled && pref.executable) {
+            return {
+                executable: pref.executable,
+                timeoutSeconds: pref.timeoutSeconds,
+                approvalTimeoutSeconds: 300,
+                dispatchApproval: pref.dispatchApproval,
+                concurrentWriteSeconds: pref.concurrentWriteSeconds ?? 5,
+                source: 'desktop',
+            };
+        }
+        return undefined;
+    }
+    chatProviders() {
+        return ['claude', 'codex', 'grok', 'agy'].filter(provider => Boolean(this.effectiveConfig(provider)));
+    }
+    knownSignedOut(provider) {
+        const row = this.cached.find(entry => entry.provider === provider);
+        return row?.auth === 'signed-out';
+    }
+    capabilitiesFor(provider) {
+        return {
+            ...defaultCapabilities[provider],
+            ...this.detailsMap[provider]?.capabilities,
+        };
+    }
+    recordCapabilities(provider, update) {
+        const previous = this.detailsMap[provider] ?? { authMethod: null, capabilities: {} };
+        const merged = {
+            ...previous.capabilities,
+            ...update,
+            ...(update.commands?.length ? { commands: update.commands } : previous.capabilities.commands ? { commands: previous.capabilities.commands } : {}),
+            ...(update.models?.length ? { models: update.models } : previous.capabilities.models ? { models: previous.capabilities.models } : {}),
+            ...(update.modes?.length ? { modes: update.modes } : previous.capabilities.modes ? { modes: previous.capabilities.modes } : {}),
+        };
+        this.detailsMap = { ...this.detailsMap, [provider]: { ...previous, capabilities: merged } };
+        void this.persist();
+        this.notify();
+    }
+    details() {
+        return externalProviders.map(provider => {
+            const patch = this.config[provider];
+            const pref = this.desktop[provider];
+            return {
+                provider,
+                enabled: Boolean(patch || (pref?.enabled && pref.executable)),
+                lockedByPatch: Boolean(patch),
+                dispatchApproval: patch?.dispatchApproval ?? pref?.dispatchApproval ?? 'ask',
+                timeoutSeconds: patch?.timeoutSeconds ?? pref?.timeoutSeconds ?? 600,
+                authMethod: this.detailsMap[provider]?.authMethod ?? null,
+                loginCommand: cliLoginCommands[provider],
+                capabilities: this.capabilitiesFor(provider),
+            };
+        });
+    }
+    async configure(raw) {
+        const input = cliPreferenceInput.parse(raw);
+        const { provider } = input;
+        if (this.config[provider]) {
+            throw new Error('该 CLI 已由配置文件启用，请修改 cordis.patch.yml 后重新加载。');
+        }
+        const previous = this.desktop[provider];
+        const enabled = input.enabled ?? previous?.enabled ?? false;
+        const explicitExe = input.executable?.trim();
+        let executable = previous?.executable;
+        if (explicitExe !== undefined) {
+            if (explicitExe === '') {
+                executable = undefined;
+            }
+            else {
+                const normalized = normalize(explicitExe);
+                if (!await isExecutableFile(normalized)) {
+                    throw new Error('INVALID_CLI_EXECUTABLE');
+                }
+                executable = normalized;
+            }
+        }
+        if (enabled && !executable) {
+            const found = await findCli(provider);
+            if (!found)
+                throw new Error('LOCAL_CLI_NOT_INSTALLED');
+            executable = found;
+        }
+        this.desktop = {
+            ...this.desktop,
+            [provider]: {
+                enabled,
+                ...(executable ? { executable } : {}),
+                timeoutSeconds: input.timeoutSeconds ?? previous?.timeoutSeconds ?? 600,
+                dispatchApproval: input.dispatchApproval ?? previous?.dispatchApproval ?? 'ask',
+                concurrentWriteSeconds: previous?.concurrentWriteSeconds ?? 5,
+            },
+        };
+        this.cached = this.cached.map(row => row.provider === provider
+            ? { ...row, installed: row.installed || Boolean(executable), dispatchConfigured: Boolean(enabled && executable) }
+            : row);
+        await this.persist();
+        this.notify();
+        return this.details();
+    }
+    async enableAllInstalled() {
+        await this.status(false);
+        let changed = false;
+        for (const provider of externalProviders) {
+            if (this.config[provider])
+                continue;
+            const found = await findCli(provider, this.desktop[provider]?.executable);
+            if (!found)
+                continue;
+            const previous = this.desktop[provider];
+            if (!previous?.enabled || previous.executable !== found) {
+                this.desktop = {
+                    ...this.desktop,
+                    [provider]: {
+                        enabled: true,
+                        executable: found,
+                        timeoutSeconds: previous?.timeoutSeconds ?? 600,
+                        dispatchApproval: previous?.dispatchApproval ?? 'ask',
+                        concurrentWriteSeconds: previous?.concurrentWriteSeconds ?? 5,
+                    },
+                };
+                changed = true;
+            }
+        }
+        if (changed) {
+            this.cached = this.cached.map(row => ({
+                ...row,
+                dispatchConfigured: Boolean(this.effectiveConfig(row.provider)) && row.installed,
+            }));
+            await this.persist();
+            this.notify();
+        }
+        return this.details();
+    }
+    async status(refresh = false) {
+        if (refresh || this.cached.length !== externalProviders.length) {
+            this.scan ??= Promise.all(externalProviders.map(provider => this.detect(provider)))
+                .then(rows => this.commit(rows)).finally(() => { this.scan = undefined; });
+            await this.scan;
+        }
+        return this.cached.map(row => ({
+            provider: row.provider,
+            installed: row.installed,
+            version: row.version,
+            auth: row.auth,
+            dispatchConfigured: row.dispatchConfigured,
+            loginRunning: this.logins.has(row.provider),
+            launchFailed: this.failures.has(row.provider),
+            ...(row.authUnverified ? { authUnverified: true } : {}),
+        }));
+    }
+    async persist() {
+        if (this.closed || (!this.save && !this.saveDomain))
+            return;
+        const rows = this.cached;
+        const payload = {
+            rows,
+            ...(Object.keys(this.desktop).length ? { desktop: this.desktop } : {}),
+            ...(Object.keys(this.detailsMap).length ? { details: this.detailsMap } : {}),
+        };
+        const saving = this.saving.then(() => this.saveDomain ? this.saveDomain(payload) : this.save(rows));
+        this.saving = saving.catch(() => { });
+        await saving;
+    }
+    async commit(rows) {
+        if (this.closed)
+            return;
+        const merged = new Map(this.cached.map(row => [row.provider, row]));
+        for (const row of rows) {
+            const previous = merged.get(row.provider);
+            if (row.installed && row.auth === 'unknown' && previous?.auth === 'signed-in') {
+                merged.set(row.provider, { ...row, auth: 'signed-in', authUnverified: true });
+            }
+            else {
+                merged.set(row.provider, row);
+            }
+        }
+        this.cached = [...merged.values()];
+        await this.persist();
+        this.notify();
+    }
+    async detect(provider) {
+        const configured = this.config[provider]?.executable ?? this.desktop[provider]?.executable;
+        const path = await findCli(provider, configured);
+        if (path && this.desktop[provider]?.enabled && this.desktop[provider]?.executable !== path) {
+            this.desktop = { ...this.desktop, [provider]: { ...this.desktop[provider], executable: path } };
+        }
+        const active = this.effectiveConfig(provider);
+        const result = {
+            provider, installed: !!path, version: null, auth: 'unknown',
+            dispatchConfigured: !!path && !!active && path === normalize(active.executable),
+        };
+        if (!path)
+            return result;
+        const probe = (args, input) => runCliProcess(path, args, homedir(), input, AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(8000)]), 8).catch(() => null);
+        if (provider === 'agy') {
+            const [version, agy] = await Promise.all([probe(['--version']), agyProbe(path, this.lifetime.signal)]);
+            result.version = version?.exitCode === 0 ? version.stdout.text.match(/\b\d+\.\d+\.\d+(?:-[\w.-]+)?\b/)?.[0] ?? null : null;
+            result.auth = agy.auth;
+            this.detailsMap = {
+                ...this.detailsMap,
+                agy: {
+                    authMethod: agy.auth === 'signed-in' ? agy.authMethod ?? 'google-oauth' : null,
+                    capabilities: { ...this.detailsMap.agy?.capabilities, ...agy.capabilities },
+                },
+            };
+            return result;
+        }
+        const [version, status, codexExtra] = await Promise.all([
+            probe(['--version']),
+            probe(statusArgs[provider], provider === 'grok' ? initialize : undefined),
+            provider === 'codex' ? codexCapabilitiesProbe(path, this.lifetime.signal).catch(() => null) : Promise.resolve(null),
+        ]);
+        result.version = version?.exitCode === 0 ? version.stdout.text.match(/\b\d+\.\d+\.\d+(?:-[\w.-]+)?\b/)?.[0] ?? null : null;
+        if (status) {
+            const parsed = parseProbe(provider, status);
+            result.auth = codexExtra?.auth && codexExtra.auth !== 'unknown' ? codexExtra.auth : parsed.auth;
+            const authMethod = codexExtra?.authMethod ?? parsed.authMethod;
+            const caps = { ...this.detailsMap[provider]?.capabilities, ...parsed.capabilities, ...codexExtra?.capabilities };
+            this.detailsMap = {
+                ...this.detailsMap,
+                [provider]: { authMethod: result.auth === 'signed-in' ? authMethod : null, capabilities: caps },
+            };
+        }
+        else if (codexExtra) {
+            if (codexExtra.auth)
+                result.auth = codexExtra.auth;
+            this.detailsMap = {
+                ...this.detailsMap,
+                codex: {
+                    authMethod: result.auth === 'signed-in' ? codexExtra.authMethod ?? null : null,
+                    capabilities: { ...this.detailsMap.codex?.capabilities, ...codexExtra.capabilities },
+                },
+            };
+        }
+        return result;
+    }
+    async login(raw) {
+        const provider = externalProvider.parse(raw);
+        const path = await findCli(provider, this.effectiveConfig(provider)?.executable);
+        if (!path)
+            return 'missing';
+        if (this.logins.has(provider))
+            return 'already-running';
+        let command;
+        let args;
+        if (process.platform === 'win32' && process.env.SystemRoot && isAbsolute(process.env.SystemRoot)) {
+            command = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+            const encodedPath = Buffer.from(path, 'utf8').toString('base64');
+            const argumentsLiteral = loginArgs[provider].map(arg => "'" + arg + "'").join(',');
+            const script = `$ErrorActionPreference = 'Stop'
+$exe = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodedPath}'))
+$child = Start-Process -FilePath $exe -ArgumentList @(${argumentsLiteral}) -WindowStyle Normal -PassThru -Wait
+exit $child.ExitCode`;
+            args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
+        }
+        else if (process.platform === 'linux' && await isExecutableFile('/usr/bin/x-terminal-emulator')) {
+            command = '/usr/bin/x-terminal-emulator';
+            args = ['-e', path, ...loginArgs[provider]];
+        }
+        else {
+            return 'terminal-required';
+        }
+        if (this.logins.has(provider))
+            return 'already-running';
+        this.failures.delete(provider);
+        const child = spawn(command, args, {
+            cwd: homedir(), detached: process.platform !== 'win32', stdio: 'ignore', windowsHide: true,
+        });
+        this.logins.set(provider, child);
+        child.once('exit', code => {
+            void (async () => {
+                try {
+                    await this.scan?.catch(() => { });
+                    if (!this.closed)
+                        await this.commit([await this.detect(provider)]);
+                }
+                catch {
+                    this.failures.add(provider);
+                }
+                finally {
+                    this.logins.delete(provider);
+                    if (code !== 0)
+                        this.failures.add(provider);
+                }
+            })();
+        });
+        return new Promise((resolve, reject) => {
+            child.once('spawn', () => { child.unref(); resolve('started'); });
+            child.once('error', () => {
+                this.logins.delete(provider);
+                this.failures.add(provider);
+                reject(new Error('LOCAL_CLI_LOGIN_START_FAILED'));
+            });
+        });
+    }
+}

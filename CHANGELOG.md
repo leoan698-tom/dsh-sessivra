@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0-dev.31
+
+- Add a Task Center page for local CLI detection and official login. Reuse the last detection across desktop restarts and distinguish an unconfirmed probe from a confirmed logout.
+- Mention Codex or Grok Build in the composer to chat in DSH, or let DSH recommend a CLI and approve the switch. Keep replies, execution output, and supported permission decisions in the conversation.
+- Add configurable dispatch and session continuation for Claude Code, Codex, and Grok Build. Keep long tool output collapsed behind the native code block toolbar.
+
+## 0.3.0-dev.30
+
+- Keep known child sessions nested when their workspace is collapsed. Reopening the workspace restores the branch under its original parent.
+
+## 0.3.0-dev.29
+
+- Import Claude Code and Codex conversations and memory, including compressed Codex logs and Claude conversation trees. Continue imported chats in DSH and download their original records.
+- Recover the local project directory for imported chats when the original worktree is unavailable.
+- Search conversation text with a profile-local index that survives restarts, jump to original messages, and use native `@` references to include imported history in another conversation.
+
+## 0.3.0-dev.28
+
+- Collect conversation turns with the DeepSeek bookmark control and browse them from the sidebar, with a session filter and direct navigation.
+- Reference saved question-and-answer turns from the composer’s @ menu. Session and bookmark suggestions initially show five matches, with the remaining matches expandable and searchable.
+- Preview the original question and answer from sent bookmark chips and click through to the source turn. Older chips can open their source when the saved quotation uniquely identifies it.
+
 ## 0.3.0-dev.27
 
 - Add Task Center (任务中心) to the DSH sidebar for creating managed tasks, answering shared questions, reviewing results and browsing archived tasks.

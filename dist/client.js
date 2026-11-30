@@ -10,11 +10,11 @@ var __export = (target2, all) => {
   for (var name in all)
     __defProp(target2, name, { get: all[name], enumerable: true });
 };
-var __copyProps = (to, from, except, desc) => {
-  if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
+var __copyProps = (to, from2, except, desc) => {
+  if (from2 && typeof from2 === "object" || typeof from2 === "function") {
+    for (let key of __getOwnPropNames(from2))
       if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+        __defProp(to, key, { get: () => from2[key], enumerable: !(desc = __getOwnPropDesc(from2, key)) || desc.enumerable });
   }
   return to;
 };
@@ -35,1100 +35,10 @@ __export(client_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(client_exports);
-var import_react11 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 
-// src/task-panel.tsx
-var import_react = require("react");
-
-// src/task-panel-styles.ts
-var css = `
-.sessivra-tasks {
-  --paper: var(--dsw-alias-bg-base, Canvas);
-  --text: var(--dsw-alias-label-primary, CanvasText);
-  --secondary: var(--dsw-alias-label-secondary, var(--text));
-  --muted: var(--dsw-alias-label-tertiary, GrayText);
-  --caption: var(--dsw-alias-label-caption, var(--muted));
-  --stroke: var(--dsw-alias-border-l3, color-mix(in srgb, CanvasText 18%, transparent));
-  --divider: var(--dsw-alias-border-l4, var(--stroke));
-  --hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, CanvasText 6%, transparent));
-  --fill: var(--dsw-alias-button-primary-fill, CanvasText);
-  --on-fill: var(--dsw-alias-label-primary-foreground, Canvas);
-  --focus: var(--dsw-focus-ring-color, Highlight);
-  --success: var(--dsw-alias-state-success-primary, var(--secondary));
-  --warning: var(--dsw-alias-state-warn-label, var(--secondary));
-  --radius: var(--dsw-radius-md, 10px);
-  box-sizing: border-box;
-  display: flex;
-  container-type: inline-size;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-start-start-radius: var(--dsw-radius-xl, 16px);
-  background: var(--paper);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: start;
-
-  & *, & *::before, & *::after { box-sizing: border-box; }
-  & svg { flex: none; }
-  & :is(h2,h3,h4,p,ul,ol,pre) { margin: 0; }
-  & :is(h2,h3) { color: var(--text); font-size: 20px; font-weight: 500; line-height: 28px; }
-  & h4 { font-size: 14px; font-weight: 500; line-height: 22px; }
-  & :is(ul,ol) { padding-inline-start: 20px; }
-  & :is(p,li) { white-space: pre-wrap; overflow-wrap: anywhere; }
-  & :is(input,textarea,select,button) { min-width: 0; max-width: 100%; color: inherit; font: inherit; }
-  & :is(input:not([type=checkbox]),textarea,select) {
-    border: .5px solid var(--stroke); border-radius: var(--radius);
-    background: var(--paper); padding: 7px 10px; line-height: 22px;
-  }
-  & input::placeholder, & textarea::placeholder { color: var(--caption); }
-  & textarea { resize: vertical; }
-  & select { text-overflow: ellipsis; }
-  & button {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    min-height: 32px; padding: 0 12px; border: .5px solid var(--stroke);
-    border-radius: var(--radius); background: transparent; cursor: pointer;
-    font-size: 14px; font-weight: 400; line-height: 22px;
-  }
-  & button:hover:not(:disabled) { background: var(--hover); }
-  & button:disabled { cursor: default; opacity: .4; }
-  & :is(button,summary,input,textarea,select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  & :is(.st-primary,button[type=submit]) { border: 0; background: var(--fill); color: var(--on-fill); }
-  & :is(.st-primary,button[type=submit]):hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, var(--fill)); }
-
-  & .st-master, & .st-detail { min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
-  & .st-master { flex: 1; }
-  & .st-shell { max-width: 1056px; margin: 0 auto; padding: 28px clamp(24px,4vw,48px) 48px; }
-  & .st-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-  & .st-head .st-primary { flex: none; height: 32px; border-radius: 16px; font-size: 13px; line-height: 20px; }
-  & nav { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
-  & nav button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 14px; color: var(--muted); }
-  & nav button[aria-pressed=true] { color: var(--text); background: var(--hover); }
-
-  & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-  & .st-search {
-    flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px;
-    padding: 0 10px; border: .5px solid var(--stroke); border-radius: 12px; color: var(--muted);
-  }
-  & .st-search svg { width: 14px; height: 14px; }
-  & .st-search input { flex: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text); outline: none; }
-  & .st-search:focus-within { border-color: var(--focus); }
-  & .st-bar > button { flex: none; border: 0; color: var(--secondary); }
-  & .st-bar > button[aria-expanded=true], & .st-chipbar button { background: var(--hover); }
-  & .st-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin: 0 0 16px; }
-  & .st-filters label, & form label { min-width: 0; display: grid; gap: 5px; color: var(--secondary); font-size: 13px; }
-  & .st-chipbar, & .st-actions, & .st-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-  & .st-chipbar { margin-bottom: 12px; }
-  & .st-chipbar button { min-height: 25px; border: 0; font-size: 12px; border-radius: 14px; }
-  & .st-listhead, & .st-blocktitle { display: flex; align-items: center; gap: 7px; }
-  & .st-listhead, & .st-groupname { margin: 0 8px 6px; font-size: 12px; color: var(--muted); }
-  & .st-items:has(.st-empty) .st-listhead { display: none; }
-  & .st-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
-  & .st-row {
-    display: grid; justify-content: stretch; gap: 2px; width: 100%; text-align: start;
-    padding: 8px 10px; border: 0; border-radius: 12px; overflow-wrap: anywhere;
-  }
-  & .st-row + .st-row { margin-top: 2px; }
-  & .st-row[aria-pressed=true] { background: var(--hover); }
-  & .st-row strong, & .st-question strong, & .st-verdict strong { font-weight: 500; }
-  & .st-row small, & .st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-  & .st-row small { justify-content: space-between; }
-  & .st-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--secondary); }
-  & .st-pill i { width: 5px; height: 5px; background: var(--caption); border-radius: 50%; }
-  & .st-green i { background: var(--success); }
-  & .st-amber i { background: var(--warning); }
-  & .st-blue i { background: var(--dsw-alias-state-business-primary, var(--secondary)); }
-  & .st-groupname { margin-top: 10px; }
-  & .st-listfoot { text-align: center; padding-top: 8px; }
-  & .st-empty { display: grid; justify-items: center; text-align: center; padding: 48px 20px; color: var(--muted); }
-  & .st-emptyicon { display: flex; margin-bottom: 12px; color: var(--caption); }
-  & .st-emptyicon svg { width: 20px; height: 20px; }
-  & .st-empty h4 { font-size: 14px; font-weight: 400; }
-  & .st-empty p { margin-top: 4px; }
-  & .st-empty button { margin-top: 16px; color: var(--text); }
-
-  & .st-detail {
-    flex: 0 0 47%; border-inline-start: .5px solid var(--divider);
-    padding: 28px 24px 40px; overflow-wrap: anywhere;
-  }
-  & .st-detail > * + * { margin-block-start: 22px; }
-  & .st-detailtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  & .st-detailtop button { flex: none; width: 28px; min-height: 28px; padding: 0; border: 0; color: var(--muted); }
-  & .st-meta { margin-top: 5px; gap: 6px; }
-  & .st-meta > span + span::before { content: "\xB7"; margin-inline-end: 6px; }
-  & .st-blocktitle { margin-bottom: 6px; }
-  & .st-blocktitle svg { color: var(--muted); }
-  & .st-outcome { display: grid; gap: 12px; padding-block: 14px; border-block: .5px solid var(--divider); }
-  & .st-outcome h4 { color: var(--secondary); margin-bottom: 4px; }
-  & .st-figures { font-size: 18px; font-weight: 550; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-  & .st-review-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-  & .st-review-state :is(span,small), & .st-question p { color: var(--secondary); font-size: 13px; }
-  & .st-review-state strong { font-weight: 550; }
-
-  & .st-file { border: .5px solid var(--stroke); border-radius: var(--radius); overflow: hidden; }
-  & .st-file + .st-file { margin-top: 6px; }
-  & .st-file-toggle { justify-content: flex-start; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 0; text-align: start; }
-  & .st-file-toggle:focus-visible { outline-offset: -2px; }
-  & .st-file-toggle span { flex: 1; }
-  & .st-file-toggle :is(small,svg) { color: var(--muted); }
-  & .st-file-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
-  & .st-preview { border-top: .5px solid var(--divider); }
-  & .st-readtools { display: flex; justify-content: flex-end; gap: 4px; padding: 4px 8px; }
-  & .st-readtools button { min-height: 26px; padding: 0 8px; border: none; color: var(--secondary); font-size: 12px; }
-  & .st-readbody { max-height: min(50vh, 440px); overflow: auto; padding: 2px 14px 14px; }
-  & .st-readbody[data-expanded=true] { max-height: none; }
-  & .st-readbody pre { white-space: pre-wrap; font-family: var(--dsw-font-mono,monospace); font-size: 13px; }
-  & .st-readbody table { border-collapse: collapse; width: max-content; min-width: 100%; font-variant-numeric: tabular-nums; }
-  & .st-readbody :is(th,td) { padding: 5px 9px; border: 1px solid var(--divider); white-space: nowrap; }
-  & .st-readbody th { background: var(--hover); font-weight: 550; }
-  & .st-question + .st-question { margin-top: 10px; }
-  & .st-question p { margin: 4px 0; }
-  & .st-answer { margin-inline-end: 8px; color: var(--text); }
-  & .st-folds { border-top: .5px solid var(--divider); }
-  & .st-folds details { border-bottom: .5px solid var(--divider); }
-  & details > summary { padding: 10px 0; color: var(--secondary); cursor: pointer; }
-  & .st-foldbody { display: grid; gap: 12px; padding-bottom: 12px; }
-  & .st-formpage { max-width: 680px; }
-  & form { display: grid; gap: 14px; }
-  & form h3 { font-size: 16px; }
-  & form > p { font-size: 13px; color: var(--muted); }
-  & form fieldset { min-width: 0; border: .5px solid var(--stroke); border-radius: var(--radius); }
-  & input[type=checkbox] { accent-color: var(--fill); width: 16px; height: 16px; }
-  & form details { border-block: .5px solid var(--divider); }
-  & form details label { margin: 10px 0; }
-  & [role=alert] { margin-block: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--hover); color: var(--dsw-alias-state-error-primary,var(--text)); }
-}
-
-@container (max-width: 730px) {
-  .sessivra-tasks[data-detail] .st-master { display: none; }
-  .sessivra-tasks .st-detail { flex: 1; border-inline-start: 0; padding: 22px 18px; }
-  .sessivra-tasks .st-shell { padding: 22px 18px 32px; }
-}
-`;
-
-// src/task-panel-visual.tsx
-var import_jsx_runtime = require("react/jsx-runtime");
-var paths = {
-  mark: "M4 6h3m4 0h9M4 12l2 2 3-4m3 2h8M4 18h3m4 0h9",
-  plus: "M12 5v14M5 12h14",
-  inbox: "m3 13 4-8h10l4 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm0 0h5l2 3h4l2-3h5",
-  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
-  archive: "M4 4h16v4H4zM6 8v12h12V8M10 12h4",
-  search: "m16 16 4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
-  filter: "M3 7h10m4 0h4M3 17h4m4 0h10M13 4v6M7 14v6",
-  check: "m5 12 4 4L19 6",
-  file: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6",
-  chevron: "m9 6 6 6-6 6",
-  close: "M6 6l12 12M18 6 6 18",
-  back: "m10 5-7 7 7 7M4 12h17",
-  group: "M4 7h7m4 0h5M4 17h2m4 0h10M11 4h4v6h-4zM6 14h4v6H6z",
-  chat: "M4 4h16v12H9l-5 4zM8 8h8m-8 4h5",
-  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v5l3 2",
-  folder: "M3 6h6l2 2h10v11H3z",
-  external: "m8 16 9-9m-6 0h6v6",
-  warn: "M12 3 2 20h20zm0 6v4m0 3v.3"
-};
-function Icon({ name, size = 17 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: paths[name] }) });
-}
-function Pill({ label, status }) {
-  const tone = status === "completed" ? "green" : ["blocked", "waiting-decision", "review", "failed"].includes(status) ? "amber" : ["running", "dispatched"].includes(status) ? "blue" : "neutral";
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "st-pill st-" + tone, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {}),
-    label
-  ] });
-}
-function when(at, compact = false) {
-  const opts = compact ? { month: "short", day: "numeric" } : { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
-  return new Intl.DateTimeFormat("zh-CN", opts).format(at);
-}
-
-// src/task-files.ts
-function taskFiles(task) {
-  const files = [...task.checkpoint.artifacts];
-  for (const evidence of task.result?.evidence ?? []) {
-    const path = evidence.trim();
-    if (/^(?:[A-Za-z]:[\\/]|\/)[^\r\n]+?\.[\w+-]+$/.test(path) && !path.includes("::") && !files.includes(path))
-      files.push(path);
-  }
-  return files;
-}
-var fileName = (path) => path.split(/[\\/]/).filter(Boolean).pop() || path;
-
-// src/task-result-overview.ts
-function resultOverview(result) {
-  const paragraphs = result.summary.trim().split(/\r?\n\s*\r?\n/);
-  const paragraph = paragraphs[0].replace(/(?:^|(?<=[。！？\n]))\s*(?:等待|等候)(?:桌面)?(?:人工|用户)?验收[。.!！]?\s*$/, "").trim();
-  const facts = /* @__PURE__ */ new Map();
-  if (paragraphs.length === 1 && paragraph.length > 90) {
-    for (const source of [paragraph, ...result.evidence]) {
-      for (const clause of source.split(/[，、；。\n]/u)) {
-        const match = /^(总[\p{Script=Han}]{1,4})\s*[:：]?\s*(\d+(?:\.\d+)?\s*[\p{Script=Han}]{1,3})$/u.exec(clause.trim());
-        if (!match) continue;
-        const [, label, value] = match;
-        const values = facts.get(label) ?? /* @__PURE__ */ new Set();
-        values.add(value.replace(/\s/g, ""));
-        facts.set(label, values);
-      }
-    }
-  }
-  const highlights = [...facts].filter(([, values]) => values.size === 1).map(([label, values]) => label + " " + [...values][0]);
-  const lead = highlights.length ? paragraph.split(/(?<=[。！？])|\n/)[0] : paragraph;
-  return { text: lead || "\u6267\u884C\u4F1A\u8BDD\u5DF2\u63D0\u4EA4\u7ED3\u679C", highlights };
-}
-
-// src/task-panel.tsx
-var import_jsx_runtime2 = require("react/jsx-runtime");
-var taskPanelTitle = "\u4EFB\u52A1\u4E2D\u5FC3";
-var actions = {
-  update: "\u4FEE\u6539\u8981\u6C42",
-  answer: "\u56DE\u7B54\u95EE\u9898",
-  review: "\u9A8C\u6536\u7ED3\u679C",
-  resume: "\u7EE7\u7EED\u4EFB\u52A1",
-  pause: "\u6682\u505C",
-  cancel: "\u53D6\u6D88\u4EFB\u52A1",
-  reconcile: "\u68C0\u67E5\u6295\u9012",
-  archive: "\u5F52\u6863"
-};
-var statusNames = {
-  queued: "\u6392\u961F",
-  dispatched: "\u5F85\u63A5\u624B",
-  running: "\u6267\u884C\u4E2D",
-  "waiting-decision": "\u5F85\u88C1\u51B3",
-  blocked: "\u53D7\u963B",
-  pausing: "\u6682\u505C\u4E2D",
-  paused: "\u5DF2\u6682\u505C",
-  cancelling: "\u53D6\u6D88\u4E2D",
-  review: "\u5F85\u9A8C\u6536",
-  completed: "\u5DF2\u5B8C\u6210",
-  cancelled: "\u5DF2\u53D6\u6D88",
-  failed: "\u5931\u8D25"
-};
-var problem = (e) => {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/CONFLICT|READ_LATEST/.test(msg)) return "\u8BB0\u5F55\u5DF2\u66F4\u65B0\u3002\u8BF7\u6838\u5BF9\u6700\u65B0\u5185\u5BB9\u540E\u91CD\u65B0\u63D0\u4EA4\u3002";
-  if (/SUPERAGENT_OWNS_SESSION/.test(msg)) return "\u8BE5\u4F1A\u8BDD\u7531 Superagent \u7BA1\u7406\uFF0C\u8BF7\u9009\u62E9\u5176\u4ED6\u4F1A\u8BDD\u3002";
-  if (/PERMISSION|ACCESS_DENIED|POLICY_BLOCKED/.test(msg)) return "\u4F1A\u8BDD\u8BB8\u53EF\u6216\u5DE5\u4F5C\u76EE\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u68C0\u67E5\u3002";
-  return msg;
-};
-var readableReason = (reason) => ({
-  TURN_ENDED_WITHOUT_TASK_RESULT: "\u672C\u8F6E\u7ED3\u675F\uFF0C\u6267\u884C\u4F1A\u8BDD\u5C1A\u672A\u63D0\u4EA4\u7ED3\u679C",
-  RECOVERED_TASK_REQUIRES_RESUME: "\u5BBF\u4E3B\u5DF2\u91CD\u5F00\uFF0C\u8BF7\u6838\u67E5\u68C0\u67E5\u70B9\u540E\u7EE7\u7EED",
-  DIRECT_USER_INPUT_REQUIRES_TASK_RECONCILIATION: "\u7528\u6237\u5728\u6267\u884C\u4F1A\u8BDD\u8865\u5145\u4E86\u8981\u6C42\uFF0C\u7B49\u5F85\u6838\u5BF9",
-  WAITING_FOR_REQUIRED_DECISION: "\u7B49\u5F85\u524D\u7F6E\u95EE\u9898\u7684\u56DE\u7B54",
-  TASK_PERMISSION_REVOKED: "\u4F1A\u8BDD\u8BB8\u53EF\u5DF2\u6539\u53D8",
-  TASK_DISPATCH_UNCERTAIN: "\u7B49\u5F85\u56DE\u67E5\u6295\u9012",
-  DECISION_CHANGED_AFTER_ACCEPTANCE: "\u9A8C\u6536\u540E\u51B3\u5B9A\u5DF2\u6539\u53D8\uFF0C\u8BF7\u590D\u6838\u5F71\u54CD"
-})[reason] ?? reason;
-async function read(p) {
-  const r = await p;
-  if (!r.ok) throw new Error(r.error.message);
-  return r.value;
-}
-var lines = (form, key) => String(form.get(key) ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-var str = (form, key) => String(form.get(key) ?? "").trim();
-function Notes({
-  label,
-  name,
-  value = "",
-  required: required2 = false
-}) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-    label,
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { name, defaultValue: value, required: required2, rows: 2 })
-  ] });
-}
-function RecordList({ title, items }) {
-  return items.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: title }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { children: items.map((item, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: item }, i)) })
-  ] }) : null;
-}
-function ResultHeader({ task, name }) {
-  const result = task.result && resultOverview(task.result);
-  const review = task.review;
-  let status = "\u5C1A\u672A\u63D0\u4EA4\u9A8C\u6536";
-  let at;
-  if (task.status === "review") {
-    status = "\u5F85\u9A8C\u6536";
-    at = task.result?.at;
-  } else if (task.status === "completed" && review?.accepted) {
-    status = task.reason === "DECISION_CHANGED_AFTER_ACCEPTANCE" ? "\u51B3\u5B9A\u5DF2\u66F4\u65B0\uFF0C\u9700\u590D\u6838" : review.by === "operator:owner" ? "\u7528\u6237\u5DF2\u9A8C\u6536" : name(review.by) + " \u5DF2\u9A8C\u6536";
-    at = review.at;
-  } else if (task.status === "cancelled" || task.status === "failed") {
-    status = "\u672A\u9A8C\u6536";
-  } else if (review && !review.accepted) {
-    status = "\u5DF2\u9000\u56DE\u8865\u505A";
-    at = review.at;
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-outcome", "aria-label": "\u7ED3\u679C\u4E0E\u9A8C\u6536", children: [
-    result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u4EFB\u52A1\u7ED3\u679C" }),
-      result.highlights.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-figures", children: result.highlights.join(" \xB7 ") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: result.text })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-review-state", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "\u5F53\u524D\u9A8C\u6536\u72B6\u6001" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: status }),
-      at !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: when(at) })
-    ] })
-  ] });
-}
-function FilePreview({ file: file2, renderMarkdown }) {
-  const [source, setSource] = (0, import_react.useState)(false);
-  const [expanded, setExpanded] = (0, import_react.useState)(false);
-  const markdown = /\.(md|markdown)$/i.test(file2.name);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-preview", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-readtools", children: [
-      markdown && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setSource(!source), "aria-pressed": source, children: source ? "\u8FD4\u56DE\u9884\u89C8" : "\u67E5\u770B\u539F\u6587" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setExpanded(!expanded), "aria-expanded": expanded, children: expanded ? "\u6536\u8D77\u5168\u6587" : "\u5C55\u5F00\u9605\u8BFB" })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-readbody", "data-expanded": expanded, children: markdown && !source ? renderMarkdown(file2.text) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("pre", { children: file2.text }) }),
-    file2.truncated && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u9884\u89C8\u663E\u793A\u524D 32 KiB\uFF0C\u5B8C\u6574\u6587\u4EF6\u8BF7\u5728\u6267\u884C\u76EE\u5F55\u67E5\u770B\u3002" })
-  ] });
-}
-function TaskPanel({
-  api,
-  open,
-  renderMarkdown,
-  initialSession,
-  initialTask
-}) {
-  const [query, setQuery] = (0, import_react.useState)({ view: "attention" }), [page, setPage] = (0, import_react.useState)(), [sessions, setSessions] = (0, import_react.useState)([]);
-  const [id2, select] = (0, import_react.useState)(initialTask ?? ""), [item, detail] = (0, import_react.useState)(), [mode, setMode] = (0, import_react.useState)(""), [question, setQuestion] = (0, import_react.useState)("");
-  const [owner, setOwner] = (0, import_react.useState)(initialSession ?? ""), [executor, setExecutor] = (0, import_react.useState)(""), [tick, reload] = (0, import_react.useState)(0);
-  const [filtersOpen, showFilters] = (0, import_react.useState)(false);
-  const panel = (0, import_react.useRef)(null);
-  const autoPick = (0, import_react.useRef)(false);
-  const pendingKey = "sessivra-task-panel/pending-operation";
-  const [pending, setPending] = (0, import_react.useState)(() => {
-    try {
-      return sessionStorage.getItem(pendingKey) ?? "";
-    } catch {
-      return "";
-    }
-  });
-  function rememberPending(value) {
-    setPending(value);
-    try {
-      if (value) sessionStorage.setItem(pendingKey, value);
-      else sessionStorage.removeItem(pendingKey);
-    } catch {
-    }
-  }
-  async function checkPending() {
-    try {
-      const receipt = await read(api.operation(pending));
-      if (receipt) {
-        setMode("");
-        select(receipt.id);
-        reload((n) => n + 1);
-        fail("");
-        rememberPending("");
-      } else fail("\u5C1A\u672A\u67E5\u5230\u6210\u529F\u8BB0\u5F55\u3002\u68C0\u67E5\u539F\u4EFB\u52A1\u540E\uFF0C\u53EF\u4F7F\u7528\u540C\u4E00\u8BF7\u6C42\u91CD\u8BD5\u3002");
-    } catch (e) {
-      fail(problem(e));
-    }
-  }
-  const [error51, fail] = (0, import_react.useState)(""), [busy, setBusy] = (0, import_react.useState)(false), [checkedToken, setChecked] = (0, import_react.useState)("");
-  const base = (0, import_react.useRef)(), operation = (0, import_react.useRef)(), inFlight = (0, import_react.useRef)(false);
-  const selected = item?.id === id2 ? item : void 0;
-  const [preview, setPreview] = (0, import_react.useState)();
-  const previewRequest = (0, import_react.useRef)(0);
-  const name = (key) => sessions.find((s) => s.id === key)?.label ?? key;
-  (0, import_react.useEffect)(() => {
-    let active = true;
-    read(api.participants()).then((rows) => {
-      if (active) {
-        setSessions(rows);
-        setOwner(
-          (current) => rows.some((s) => s.id === current && !s.child) ? current : rows.find((s) => !s.child)?.id ?? "new"
-        );
-      }
-    }).catch((e) => active && fail(problem(e)));
-    return () => {
-      active = false;
-    };
-  }, [api, initialSession]);
-  (0, import_react.useEffect)(() => {
-    let active = true;
-    let timer;
-    const refresh = async () => {
-      try {
-        const [p, d] = await Promise.all([
-          read(api.list(JSON.parse(JSON.stringify(query)))),
-          id2 ? read(api.detail(id2)) : void 0
-        ]);
-        if (active) {
-          setPage(p);
-          detail(d);
-          if (autoPick.current && !id2 && !mode && p.items.length && (panel.current?.clientWidth ?? 0) > 730) select(p.items[0].id);
-          autoPick.current = false;
-        }
-      } catch (e) {
-        if (active) fail(problem(e));
-      } finally {
-        if (active) timer = setTimeout(() => void refresh(), 5e3);
-      }
-    };
-    void refresh();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [query, id2, tick, api]);
-  function choose(next) {
-    previewRequest.current++;
-    setPreview(void 0);
-    select(next);
-    setMode("");
-    fail("");
-  }
-  function edit(action, qid = "") {
-    base.current = selected;
-    operation.current = void 0;
-    setChecked("");
-    setMode(action);
-    setQuestion(qid);
-    fail("");
-  }
-  function filter(key, value) {
-    setQuery((q) => ({ ...q, [key]: value || void 0, cursor: void 0 }));
-    choose("");
-    autoPick.current = key === "view" && value === "history";
-  }
-  const stale = !!(mode && mode !== "create" && selected && base.current?.token !== selected.token);
-  const checkedVersion = !!selected && checkedToken === selected.token;
-  async function submit(e) {
-    e.preventDefault();
-    if (inFlight.current) return;
-    const f = new FormData(e.currentTarget), original = base.current;
-    let body;
-    if (mode === "create") {
-      const prerequisite = str(f, "prerequisite"), group = str(f, "group");
-      body = {
-        action: "create",
-        coordinator: owner === "new" ? void 0 : owner,
-        coordinatorDirectory: owner === "new" ? str(f, "coordinatorDirectory") : void 0,
-        assignee: executor || void 0,
-        title: str(f, "title"),
-        goal: str(f, "goal"),
-        acceptance: lines(f, "acceptance"),
-        resources: lines(f, "resources"),
-        scope: group || void 0,
-        scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, "groupLabel") || void 0,
-        cwd: !executor ? str(f, "cwd") || void 0 : void 0,
-        reasoningEffort: !executor ? str(f, "effort") || void 0 : void 0,
-        requiredQuestions: prerequisite ? [
-          {
-            topic: str(f, "topic") || prerequisite,
-            context: str(f, "context"),
-            question: prerequisite,
-            options: lines(f, "options")
-          }
-        ] : void 0
-      };
-    } else {
-      if (!original || !selected) return;
-      if (stale && !checkedVersion) {
-        fail("\u4EFB\u52A1\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u6838\u5BF9\u6700\u65B0\u7248\u672C\u3002");
-        return;
-      }
-      const stamp = { taskId: id2, expected: selected.token };
-      if (mode === "update")
-        body = {
-          ...stamp,
-          action: mode,
-          title: str(f, "title"),
-          goal: str(f, "goal"),
-          acceptance: lines(f, "acceptance"),
-          explanation: str(f, "reason")
-        };
-      else if (mode === "answer")
-        body = {
-          ...stamp,
-          action: mode,
-          questionId: question,
-          version: selected.questions.find((q) => q.id === question)?.version,
-          answer: str(f, "answer")
-        };
-      else if (mode === "review") {
-        const accepted = str(f, "outcome") === "accepted", evidence = lines(f, "evidence"), remaining = lines(f, "remaining");
-        if (accepted && selected.acceptance.some((_, i) => !f.has("criterion-" + i))) {
-          fail("\u8BF7\u9010\u9879\u6838\u5BF9\u9A8C\u6536\u6761\u4EF6\u5E76\u52FE\u9009\u901A\u8FC7\u9879\u3002");
-          return;
-        }
-        if (!accepted && !remaining.length) {
-          fail("\u8BF7\u586B\u5199\u9000\u56DE\u540E\u9700\u8981\u5B8C\u6210\u7684\u4E8B\u9879\u3002");
-          return;
-        }
-        body = {
-          ...stamp,
-          action: mode,
-          accepted,
-          evidence,
-          remaining,
-          checked: selected.acceptance.map((_, i) => f.has("criterion-" + i)),
-          explanation: str(f, "reason")
-        };
-      } else if (mode === "archive" || mode === "reconcile") body = { ...stamp, action: mode };
-      else body = { ...stamp, action: mode, reason: str(f, "reason") };
-    }
-    const key = JSON.stringify(body);
-    inFlight.current = true;
-    setBusy(true);
-    fail("");
-    try {
-      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-      const digest = Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
-      let stored = "";
-      try {
-        stored = sessionStorage.getItem(pendingKey + "/digest") ?? "";
-      } catch {
-      }
-      if (operation.current?.body !== key)
-        operation.current = { body: key, id: stored === digest && pending ? pending : crypto.randomUUID() };
-      rememberPending(operation.current.id);
-      try {
-        sessionStorage.setItem(pendingKey + "/digest", digest);
-      } catch {
-      }
-      const result = await read(api.command({ ...JSON.parse(key), operationId: operation.current.id }));
-      rememberPending("");
-      setMode("");
-      select(result.id);
-      if (mode === "create") setSessions(await read(api.participants()));
-      if (mode === "archive") setQuery({ view: "history" });
-      reload((n) => n + 1);
-    } catch (e2) {
-      fail(problem(e2));
-      reload((n) => n + 1);
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }
-  const queuedFor = executor && sessions.find((s) => s.id === executor);
-  const files = selected ? taskFiles(selected) : [];
-  const qs = selected?.questions.filter((q) => !q.mergedInto) ?? [];
-  const chips = ["workspace", "status", "coordinator", "assignee", "scope"].filter((k) => query[k]);
-  const clearFilters = () => {
-    setQuery({ view: query.view });
-    choose("");
-  };
-  const labelFor = (k) => {
-    const v = query[k] ?? "";
-    return k === "workspace" ? fileName(v) : k === "status" ? statusNames[v] ?? v : k === "scope" ? page?.groups.find((g) => g.id === v)?.label ?? "\u534F\u4F5C\u7EC4" : name(v);
-  };
-  const actionForm = /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { onSubmit: submit, "aria-label": actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1" }),
-    (mode === "create" || mode === "update") && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u6807\u9898",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          "input",
-          {
-            required: true,
-            name: "title",
-            maxLength: 160,
-            defaultValue: mode === "update" ? base.current?.title : ""
-          }
-        )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u76EE\u6807", name: "goal", required: true, value: mode === "update" ? base.current?.goal : "" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        Notes,
-        {
-          label: "\u9A8C\u6536\u6761\u4EF6\uFF08\u6BCF\u884C\u4E00\u9879\uFF09",
-          name: "acceptance",
-          required: true,
-          value: mode === "update" ? base.current?.acceptance.join("\n") : ""
-        }
-      )
-    ] }),
-    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u534F\u8C03\u4F1A\u8BDD",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-          "select",
-          {
-            required: true,
-            value: owner,
-            onChange: (e) => {
-              setOwner(e.target.value);
-              setExecutor("");
-            },
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u9009\u62E9\u4F1A\u8BDD" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "new", children: "\u65B0\u5EFA\u534F\u8C03\u4F1A\u8BDD" }),
-              sessions.filter((s) => !s.child).map((s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("option", { value: s.id, children: [
-                s.label,
-                " \xB7 ",
-                s.workspace
-              ] }, s.id))
-            ]
-          }
-        )
-      ] }),
-      owner === "new" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u534F\u8C03\u4F1A\u8BDD\u5DE5\u4F5C\u76EE\u5F55",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "coordinatorDirectory", required: true, defaultValue: query.workspace ?? sessions.find((s) => s.id === initialSession)?.workspace ?? "" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u6267\u884C\u4F1A\u8BDD",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { value: executor, onChange: (e) => setExecutor(e.target.value), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u65B0\u5EFA\u666E\u901A\u5B50\u4F1A\u8BDD" }),
-          sessions.filter((s) => s.id !== owner && (!s.child || s.parent === owner)).map((s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("option", { value: s.id, children: [
-            s.label,
-            " \xB7 ",
-            s.workspace
-          ] }, s.id))
-        ] })
-      ] })
-    ] }),
-    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u534F\u4F5C\u7EC4\u3001\u8D44\u6E90\u4E0E\u524D\u7F6E\u95EE\u9898" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u534F\u4F5C\u7EC4",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { name: "group", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u65B0\u5EFA\u72EC\u7ACB\u7EC4" }),
-          page?.groups.filter((g) => g.coordinator === owner).map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: g.id, children: g.label }, g.id))
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u65B0\u7EC4\u540D\u79F0",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "groupLabel" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u58F0\u660E\u8D44\u6E90\uFF08\u6BCF\u884C\u4E00\u4E2A\u8DEF\u5F84\uFF09", name: "resources" }),
-      !executor && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-          "\u5B50\u4F1A\u8BDD\u76EE\u5F55",
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "cwd", placeholder: sessions.find((s) => s.id === owner)?.workspace ?? "" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-          "\u63A8\u7406\u7EA7\u522B",
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "effort" })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u5F00\u59CB\u524D\u9700\u8981\u56DE\u7B54\u7684\u95EE\u9898", name: "prerequisite" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u95EE\u9898\u4E3B\u9898",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "topic" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u9002\u7528\u6761\u4EF6",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "context" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u53EF\u9009\u7B54\u6848\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", name: "options" })
-    ] }),
-    mode === "answer" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected?.questions.find((q) => q.id === question)?.question }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u7B54\u590D",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { name: "answer", required: true, list: "sessivra-answer-options" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("datalist", { id: "sessivra-answer-options", children: selected?.questions.find((q) => q.id === question)?.options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: o }, o)) })
-    ] }),
-    mode === "review" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("fieldset", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("legend", { children: "\u9010\u9879\u6838\u9A8C" }),
-        selected?.acceptance.map((rule, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { style: { display: "flex", alignItems: "center" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "checkbox", name: "criterion-" + i }),
-          rule
-        ] }, i))
-      ] }, selected?.token),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-        "\u9A8C\u6536\u7ED3\u8BBA",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { name: "outcome", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "accepted", children: "\u901A\u8FC7" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "rework", children: "\u9000\u56DE\u8865\u505A" })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { name: "evidence", label: "\u6838\u9A8C\u7684\u4EA7\u7269\u4E0E\u8BC1\u636E\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", required: true }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { name: "remaining", label: "\u9000\u56DE\u540E\u9700\u5B8C\u6210\u7684\u4E8B\u9879" })
-    ] }),
-    ["update", "review", "pause", "resume", "cancel"].includes(mode) && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notes, { label: "\u8BF4\u660E", name: "reason", required: true }),
-    mode === "cancel" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u5F53\u524D\u5DE5\u5177\u7ED3\u675F\u540E\u53D6\u6D88\u3002\u540E\u7EED\u6392\u961F\u4EFB\u52A1\u53EF\u80FD\u5F00\u59CB\uFF0C\u5DF2\u4EA7\u751F\u7684\u5916\u90E8\u64CD\u4F5C\u4F1A\u4FDD\u7559\u3002" }),
-    mode === "archive" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u5F52\u6863\u540E\u5728\u5386\u53F2\u4E2D\u67E5\u770B\u4EFB\u52A1\u3001\u51B3\u5B9A\u548C\u8BC1\u636E\u3002" }),
-    mode === "reconcile" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u68C0\u67E5\u539F\u4F1A\u8BDD\u7684\u6536\u4EF6\u7BB1\u548C\u5386\u53F2\u3002\u5982\u679C\u4F1A\u8BDD\u5C1A\u672A\u6253\u5F00\uFF0C\u8BF7\u5148\u6253\u5F00\u6267\u884C\u4F1A\u8BDD\u3002" }),
-    stale && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        "input",
-        {
-          type: "checkbox",
-          checked: checkedVersion,
-          onChange: (e) => setChecked(e.target.checked ? selected.token : "")
-        }
-      ),
-      "\u6211\u5DF2\u6838\u5BF9\u4E0B\u65B9\u6700\u65B0\u8981\u6C42\u4E0E\u7ED3\u679C\uFF0C\u4F7F\u7528\u5F53\u524D\u7248\u672C"
-    ] }),
-    mode === "create" && owner && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-      owner === "new" ? "\u65B0\u5EFA\u4F1A\u8BDD" : name(owner),
-      " \u534F\u8C03\uFF0C\u5C06\u4EA4\u7ED9",
-      queuedFor ? queuedFor.label : "\u65B0\u5EFA\u7684\u666E\u901A\u5B50\u4F1A\u8BDD",
-      "\u6267\u884C\u3002",
-      executor && sessions.find((s) => s.id === executor)?.workspace,
-      " ",
-      queuedFor && page?.items.some(
-        (t) => t.assignee === executor && !["completed", "cancelled", "failed"].includes(t.status)
-      ) ? "\u6267\u884C\u4F1A\u8BDD\u5DF2\u6709\u4EFB\u52A1\uFF0C\u5C06\u6392\u961F\u3002" : "\u63D0\u4EA4\u540E\u6309\u524D\u7F6E\u95EE\u9898\u3001\u4F1A\u8BDD\u548C\u8D44\u6E90\u53EF\u7528\u60C5\u51B5\u5B89\u6392\u3002"
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", disabled: busy || stale && !checkedVersion, children: busy ? "\u63D0\u4EA4\u4E2D\u2026" : mode === "create" ? "\u521B\u5EFA\u5E76\u5B89\u6392" : "\u786E\u8BA4" + actions[mode] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", disabled: busy, onClick: () => setMode(""), children: "\u8FD4\u56DE" })
-    ] })
-  ] }, mode + question);
-  const showDetail = !!selected && mode !== "create";
-  const feedback = /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-    error51 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { role: "alert", children: error51 }),
-    pending && !busy && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => void checkPending(), children: "\u56DE\u67E5\u4E0A\u6B21\u63D0\u4EA4" })
-  ] });
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("main", { className: "sessivra-tasks", ref: panel, "data-detail": showDetail || void 0, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: css }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-master", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-shell", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "st-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { children: taskPanelTitle }),
-        mode !== "create" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "st-primary", onClick: () => edit("create"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "plus", size: 14 }),
-          "\u65B0\u5EFA\u4EFB\u52A1"
-        ] })
-      ] }),
-      !showDetail && feedback,
-      mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-formpage", children: actionForm }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("nav", { "aria-label": "\u4EFB\u52A1\u89C6\u56FE", children: ["attention", "all", "history"].map((v, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "aria-pressed": query.view === v, onClick: () => filter("view", v), children: ["\u5F85\u5904\u7406", "\u5168\u90E8\u4EFB\u52A1", "\u5386\u53F2"][i] }, v)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-bar", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "st-search", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "search" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "search", "aria-label": "\u641C\u7D22\u4EFB\u52A1", placeholder: "\u641C\u7D22\u4EFB\u52A1", value: query.search ?? "", onChange: (e) => filter("search", e.target.value) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { "aria-expanded": filtersOpen, onClick: () => showFilters(!filtersOpen), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "filter" }),
-            "\u7B5B\u9009",
-            chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-count", children: chips.length })
-          ] })
-        ] }),
-        filtersOpen && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-filters", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u5DE5\u4F5C\u76EE\u5F55",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": "\u5DE5\u4F5C\u76EE\u5F55",
-                value: query.workspace ?? "",
-                onChange: (e) => filter("workspace", e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u5168\u90E8\u5DE5\u4F5C\u76EE\u5F55" }),
-                  Array.from(/* @__PURE__ */ new Set([...page?.workspaces ?? [], ...query.workspace ? [query.workspace] : []])).map(
-                    (s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { children: s }, s)
-                  )
-                ]
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u72B6\u6001",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { "aria-label": "\u72B6\u6001", value: query.status ?? "", onChange: (e) => filter("status", e.target.value), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u6240\u6709\u72B6\u6001" }),
-              Object.entries(statusNames).map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: k, children: v }, k))
-            ] })
-          ] }),
-          query.view === "all" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u6392\u5E8F",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": "\u6392\u5E8F",
-                value: query.sort ?? "attention",
-                onChange: (e) => filter("sort", e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "attention", children: "\u9700\u5904\u7406\u4F18\u5148" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "recent", children: "\u6700\u8FD1\u66F4\u65B0\u4F18\u5148" })
-                ]
-              }
-            )
-          ] }),
-          ["coordinator", "assignee"].map((k) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD" : "\u6267\u884C\u4F1A\u8BDD",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD\u7B5B\u9009" : "\u6267\u884C\u4F1A\u8BDD\u7B5B\u9009",
-                value: query[k] ?? "",
-                onChange: (e) => filter(k, e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: k === "coordinator" ? "\u6240\u6709\u534F\u8C03\u4F1A\u8BDD" : "\u6240\u6709\u6267\u884C\u4F1A\u8BDD" }),
-                  sessions.map((s) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: s.id, children: s.label }, s.id))
-                ]
-              }
-            )
-          ] }, k)),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { children: [
-            "\u534F\u4F5C\u7EC4",
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "select",
-              {
-                "aria-label": "\u534F\u4F5C\u7EC4\u7B5B\u9009",
-                value: query.scope ?? "",
-                onChange: (e) => filter("scope", e.target.value),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "\u5168\u90E8\u534F\u4F5C\u7EC4" }),
-                  page?.groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: g.id, children: g.label }, g.id))
-                ]
-              }
-            )
-          ] })
-        ] }),
-        chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-chipbar", children: chips.map((k) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { title: "\u79FB\u9664\u7B5B\u9009\uFF1A" + query[k], onClick: () => filter(k, void 0), children: [
-          labelFor(k),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "close", size: 13 })
-        ] }, k)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("aside", { className: "st-items", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-listhead", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: query.view === "history" ? "\u5F52\u6863\u4EFB\u52A1" : query.view === "all" ? "\u4EFB\u52A1\u5217\u8868" : "\u9700\u8981\u4F60\u5904\u7406" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-count", children: page ? query.view === "attention" ? page.attention.length : page.total : "\u2026" })
-          ] }),
-          !page ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-empty", role: "status", children: "\u8BFB\u53D6\u4E2D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-            query.view === "attention" ? ["\u5F85\u56DE\u7B54", "\u5F85\u9A8C\u6536", "\u53D7\u963B", "\u6295\u9012\u4E0D\u786E\u5B9A", "\u5F85\u540C\u6B65"].map((kind) => {
-              const group = page.attention.filter((a) => a.kind === kind);
-              return group.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-groupname", children: [
-                  kind,
-                  " \xB7 ",
-                  group.length
-                ] }),
-                group.map((a) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "st-row", "aria-pressed": id2 === a.taskId, onClick: () => choose(a.taskId), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: a.title }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-                    a.affected.length > 1 ? "\u5F71\u54CD " + a.affected.length + " \u9879\u4EFB\u52A1" : kind,
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chevron", size: 14 })
-                  ] })
-                ] }, a.key))
-              ] }, kind);
-            }) : page.items.map((t) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "st-row", "aria-pressed": id2 === t.id, onClick: () => choose(t.id), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: t.title }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pill, { label: t.label, status: t.status }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("time", { title: when(t.updatedAt), children: when(t.updatedAt, true) })
-              ] }),
-              typeof t.wait === "string" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: readableReason(t.wait) })
-            ] }, t.id)),
-            (query.view === "attention" ? !page.attention.length : !page.items.length) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-empty", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-emptyicon", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: query.view === "attention" ? "inbox" : query.view === "history" ? "archive" : "list", size: 24 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: chips.length || query.search ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4EFB\u52A1\u3002" : query.view === "attention" ? "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u5904\u7406\u7684\u4E8B\u9879\u3002" : query.view === "history" ? "\u8FD8\u6CA1\u6709\u5F52\u6863\u4EFB\u52A1" : "\u8FD8\u6CA1\u6709\u4EFB\u52A1" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: chips.length || query.search ? "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u7B5B\u9009\u518D\u67E5\u770B\u3002" : query.view === "attention" ? "\u5171\u540C\u95EE\u9898\u3001\u5F85\u9A8C\u6536\u7ED3\u679C\u548C\u53D7\u963B\u4EFB\u52A1\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002" : query.view === "history" ? "\u4EFB\u52A1\u5F52\u6863\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u56DE\u770B\u51B3\u5B9A\u548C\u4EA4\u4ED8\u6587\u4EF6\u3002" : "\u521B\u5EFA\u4EFB\u52A1\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u8DDF\u8FDB\u6267\u884C\u548C\u9A8C\u6536\u3002" }),
-              chips.length || query.search ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) : query.view === "attention" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => filter("view", "all"), children: "\u67E5\u770B\u5168\u90E8\u4EFB\u52A1" }) : query.view === "all" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => edit("create"), children: "\u521B\u5EFA\u7B2C\u4E00\u9879\u4EFB\u52A1" }) : null
-            ] }),
-            (query.cursor || page.next) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-listfoot", children: [
-              query.cursor && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: void 0 })), children: "\u9996\u9875" }),
-              page.next && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: page.next })), children: "\u4E0B\u4E00\u9875" })
-            ] })
-          ] })
-        ] })
-      ] })
-    ] }) }),
-    showDetail && selected && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: "st-detail", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-detailtop", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: selected.title }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "aria-label": "\u8FD4\u56DE\u5217\u8868", title: "\u8FD4\u56DE\u5217\u8868", onClick: () => choose(""), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "close", size: 16 }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pill, { status: selected.status, label: statusNames[selected.status] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "archivedAt" in selected ? "\u5F52\u6863\u4E8E " + when(selected.archivedAt) : "\u66F4\u65B0\u4E8E " + when(selected.updatedAt) })
-        ] }),
-        selected.scopeLabel && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "group", size: 14 }),
-          selected.scopeLabel
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ResultHeader, { task: selected, name }),
-      feedback,
-      !!(selected.queueReason || selected.reason) && selected.runtime !== "\u5386\u53F2" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: readableReason(selected.queueReason || selected.reason || "") }),
-      mode && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { children: actionForm }),
-      !mode && selected.actions.some((a) => a !== "answer") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-actions", children: ["review", "resume", "reconcile", "archive", "update", "pause", "cancel"].filter((a) => selected.actions.includes(a)).map((a) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: ["review", "resume", "reconcile", "archive"].includes(a) ? "st-primary" : void 0, onClick: () => edit(a), children: actions[a] }, a)) }),
-      qs.some((q) => !q.decision) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-blocktitle", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chat" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u9700\u8981\u56DE\u7B54" })
-        ] }),
-        qs.filter((q) => !q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-question", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: q.question }),
-          q.context && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: q.context }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-            q.options.join(" / "),
-            q.taskIds.length > 1 && " \xB7 \u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1"
-          ] }),
-          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "st-primary", onClick: () => edit("answer", q.id), children: "\u56DE\u7B54\u95EE\u9898" })
-        ] }, q.id))
-      ] }),
-      files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-blocktitle", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u4EA4\u4ED8\u6587\u4EF6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-count", children: files.length })
-        ] }),
-        files.map((file2, index) => {
-          const visible = preview?.task === selected.id && preview.name === file2 ? preview : void 0;
-          const toggle = async () => {
-            const request2 = ++previewRequest.current;
-            if (visible) {
-              setPreview(void 0);
-              return;
-            }
-            try {
-              const content = await read(api.preview(selected.id, index));
-              if (request2 === previewRequest.current) setPreview({ task: selected.id, ...content });
-            } catch (e) {
-              if (request2 === previewRequest.current) fail(problem(e));
-            }
-          };
-          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-file", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-              "button",
-              {
-                className: "st-file-toggle",
-                onClick: toggle,
-                "aria-expanded": !!visible,
-                "aria-label": visible ? "\u5173\u95ED\u9884\u89C8" : "\u9884\u89C8\u4EA7\u7269",
-                title: file2,
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "file", size: 16 }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: fileName(file2) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: visible ? "\u6536\u8D77" : "\u9884\u89C8" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chevron", size: 14 })
-                ]
-              }
-            ),
-            visible && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(FilePreview, { file: visible, renderMarkdown })
-          ] }, index);
-        })
-      ] }),
-      !selected.review && !selected.result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-blocktitle", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u4EFB\u52A1\u76EE\u6807" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.goal }),
-        selected.checkpoint.remaining.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining })
-      ] }),
-      qs.some((q) => q.decision) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-blocktitle", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "chat" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u5DF2\u7B54\u95EE\u9898" })
-        ] }),
-        qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-question", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: q.question }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "st-answer", children: q.decision.answer }),
-            q.decision.authority === "user" ? "\u7528\u6237\u56DE\u7B54" : "\u534F\u8C03\u4F1A\u8BDD\u56DE\u7B54"
-          ] }),
-          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => edit("answer", q.id), children: "\u66F4\u65B0\u51B3\u5B9A" })
-        ] }, q.id))
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-folds", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u4EFB\u52A1\u8981\u6C42\u4E0E\u4F1A\u8BDD" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-foldbody", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.goal }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u9A8C\u6536\u6761\u4EF6", items: selected.acceptance }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u58F0\u660E\u8D44\u6E90", items: selected.resources }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u5DE5\u4F5C\u76EE\u5F55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.assignee.cwd })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-actions", children: [selected.coordinator, selected.assignee].map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => {
-              try {
-                open(p.id);
-              } catch (e) {
-                fail(problem(e));
-              }
-            }, children: [
-              i ? "\u6267\u884C" : "\u534F\u8C03",
-              " \xB7 ",
-              name(p.id).replace(/^协调\s*[·・]\s*/, ""),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "external", size: 13 })
-            ] }, i)) })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u6267\u884C\u4E0E\u9A8C\u6536\u8BB0\u5F55" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-foldbody", children: [
-            selected.checkpoint.summary && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "\u6267\u884C\u8FDB\u5C55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.checkpoint.summary })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u5DF2\u5B8C\u6210", items: selected.checkpoint.done }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining }),
-            selected.result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h4", { children: [
-                  "\u63D0\u4EA4\u7ED3\u679C \xB7 ",
-                  when(selected.result.at)
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.result.summary })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u7ED3\u679C\u8BC1\u636E", items: selected.result.evidence })
-            ] }),
-            selected.review && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h4", { children: [
-                  selected.review.accepted ? "\u9A8C\u6536\u901A\u8FC7" : "\u9000\u56DE\u8865\u505A",
-                  " \xB7 ",
-                  when(selected.review.at)
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: selected.review.explanation }),
-                selected.review.checked?.map((yes, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-                  yes ? "\u5DF2\u6838\u5BF9" : "\u5F85\u8865\u505A",
-                  "\uFF1A",
-                  selected.acceptance[i]
-                ] }, i))
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RecordList, { title: "\u6838\u9A8C\u8BC1\u636E", items: selected.review.evidence })
-            ] }),
-            qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: q.question }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: [q.context, q.options.join(" / "), "\u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1", "\u51B3\u5B9A v" + q.version].filter(Boolean).join(" \xB7 ") })
-            ] }, q.id))
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u7248\u672C\u4E0E\u6295\u9012" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-foldbody", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-              "\u5F53\u524D v",
-              selected.revision,
-              " \xB7 \u5DF2\u91C7\u7528 v",
-              selected.appliedRevision,
-              " \xB7 \u88C1\u51B3 v",
-              selected.decisionRevision,
-              " / \u5DF2\u91C7\u7528 v",
-              selected.appliedDecisionRevision
-            ] }),
-            selected.deliveries.map((e) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
-              e.kind,
-              " \xB7 ",
-              e.status,
-              " ",
-              e.reason
-            ] }, e.id))
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u6700\u8FD1\u6D3B\u52A8" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ol", { children: selected.history.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { children: [
-            when(h.at),
-            " \xB7 ",
-            h.actor === "operator:owner" ? "\u7528\u6237" : name(h.actor),
-            " \xB7 ",
-            h.action,
-            " \xB7 ",
-            h.detail
-          ] }, i)) })
-        ] })
-      ] })
-    ] }, selected.id)
-  ] });
-}
+// src/memory-library.tsx
+var import_react = __toESM(require("react"), 1);
 
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -1823,10 +733,10 @@ function jsonStringifyReplacer(_, value) {
   return value;
 }
 function cached(getter) {
-  const set2 = false;
+  const set3 = false;
   return {
     get value() {
-      if (!set2) {
+      if (!set3) {
         const value = getter();
         Object.defineProperty(this, "value", { value });
         return value;
@@ -1838,10 +748,10 @@ function cached(getter) {
 function nullish(input) {
   return input === null || input === void 0;
 }
-function cleanRegex(source) {
-  const start = source.startsWith("^") ? 1 : 0;
-  const end = source.endsWith("$") ? source.length - 1 : source.length;
-  return source.slice(start, end);
+function cleanRegex(source2) {
+  const start = source2.startsWith("^") ? 1 : 0;
+  const end = source2.endsWith("$") ? source2.length - 1 : source2.length;
+  return source2.slice(start, end);
 }
 function floatSafeRemainder(val, step) {
   const ratio = val / step;
@@ -1896,10 +806,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path) {
-  if (!path)
+function getElementAtPath(obj, path2) {
+  if (!path2)
     return obj;
-  return path.reduce((acc, key) => acc?.[key], obj);
+  return path2.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -2308,11 +1218,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path, issues) {
+function prefixIssues(path2, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path);
+    iss.path.unshift(path2);
     return iss;
   });
 }
@@ -2459,16 +1369,16 @@ function flattenError(error51, mapper = (issue2) => issue2.message) {
 }
 function formatError(error51, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error52, path = []) => {
+  const processError = (error52, path2 = []) => {
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path2, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
       } else {
-        const fullpath = [...path, ...issue2.path];
+        const fullpath = [...path2, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -2494,23 +1404,23 @@ function formatError(error51, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 function treeifyError(error51, mapper = (issue2) => issue2.message) {
-  const result = { errors: [] };
-  const processError = (error52, path = []) => {
+  const result2 = { errors: [] };
+  const processError = (error52, path2 = []) => {
     var _a3, _b;
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path2, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
       } else {
-        const fullpath = [...path, ...issue2.path];
+        const fullpath = [...path2, ...issue2.path];
         if (fullpath.length === 0) {
-          result.errors.push(mapper(issue2));
+          result2.errors.push(mapper(issue2));
           continue;
         }
-        let curr = result;
+        let curr = result2;
         let i = 0;
         while (i < fullpath.length) {
           const el = fullpath[i];
@@ -2533,12 +1443,12 @@ function treeifyError(error51, mapper = (issue2) => issue2.message) {
     }
   };
   processError(error51);
-  return result;
+  return result2;
 }
 function toDotPath(_path) {
   const segs = [];
-  const path = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path) {
+  const path2 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path2) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -2567,52 +1477,52 @@ function prettifyError(error51) {
 // node_modules/zod/v4/core/parse.js
 var _parse = (_Err) => (schema, value, _ctx, _params) => {
   const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
-  const result = schema._zod.run({ value, issues: [] }, ctx);
-  if (result instanceof Promise) {
+  const result2 = schema._zod.run({ value, issues: [] }, ctx);
+  if (result2 instanceof Promise) {
     throw new $ZodAsyncError();
   }
-  if (result.issues.length) {
-    const e = new (_params?.Err ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())));
+  if (result2.issues.length) {
+    const e = new (_params?.Err ?? _Err)(result2.issues.map((iss) => finalizeIssue(iss, ctx, config())));
     captureStackTrace(e, _params?.callee);
     throw e;
   }
-  return result.value;
+  return result2.value;
 };
 var parse = /* @__PURE__ */ _parse($ZodRealError);
 var _parseAsync = (_Err) => async (schema, value, _ctx, params) => {
   const ctx = _ctx ? { ..._ctx, async: true } : { async: true };
-  let result = schema._zod.run({ value, issues: [] }, ctx);
-  if (result instanceof Promise)
-    result = await result;
-  if (result.issues.length) {
-    const e = new (params?.Err ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())));
+  let result2 = schema._zod.run({ value, issues: [] }, ctx);
+  if (result2 instanceof Promise)
+    result2 = await result2;
+  if (result2.issues.length) {
+    const e = new (params?.Err ?? _Err)(result2.issues.map((iss) => finalizeIssue(iss, ctx, config())));
     captureStackTrace(e, params?.callee);
     throw e;
   }
-  return result.value;
+  return result2.value;
 };
 var parseAsync = /* @__PURE__ */ _parseAsync($ZodRealError);
 var _safeParse = (_Err) => (schema, value, _ctx) => {
   const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
-  const result = schema._zod.run({ value, issues: [] }, ctx);
-  if (result instanceof Promise) {
+  const result2 = schema._zod.run({ value, issues: [] }, ctx);
+  if (result2 instanceof Promise) {
     throw new $ZodAsyncError();
   }
-  return result.issues.length ? {
+  return result2.issues.length ? {
     success: false,
-    error: new (_Err ?? $ZodError)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
-  } : { success: true, data: result.value };
+    error: new (_Err ?? $ZodError)(result2.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+  } : { success: true, data: result2.value };
 };
 var safeParse = /* @__PURE__ */ _safeParse($ZodRealError);
 var _safeParseAsync = (_Err) => async (schema, value, _ctx) => {
   const ctx = _ctx ? { ..._ctx, async: true } : { async: true };
-  let result = schema._zod.run({ value, issues: [] }, ctx);
-  if (result instanceof Promise)
-    result = await result;
-  return result.issues.length ? {
+  let result2 = schema._zod.run({ value, issues: [] }, ctx);
+  if (result2 instanceof Promise)
+    result2 = await result2;
+  return result2.issues.length ? {
     success: false,
-    error: new _Err(result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
-  } : { success: true, data: result.value };
+    error: new _Err(result2.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+  } : { success: true, data: result2.value };
 };
 var safeParseAsync = /* @__PURE__ */ _safeParseAsync($ZodRealError);
 var _encode = (_Err) => (schema, value, _ctx) => {
@@ -3248,12 +2158,12 @@ var $ZodCheckUpperCase = /* @__PURE__ */ $constructor("$ZodCheckUpperCase", (ins
 var $ZodCheckIncludes = /* @__PURE__ */ $constructor("$ZodCheckIncludes", (inst, def) => {
   $ZodCheck.init(inst, def);
   const escapedRegex = escapeRegex(def.includes);
-  const pattern = new RegExp(typeof def.position === "number" ? `^.{${def.position}}${escapedRegex}` : escapedRegex);
-  def.pattern = pattern;
+  const pattern2 = new RegExp(typeof def.position === "number" ? `^.{${def.position}}${escapedRegex}` : escapedRegex);
+  def.pattern = pattern2;
   inst._zod.onattach.push((inst2) => {
     const bag = inst2._zod.bag;
     bag.patterns ?? (bag.patterns = /* @__PURE__ */ new Set());
-    bag.patterns.add(pattern);
+    bag.patterns.add(pattern2);
   });
   inst._zod.check = (payload) => {
     if (payload.value.includes(def.includes, def.position))
@@ -3271,12 +2181,12 @@ var $ZodCheckIncludes = /* @__PURE__ */ $constructor("$ZodCheckIncludes", (inst,
 });
 var $ZodCheckStartsWith = /* @__PURE__ */ $constructor("$ZodCheckStartsWith", (inst, def) => {
   $ZodCheck.init(inst, def);
-  const pattern = new RegExp(`^${escapeRegex(def.prefix)}.*`);
-  def.pattern ?? (def.pattern = pattern);
+  const pattern2 = new RegExp(`^${escapeRegex(def.prefix)}.*`);
+  def.pattern ?? (def.pattern = pattern2);
   inst._zod.onattach.push((inst2) => {
     const bag = inst2._zod.bag;
     bag.patterns ?? (bag.patterns = /* @__PURE__ */ new Set());
-    bag.patterns.add(pattern);
+    bag.patterns.add(pattern2);
   });
   inst._zod.check = (payload) => {
     if (payload.value.startsWith(def.prefix))
@@ -3294,12 +2204,12 @@ var $ZodCheckStartsWith = /* @__PURE__ */ $constructor("$ZodCheckStartsWith", (i
 });
 var $ZodCheckEndsWith = /* @__PURE__ */ $constructor("$ZodCheckEndsWith", (inst, def) => {
   $ZodCheck.init(inst, def);
-  const pattern = new RegExp(`.*${escapeRegex(def.suffix)}$`);
-  def.pattern ?? (def.pattern = pattern);
+  const pattern2 = new RegExp(`.*${escapeRegex(def.suffix)}$`);
+  def.pattern ?? (def.pattern = pattern2);
   inst._zod.onattach.push((inst2) => {
     const bag = inst2._zod.bag;
     bag.patterns ?? (bag.patterns = /* @__PURE__ */ new Set());
-    bag.patterns.add(pattern);
+    bag.patterns.add(pattern2);
   });
   inst._zod.check = (payload) => {
     if (payload.value.endsWith(def.suffix))
@@ -3315,22 +2225,22 @@ var $ZodCheckEndsWith = /* @__PURE__ */ $constructor("$ZodCheckEndsWith", (inst,
     });
   };
 });
-function handleCheckPropertyResult(result, payload, property) {
-  if (result.issues.length) {
-    payload.issues.push(...prefixIssues(property, result.issues));
+function handleCheckPropertyResult(result2, payload, property2) {
+  if (result2.issues.length) {
+    payload.issues.push(...prefixIssues(property2, result2.issues));
   }
 }
 var $ZodCheckProperty = /* @__PURE__ */ $constructor("$ZodCheckProperty", (inst, def) => {
   $ZodCheck.init(inst, def);
   inst._zod.check = (payload) => {
-    const result = def.schema._zod.run({
+    const result2 = def.schema._zod.run({
       value: payload.value[def.property],
       issues: []
     }, {});
-    if (result instanceof Promise) {
-      return result.then((result2) => handleCheckPropertyResult(result2, payload, def.property));
+    if (result2 instanceof Promise) {
+      return result2.then((result3) => handleCheckPropertyResult(result3, payload, def.property));
     }
-    handleCheckPropertyResult(result, payload, def.property);
+    handleCheckPropertyResult(result2, payload, def.property);
     return;
   };
 });
@@ -3378,8 +2288,8 @@ var Doc = class {
       arg(this, { execution: "async" });
       return;
     }
-    const content = arg;
-    const lines3 = content.split("\n").filter((x) => x);
+    const content3 = arg;
+    const lines3 = content3.split("\n").filter((x) => x);
     const minIndent = Math.min(...lines3.map((x) => x.length - x.trimStart().length));
     const dedented = lines3.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
     for (const line of dedented) {
@@ -3389,8 +2299,8 @@ var Doc = class {
   compile() {
     const F = Function;
     const args = this?.args;
-    const content = this?.content ?? [``];
-    const lines3 = [...content.map((x) => `  ${x}`)];
+    const content3 = this?.content ?? [``];
+    const lines3 = [...content3.map((x) => `  ${x}`)];
     return new F(...args, lines3.join("\n"));
   }
 };
@@ -3492,13 +2402,13 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
         }
         return handleCanaryResult(canary, payload, ctx);
       }
-      const result = inst._zod.parse(payload, ctx);
-      if (result instanceof Promise) {
+      const result2 = inst._zod.parse(payload, ctx);
+      if (result2 instanceof Promise) {
         if (ctx.async === false)
           throw new $ZodAsyncError();
-        return result.then((result2) => runChecks(result2, checks, ctx));
+        return result2.then((result3) => runChecks(result3, checks, ctx));
       }
-      return runChecks(result, checks, ctx);
+      return runChecks(result2, checks, ctx);
     };
   }
   defineLazy(inst, "~standard", () => ({
@@ -4020,11 +2930,11 @@ var $ZodDate = /* @__PURE__ */ $constructor("$ZodDate", (inst, def) => {
     return payload;
   };
 });
-function handleArrayResult(result, final, index) {
-  if (result.issues.length) {
-    final.issues.push(...prefixIssues(index, result.issues));
+function handleArrayResult(result2, final, index) {
+  if (result2.issues.length) {
+    final.issues.push(...prefixIssues(index, result2.issues));
   }
-  final.value[index] = result.value;
+  final.value[index] = result2.value;
 }
 var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   $ZodType.init(inst, def);
@@ -4043,14 +2953,14 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
     const proms = [];
     for (let i = 0; i < input.length; i++) {
       const item = input[i];
-      const result = def.element._zod.run({
+      const result2 = def.element._zod.run({
         value: item,
         issues: []
       }, ctx);
-      if (result instanceof Promise) {
-        proms.push(result.then((result2) => handleArrayResult(result2, payload, i)));
+      if (result2 instanceof Promise) {
+        proms.push(result2.then((result3) => handleArrayResult(result3, payload, i)));
       } else {
-        handleArrayResult(result, payload, i);
+        handleArrayResult(result2, payload, i);
       }
     }
     if (proms.length) {
@@ -4059,16 +2969,16 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
     return payload;
   };
 });
-function handlePropertyResult(result, final, key, input, isOptionalIn, isOptionalOut) {
+function handlePropertyResult(result2, final, key, input, isOptionalIn, isOptionalOut) {
   const isPresent = key in input;
-  if (result.issues.length) {
+  if (result2.issues.length) {
     if (isOptionalIn && isOptionalOut && !isPresent) {
       return;
     }
-    final.issues.push(...prefixIssues(key, result.issues));
+    final.issues.push(...prefixIssues(key, result2.issues));
   }
   if (!isPresent && !isOptionalIn) {
-    if (!result.issues.length) {
+    if (!result2.issues.length) {
       final.issues.push({
         code: "invalid_type",
         expected: "nonoptional",
@@ -4078,12 +2988,12 @@ function handlePropertyResult(result, final, key, input, isOptionalIn, isOptiona
     }
     return;
   }
-  if (result.value === void 0) {
+  if (result2.value === void 0) {
     if (isPresent) {
       final.value[key] = void 0;
     }
   } else {
-    final.value[key] = result.value;
+    final.value[key] = result2.value;
   }
 }
 function normalizeDef(def) {
@@ -4222,42 +3132,42 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     }
     doc.write(`const newResult = {};`);
     for (const key of normalized.keys) {
-      const id2 = ids[key];
+      const id3 = ids[key];
       const k = esc(key);
       const schema = shape[key];
       const isOptionalIn = schema?._zod?.optin === "optional";
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id2} = ${parseStr(key)};`);
+      doc.write(`const ${id3} = ${parseStr(key)};`);
       if (isOptionalIn && isOptionalOut) {
         doc.write(`
-        if (${id2}.issues.length) {
+        if (${id3}.issues.length) {
           if (${k} in input) {
-            payload.issues = payload.issues.concat(${id2}.issues.map(iss => ({
+            payload.issues = payload.issues.concat(${id3}.issues.map(iss => ({
               ...iss,
               path: iss.path ? [${k}, ...iss.path] : [${k}]
             })));
           }
         }
         
-        if (${id2}.value === undefined) {
+        if (${id3}.value === undefined) {
           if (${k} in input) {
             newResult[${k}] = undefined;
           }
         } else {
-          newResult[${k}] = ${id2}.value;
+          newResult[${k}] = ${id3}.value;
         }
         
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id2}_present = ${k} in input;
-        if (${id2}.issues.length) {
-          payload.issues = payload.issues.concat(${id2}.issues.map(iss => ({
+        const ${id3}_present = ${k} in input;
+        if (${id3}.issues.length) {
+          payload.issues = payload.issues.concat(${id3}.issues.map(iss => ({
             ...iss,
             path: iss.path ? [${k}, ...iss.path] : [${k}]
           })));
         }
-        if (!${id2}_present && !${id2}.issues.length) {
+        if (!${id3}_present && !${id3}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -4266,30 +3176,30 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           });
         }
 
-        if (${id2}_present) {
-          if (${id2}.value === undefined) {
+        if (${id3}_present) {
+          if (${id3}.value === undefined) {
             newResult[${k}] = undefined;
           } else {
-            newResult[${k}] = ${id2}.value;
+            newResult[${k}] = ${id3}.value;
           }
         }
 
       `);
       } else {
         doc.write(`
-        if (${id2}.issues.length) {
-          payload.issues = payload.issues.concat(${id2}.issues.map(iss => ({
+        if (${id3}.issues.length) {
+          payload.issues = payload.issues.concat(${id3}.issues.map(iss => ({
             ...iss,
             path: iss.path ? [${k}, ...iss.path] : [${k}]
           })));
         }
         
-        if (${id2}.value === undefined) {
+        if (${id3}.value === undefined) {
           if (${k} in input) {
             newResult[${k}] = undefined;
           }
         } else {
-          newResult[${k}] = ${id2}.value;
+          newResult[${k}] = ${id3}.value;
         }
         
       `);
@@ -4331,9 +3241,9 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   };
 });
 function handleUnionResults(results, final, inst, ctx) {
-  for (const result of results) {
-    if (result.issues.length === 0) {
-      final.value = result.value;
+  for (const result2 of results) {
+    if (result2.issues.length === 0) {
+      final.value = result2.value;
       return final;
     }
   }
@@ -4346,7 +3256,7 @@ function handleUnionResults(results, final, inst, ctx) {
     code: "invalid_union",
     input: final.value,
     inst,
-    errors: results.map((result) => result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+    errors: results.map((result2) => result2.issues.map((iss) => finalizeIssue(iss, ctx, config())))
   });
   return final;
 }
@@ -4375,17 +3285,17 @@ var $ZodUnion = /* @__PURE__ */ $constructor("$ZodUnion", (inst, def) => {
     let async = false;
     const results = [];
     for (const option of def.options) {
-      const result = option._zod.run({
+      const result2 = option._zod.run({
         value: payload.value,
         issues: []
       }, ctx);
-      if (result instanceof Promise) {
-        results.push(result);
+      if (result2 instanceof Promise) {
+        results.push(result2);
         async = true;
       } else {
-        if (result.issues.length === 0)
-          return result;
-        results.push(result);
+        if (result2.issues.length === 0)
+          return result2;
+        results.push(result2);
       }
     }
     if (!async)
@@ -4406,7 +3316,7 @@ function handleExclusiveUnionResults(results, final, inst, ctx) {
       code: "invalid_union",
       input: final.value,
       inst,
-      errors: results.map((result) => result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+      errors: results.map((result2) => result2.issues.map((iss) => finalizeIssue(iss, ctx, config())))
     });
   } else {
     final.issues.push({
@@ -4430,15 +3340,15 @@ var $ZodXor = /* @__PURE__ */ $constructor("$ZodXor", (inst, def) => {
     let async = false;
     const results = [];
     for (const option of def.options) {
-      const result = option._zod.run({
+      const result2 = option._zod.run({
         value: payload.value,
         issues: []
       }, ctx);
-      if (result instanceof Promise) {
-        results.push(result);
+      if (result2 instanceof Promise) {
+        results.push(result2);
         async = true;
       } else {
-        results.push(result);
+        results.push(result2);
       }
     }
     if (!async)
@@ -4574,7 +3484,7 @@ function mergeValues(a, b) {
   }
   return { valid: false, mergeErrorPath: [] };
 }
-function handleIntersectionResults(result, left, right) {
+function handleIntersectionResults(result2, left, right) {
   const unrecKeys = /* @__PURE__ */ new Map();
   let unrecIssue;
   for (const iss of left.issues) {
@@ -4586,7 +3496,7 @@ function handleIntersectionResults(result, left, right) {
         unrecKeys.get(k).l = true;
       }
     } else {
-      result.issues.push(iss);
+      result2.issues.push(iss);
     }
   }
   for (const iss of right.issues) {
@@ -4597,21 +3507,21 @@ function handleIntersectionResults(result, left, right) {
         unrecKeys.get(k).r = true;
       }
     } else {
-      result.issues.push(iss);
+      result2.issues.push(iss);
     }
   }
   const bothKeys = [...unrecKeys].filter(([, f]) => f.l && f.r).map(([k]) => k);
   if (bothKeys.length && unrecIssue) {
-    result.issues.push({ ...unrecIssue, keys: bothKeys });
+    result2.issues.push({ ...unrecIssue, keys: bothKeys });
   }
-  if (aborted(result))
-    return result;
+  if (aborted(result2))
+    return result2;
   const merged = mergeValues(left.value, right.value);
   if (!merged.valid) {
     throw new Error(`Unmergable intersection. Error path: ${JSON.stringify(merged.mergeErrorPath)}`);
   }
-  result.value = merged.data;
-  return result;
+  result2.value = merged.data;
+  return result2;
 }
 var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
   $ZodType.init(inst, def);
@@ -4670,11 +3580,11 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
       const rest = input.slice(items.length);
       for (const el of rest) {
         i++;
-        const result = def.rest._zod.run({ value: el, issues: [] }, ctx);
-        if (result instanceof Promise) {
-          proms.push(result.then((r) => handleTupleResult(r, payload, i)));
+        const result2 = def.rest._zod.run({ value: el, issues: [] }, ctx);
+        if (result2 instanceof Promise) {
+          proms.push(result2.then((r) => handleTupleResult(r, payload, i)));
         } else {
-          handleTupleResult(result, payload, i);
+          handleTupleResult(result2, payload, i);
         }
       }
     }
@@ -4691,11 +3601,11 @@ function getTupleOptStart(items, key) {
   }
   return 0;
 }
-function handleTupleResult(result, final, index) {
-  if (result.issues.length) {
-    final.issues.push(...prefixIssues(index, result.issues));
+function handleTupleResult(result2, final, index) {
+  if (result2.issues.length) {
+    final.issues.push(...prefixIssues(index, result2.issues));
   }
-  final.value[index] = result.value;
+  final.value[index] = result2.value;
 }
 function handleTupleResults(itemResults, final, items, input, optoutStart) {
   for (let i = 0; i < items.length; i++) {
@@ -4756,19 +3666,19 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
             continue;
           }
           const outKey = keyResult.value;
-          const result = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
-          if (result instanceof Promise) {
-            proms.push(result.then((result2) => {
-              if (result2.issues.length) {
-                payload.issues.push(...prefixIssues(key, result2.issues));
+          const result2 = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
+          if (result2 instanceof Promise) {
+            proms.push(result2.then((result3) => {
+              if (result3.issues.length) {
+                payload.issues.push(...prefixIssues(key, result3.issues));
               }
-              payload.value[outKey] = result2.value;
+              payload.value[outKey] = result3.value;
             }));
           } else {
-            if (result.issues.length) {
-              payload.issues.push(...prefixIssues(key, result.issues));
+            if (result2.issues.length) {
+              payload.issues.push(...prefixIssues(key, result2.issues));
             }
-            payload.value[outKey] = result.value;
+            payload.value[outKey] = result2.value;
           }
         }
       }
@@ -4823,19 +3733,19 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
           }
           continue;
         }
-        const result = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
-        if (result instanceof Promise) {
-          proms.push(result.then((result2) => {
-            if (result2.issues.length) {
-              payload.issues.push(...prefixIssues(key, result2.issues));
+        const result2 = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
+        if (result2 instanceof Promise) {
+          proms.push(result2.then((result3) => {
+            if (result3.issues.length) {
+              payload.issues.push(...prefixIssues(key, result3.issues));
             }
-            payload.value[keyResult.value] = result2.value;
+            payload.value[keyResult.value] = result3.value;
           }));
         } else {
-          if (result.issues.length) {
-            payload.issues.push(...prefixIssues(key, result.issues));
+          if (result2.issues.length) {
+            payload.issues.push(...prefixIssues(key, result2.issues));
           }
-          payload.value[keyResult.value] = result.value;
+          payload.value[keyResult.value] = result2.value;
         }
       }
     }
@@ -4922,22 +3832,22 @@ var $ZodSet = /* @__PURE__ */ $constructor("$ZodSet", (inst, def) => {
     const proms = [];
     payload.value = /* @__PURE__ */ new Set();
     for (const item of input) {
-      const result = def.valueType._zod.run({ value: item, issues: [] }, ctx);
-      if (result instanceof Promise) {
-        proms.push(result.then((result2) => handleSetResult(result2, payload)));
+      const result2 = def.valueType._zod.run({ value: item, issues: [] }, ctx);
+      if (result2 instanceof Promise) {
+        proms.push(result2.then((result3) => handleSetResult(result3, payload)));
       } else
-        handleSetResult(result, payload);
+        handleSetResult(result2, payload);
     }
     if (proms.length)
       return Promise.all(proms).then(() => payload);
     return payload;
   };
 });
-function handleSetResult(result, final) {
-  if (result.issues.length) {
-    final.issues.push(...result.issues);
+function handleSetResult(result2, final) {
+  if (result2.issues.length) {
+    final.issues.push(...result2.issues);
   }
-  final.value.add(result.value);
+  final.value.add(result2.value);
 }
 var $ZodEnum = /* @__PURE__ */ $constructor("$ZodEnum", (inst, def) => {
   $ZodType.init(inst, def);
@@ -5020,11 +3930,11 @@ var $ZodTransform = /* @__PURE__ */ $constructor("$ZodTransform", (inst, def) =>
     return payload;
   };
 });
-function handleOptionalResult(result, input) {
-  if (input === void 0 && (result.issues.length || result.fallback)) {
+function handleOptionalResult(result2, input) {
+  if (input === void 0 && (result2.issues.length || result2.fallback)) {
     return { issues: [], value: void 0 };
   }
-  return result;
+  return result2;
 }
 var $ZodOptional = /* @__PURE__ */ $constructor("$ZodOptional", (inst, def) => {
   $ZodType.init(inst, def);
@@ -5034,16 +3944,16 @@ var $ZodOptional = /* @__PURE__ */ $constructor("$ZodOptional", (inst, def) => {
     return def.innerType._zod.values ? /* @__PURE__ */ new Set([...def.innerType._zod.values, void 0]) : void 0;
   });
   defineLazy(inst._zod, "pattern", () => {
-    const pattern = def.innerType._zod.pattern;
-    return pattern ? new RegExp(`^(${cleanRegex(pattern.source)})?$`) : void 0;
+    const pattern2 = def.innerType._zod.pattern;
+    return pattern2 ? new RegExp(`^(${cleanRegex(pattern2.source)})?$`) : void 0;
   });
   inst._zod.parse = (payload, ctx) => {
     if (def.innerType._zod.optin === "optional") {
       const input = payload.value;
-      const result = def.innerType._zod.run(payload, ctx);
-      if (result instanceof Promise)
-        return result.then((r) => handleOptionalResult(r, input));
-      return handleOptionalResult(result, input);
+      const result2 = def.innerType._zod.run(payload, ctx);
+      if (result2 instanceof Promise)
+        return result2.then((r) => handleOptionalResult(r, input));
+      return handleOptionalResult(result2, input);
     }
     if (payload.value === void 0) {
       return payload;
@@ -5064,8 +3974,8 @@ var $ZodNullable = /* @__PURE__ */ $constructor("$ZodNullable", (inst, def) => {
   defineLazy(inst._zod, "optin", () => def.innerType._zod.optin);
   defineLazy(inst._zod, "optout", () => def.innerType._zod.optout);
   defineLazy(inst._zod, "pattern", () => {
-    const pattern = def.innerType._zod.pattern;
-    return pattern ? new RegExp(`^(${cleanRegex(pattern.source)}|null)$`) : void 0;
+    const pattern2 = def.innerType._zod.pattern;
+    return pattern2 ? new RegExp(`^(${cleanRegex(pattern2.source)}|null)$`) : void 0;
   });
   defineLazy(inst._zod, "values", () => {
     return def.innerType._zod.values ? /* @__PURE__ */ new Set([...def.innerType._zod.values, null]) : void 0;
@@ -5088,11 +3998,11 @@ var $ZodDefault = /* @__PURE__ */ $constructor("$ZodDefault", (inst, def) => {
       payload.value = def.defaultValue;
       return payload;
     }
-    const result = def.innerType._zod.run(payload, ctx);
-    if (result instanceof Promise) {
-      return result.then((result2) => handleDefaultResult(result2, def));
+    const result2 = def.innerType._zod.run(payload, ctx);
+    if (result2 instanceof Promise) {
+      return result2.then((result3) => handleDefaultResult(result3, def));
     }
-    return handleDefaultResult(result, def);
+    return handleDefaultResult(result2, def);
   };
 });
 function handleDefaultResult(payload, def) {
@@ -5122,11 +4032,11 @@ var $ZodNonOptional = /* @__PURE__ */ $constructor("$ZodNonOptional", (inst, def
     return v ? new Set([...v].filter((x) => x !== void 0)) : void 0;
   });
   inst._zod.parse = (payload, ctx) => {
-    const result = def.innerType._zod.run(payload, ctx);
-    if (result instanceof Promise) {
-      return result.then((result2) => handleNonOptionalResult(result2, inst));
+    const result2 = def.innerType._zod.run(payload, ctx);
+    if (result2 instanceof Promise) {
+      return result2.then((result3) => handleNonOptionalResult(result3, inst));
     }
-    return handleNonOptionalResult(result, inst);
+    return handleNonOptionalResult(result2, inst);
   };
 });
 function handleNonOptionalResult(payload, inst) {
@@ -5146,14 +4056,14 @@ var $ZodSuccess = /* @__PURE__ */ $constructor("$ZodSuccess", (inst, def) => {
     if (ctx.direction === "backward") {
       throw new $ZodEncodeError("ZodSuccess");
     }
-    const result = def.innerType._zod.run(payload, ctx);
-    if (result instanceof Promise) {
-      return result.then((result2) => {
-        payload.value = result2.issues.length === 0;
+    const result2 = def.innerType._zod.run(payload, ctx);
+    if (result2 instanceof Promise) {
+      return result2.then((result3) => {
+        payload.value = result3.issues.length === 0;
         return payload;
       });
     }
-    payload.value = result.issues.length === 0;
+    payload.value = result2.issues.length === 0;
     return payload;
   };
 });
@@ -5166,15 +4076,15 @@ var $ZodCatch = /* @__PURE__ */ $constructor("$ZodCatch", (inst, def) => {
     if (ctx.direction === "backward") {
       return def.innerType._zod.run(payload, ctx);
     }
-    const result = def.innerType._zod.run(payload, ctx);
-    if (result instanceof Promise) {
-      return result.then((result2) => {
-        payload.value = result2.value;
-        if (result2.issues.length) {
+    const result2 = def.innerType._zod.run(payload, ctx);
+    if (result2 instanceof Promise) {
+      return result2.then((result3) => {
+        payload.value = result3.value;
+        if (result3.issues.length) {
           payload.value = def.catchValue({
             ...payload,
             error: {
-              issues: result2.issues.map((iss) => finalizeIssue(iss, ctx, config()))
+              issues: result3.issues.map((iss) => finalizeIssue(iss, ctx, config()))
             },
             input: payload.value
           });
@@ -5184,12 +4094,12 @@ var $ZodCatch = /* @__PURE__ */ $constructor("$ZodCatch", (inst, def) => {
         return payload;
       });
     }
-    payload.value = result.value;
-    if (result.issues.length) {
+    payload.value = result2.value;
+    if (result2.issues.length) {
       payload.value = def.catchValue({
         ...payload,
         error: {
-          issues: result.issues.map((iss) => finalizeIssue(iss, ctx, config()))
+          issues: result2.issues.map((iss) => finalizeIssue(iss, ctx, config()))
         },
         input: payload.value
       });
@@ -5265,24 +4175,24 @@ var $ZodCodec = /* @__PURE__ */ $constructor("$ZodCodec", (inst, def) => {
     }
   };
 });
-function handleCodecAResult(result, def, ctx) {
-  if (result.issues.length) {
-    result.aborted = true;
-    return result;
+function handleCodecAResult(result2, def, ctx) {
+  if (result2.issues.length) {
+    result2.aborted = true;
+    return result2;
   }
   const direction = ctx.direction || "forward";
   if (direction === "forward") {
-    const transformed = def.transform(result.value, result);
+    const transformed = def.transform(result2.value, result2);
     if (transformed instanceof Promise) {
-      return transformed.then((value) => handleCodecTxResult(result, value, def.out, ctx));
+      return transformed.then((value) => handleCodecTxResult(result2, value, def.out, ctx));
     }
-    return handleCodecTxResult(result, transformed, def.out, ctx);
+    return handleCodecTxResult(result2, transformed, def.out, ctx);
   } else {
-    const transformed = def.reverseTransform(result.value, result);
+    const transformed = def.reverseTransform(result2.value, result2);
     if (transformed instanceof Promise) {
-      return transformed.then((value) => handleCodecTxResult(result, value, def.in, ctx));
+      return transformed.then((value) => handleCodecTxResult(result2, value, def.in, ctx));
     }
-    return handleCodecTxResult(result, transformed, def.in, ctx);
+    return handleCodecTxResult(result2, transformed, def.in, ctx);
   }
 }
 function handleCodecTxResult(left, value, nextSchema, ctx) {
@@ -5305,11 +4215,11 @@ var $ZodReadonly = /* @__PURE__ */ $constructor("$ZodReadonly", (inst, def) => {
     if (ctx.direction === "backward") {
       return def.innerType._zod.run(payload, ctx);
     }
-    const result = def.innerType._zod.run(payload, ctx);
-    if (result instanceof Promise) {
-      return result.then(handleReadonlyResult);
+    const result2 = def.innerType._zod.run(payload, ctx);
+    if (result2 instanceof Promise) {
+      return result2.then(handleReadonlyResult);
     }
-    return handleReadonlyResult(result);
+    return handleReadonlyResult(result2);
   };
 });
 function handleReadonlyResult(payload) {
@@ -5324,12 +4234,12 @@ var $ZodTemplateLiteral = /* @__PURE__ */ $constructor("$ZodTemplateLiteral", (i
       if (!part._zod.pattern) {
         throw new Error(`Invalid template literal part, no pattern found: ${[...part._zod.traits].shift()}`);
       }
-      const source = part._zod.pattern instanceof RegExp ? part._zod.pattern.source : part._zod.pattern;
-      if (!source)
+      const source2 = part._zod.pattern instanceof RegExp ? part._zod.pattern.source : part._zod.pattern;
+      if (!source2)
         throw new Error(`Invalid template literal part: ${part._zod.traits}`);
-      const start = source.startsWith("^") ? 1 : 0;
-      const end = source.endsWith("$") ? source.length - 1 : source.length;
-      regexParts.push(source.slice(start, end));
+      const start = source2.startsWith("^") ? 1 : 0;
+      const end = source2.endsWith("$") ? source2.length - 1 : source2.length;
+      regexParts.push(source2.slice(start, end));
     } else if (part === null || primitiveTypes.has(typeof part)) {
       regexParts.push(escapeRegex(`${part}`));
     } else {
@@ -5371,11 +4281,11 @@ var $ZodFunction = /* @__PURE__ */ $constructor("$ZodFunction", (inst, def) => {
     }
     return function(...args) {
       const parsedArgs = inst._def.input ? parse(inst._def.input, args) : args;
-      const result = Reflect.apply(func, this, parsedArgs);
+      const result2 = Reflect.apply(func, this, parsedArgs);
       if (inst._def.output) {
-        return parse(inst._def.output, result);
+        return parse(inst._def.output, result2);
       }
-      return result;
+      return result2;
     };
   };
   inst.implementAsync = (func) => {
@@ -5384,11 +4294,11 @@ var $ZodFunction = /* @__PURE__ */ $constructor("$ZodFunction", (inst, def) => {
     }
     return async function(...args) {
       const parsedArgs = inst._def.input ? await parseAsync(inst._def.input, args) : args;
-      const result = await Reflect.apply(func, this, parsedArgs);
+      const result2 = await Reflect.apply(func, this, parsedArgs);
       if (inst._def.output) {
-        return await parseAsync(inst._def.output, result);
+        return await parseAsync(inst._def.output, result2);
       }
-      return result;
+      return result2;
     };
   };
   inst._zod.parse = (payload, _ctx) => {
@@ -5477,8 +4387,8 @@ var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
     return;
   };
 });
-function handleRefineResult(result, payload, input, inst) {
-  if (!result) {
+function handleRefineResult(result2, payload, input, inst) {
+  if (!result2) {
     const _iss = {
       code: "custom",
       input,
@@ -8853,12 +7763,12 @@ var error28 = () => {
     }
   };
   function getSizing(origin, unitType, inclusive, targetShouldBe) {
-    const result = Sizable[origin] ?? null;
-    if (result === null)
-      return result;
+    const result2 = Sizable[origin] ?? null;
+    if (result2 === null)
+      return result2;
     return {
-      unit: result.unit[unitType],
-      verb: result.verb[targetShouldBe][inclusive ? "inclusive" : "notInclusive"]
+      unit: result2.unit[unitType],
+      verb: result2.verb[targetShouldBe][inclusive ? "inclusive" : "notInclusive"]
     };
   }
   const FormatDictionary = {
@@ -12092,12 +11002,12 @@ function _length(length, params) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _regex(pattern, params) {
+function _regex(pattern2, params) {
   return new $ZodCheckRegex({
     check: "string_format",
     format: "regex",
     ...normalizeParams(params),
-    pattern
+    pattern: pattern2
   });
 }
 // @__NO_SIDE_EFFECTS__
@@ -12144,10 +11054,10 @@ function _endsWith(suffix, params) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _property(property, schema, params) {
+function _property(property2, schema, params) {
   return new $ZodCheckProperty({
     check: "property",
-    property,
+    property: property2,
     schema,
     ...normalizeParams(params)
   });
@@ -12573,11 +11483,11 @@ function process(schema, ctx, _params = { path: [], schemaPath: [] }) {
     }
     return seen.schema;
   }
-  const result = { schema: {}, count: 1, cycle: void 0, path: _params.path };
-  ctx.seen.set(schema, result);
+  const result2 = { schema: {}, count: 1, cycle: void 0, path: _params.path };
+  ctx.seen.set(schema, result2);
   const overrideSchema = schema._zod.toJSONSchema?.();
   if (overrideSchema) {
-    result.schema = overrideSchema;
+    result2.schema = overrideSchema;
   } else {
     const params = {
       ..._params,
@@ -12585,9 +11495,9 @@ function process(schema, ctx, _params = { path: [], schemaPath: [] }) {
       path: _params.path
     };
     if (schema._zod.processJSONSchema) {
-      schema._zod.processJSONSchema(ctx, result.schema, params);
+      schema._zod.processJSONSchema(ctx, result2.schema, params);
     } else {
-      const _json = result.schema;
+      const _json = result2.schema;
       const processor = ctx.processors[def.type];
       if (!processor) {
         throw new Error(`[toJSONSchema]: Non-representable type encountered: ${def.type}`);
@@ -12596,22 +11506,22 @@ function process(schema, ctx, _params = { path: [], schemaPath: [] }) {
     }
     const parent = schema._zod.parent;
     if (parent) {
-      if (!result.ref)
-        result.ref = parent;
+      if (!result2.ref)
+        result2.ref = parent;
       process(parent, ctx, params);
       ctx.seen.get(parent).isParent = true;
     }
   }
   const meta3 = ctx.metadataRegistry.get(schema);
   if (meta3)
-    Object.assign(result.schema, meta3);
+    Object.assign(result2.schema, meta3);
   if (ctx.io === "input" && isTransforming(schema)) {
-    delete result.schema.examples;
-    delete result.schema.default;
+    delete result2.schema.examples;
+    delete result2.schema.default;
   }
-  if (ctx.io === "input" && "_prefault" in result.schema)
-    (_a3 = result.schema).default ?? (_a3.default = result.schema._prefault);
-  delete result.schema._prefault;
+  if (ctx.io === "input" && "_prefault" in result2.schema)
+    (_a3 = result2.schema).default ?? (_a3.default = result2.schema._prefault);
+  delete result2.schema._prefault;
   const _result = ctx.seen.get(schema);
   return _result.schema;
 }
@@ -12621,26 +11531,26 @@ function extractDefs(ctx, schema) {
     throw new Error("Unprocessed schema. This is a bug in Zod.");
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id2) {
-      const existing = idToSchema.get(id2);
+    const id3 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id3) {
+      const existing = idToSchema.get(id3);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id3}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id2, entry[0]);
+      idToSchema.set(id3, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id3) => id3);
+      const uriGenerator = ctx.external.uri ?? ((id4) => id4);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id2 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id2;
-      return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${id2}` };
+      const id3 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id3;
+      return { defId: id3, ref: `${uriGenerator("__shared")}#/${defsSegment}/${id3}` };
     }
     if (entry[1] === root) {
       return { ref: "#" };
@@ -12688,8 +11598,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id2) {
+    const id3 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id3) {
       extractToDef(entry);
       continue;
     }
@@ -12774,26 +11684,26 @@ function finalize(ctx, schema) {
   for (const entry of [...ctx.seen.entries()].reverse()) {
     flattenRef(entry[0]);
   }
-  const result = {};
+  const result2 = {};
   if (ctx.target === "draft-2020-12") {
-    result.$schema = "https://json-schema.org/draft/2020-12/schema";
+    result2.$schema = "https://json-schema.org/draft/2020-12/schema";
   } else if (ctx.target === "draft-07") {
-    result.$schema = "http://json-schema.org/draft-07/schema#";
+    result2.$schema = "http://json-schema.org/draft-07/schema#";
   } else if (ctx.target === "draft-04") {
-    result.$schema = "http://json-schema.org/draft-04/schema#";
+    result2.$schema = "http://json-schema.org/draft-04/schema#";
   } else if (ctx.target === "openapi-3.0") {
   } else {
   }
   if (ctx.external?.uri) {
-    const id2 = ctx.external.registry.get(schema)?.id;
-    if (!id2)
+    const id3 = ctx.external.registry.get(schema)?.id;
+    if (!id3)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id2);
+    result2.$id = ctx.external.uri(id3);
   }
-  Object.assign(result, root.def ?? root.schema);
+  Object.assign(result2, root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
-  if (rootMetaId !== void 0 && result.id === rootMetaId)
-    delete result.id;
+  if (rootMetaId !== void 0 && result2.id === rootMetaId)
+    delete result2.id;
   const defs = ctx.external?.defs ?? {};
   for (const entry of ctx.seen.entries()) {
     const seen = entry[1];
@@ -12807,14 +11717,14 @@ function finalize(ctx, schema) {
   } else {
     if (Object.keys(defs).length > 0) {
       if (ctx.target === "draft-2020-12") {
-        result.$defs = defs;
+        result2.$defs = defs;
       } else {
-        result.definitions = defs;
+        result2.definitions = defs;
       }
     }
   }
   try {
-    const finalized = JSON.parse(JSON.stringify(result));
+    const finalized = JSON.parse(JSON.stringify(result2));
     Object.defineProperty(finalized, "~standard", {
       value: {
         ...schema["~standard"],
@@ -13072,11 +11982,11 @@ var nanProcessor = (_schema, ctx, _json, _params) => {
 };
 var templateLiteralProcessor = (schema, _ctx, json2, _params) => {
   const _json = json2;
-  const pattern = schema._zod.pattern;
-  if (!pattern)
+  const pattern2 = schema._zod.pattern;
+  if (!pattern2)
     throw new Error("Pattern not found in template literal");
   _json.type = "string";
-  _json.pattern = pattern.source;
+  _json.pattern = pattern2.source;
 };
 var fileProcessor = (schema, _ctx, json2, _params) => {
   const _json = json2;
@@ -13265,8 +12175,8 @@ var recordProcessor = (schema, ctx, _json, params) => {
       path: [...params.path, "patternProperties", "*"]
     });
     json2.patternProperties = {};
-    for (const pattern of patterns) {
-      json2.patternProperties[pattern.source] = valueSchema;
+    for (const pattern2 of patterns) {
+      json2.patternProperties[pattern2.source] = valueSchema;
     }
   } else {
     if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
@@ -13511,8 +12421,8 @@ var JSONSchemaGenerator = class {
         this.ctx.external = _params.external;
     }
     extractDefs(this.ctx, schema);
-    const result = finalize(this.ctx, schema);
-    const { "~standard": _, ...plainResult } = result;
+    const result2 = finalize(this.ctx, schema);
+    const { "~standard": _, ...plainResult } = result2;
     return plainResult;
   }
 };
@@ -15230,13 +14140,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path = ref.slice(1).split("/").filter(Boolean);
-  if (path.length === 0) {
+  const path2 = ref.slice(1).split("/").filter(Boolean);
+  if (path2.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path[0] === defsKey) {
-    const key = path[1];
+  if (path2[0] === defsKey) {
+    const key = path2[1];
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -15446,9 +14356,9 @@ function convertBaseSchema(schema, ctx) {
         const patternProps = schema.patternProperties;
         const patternKeys = Object.keys(patternProps);
         const looseRecords = [];
-        for (const pattern of patternKeys) {
-          const patternValue = convertSchema(patternProps[pattern], ctx);
-          const keySchema = z.string().regex(new RegExp(pattern));
+        for (const pattern2 of patternKeys) {
+          const patternValue = convertSchema(patternProps[pattern2], ctx);
+          const keySchema = z.string().regex(new RegExp(pattern2));
           looseRecords.push(z.looseRecord(keySchema, patternValue));
         }
         const schemasToIntersect = [];
@@ -15461,11 +14371,11 @@ function convertBaseSchema(schema, ctx) {
         } else if (schemasToIntersect.length === 1) {
           zodSchema = schemasToIntersect[0];
         } else {
-          let result = z.intersection(schemasToIntersect[0], schemasToIntersect[1]);
+          let result2 = z.intersection(schemasToIntersect[0], schemasToIntersect[1]);
           for (let i = 2; i < schemasToIntersect.length; i++) {
-            result = z.intersection(result, schemasToIntersect[i]);
+            result2 = z.intersection(result2, schemasToIntersect[i]);
           }
-          zodSchema = result;
+          zodSchema = result2;
         }
         break;
       }
@@ -15550,12 +14460,12 @@ function convertSchema(schema, ctx) {
     if (schema.allOf.length === 0) {
       baseSchema = hasExplicitType ? baseSchema : z.any();
     } else {
-      let result = hasExplicitType ? baseSchema : convertSchema(schema.allOf[0], ctx);
+      let result2 = hasExplicitType ? baseSchema : convertSchema(schema.allOf[0], ctx);
       const startIdx = hasExplicitType ? 0 : 1;
       for (let i = startIdx; i < schema.allOf.length; i++) {
-        result = z.intersection(result, convertSchema(schema.allOf[i], ctx));
+        result2 = z.intersection(result2, convertSchema(schema.allOf[i], ctx));
       }
-      baseSchema = result;
+      baseSchema = result2;
     }
   }
   if (schema.nullable === true && ctx.version === "openapi-3.0") {
@@ -15644,127 +14554,2074 @@ function date4(params) {
 // node_modules/zod/v4/classic/external.js
 config(en_default());
 
-// src/panel-contract.ts
-var id = external_exports.string().trim().min(1).max(160);
-var short = external_exports.string().trim().min(1).max(500);
-var text = external_exports.string().trim().min(1).max(8e3);
-var lines2 = external_exports.array(short).max(32);
-var request = { operationId: external_exports.string().uuid() };
-var target = { ...request, taskId: id, expected: external_exports.string().regex(/^[a-f0-9]{64}$/) };
-var panelCommand = external_exports.discriminatedUnion("action", [
-  external_exports.object({
-    ...request,
-    action: external_exports.literal("create"),
-    coordinator: id.optional(),
-    coordinatorDirectory: short.optional(),
-    assignee: id.optional(),
-    title: short.max(160),
-    goal: text.max(7800),
-    acceptance: lines2.min(1),
-    scope: id.optional(),
-    scopeLabel: short.optional(),
-    resources: lines2.optional(),
-    cwd: short.optional(),
-    reasoningEffort: short.max(40).optional(),
-    requiredQuestions: external_exports.array(external_exports.object({ topic: short, context: short, question: text, options: lines2.min(2).max(8) }).strict()).max(8).optional()
-  }).strict(),
-  external_exports.object({
-    ...target,
-    action: external_exports.literal("update"),
-    title: short,
-    goal: text,
-    acceptance: lines2.min(1),
-    explanation: text
-  }).strict(),
-  external_exports.object({
-    ...target,
-    action: external_exports.literal("answer"),
-    questionId: id,
-    version: external_exports.number().int().positive(),
-    answer: text
-  }).strict(),
-  external_exports.object({
-    ...target,
-    action: external_exports.literal("review"),
-    checked: external_exports.array(external_exports.boolean()).max(32),
-    accepted: external_exports.boolean(),
-    explanation: text,
-    evidence: lines2.min(1),
-    remaining: lines2.optional()
-  }).strict(),
-  external_exports.object({ ...target, action: external_exports.enum(["pause", "resume", "cancel"]), reason: text }).strict(),
-  external_exports.object({ ...target, action: external_exports.enum(["archive", "reconcile"]) }).strict()
+// src/session-memory-contract.ts
+var memorySessionId = external_exports.string().min(1).max(256);
+var memoryTurns = external_exports.array(external_exports.number().int().nonnegative()).max(100);
+var memoryMaxLength = 2e3;
+var memoryText = external_exports.string().trim().min(1).max(memoryMaxLength);
+var memoryEdit = external_exports.object({ revision: external_exports.number().int().nonnegative(), text: memoryText }).strict();
+var memoryRecord = external_exports.object({
+  id: external_exports.string().uuid(),
+  revision: external_exports.number().int().positive(),
+  text: memoryText,
+  updatedAt: external_exports.number().int().nonnegative()
+}).strict();
+var memoryScope = external_exports.discriminatedUnion("kind", [
+  external_exports.object({ kind: external_exports.literal("session"), sessionId: memorySessionId }).strict(),
+  external_exports.object({ kind: external_exports.literal("project"), workspaceId: external_exports.string().min(1).max(256) }).strict()
 ]);
-var panelQuery = external_exports.object({
-  view: external_exports.enum(["attention", "all", "history"]),
-  search: external_exports.string().max(250).optional(),
-  workspace: short.optional(),
-  coordinator: id.optional(),
-  assignee: id.optional(),
-  scope: id.optional(),
-  status: short.optional(),
-  sort: external_exports.enum(["attention", "recent"]).optional(),
-  cursor: external_exports.object({ priority: external_exports.number().int(), updatedAt: external_exports.number(), id }).strict().optional()
+var memoryEntryEdit = memoryEdit.extend({
+  id: external_exports.string().uuid().optional(),
+  turn: external_exports.number().int().positive().optional(),
+  scope: memoryScope.optional()
+}).strict();
+var memoryStateChange = external_exports.object({
+  id: external_exports.string().uuid(),
+  revision: external_exports.number().int().positive(),
+  action: external_exports.enum(["disable", "restore", "delete"])
+}).strict();
+var memoryEntry = memoryRecord.extend({
+  enabled: external_exports.boolean(),
+  source: external_exports.enum(["legacy", "reply", "library"]),
+  scope: memoryScope.optional(),
+  origin: external_exports.object({ seq: external_exports.number().int().nonnegative(), messageId: external_exports.string(), turn: external_exports.number().int().positive() }).optional()
 }).strict();
 
-// src/validation.ts
-var policyInput = external_exports.object({ mode: external_exports.enum(["accept", "hold", "refuse"]), senders: external_exports.array(external_exports.string()).max(64), operatorSources: external_exports.array(external_exports.string()).max(64).optional(), crossWorkspace: external_exports.boolean(), alias: external_exports.string().max(80) }).strict();
+// src/memory-library.tsx
+var import_jsx_runtime = require("react/jsx-runtime");
+var styles = `
+.sessivra-memory-library{height:100%;min-height:0;overflow:auto;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);font-size:13px}
+.sessivra-memory-library .memory-library-body{max-width:920px;margin:auto;padding:24px clamp(12px,4vw,40px) 40px;box-sizing:border-box}
+.sessivra-memory-library header,.sessivra-memory-library .memory-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sessivra-memory-library h1{margin:0;font-size:21px;font-weight:600}
+.sessivra-memory-library .memory-filters{margin:18px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.sessivra-memory-library .memory-field,.sessivra-memory-library form{display:grid;gap:5px;min-width:0}
+.sessivra-memory-library form{gap:10px}
+.sessivra-memory-library fieldset{margin:0;padding:8px 10px;min-inline-size:0;border:1px solid var(--dsw-alias-border-l2,#888);border-radius:6px}
+.sessivra-memory-library .memory-scope-choices{display:flex;flex-wrap:wrap;gap:5px 16px}
+.sessivra-memory-library .memory-scope-choices label{display:flex;align-items:center;gap:5px}
+.sessivra-memory-library button,.sessivra-memory-library input,.sessivra-memory-library select,.sessivra-memory-library textarea{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#888);border-radius:6px;padding:7px;max-width:100%;min-width:0;box-sizing:border-box}
+.sessivra-memory-library button{cursor:pointer}
+.sessivra-memory-library button:disabled{cursor:default;opacity:.6}
+.sessivra-memory-library button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.sessivra-memory-library :focus-visible{outline:2px solid var(--dsw-focus-ring-color,#3578db);outline-offset:2px}
+.sessivra-memory-library textarea{resize:vertical;min-height:88px}
+.sessivra-memory-library ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.sessivra-memory-library li,.sessivra-memory-library .memory-create{padding:14px;border:1px solid var(--dsw-alias-border-l2,#888);border-radius:8px}
+.sessivra-memory-library .memory-actions{justify-content:flex-start}
+.sessivra-memory-library .memory-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:8px 0 12px}
+.sessivra-memory-library .memory-meta{display:flex;gap:5px 14px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.sessivra-memory-library [role=status]{min-height:1.2em}
+`;
+var sourceLabel = { legacy: "\u65E7\u7248\u4F1A\u8BDD\u8BB0\u5FC6", reply: "\u56DE\u590D\u4E0B\u65B0\u589E", library: "\u8BB0\u5FC6\u5E93\u65B0\u589E" };
+function failure(error51) {
+  const text2 = String(error51);
+  if (text2.includes("MEMORY_VERSION_CONFLICT")) return "\u5DF2\u6709\u66F4\u65B0\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u53EF\u5148\u590D\u5236\u8349\u7A3F\uFF0C\u518D\u53D6\u6D88\u3001\u5237\u65B0\u5E76\u91CD\u65B0\u6253\u5F00\u3002";
+  if (text2.includes("MEMORY_ACTIVE_LIMIT")) return "\u6B64\u8303\u56F4\u5DF2\u6709 12 \u6761\u542F\u7528\u8BB0\u5FC6\u3002\u8BF7\u5148\u505C\u7528\u4E00\u6761\u3002";
+  if (text2.includes("MEMORY_SCOPE_UNAVAILABLE")) return "\u9002\u7528\u8303\u56F4\u5DF2\u4E0D\u53EF\u7528\u3002\u8BF7\u5237\u65B0\u540E\u9009\u62E9\u6709\u6548\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002";
+  return error51 instanceof Error ? error51.message : "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+}
+function targets(row, choices) {
+  return choices.filter((choice) => choice.id === (row.scope?.kind === "session" ? row.scope.sessionId : void 0) || (row.shareProject ? choice.projectId === row.shareProject.id : choice.id === row.sessionId));
+}
+function MemoryLibrary({ api, sessions, open, jump }) {
+  const id3 = (0, import_react.useId)();
+  const [rows, setRows] = (0, import_react.useState)([]);
+  const [choices, setChoices] = (0, import_react.useState)([]);
+  const [query, setQuery] = (0, import_react.useState)("");
+  const [project, setProject] = (0, import_react.useState)("");
+  const [source2, setSource] = (0, import_react.useState)("");
+  const [editing, setEditing] = (0, import_react.useState)();
+  const [creating, setCreating] = (0, import_react.useState)(false);
+  const [confirm, setConfirm] = (0, import_react.useState)();
+  const [selected, setSelected] = (0, import_react.useState)("");
+  const [scopeKind, setScopeKind] = (0, import_react.useState)("session");
+  const [draft, setDraft] = (0, import_react.useState)("");
+  const [busy, setBusy] = (0, import_react.useState)(false);
+  const [notice, setNotice] = (0, import_react.useState)("");
+  const [error51, setError] = (0, import_react.useState)("");
+  const [loaded, setLoaded] = (0, import_react.useState)(false);
+  const textarea = import_react.default.useRef(null);
+  const confirmation = import_react.default.useRef(null);
+  const addButton = import_react.default.useRef(null);
+  const focusBack = import_react.default.useRef();
+  (0, import_react.useEffect)(() => {
+    if (creating || editing) textarea.current?.focus();
+    else if (confirm) confirmation.current?.focus();
+    else if (focusBack.current !== void 0) {
+      const control = document.getElementById(focusBack.current) ?? addButton.current;
+      control?.focus();
+      focusBack.current = void 0;
+    }
+  }, [creating, editing, confirm]);
+  const refresh = import_react.default.useCallback(async () => {
+    const result2 = await api.listSessionMemories();
+    if (!result2.ok) throw new Error(result2.error.message);
+    setRows(result2.value);
+    setLoaded(true);
+  }, [api]);
+  (0, import_react.useEffect)(() => {
+    void refresh().catch((error52) => setError(failure(error52)));
+  }, [refresh]);
+  const projects = [...new Map(rows.flatMap((row) => row.project ? [[row.project.id, row.project.label]] : [])).entries()];
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const visible = rows.filter((row) => (!project || project === (row.project?.id ?? "unassigned")) && (!source2 || row.source === source2) && terms.every((term) => [row.text, row.sessionTitle, row.scopeSessionTitle, row.project?.label, sourceLabel[row.source]].join(" ").toLocaleLowerCase().includes(term)));
+  const perform = async (action) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      setNotice(await action());
+    } catch (error52) {
+      setError(failure(error52));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const close = () => {
+    if (creating || editing || confirm) focusBack.current = editing ? id3 + "-edit-" + editing.id : confirm ? id3 + "-delete-" + confirm.id : "";
+    setCreating(false);
+    setEditing(void 0);
+    setConfirm(void 0);
+  };
+  const start = () => void perform(async () => {
+    const available = await sessions();
+    setChoices(available);
+    setSelected(available[0]?.id ?? "");
+    close();
+    setDraft("");
+    setCreating(true);
+    return "";
+  });
+  const edit = (row) => void perform(async () => {
+    const available = await sessions();
+    const target2 = targets(row, available);
+    setChoices(available);
+    setSelected(row.scope?.kind === "session" ? row.scope.sessionId : target2.find((choice) => choice.id === row.sessionId)?.id ?? target2[0]?.id ?? (!row.shareProject ? row.sessionId : ""));
+    setScopeKind(row.scope?.kind ?? "session");
+    close();
+    setDraft(row.text);
+    setEditing(row);
+    return "";
+  });
+  const save = () => void perform(async () => {
+    const workspaceId = editing?.shareProject?.id ?? (editing?.scope?.kind === "project" ? editing.scope.workspaceId : void 0);
+    const scope = !editing ? void 0 : scopeKind === "project" ? workspaceId ? { kind: "project", workspaceId } : void 0 : { kind: "session", sessionId: selected };
+    const result2 = await api.saveMemoryEntry(editing?.sessionId ?? selected, {
+      text: draft,
+      revision: editing?.revision ?? 0,
+      ...editing ? { id: editing.id, scope } : {}
+    });
+    if (!result2.ok) throw new Error(result2.error.message);
+    close();
+    const updated = result2.value;
+    setRows((previous) => previous.map((row) => row.id === updated.id ? { ...row, ...updated } : row));
+    try {
+      await refresh();
+    } catch (error52) {
+      setError(failure(error52));
+    }
+    return `\u5DF2\u4FDD\u5B58 v${updated.revision}\u3002`;
+  });
+  const change = (row, action) => void perform(async () => {
+    const result2 = await api.changeMemoryState(row.sessionId, { id: row.id, revision: row.revision, action });
+    if (!result2.ok) throw new Error(result2.error.message);
+    close();
+    const updated = result2.value;
+    setRows((previous) => previous.flatMap((entry) => entry.id !== row.id ? [entry] : updated ? [{ ...entry, ...updated }] : []));
+    return action === "delete" ? "\u8BB0\u5FC6\u5DF2\u5220\u9664\uFF0C\u5386\u53F2\u56DE\u590D\u4E2D\u7684\u5FEB\u7167\u4FDD\u7559\u3002" : action === "disable" ? "\u5DF2\u505C\u7528\uFF0C\u540E\u7EED\u56DE\u590D\u5C06\u4E0D\u518D\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002" : "\u5DF2\u6062\u590D\u542F\u7528\u3002";
+  });
+  const targetChoices = editing ? targets(editing, choices) : choices;
+  const editor = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { "aria-label": editing ? "\u7F16\u8F91\u8BB0\u5FC6" : "\u65B0\u589E\u8BB0\u5FC6", onSubmit: (event) => {
+    event.preventDefault();
+    save();
+  }, children: [
+    editing && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("fieldset", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("legend", { children: "\u9002\u7528\u8303\u56F4" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-scope-choices", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "radio", name: id3 + "-scope", checked: scopeKind === "session", onChange: () => setScopeKind("session") }),
+          "\u4EC5\u6307\u5B9A\u4F1A\u8BDD"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "input",
+            {
+              type: "radio",
+              name: id3 + "-scope",
+              checked: scopeKind === "project",
+              onChange: () => setScopeKind("project"),
+              disabled: !editing.shareProject && scopeKind !== "project"
+            }
+          ),
+          "\u6B64\u9879\u76EE",
+          editing.shareProject ? ` \xB7 ${editing.shareProject.label}` : ""
+        ] })
+      ] })
+    ] }),
+    (creating || scopeKind === "session") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id3 + "-session", children: "\u4F1A\u8BDD" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id3 + "-session", required: true, value: selected, onChange: (event) => setSelected(event.target.value), children: [
+        selected && !targetChoices.some((choice) => choice.id === selected) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: selected, children: editing?.scopeSessionTitle ?? editing?.sessionTitle ?? selected }),
+        !selected && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u8BF7\u9009\u62E9\u4F1A\u8BDD" }),
+        targetChoices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: choice.id, children: [
+          choice.label,
+          choice.workspace ? ` \xB7 ${choice.workspace}` : ""
+        ] }, choice.id))
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id3 + "-text", children: "\u8BB0\u5FC6\u6B63\u6587" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { ref: textarea, id: id3 + "-text", maxLength: memoryMaxLength, required: true, value: draft, onChange: (event) => setDraft(event.target.value) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", disabled: busy || !draft.trim() || (creating || scopeKind === "session") && !selected, children: "\u4FDD\u5B58\u8BB0\u5FC6" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: close, children: "\u53D6\u6D88" })
+    ] })
+  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "sessivra-memory-library", "aria-label": "\u8BB0\u5FC6\u5E93", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("style", { children: styles }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-library-body", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { children: "\u8BB0\u5FC6\u5E93" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => void perform(async () => {
+            await refresh();
+            return "\u5DF2\u5237\u65B0\u3002";
+          }), children: "\u5237\u65B0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref: addButton, type: "button", disabled: busy, onClick: start, children: "\u65B0\u589E\u8BB0\u5FC6" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-filters", role: "search", "aria-label": "\u7B5B\u9009\u8BB0\u5FC6", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id3 + "-query", children: "\u5173\u952E\u8BCD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { id: id3 + "-query", type: "search", value: query, onChange: (event) => setQuery(event.target.value) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id3 + "-project", children: "\u9879\u76EE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id3 + "-project", value: project, onChange: (event) => setProject(event.target.value), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u5168\u90E8\u9879\u76EE" }),
+            projects.map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: key, children: label }, key)),
+            rows.some((row) => !row.project) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "unassigned", children: "\u672A\u5F52\u5C5E\u9879\u76EE" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id3 + "-source", children: "\u6765\u6E90" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { id: id3 + "-source", value: source2, onChange: (event) => setSource(event.target.value), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u5168\u90E8\u6765\u6E90" }),
+            Object.entries(sourceLabel).map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: key, children: label }, key))
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "status", children: notice || (loaded ? `${visible.length} \u6761\u8BB0\u5FC6` : error51 ? "" : "\u6B63\u5728\u8BFB\u53D6\u8BB0\u5FC6\u2026") }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "alert", children: error51 }),
+      creating && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "memory-create", children: editor }),
+      !visible.length && loaded && !creating && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: rows.length ? "\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u6761\u4EF6\u7684\u8BB0\u5FC6\u3002" : "\u8FD8\u6CA1\u6709\u8BB0\u5FC6\u3002\u53EF\u5728\u8FD9\u91CC\u65B0\u589E\uFF0C\u4E5F\u53EF\u4ECE\u56DE\u590D\u4E0B\u65B0\u589E\u3002" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { children: visible.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.scope?.kind === "project" ? `\u6B64\u9879\u76EE \xB7 ${row.project?.label}` : `\u4EC5\u6B64\u4F1A\u8BDD \xB7 ${row.scopeSessionTitle ?? row.sessionTitle}` }),
+          row.scope?.kind !== "project" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.project?.label ?? "\u672A\u5F52\u5C5E\u9879\u76EE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: sourceLabel[row.source] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+            row.enabled ? "\u5DF2\u542F\u7528" : "\u5DF2\u505C\u7528",
+            " \xB7 v",
+            row.revision
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+            "\u6700\u8FD1\u8F7D\u5165 ",
+            row.lastUsedAt ? new Date(row.lastUsedAt).toLocaleString() : "\u65E0\u8BB0\u5F55"
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "memory-text", children: row.text }),
+        editing?.id === row.id ? editor : confirm?.id === row.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "\u5220\u9664\u540E\uFF0C\u540E\u7EED\u56DE\u590D\u5C06\u505C\u6B62\u8F7D\u5165\u8FD9\u6761\u8BB0\u5FC6\u3002\u5386\u53F2\u5FEB\u7167\u4ECD\u53EF\u67E5\u770B\u3002" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref: confirmation, type: "button", disabled: busy, onClick: () => change(confirm, "delete"), children: "\u786E\u8BA4\u5220\u9664" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: close, children: "\u53D6\u6D88" })
+          ] })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "memory-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id3 + "-edit-" + row.id, type: "button", disabled: busy, onClick: () => edit(row), children: "\u7F16\u8F91" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => change(row, row.enabled ? "disable" : "restore"), children: row.enabled ? "\u505C\u7528" : "\u6062\u590D" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { id: id3 + "-delete-" + row.id, type: "button", disabled: busy, onClick: () => {
+            close();
+            setConfirm(row);
+          }, children: "\u5220\u9664" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => row.origin ? jump({ sessionId: row.sessionId, ...row.origin }) : open(row.sessionId), children: row.origin ? "\u67E5\u770B\u6765\u6E90\u56DE\u590D" : "\u6253\u5F00\u6765\u6E90\u4F1A\u8BDD" })
+        ] })
+      ] }, row.id)) })
+    ] })
+  ] });
+}
 
-// src/contract.ts
-var codec2 = (name, schema) => ({ mode: "strict", typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
-var parameter = (name, schema) => ({ name, wire: name, source: "json", codec: codec2(name, schema) });
-var endpoints = [
-  { method: "view", parameters: [] },
-  { method: "selectedFor", parameters: [parameter("sourceId", external_exports.string())] },
-  { method: "selectRecipient", parameters: [parameter("sourceId", external_exports.string()), parameter("targetId", external_exports.string()), parameter("label", external_exports.string().min(1).max(160))] },
-  { method: "authorizeSelected", parameters: [parameter("sourceId", external_exports.string()), parameter("revision", external_exports.string())] },
-  { method: "revokeSelected", parameters: [parameter("sourceId", external_exports.string()), parameter("revision", external_exports.string())] },
-  { method: "clearSelected", parameters: [parameter("sourceId", external_exports.string())] },
-  { method: "setDeliveryMode", parameters: [parameter("sourceId", external_exports.string()), parameter("revision", external_exports.string()), parameter("mode", external_exports.enum(["queue", "insert"]))] },
-  { method: "sendOperator", parameters: [parameter("sourceId", external_exports.string()), parameter("input", external_exports.object({ target: external_exports.string(), text: external_exports.string().min(1).max(8e3), id: external_exports.string().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional(), ttl: external_exports.number().int().positive().optional() }).strict())] },
-  { method: "conversation", parameters: [parameter("sourceId", external_exports.string()), parameter("targetId", external_exports.string())] },
-  { method: "policy", parameters: [parameter("id", external_exports.string()), parameter("input", policyInput)] },
-  { method: "release", parameters: [parameter("id", external_exports.string().regex(/^[a-zA-Z0-9_-]{1,128}$/))] },
-  { method: "backup", parameters: [parameter("includeText", external_exports.boolean())] },
-  { method: "clear", parameters: [parameter("confirmation", external_exports.literal("DELETE MESSENGER DATA"))] }
-];
-var descriptors = [
-  ...[
-    { method: "list", parameters: [parameter("query", panelQuery)] },
-    { method: "participants", parameters: [] },
-    { method: "operation", parameters: [parameter("id", external_exports.string().uuid())] },
-    { method: "detail", parameters: [parameter("id", external_exports.string().max(160))] },
-    { method: "preview", parameters: [parameter("id", external_exports.string().max(160)), parameter("index", external_exports.number().int().min(0).max(63))] },
-    { method: "command", parameters: [parameter("command", panelCommand)] }
-  ].map((e) => ({ ...e, id: "dsh-plugin-sessivra#sessivraTaskPanel/" + e.method, service: "sessivraTaskPanel", namespace: "sessivraTaskPanel", invocation: { kind: "direct" }, result: codec2("panel-result", external_exports.json()) })),
-  ...endpoints.map((e) => ({ ...e, id: `dsh-session-messenger#sessionMessenger/${e.method}`, service: "sessionMessenger", namespace: "sessionMessenger", invocation: { kind: "direct" }, result: codec2("result", external_exports.json()) })),
-  { method: "tree", parameters: [], id: "dsh-session-messenger#sessionCollaboration/tree", service: "sessionCollaboration", namespace: "sessionCollaboration", invocation: { kind: "direct" }, result: codec2("tree-result", external_exports.json()) },
-  { method: "candidates", parameters: [parameter("sourceId", external_exports.string()), parameter("query", external_exports.string().max(256))], id: "dsh-session-messenger#sessionCollaboration/candidates", service: "sessionCollaboration", namespace: "sessionCollaboration", invocation: { kind: "direct" }, result: codec2("candidate-result", external_exports.json()) }
-];
-var remoteContribution = { package: "dsh-plugin-sessivra", descriptors };
+// src/task-panel.tsx
+var import_react3 = require("react");
 
-// src/recipient-source.ts
-function createLegacyRecipientSource() {
-  const canonical = (ref) => ref.replace(/\]\(dsh-message-target:([A-Za-z0-9_-]+)\)$/u, "](dsh-session:$1)");
+// src/task-panel-styles.ts
+var css = `
+.sessivra-tasks {
+  --paper: var(--dsw-alias-bg-base, Canvas);
+  --text: var(--dsw-alias-label-primary, CanvasText);
+  --secondary: var(--dsw-alias-label-secondary, var(--text));
+  --muted: var(--dsw-alias-label-tertiary, GrayText);
+  --caption: var(--dsw-alias-label-caption, var(--muted));
+  --stroke: var(--dsw-alias-border-l3, color-mix(in srgb, CanvasText 18%, transparent));
+  --divider: var(--dsw-alias-border-l4, var(--stroke));
+  --hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, CanvasText 6%, transparent));
+  --fill: var(--dsw-alias-button-primary-fill, CanvasText);
+  --on-fill: var(--dsw-alias-label-primary-foreground, Canvas);
+  --focus: var(--dsw-focus-ring-color, Highlight);
+  --success: var(--dsw-alias-state-success-primary, var(--secondary));
+  --warning: var(--dsw-alias-state-warn-label, var(--secondary));
+  --radius: var(--dsw-radius-md, 10px);
+  box-sizing: border-box;
+  display: flex;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-start-start-radius: var(--dsw-radius-xl, 16px);
+  background: var(--paper);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: start;
+
+  & *, & *::before, & *::after { box-sizing: border-box; }
+  & svg { flex: none; }
+  & :is(h2,h3,h4,p,ul,ol,pre) { margin: 0; }
+  & :is(h2,h3) { color: var(--text); font-size: 20px; font-weight: 500; line-height: 28px; }
+  & h4 { font-size: 14px; font-weight: 500; line-height: 22px; }
+  & :is(ul,ol) { padding-inline-start: 20px; }
+  & :is(p,li) { white-space: pre-wrap; overflow-wrap: anywhere; }
+  & :is(input,textarea,select,button) { min-width: 0; max-width: 100%; color: inherit; font: inherit; }
+  & :is(input:not([type=checkbox]),textarea,select) {
+    border: .5px solid var(--stroke); border-radius: var(--radius);
+    background: var(--paper); padding: 7px 10px; line-height: 22px;
+  }
+  & input::placeholder, & textarea::placeholder { color: var(--caption); }
+  & textarea { resize: vertical; }
+  & select { text-overflow: ellipsis; }
+  & button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 32px; padding: 0 12px; border: .5px solid var(--stroke);
+    border-radius: var(--radius); background: transparent; cursor: pointer;
+    font-size: 14px; font-weight: 400; line-height: 22px;
+  }
+  & button:hover:not(:disabled) { background: var(--hover); }
+  & button:disabled { cursor: default; opacity: .4; }
+  & :is(button,summary,input,textarea,select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  & :is(.st-primary,button[type=submit]) { border: 0; background: var(--fill); color: var(--on-fill); }
+  & :is(.st-primary,button[type=submit]):hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, var(--fill)); }
+
+  & .st-master, & .st-detail { min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+  & .st-master { flex: 1; }
+  & .st-shell { max-width: 1056px; margin: 0 auto; padding: 28px clamp(24px,4vw,48px) 48px; }
+  & .st-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  & .st-head .st-primary { flex: none; height: 32px; border-radius: 16px; font-size: 13px; line-height: 20px; }
+  & nav { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+  & nav button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 14px; color: var(--muted); }
+  & nav button[aria-pressed=true] { color: var(--text); background: var(--hover); }
+  & .st-cli { max-width: 760px; }
+  & .st-cli-head, & .st-cli-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+  & .st-cli-head { margin: 18px 0 14px; }
+  & .st-cli-head h3 { margin: 0; }
+  & .st-cli button { min-height: 36px; }
+  & .st-cli-list { list-style: none; border: 1px solid var(--stroke); border-radius: 14px; margin: 0; padding: 0; }
+  & .st-cli-list li { padding: 16px; }
+  & .st-cli-list li + li { border-top: 1px solid var(--stroke); }
+  & .st-cli-row > div { flex: 1 0 125px; display: grid; gap: 4px; }
+  & .st-cli-state, & .st-cli-note, & .st-cli-row small { color: var(--secondary); }
+  & .st-cli-state[data-ready=true] { color: var(--text); }
+  & .st-cli-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary); cursor: pointer; }
+  & .st-cli-note { margin: 10px 0 0; }
+
+  & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  & .st-search {
+    flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px;
+    padding: 0 10px; border: .5px solid var(--stroke); border-radius: 12px; color: var(--muted);
+  }
+  & .st-search svg { width: 14px; height: 14px; }
+  & .st-search input { flex: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text); outline: none; }
+  & .st-search:focus-within { border-color: var(--focus); }
+  & .st-bar > button { flex: none; border: 0; color: var(--secondary); }
+  & .st-bar > button[aria-expanded=true], & .st-chipbar button { background: var(--hover); }
+  & .st-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin: 0 0 16px; }
+  & .st-filters label, & form label { min-width: 0; display: grid; gap: 5px; color: var(--secondary); font-size: 13px; }
+  & .st-chipbar, & .st-actions, & .st-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  & .st-chipbar { margin-bottom: 12px; }
+  & .st-chipbar button { min-height: 25px; border: 0; font-size: 12px; border-radius: 14px; }
+  & .st-listhead, & .st-blocktitle { display: flex; align-items: center; gap: 7px; }
+  & .st-listhead, & .st-groupname { margin: 0 8px 6px; font-size: 12px; color: var(--muted); }
+  & .st-items:has(.st-empty) .st-listhead { display: none; }
+  & .st-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
+  & .st-row {
+    display: grid; justify-content: stretch; gap: 2px; width: 100%; text-align: start;
+    padding: 8px 10px; border: 0; border-radius: 12px; overflow-wrap: anywhere;
+  }
+  & .st-row + .st-row { margin-top: 2px; }
+  & .st-row[aria-pressed=true] { background: var(--hover); }
+  & .st-row strong, & .st-question strong, & .st-verdict strong { font-weight: 500; }
+  & .st-row small, & .st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  & .st-row small { justify-content: space-between; }
+  & .st-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--secondary); }
+  & .st-pill i { width: 5px; height: 5px; background: var(--caption); border-radius: 50%; }
+  & .st-green i { background: var(--success); }
+  & .st-amber i { background: var(--warning); }
+  & .st-blue i { background: var(--dsw-alias-state-business-primary, var(--secondary)); }
+  & .st-groupname { margin-top: 10px; }
+  & .st-listfoot { text-align: center; padding-top: 8px; }
+  & .st-empty { display: grid; justify-items: center; text-align: center; padding: 48px 20px; color: var(--muted); }
+  & .st-emptyicon { display: flex; margin-bottom: 12px; color: var(--caption); }
+  & .st-emptyicon svg { width: 20px; height: 20px; }
+  & .st-empty h4 { font-size: 14px; font-weight: 400; }
+  & .st-empty p { margin-top: 4px; }
+  & .st-empty button { margin-top: 16px; color: var(--text); }
+
+  & .st-detail {
+    flex: 0 0 47%; border-inline-start: .5px solid var(--divider);
+    padding: 28px 24px 40px; overflow-wrap: anywhere;
+  }
+  & .st-detail > * + * { margin-block-start: 22px; }
+  & .st-detailtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  & .st-detailtop button { flex: none; width: 28px; min-height: 28px; padding: 0; border: 0; color: var(--muted); }
+  & .st-meta { margin-top: 5px; gap: 6px; }
+  & .st-meta > span + span::before { content: "\xB7"; margin-inline-end: 6px; }
+  & .st-blocktitle { margin-bottom: 6px; }
+  & .st-blocktitle svg { color: var(--muted); }
+  & .st-outcome { display: grid; gap: 12px; padding-block: 14px; border-block: .5px solid var(--divider); }
+  & .st-outcome h4 { color: var(--secondary); margin-bottom: 4px; }
+  & .st-figures { font-size: 18px; font-weight: 550; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  & .st-review-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  & .st-review-state :is(span,small), & .st-question p { color: var(--secondary); font-size: 13px; }
+  & .st-review-state strong { font-weight: 550; }
+
+  & .st-file { border: .5px solid var(--stroke); border-radius: var(--radius); overflow: hidden; }
+  & .st-file + .st-file { margin-top: 6px; }
+  & .st-file-toggle { justify-content: flex-start; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 0; text-align: start; }
+  & .st-file-toggle:focus-visible { outline-offset: -2px; }
+  & .st-file-toggle span { flex: 1; }
+  & .st-file-toggle :is(small,svg) { color: var(--muted); }
+  & .st-file-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+  & .st-preview { border-top: .5px solid var(--divider); }
+  & .st-readtools { display: flex; justify-content: flex-end; gap: 4px; padding: 4px 8px; }
+  & .st-readtools button { min-height: 26px; padding: 0 8px; border: none; color: var(--secondary); font-size: 12px; }
+  & .st-readbody { max-height: min(50vh, 440px); overflow: auto; padding: 2px 14px 14px; }
+  & .st-readbody[data-expanded=true] { max-height: none; }
+  & .st-readbody pre { white-space: pre-wrap; font-family: var(--dsw-font-mono,monospace); font-size: 13px; }
+  & .st-readbody table { border-collapse: collapse; width: max-content; min-width: 100%; font-variant-numeric: tabular-nums; }
+  & .st-readbody :is(th,td) { padding: 5px 9px; border: 1px solid var(--divider); white-space: nowrap; }
+  & .st-readbody th { background: var(--hover); font-weight: 550; }
+  & .st-question + .st-question { margin-top: 10px; }
+  & .st-question p { margin: 4px 0; }
+  & .st-answer { margin-inline-end: 8px; color: var(--text); }
+  & .st-folds { border-top: .5px solid var(--divider); }
+  & .st-folds details { border-bottom: .5px solid var(--divider); }
+  & details > summary { padding: 10px 0; color: var(--secondary); cursor: pointer; }
+  & .st-foldbody { display: grid; gap: 12px; padding-bottom: 12px; }
+  & .st-formpage { max-width: 680px; }
+  & form { display: grid; gap: 14px; }
+  & form h3 { font-size: 16px; }
+  & form > p { font-size: 13px; color: var(--muted); }
+  & form fieldset { min-width: 0; border: .5px solid var(--stroke); border-radius: var(--radius); }
+  & input[type=checkbox] { accent-color: var(--fill); width: 16px; height: 16px; }
+  & form details { border-block: .5px solid var(--divider); }
+  & form details label { margin: 10px 0; }
+  & [role=alert] { margin-block: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--hover); color: var(--dsw-alias-state-error-primary,var(--text)); }
+}
+
+@container (max-width: 730px) {
+  .sessivra-tasks[data-detail] .st-master { display: none; }
+  .sessivra-tasks .st-detail { flex: 1; border-inline-start: 0; padding: 22px 18px; }
+  .sessivra-tasks .st-shell { padding: 22px 18px 32px; }
+}
+`;
+
+// src/task-panel-visual.tsx
+var import_jsx_runtime2 = require("react/jsx-runtime");
+var paths = {
+  mark: "M4 6h3m4 0h9M4 12l2 2 3-4m3 2h8M4 18h3m4 0h9",
+  plus: "M12 5v14M5 12h14",
+  inbox: "m3 13 4-8h10l4 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm0 0h5l2 3h4l2-3h5",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  archive: "M4 4h16v4H4zM6 8v12h12V8M10 12h4",
+  search: "m16 16 4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
+  filter: "M3 7h10m4 0h4M3 17h4m4 0h10M13 4v6M7 14v6",
+  check: "m5 12 4 4L19 6",
+  file: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6",
+  chevron: "m9 6 6 6-6 6",
+  close: "M6 6l12 12M18 6 6 18",
+  back: "m10 5-7 7 7 7M4 12h17",
+  group: "M4 7h7m4 0h5M4 17h2m4 0h10M11 4h4v6h-4zM6 14h4v6H6z",
+  chat: "M4 4h16v12H9l-5 4zM8 8h8m-8 4h5",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v5l3 2",
+  folder: "M3 6h6l2 2h10v11H3z",
+  external: "m8 16 9-9m-6 0h6v6",
+  warn: "M12 3 2 20h20zm0 6v4m0 3v.3"
+};
+function Icon({ name, size = 17 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: paths[name] }) });
+}
+function Pill({ label, status }) {
+  const tone = status === "completed" ? "green" : ["blocked", "waiting-decision", "review", "failed"].includes(status) ? "amber" : ["running", "dispatched"].includes(status) ? "blue" : "neutral";
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "st-pill st-" + tone, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("i", {}),
+    label
+  ] });
+}
+function when(at, compact = false) {
+  const opts = compact ? { month: "short", day: "numeric" } : { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
+  return new Intl.DateTimeFormat("zh-CN", opts).format(at);
+}
+
+// src/task-files.ts
+function taskFiles(task) {
+  const files = [...task.checkpoint.artifacts];
+  for (const evidence of task.result?.evidence ?? []) {
+    const path2 = evidence.trim();
+    if (/^(?:[A-Za-z]:[\\/]|\/)[^\r\n]+?\.[\w+-]+$/.test(path2) && !path2.includes("::") && !files.includes(path2))
+      files.push(path2);
+  }
+  return files;
+}
+var fileName = (path2) => path2.split(/[\\/]/).filter(Boolean).pop() || path2;
+
+// src/task-result-overview.ts
+function resultOverview(result2) {
+  const paragraphs = result2.summary.trim().split(/\r?\n\s*\r?\n/);
+  const paragraph = paragraphs[0].replace(/(?:^|(?<=[。！？\n]))\s*(?:等待|等候)(?:桌面)?(?:人工|用户)?验收[。.!！]?\s*$/, "").trim();
+  const facts = /* @__PURE__ */ new Map();
+  if (paragraphs.length === 1 && paragraph.length > 90) {
+    for (const source2 of [paragraph, ...result2.evidence]) {
+      for (const clause of source2.split(/[，、；。\n]/u)) {
+        const match = /^(总[\p{Script=Han}]{1,4})\s*[:：]?\s*(\d+(?:\.\d+)?\s*[\p{Script=Han}]{1,3})$/u.exec(clause.trim());
+        if (!match) continue;
+        const [, label, value] = match;
+        const values = facts.get(label) ?? /* @__PURE__ */ new Set();
+        values.add(value.replace(/\s/g, ""));
+        facts.set(label, values);
+      }
+    }
+  }
+  const highlights = [...facts].filter(([, values]) => values.size === 1).map(([label, values]) => label + " " + [...values][0]);
+  const lead = highlights.length ? paragraph.split(/(?<=[。！？])|\n/)[0] : paragraph;
+  return { text: lead || "\u6267\u884C\u4F1A\u8BDD\u5DF2\u63D0\u4EA4\u7ED3\u679C", highlights };
+}
+
+// src/local-cli-page.tsx
+var import_react2 = require("react");
+var import_jsx_runtime3 = require("react/jsx-runtime");
+var names = { claude: "Claude Code", codex: "Codex", grok: "Grok Build", agy: "Antigravity" };
+var commands = { claude: "claude auth login", codex: "codex login", grok: "grok login --oauth", agy: "agy acp --login" };
+function LocalCliPage({ api }) {
+  const [rows, setRows] = (0, import_react2.useState)();
+  const [details, setDetails] = (0, import_react2.useState)({});
+  const [checking, setChecking] = (0, import_react2.useState)(false);
+  const [failed, setFailed] = (0, import_react2.useState)(false);
+  const [starting, setStarting] = (0, import_react2.useState)();
+  const [updating, setUpdating] = (0, import_react2.useState)();
+  const [loginNote, setLoginNote] = (0, import_react2.useState)();
+  const scan = (0, import_react2.useRef)(false);
+  const syncDetails = (0, import_react2.useCallback)(async () => {
+    if (!api.cliDetails) return;
+    const res = await api.cliDetails().catch(() => null);
+    if (res?.ok) setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+  }, [api]);
+  const refresh = (0, import_react2.useCallback)(async (force = false) => {
+    if (scan.current) return;
+    scan.current = true;
+    if (force) setChecking(true);
+    try {
+      const result2 = await (force ? api.refreshCliStatus() : api.cliStatus());
+      if (!result2.ok) throw new Error();
+      setRows(result2.value);
+      await syncDetails();
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      scan.current = false;
+      setChecking(false);
+    }
+  }, [api, syncDetails]);
+  (0, import_react2.useEffect)(() => {
+    void refresh();
+  }, [refresh]);
+  const loginRunning = rows?.some((row) => row.loginRunning);
+  (0, import_react2.useEffect)(() => {
+    if (!loginRunning) return;
+    const timer = setInterval(() => void refresh(), 4e3);
+    return () => clearInterval(timer);
+  }, [loginRunning, refresh]);
+  async function login(provider) {
+    setStarting(provider);
+    setLoginNote(void 0);
+    try {
+      const result2 = await api.cliLogin(provider);
+      if (!result2.ok) throw new Error();
+      const text2 = {
+        started: "\u8BF7\u5728 CLI \u6253\u5F00\u7684\u7EC8\u7AEF\u6216\u6D4F\u89C8\u5668\u4E2D\u5B8C\u6210\u6388\u6743\u3002",
+        "already-running": "\u6B64 CLI \u5DF2\u6709\u767B\u5F55\u7A97\u53E3\uFF0C\u8BF7\u5728\u8BE5\u7A97\u53E3\u7EE7\u7EED\u3002",
+        "terminal-required": "\u8BF7\u5728\u672C\u673A\u7EC8\u7AEF\u8FD0\u884C " + commands[provider] + "\uFF0C\u5B8C\u6210\u540E\u91CD\u65B0\u68C0\u6D4B\u3002",
+        missing: "\u6CA1\u6709\u627E\u5230\u53EF\u6267\u884C\u6587\u4EF6\uFF0C\u8BF7\u68C0\u67E5\u5B89\u88C5\u540E\u91CD\u65B0\u68C0\u6D4B\u3002"
+      }[result2.value];
+      setLoginNote({ provider, text: text2 });
+    } catch {
+      setLoginNote({ provider, text: "\u65E0\u6CD5\u6253\u5F00\u767B\u5F55\u7A97\u53E3\u3002\u53EF\u5728\u672C\u673A\u7EC8\u7AEF\u8FD0\u884C " + commands[provider] + "\u3002" });
+    } finally {
+      setStarting(void 0);
+      void refresh();
+    }
+  }
+  async function toggleEnable(provider, enabled) {
+    if (!api.configureCli) return;
+    setUpdating(provider);
+    try {
+      const res = await api.configureCli({ provider, enabled });
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+      await refresh();
+    } catch (e) {
+      setLoginNote({ provider, text: e instanceof Error ? e.message : "\u66F4\u65B0\u684C\u9762\u542F\u7528\u72B6\u6001\u5931\u8D25\u3002" });
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  async function changeApproval(provider, dispatchApproval) {
+    if (!api.configureCli) return;
+    setUpdating(provider);
+    try {
+      const res = await api.configureCli({ provider, dispatchApproval });
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+    } catch (e) {
+      setLoginNote({ provider, text: e instanceof Error ? e.message : "\u66F4\u65B0\u5BA1\u6279\u7B56\u7565\u5931\u8D25\u3002" });
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  async function saveAdvanced(provider, form) {
+    if (!api.configureCli) return;
+    setUpdating(provider);
+    try {
+      const executable = String(form.get("executable") ?? "").trim();
+      const timeoutRaw = Number(form.get("timeoutSeconds") ?? 0);
+      const res = await api.configureCli({
+        provider,
+        executable,
+        ...Number.isInteger(timeoutRaw) && timeoutRaw >= 1 && timeoutRaw <= 1800 ? { timeoutSeconds: timeoutRaw } : {}
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+      await refresh();
+    } catch (e) {
+      setLoginNote({ provider, text: e instanceof Error ? e.message : "\u4FDD\u5B58\u9AD8\u7EA7\u8BBE\u7F6E\u5931\u8D25\u3002" });
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  async function enableAll() {
+    if (!api.enableInstalledClis) return;
+    setUpdating("all");
+    try {
+      const res = await api.enableInstalledClis();
+      if (!res.ok) throw new Error(res.error.message);
+      setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+      await refresh();
+    } catch {
+      setFailed(true);
+    } finally {
+      setUpdating(void 0);
+    }
+  }
+  const canEnableAll = Boolean(api.enableInstalledClis && rows?.some((row) => row.installed && !row.dispatchConfigured));
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-cli", "aria-labelledby": "st-cli-title", "aria-busy": checking, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { id: "st-cli-title", children: "\u672C\u673A CLI" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-actions", children: [
+        canEnableAll && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "st-primary", disabled: !!updating || checking, onClick: () => void enableAll(), children: updating === "all" ? "\u542F\u7528\u4E2D\u2026" : "\u4E00\u952E\u542F\u7528\u5DF2\u5B89\u88C5 CLI" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => void refresh(true), disabled: checking, children: checking ? "\u68C0\u6D4B\u4E2D\u2026" : "\u91CD\u65B0\u68C0\u6D4B" })
+      ] })
+    ] }),
+    failed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { role: "alert", children: "\u672C\u673A\u68C0\u6D4B\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u68C0\u6D4B\u3002" }),
+    rows && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "st-cli-list", "aria-live": "polite", children: rows.map((row) => {
+      const detail = details[row.provider];
+      const label = !row.installed ? "\u672A\u5B89\u88C5" : row.loginRunning ? "\u7B49\u5F85\u6388\u6743" : row.auth === "signed-in" ? row.authUnverified ? "\u4E0A\u6B21\u68C0\u6D4B\u5DF2\u767B\u5F55" : "\u5DF2\u767B\u5F55" : row.auth === "signed-out" ? "\u672A\u767B\u5F55" : "\u767B\u5F55\u72B6\u6001\u5F85\u786E\u8BA4";
+      const dispatchNote = detail?.lockedByPatch ? "\u914D\u7F6E\u6587\u4EF6\u5DF2\u542F\u7528" : row.dispatchConfigured ? "\u5DF2\u5728\u684C\u9762\u542F\u7528" : "\u5C1A\u672A\u542F\u7528\u684C\u9762\u8C03\u7528";
+      const methodNote = row.auth === "signed-in" && detail?.authMethod ? `\u767B\u5F55\u65B9\u5F0F\uFF1A${detail.authMethod}` : void 0;
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: names[row.provider] }),
+            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, dispatchNote, methodNote].filter(Boolean).join(" \xB7 ") })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-cli-state", "data-ready": row.auth === "signed-in", children: label }),
+          row.installed && api.configureCli && !detail?.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-cli-toggle", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              "input",
+              {
+                type: "checkbox",
+                "aria-label": names[row.provider] + " \u5728\u684C\u9762\u542F\u7528",
+                checked: detail ? detail.enabled : row.dispatchConfigured,
+                disabled: !!updating,
+                onChange: (e) => void toggleEnable(row.provider, e.target.checked)
+              }
+            ),
+            "\u5728\u684C\u9762\u542F\u7528"
+          ] }),
+          row.installed && api.configureCli && detail?.enabled && !detail.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+            "select",
+            {
+              "aria-label": names[row.provider] + " \u6D3E\u53D1\u5BA1\u6279",
+              value: detail.dispatchApproval,
+              disabled: !!updating,
+              onChange: (e) => void changeApproval(row.provider, e.target.value),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "ask", children: "\u9010\u6B21\u8BE2\u95EE\u5BA1\u6279" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "direct", children: "\u76F4\u63A5\u6D3E\u53D1" })
+              ]
+            }
+          ),
+          row.installed && row.auth === "signed-out" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            "button",
+            {
+              type: "button",
+              "aria-label": names[row.provider] + " \u6388\u6743\u767B\u5F55",
+              disabled: !!starting || row.loginRunning,
+              onClick: () => void login(row.provider),
+              children: starting === row.provider ? "\u6B63\u5728\u6253\u5F00\u2026" : "\u6388\u6743\u767B\u5F55"
+            }
+          )
+        ] }),
+        (row.launchFailed || loginNote?.provider === row.provider) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-cli-note", children: row.launchFailed && row.auth !== "signed-in" ? "\u767B\u5F55\u7A97\u53E3\u5DF2\u9000\u51FA\u3002\u53EF\u4EE5\u91CD\u65B0\u6388\u6743\u6216\u91CD\u65B0\u68C0\u6D4B\u3002" : loginNote?.text }),
+        api.configureCli && !detail?.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "st-cli-advanced", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u9AD8\u7EA7\u8BBE\u7F6E" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { onSubmit: (e) => {
+            e.preventDefault();
+            void saveAdvanced(row.provider, new FormData(e.currentTarget));
+          }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+              "\u53EF\u6267\u884C\u8DEF\u5F84\u8986\u76D6\uFF08\u53EF\u9009\uFF09",
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "executable", placeholder: "\u7559\u7A7A\u4F7F\u7528\u81EA\u52A8\u63A2\u6D4B\u8DEF\u5F84" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
+              "\u5355\u56DE\u5408\u8D85\u65F6\uFF08\u79D2\uFF09",
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { name: "timeoutSeconds", type: "number", min: 1, max: 1800, defaultValue: detail?.timeoutSeconds ?? 600 })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", disabled: !!updating, children: "\u4FDD\u5B58" })
+          ] })
+        ] })
+      ] }, row.provider);
+    }) })
+  ] });
+}
+
+// src/task-panel.tsx
+var import_jsx_runtime4 = require("react/jsx-runtime");
+var taskPanelTitle = "\u4EFB\u52A1\u4E2D\u5FC3";
+var actions = {
+  update: "\u4FEE\u6539\u8981\u6C42",
+  answer: "\u56DE\u7B54\u95EE\u9898",
+  review: "\u9A8C\u6536\u7ED3\u679C",
+  resume: "\u7EE7\u7EED\u4EFB\u52A1",
+  pause: "\u6682\u505C",
+  cancel: "\u53D6\u6D88\u4EFB\u52A1",
+  reconcile: "\u68C0\u67E5\u6295\u9012",
+  archive: "\u5F52\u6863"
+};
+var statusNames = {
+  queued: "\u6392\u961F",
+  dispatched: "\u5F85\u63A5\u624B",
+  running: "\u6267\u884C\u4E2D",
+  "waiting-decision": "\u5F85\u88C1\u51B3",
+  blocked: "\u53D7\u963B",
+  pausing: "\u6682\u505C\u4E2D",
+  paused: "\u5DF2\u6682\u505C",
+  cancelling: "\u53D6\u6D88\u4E2D",
+  review: "\u5F85\u9A8C\u6536",
+  completed: "\u5DF2\u5B8C\u6210",
+  cancelled: "\u5DF2\u53D6\u6D88",
+  failed: "\u5931\u8D25"
+};
+var problem = (e) => {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/CONFLICT|READ_LATEST/.test(msg)) return "\u8BB0\u5F55\u5DF2\u66F4\u65B0\u3002\u8BF7\u6838\u5BF9\u6700\u65B0\u5185\u5BB9\u540E\u91CD\u65B0\u63D0\u4EA4\u3002";
+  if (/SUPERAGENT_OWNS_SESSION/.test(msg)) return "\u8BE5\u4F1A\u8BDD\u7531 Superagent \u7BA1\u7406\uFF0C\u8BF7\u9009\u62E9\u5176\u4ED6\u4F1A\u8BDD\u3002";
+  if (/PERMISSION|ACCESS_DENIED|POLICY_BLOCKED/.test(msg)) return "\u4F1A\u8BDD\u8BB8\u53EF\u6216\u5DE5\u4F5C\u76EE\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u68C0\u67E5\u3002";
+  return msg;
+};
+var readableReason = (reason) => ({
+  TURN_ENDED_WITHOUT_TASK_RESULT: "\u672C\u8F6E\u7ED3\u675F\uFF0C\u6267\u884C\u4F1A\u8BDD\u5C1A\u672A\u63D0\u4EA4\u7ED3\u679C",
+  RECOVERED_TASK_REQUIRES_RESUME: "\u5BBF\u4E3B\u5DF2\u91CD\u5F00\uFF0C\u8BF7\u6838\u67E5\u68C0\u67E5\u70B9\u540E\u7EE7\u7EED",
+  DIRECT_USER_INPUT_REQUIRES_TASK_RECONCILIATION: "\u7528\u6237\u5728\u6267\u884C\u4F1A\u8BDD\u8865\u5145\u4E86\u8981\u6C42\uFF0C\u7B49\u5F85\u6838\u5BF9",
+  WAITING_FOR_REQUIRED_DECISION: "\u7B49\u5F85\u524D\u7F6E\u95EE\u9898\u7684\u56DE\u7B54",
+  TASK_PERMISSION_REVOKED: "\u4F1A\u8BDD\u8BB8\u53EF\u5DF2\u6539\u53D8",
+  TASK_DISPATCH_UNCERTAIN: "\u7B49\u5F85\u56DE\u67E5\u6295\u9012",
+  DECISION_CHANGED_AFTER_ACCEPTANCE: "\u9A8C\u6536\u540E\u51B3\u5B9A\u5DF2\u6539\u53D8\uFF0C\u8BF7\u590D\u6838\u5F71\u54CD"
+})[reason] ?? reason;
+async function read(p) {
+  const r = await p;
+  if (!r.ok) throw new Error(r.error.message);
+  return r.value;
+}
+var lines = (form, key) => String(form.get(key) ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+var str = (form, key) => String(form.get(key) ?? "").trim();
+function Notes({
+  label,
+  name,
+  value = "",
+  required: required2 = false
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+    label,
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("textarea", { name, defaultValue: value, required: required2, rows: 2 })
+  ] });
+}
+function RecordList({ title: title2, items }) {
+  return items.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: title2 }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { children: items.map((item, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { children: item }, i)) })
+  ] }) : null;
+}
+function ResultHeader({ task, name }) {
+  const result2 = task.result && resultOverview(task.result);
+  const review = task.review;
+  let status = "\u5C1A\u672A\u63D0\u4EA4\u9A8C\u6536";
+  let at;
+  if (task.status === "review") {
+    status = "\u5F85\u9A8C\u6536";
+    at = task.result?.at;
+  } else if (task.status === "completed" && review?.accepted) {
+    status = task.reason === "DECISION_CHANGED_AFTER_ACCEPTANCE" ? "\u51B3\u5B9A\u5DF2\u66F4\u65B0\uFF0C\u9700\u590D\u6838" : review.by === "operator:owner" ? "\u7528\u6237\u5DF2\u9A8C\u6536" : name(review.by) + " \u5DF2\u9A8C\u6536";
+    at = review.at;
+  } else if (task.status === "cancelled" || task.status === "failed") {
+    status = "\u672A\u9A8C\u6536";
+  } else if (review && !review.accepted) {
+    status = "\u5DF2\u9000\u56DE\u8865\u505A";
+    at = review.at;
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-outcome", "aria-label": "\u7ED3\u679C\u4E0E\u9A8C\u6536", children: [
+    result2 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u4EFB\u52A1\u7ED3\u679C" }),
+      result2.highlights.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-figures", children: result2.highlights.join(" \xB7 ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: result2.text })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-review-state", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "\u5F53\u524D\u9A8C\u6536\u72B6\u6001" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: status }),
+      at !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: when(at) })
+    ] })
+  ] });
+}
+function FilePreview({ file: file2, renderMarkdown }) {
+  const [source2, setSource] = (0, import_react3.useState)(false);
+  const [expanded, setExpanded] = (0, import_react3.useState)(false);
+  const markdown = /\.(md|markdown)$/i.test(file2.name);
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-preview", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-readtools", children: [
+      markdown && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => setSource(!source2), "aria-pressed": source2, children: source2 ? "\u8FD4\u56DE\u9884\u89C8" : "\u67E5\u770B\u539F\u6587" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => setExpanded(!expanded), "aria-expanded": expanded, children: expanded ? "\u6536\u8D77\u5168\u6587" : "\u5C55\u5F00\u9605\u8BFB" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-readbody", "data-expanded": expanded, children: markdown && !source2 ? renderMarkdown(file2.text) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("pre", { children: file2.text }) }),
+    file2.truncated && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "\u9884\u89C8\u663E\u793A\u524D 32 KiB\uFF0C\u5B8C\u6574\u6587\u4EF6\u8BF7\u5728\u6267\u884C\u76EE\u5F55\u67E5\u770B\u3002" })
+  ] });
+}
+function TaskPanel({
+  api,
+  open,
+  renderMarkdown,
+  initialSession,
+  initialTask,
+  source: initialSource,
+  openOrigin,
+  sessionAttention
+}) {
+  const [query, setQuery] = (0, import_react3.useState)({ view: "attention" }), [page, setPage] = (0, import_react3.useState)(), [sessions, setSessions] = (0, import_react3.useState)([]);
+  const [source2, setSource] = (0, import_react3.useState)(initialSource);
+  const [id3, select] = (0, import_react3.useState)(initialTask ?? ""), [item, detail] = (0, import_react3.useState)(), [mode, setMode] = (0, import_react3.useState)(source2 ? "create" : ""), [question, setQuestion] = (0, import_react3.useState)("");
+  const [owner, setOwner] = (0, import_react3.useState)(initialSession ?? ""), [executor, setExecutor] = (0, import_react3.useState)(""), [tick, reload] = (0, import_react3.useState)(0);
+  const [filtersOpen, showFilters] = (0, import_react3.useState)(false);
+  const [showCli, setShowCli] = (0, import_react3.useState)(false);
+  const [enabledClis, setEnabledClis] = (0, import_react3.useState)([]);
+  const panel = (0, import_react3.useRef)(null);
+  const autoPick = (0, import_react3.useRef)(false);
+  const pendingKey = "sessivra-task-panel/pending-operation";
+  const [pending, setPending] = (0, import_react3.useState)(() => {
+    try {
+      return sessionStorage.getItem(pendingKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  function rememberPending(value) {
+    setPending(value);
+    try {
+      if (value) sessionStorage.setItem(pendingKey, value);
+      else sessionStorage.removeItem(pendingKey);
+    } catch {
+    }
+  }
+  async function checkPending() {
+    try {
+      const receipt = await read(api.operation(pending));
+      if (receipt) {
+        setSource(void 0);
+        setMode("");
+        select(receipt.id);
+        reload((n) => n + 1);
+        fail("");
+        rememberPending("");
+      } else fail("\u5C1A\u672A\u67E5\u5230\u6210\u529F\u8BB0\u5F55\u3002\u68C0\u67E5\u539F\u4EFB\u52A1\u540E\uFF0C\u53EF\u4F7F\u7528\u540C\u4E00\u8BF7\u6C42\u91CD\u8BD5\u3002");
+    } catch (e) {
+      fail(problem(e));
+    }
+  }
+  const [error51, fail] = (0, import_react3.useState)(""), [busy, setBusy] = (0, import_react3.useState)(false), [checkedToken, setChecked] = (0, import_react3.useState)("");
+  const base = (0, import_react3.useRef)(), operation = (0, import_react3.useRef)(), inFlight = (0, import_react3.useRef)(false);
+  const selected = item?.id === id3 ? item : void 0;
+  const [preview, setPreview] = (0, import_react3.useState)();
+  const previewRequest = (0, import_react3.useRef)(0);
+  const name = (key) => sessions.find((s) => s.id === key)?.label ?? key;
+  (0, import_react3.useEffect)(() => {
+    let active = true;
+    if (typeof api.cliChatProviders === "function") {
+      read(api.cliChatProviders()).then((rows) => {
+        if (active) setEnabledClis(rows);
+      }).catch(() => {
+      });
+    }
+    read(api.participants()).then((rows) => {
+      if (active) {
+        setSessions(rows);
+        setOwner(
+          (current) => rows.some((s) => s.id === current && !s.child) ? current : rows.find((s) => !s.child && (!source2 || s.workspace === source2.cwd))?.id ?? "new"
+        );
+      }
+    }).catch((e) => active && fail(problem(e)));
+    return () => {
+      active = false;
+    };
+  }, [api, initialSession, source2]);
+  (0, import_react3.useEffect)(() => {
+    let active = true;
+    let timer;
+    const refresh = async () => {
+      try {
+        const [p, d] = await Promise.all([
+          read(api.list(JSON.parse(JSON.stringify(query)))),
+          id3 ? read(api.detail(id3)) : void 0
+        ]);
+        if (active) {
+          setPage(p);
+          detail(d);
+          if (autoPick.current && !id3 && !mode && p.items.length && (panel.current?.clientWidth ?? 0) > 730) select(p.items[0].id);
+          autoPick.current = false;
+        }
+      } catch (e) {
+        if (active) fail(problem(e));
+      } finally {
+        if (active) timer = setTimeout(() => void refresh(), 5e3);
+      }
+    };
+    void refresh();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, id3, tick, api]);
+  function choose(next) {
+    previewRequest.current++;
+    setPreview(void 0);
+    select(next);
+    setMode("");
+    fail("");
+  }
+  function edit(action, qid = "") {
+    base.current = selected;
+    operation.current = void 0;
+    setChecked("");
+    setMode(action);
+    setQuestion(qid);
+    fail("");
+  }
+  function filter(key, value) {
+    setQuery((q) => ({ ...q, [key]: value || void 0, cursor: void 0 }));
+    choose("");
+    autoPick.current = key === "view" && value === "history";
+  }
+  const stale = !!(mode && mode !== "create" && selected && base.current?.token !== selected.token);
+  const checkedVersion = !!selected && checkedToken === selected.token;
+  async function submit(e) {
+    e.preventDefault();
+    if (inFlight.current) return;
+    const f = new FormData(e.currentTarget), original = base.current;
+    let body2;
+    if (mode === "create") {
+      const prerequisite = str(f, "prerequisite"), group = str(f, "group");
+      body2 = {
+        action: "create",
+        coordinator: owner === "new" ? void 0 : owner,
+        coordinatorDirectory: owner === "new" ? str(f, "coordinatorDirectory") : void 0,
+        assignee: executor || void 0,
+        title: str(f, "title"),
+        goal: str(f, "goal"),
+        acceptance: lines(f, "acceptance"),
+        resources: lines(f, "resources"),
+        scope: group || void 0,
+        scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, "groupLabel") || void 0,
+        cwd: !executor ? str(f, "cwd") || void 0 : void 0,
+        reasoningEffort: !executor ? str(f, "effort") || void 0 : void 0,
+        cliProvider: !executor ? str(f, "cliProvider") || void 0 : void 0,
+        ...source2 ? { origin: source2.origin } : {},
+        requiredQuestions: prerequisite ? [
+          {
+            topic: str(f, "topic") || prerequisite,
+            context: str(f, "context"),
+            question: prerequisite,
+            options: lines(f, "options")
+          }
+        ] : void 0
+      };
+    } else {
+      if (!original || !selected) return;
+      if (stale && !checkedVersion) {
+        fail("\u4EFB\u52A1\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u6838\u5BF9\u6700\u65B0\u7248\u672C\u3002");
+        return;
+      }
+      const stamp = { taskId: id3, expected: selected.token };
+      if (mode === "update")
+        body2 = {
+          ...stamp,
+          action: mode,
+          title: str(f, "title"),
+          goal: str(f, "goal"),
+          acceptance: lines(f, "acceptance"),
+          explanation: str(f, "reason")
+        };
+      else if (mode === "answer")
+        body2 = {
+          ...stamp,
+          action: mode,
+          questionId: question,
+          version: selected.questions.find((q) => q.id === question)?.version,
+          answer: str(f, "answer")
+        };
+      else if (mode === "review") {
+        const accepted = str(f, "outcome") === "accepted", evidence = lines(f, "evidence"), remaining = lines(f, "remaining");
+        if (accepted && selected.acceptance.some((_, i) => !f.has("criterion-" + i))) {
+          fail("\u8BF7\u9010\u9879\u6838\u5BF9\u9A8C\u6536\u6761\u4EF6\u5E76\u52FE\u9009\u901A\u8FC7\u9879\u3002");
+          return;
+        }
+        if (!accepted && !remaining.length) {
+          fail("\u8BF7\u586B\u5199\u9000\u56DE\u540E\u9700\u8981\u5B8C\u6210\u7684\u4E8B\u9879\u3002");
+          return;
+        }
+        body2 = {
+          ...stamp,
+          action: mode,
+          accepted,
+          evidence,
+          remaining,
+          checked: selected.acceptance.map((_, i) => f.has("criterion-" + i)),
+          explanation: str(f, "reason")
+        };
+      } else if (mode === "archive" || mode === "reconcile") body2 = { ...stamp, action: mode };
+      else body2 = { ...stamp, action: mode, reason: str(f, "reason") };
+    }
+    const key = JSON.stringify(body2);
+    inFlight.current = true;
+    setBusy(true);
+    fail("");
+    try {
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+      const digest = Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
+      let stored = "";
+      try {
+        stored = sessionStorage.getItem(pendingKey + "/digest") ?? "";
+      } catch {
+      }
+      if (operation.current?.body !== key)
+        operation.current = { body: key, id: stored === digest && pending ? pending : crypto.randomUUID() };
+      rememberPending(operation.current.id);
+      try {
+        sessionStorage.setItem(pendingKey + "/digest", digest);
+      } catch {
+      }
+      const result2 = await read(api.command({ ...JSON.parse(key), operationId: operation.current.id }));
+      rememberPending("");
+      setSource(void 0);
+      setMode("");
+      select(result2.id);
+      if (mode === "create") setSessions(await read(api.participants()));
+      if (mode === "archive") setQuery({ view: "history" });
+      reload((n) => n + 1);
+    } catch (e2) {
+      fail(problem(e2));
+      reload((n) => n + 1);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  const coordinator = sessions.find((s) => s.id === owner && !s.child);
+  const assignee = sessions.find((s) => s.id === executor);
+  const assigneeHasTasks = assignee && page?.items.some(
+    (t) => t.assignee === assignee.id && !["completed", "cancelled", "failed"].includes(t.status)
+  );
+  const files = selected ? taskFiles(selected) : [];
+  const qs = selected?.questions.filter((q) => !q.mergedInto) ?? [];
+  const chips = ["workspace", "status", "coordinator", "assignee", "scope"].filter((k) => query[k]);
+  const clearFilters = () => {
+    setQuery({ view: query.view });
+    choose("");
+  };
+  const labelFor = (k) => {
+    const v = query[k] ?? "";
+    return k === "workspace" ? fileName(v) : k === "status" ? statusNames[v] ?? v : k === "scope" ? page?.groups.find((g) => g.id === v)?.label ?? "\u534F\u4F5C\u7EC4" : name(v);
+  };
+  const actionForm = /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { onSubmit: submit, "aria-label": actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: actions[mode] ?? "\u65B0\u5EFA\u4EFB\u52A1" }),
+    mode === "create" && source2 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: "st-question", children: [
+      "\u6765\u6E90 \xB7 ",
+      source2.title
+    ] }),
+    (mode === "create" || mode === "update") && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u6807\u9898",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+          "input",
+          {
+            required: true,
+            name: "title",
+            maxLength: 160,
+            defaultValue: mode === "update" ? base.current?.title : source2?.excerpt.trim().split(/\r?\n/, 1)[0]?.slice(0, 120)
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { label: "\u76EE\u6807", name: "goal", required: true, value: mode === "update" ? base.current?.goal : source2?.excerpt }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        Notes,
+        {
+          label: "\u9A8C\u6536\u6761\u4EF6\uFF08\u6BCF\u884C\u4E00\u9879\uFF09",
+          name: "acceptance",
+          required: true,
+          value: mode === "update" ? base.current?.acceptance.join("\n") : ""
+        }
+      )
+    ] }),
+    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u534F\u8C03\u4F1A\u8BDD",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+          "select",
+          {
+            required: true,
+            value: owner,
+            onChange: (e) => {
+              setOwner(e.target.value);
+              setExecutor("");
+            },
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u9009\u62E9\u4F1A\u8BDD" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "new", children: "\u65B0\u5EFA\u534F\u8C03\u4F1A\u8BDD" }),
+              sessions.filter((s) => !s.child).map((s) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: s.id, children: [
+                s.label,
+                " \xB7 ",
+                s.workspace
+              ] }, s.id))
+            ]
+          }
+        )
+      ] }),
+      owner === "new" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u534F\u8C03\u4F1A\u8BDD\u5DE5\u4F5C\u76EE\u5F55",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "coordinatorDirectory", required: true, defaultValue: source2?.cwd ?? query.workspace ?? sessions.find((s) => s.id === initialSession)?.workspace ?? "" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u6267\u884C\u4F1A\u8BDD",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { value: executor, onChange: (e) => setExecutor(e.target.value), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u65B0\u5EFA\u666E\u901A\u5B50\u4F1A\u8BDD" }),
+          sessions.filter((s) => s.id !== owner && (!s.child || s.parent === owner)).map((s) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: s.id, children: [
+            s.label,
+            " \xB7 ",
+            s.workspace
+          ] }, s.id))
+        ] })
+      ] })
+    ] }),
+    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: "\u534F\u4F5C\u7EC4\u3001\u8D44\u6E90\u4E0E\u524D\u7F6E\u95EE\u9898" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u534F\u4F5C\u7EC4",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { name: "group", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u65B0\u5EFA\u72EC\u7ACB\u7EC4" }),
+          page?.groups.filter((g) => g.coordinator === owner).map((g) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: g.id, children: g.label }, g.id))
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u65B0\u7EC4\u540D\u79F0",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "groupLabel" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { label: "\u58F0\u660E\u8D44\u6E90\uFF08\u6BCF\u884C\u4E00\u4E2A\u8DEF\u5F84\uFF09", name: "resources" }),
+      !executor && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+          "\u5B50\u4F1A\u8BDD\u6267\u884C\u5F15\u64CE",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { name: "cliProvider", defaultValue: "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "DSH \u9ED8\u8BA4\u6A21\u578B" }),
+            enabledClis.map((p) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: p, children: { claude: "Claude Code", codex: "Codex", grok: "Grok Build", agy: "Antigravity" }[p] ?? p }, p))
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+          "\u5B50\u4F1A\u8BDD\u76EE\u5F55",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "cwd", placeholder: sessions.find((s) => s.id === owner)?.workspace ?? "" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+          "\u63A8\u7406\u7EA7\u522B",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "effort" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { label: "\u5F00\u59CB\u524D\u9700\u8981\u56DE\u7B54\u7684\u95EE\u9898", name: "prerequisite" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u95EE\u9898\u4E3B\u9898",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "topic" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u9002\u7528\u6761\u4EF6",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "context" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { label: "\u53EF\u9009\u7B54\u6848\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", name: "options" })
+    ] }),
+    mode === "answer" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected?.questions.find((q) => q.id === question)?.question }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u7B54\u590D",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { name: "answer", required: true, list: "sessivra-answer-options" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("datalist", { id: "sessivra-answer-options", children: selected?.questions.find((q) => q.id === question)?.options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: o }, o)) })
+    ] }),
+    mode === "review" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("fieldset", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("legend", { children: "\u9010\u9879\u6838\u9A8C" }),
+        selected?.acceptance.map((rule, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { style: { display: "flex", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "checkbox", name: "criterion-" + i }),
+          rule
+        ] }, i))
+      ] }, selected?.token),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+        "\u9A8C\u6536\u7ED3\u8BBA",
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { name: "outcome", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "accepted", children: "\u901A\u8FC7" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "rework", children: "\u9000\u56DE\u8865\u505A" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { name: "evidence", label: "\u6838\u9A8C\u7684\u4EA7\u7269\u4E0E\u8BC1\u636E\uFF08\u6BCF\u884C\u4E00\u9879\uFF09", required: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { name: "remaining", label: "\u9000\u56DE\u540E\u9700\u5B8C\u6210\u7684\u4E8B\u9879" })
+    ] }),
+    ["update", "review", "pause", "resume", "cancel"].includes(mode) && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Notes, { label: "\u8BF4\u660E", name: "reason", required: true }),
+    mode === "cancel" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "\u5F53\u524D\u5DE5\u5177\u7ED3\u675F\u540E\u53D6\u6D88\u3002\u540E\u7EED\u6392\u961F\u4EFB\u52A1\u53EF\u80FD\u5F00\u59CB\uFF0C\u5DF2\u4EA7\u751F\u7684\u5916\u90E8\u64CD\u4F5C\u4F1A\u4FDD\u7559\u3002" }),
+    mode === "archive" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "\u5F52\u6863\u540E\u5728\u5386\u53F2\u4E2D\u67E5\u770B\u4EFB\u52A1\u3001\u51B3\u5B9A\u548C\u8BC1\u636E\u3002" }),
+    mode === "reconcile" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "\u68C0\u67E5\u539F\u4F1A\u8BDD\u7684\u6536\u4EF6\u7BB1\u548C\u5386\u53F2\u3002\u5982\u679C\u4F1A\u8BDD\u5C1A\u672A\u6253\u5F00\uFF0C\u8BF7\u5148\u6253\u5F00\u6267\u884C\u4F1A\u8BDD\u3002" }),
+    stale && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        "input",
+        {
+          type: "checkbox",
+          checked: checkedVersion,
+          onChange: (e) => setChecked(e.target.checked ? selected.token : "")
+        }
+      ),
+      "\u6211\u5DF2\u6838\u5BF9\u4E0B\u65B9\u6700\u65B0\u8981\u6C42\u4E0E\u7ED3\u679C\uFF0C\u4F7F\u7528\u5F53\u524D\u7248\u672C"
+    ] }),
+    mode === "create" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: coordinator || owner === "new" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      coordinator ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        "\u300C",
+        coordinator.label,
+        "\u300D\u8D1F\u8D23\u534F\u8C03\u3002"
+      ] }) : "\u5C06\u65B0\u5EFA\u4F1A\u8BDD\u8D1F\u8D23\u534F\u8C03\u3002",
+      assignee ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        "\u300C",
+        assignee.label,
+        "\u300D\u8D1F\u8D23\u6267\u884C\u3002"
+      ] }) : "\u5C06\u65B0\u5EFA\u5B50\u4F1A\u8BDD\u6267\u884C\u4EFB\u52A1\u3002",
+      assigneeHasTasks && "\u6267\u884C\u4F1A\u8BDD\u6709\u5176\u4ED6\u5F85\u5904\u7406\u4EFB\u52A1\uFF0C\u672C\u4EFB\u52A1\u53EF\u80FD\u9700\u8981\u6392\u961F\u3002",
+      "\u5982\u6709\u524D\u7F6E\u95EE\u9898\uFF0C\u8BF7\u5148\u7B54\u590D\u3002\u6267\u884C\u4F1A\u8BDD\u548C\u6240\u9700\u8D44\u6E90\u53EF\u7528\u540E\uFF0C\u7CFB\u7EDF\u4F1A\u5B89\u6392\u4EFB\u52A1\u3002"
+    ] }) : "\u8BF7\u9009\u62E9\u8D1F\u8D23\u534F\u8C03\u7684\u4F1A\u8BDD\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "submit", disabled: busy || stale && !checkedVersion, children: busy ? "\u63D0\u4EA4\u4E2D\u2026" : mode === "create" ? "\u521B\u5EFA\u5E76\u5B89\u6392" : "\u786E\u8BA4" + actions[mode] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => {
+        setSource(void 0);
+        setMode("");
+      }, children: "\u8FD4\u56DE" })
+    ] })
+  ] }, mode + question);
+  const showDetail = !!selected && mode !== "create" && !showCli;
+  const feedback = /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+    error51 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "alert", children: error51 }),
+    pending && !busy && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => void checkPending(), children: "\u56DE\u67E5\u4E0A\u6B21\u63D0\u4EA4" })
+  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("main", { className: "sessivra-tasks", ref: panel, "data-detail": showDetail || void 0, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { children: css }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-master", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-shell", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: "st-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { children: taskPanelTitle }),
+        mode !== "create" && !showCli && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { className: "st-primary", onClick: () => edit("create"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "plus", size: 14 }),
+          "\u65B0\u5EFA\u4EFB\u52A1"
+        ] })
+      ] }),
+      !showDetail && !showCli && feedback,
+      mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-formpage", children: actionForm }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("nav", { "aria-label": "\u4EFB\u52A1\u89C6\u56FE", children: [
+          ["attention", "all", "history"].map((v, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { "aria-pressed": !showCli && query.view === v, onClick: () => {
+            setShowCli(false);
+            filter("view", v);
+          }, children: ["\u5F85\u5904\u7406", "\u5168\u90E8\u4EFB\u52A1", "\u5386\u53F2"][i] }, v)),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { "aria-pressed": showCli, onClick: () => setShowCli(true), children: "\u672C\u673A CLI" })
+        ] }),
+        showCli ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LocalCliPage, { api }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-bar", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "st-search", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "search" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "search", "aria-label": "\u641C\u7D22\u4EFB\u52A1", placeholder: "\u641C\u7D22\u4EFB\u52A1", value: query.search ?? "", onChange: (e) => filter("search", e.target.value) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { "aria-expanded": filtersOpen, onClick: () => showFilters(!filtersOpen), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "filter" }),
+              "\u7B5B\u9009",
+              chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-count", children: chips.length })
+            ] })
+          ] }),
+          filtersOpen && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-filters", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+              "\u5DE5\u4F5C\u76EE\u5F55",
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+                "select",
+                {
+                  "aria-label": "\u5DE5\u4F5C\u76EE\u5F55",
+                  value: query.workspace ?? "",
+                  onChange: (e) => filter("workspace", e.target.value),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u5168\u90E8\u5DE5\u4F5C\u76EE\u5F55" }),
+                    Array.from(/* @__PURE__ */ new Set([...page?.workspaces ?? [], ...query.workspace ? [query.workspace] : []])).map(
+                      (s) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { children: s }, s)
+                    )
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+              "\u72B6\u6001",
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { "aria-label": "\u72B6\u6001", value: query.status ?? "", onChange: (e) => filter("status", e.target.value), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u6240\u6709\u72B6\u6001" }),
+                Object.entries(statusNames).map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: k, children: v }, k))
+              ] })
+            ] }),
+            query.view === "all" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+              "\u6392\u5E8F",
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+                "select",
+                {
+                  "aria-label": "\u6392\u5E8F",
+                  value: query.sort ?? "attention",
+                  onChange: (e) => filter("sort", e.target.value),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "attention", children: "\u9700\u5904\u7406\u4F18\u5148" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "recent", children: "\u6700\u8FD1\u66F4\u65B0\u4F18\u5148" })
+                  ]
+                }
+              )
+            ] }),
+            ["coordinator", "assignee"].map((k) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+              k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD" : "\u6267\u884C\u4F1A\u8BDD",
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+                "select",
+                {
+                  "aria-label": k === "coordinator" ? "\u534F\u8C03\u4F1A\u8BDD\u7B5B\u9009" : "\u6267\u884C\u4F1A\u8BDD\u7B5B\u9009",
+                  value: query[k] ?? "",
+                  onChange: (e) => filter(k, e.target.value),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: k === "coordinator" ? "\u6240\u6709\u534F\u8C03\u4F1A\u8BDD" : "\u6240\u6709\u6267\u884C\u4F1A\u8BDD" }),
+                    sessions.map((s) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: s.id, children: s.label }, s.id))
+                  ]
+                }
+              )
+            ] }, k)),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+              "\u534F\u4F5C\u7EC4",
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+                "select",
+                {
+                  "aria-label": "\u534F\u4F5C\u7EC4\u7B5B\u9009",
+                  value: query.scope ?? "",
+                  onChange: (e) => filter("scope", e.target.value),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u5168\u90E8\u534F\u4F5C\u7EC4" }),
+                    page?.groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: g.id, children: g.label }, g.id))
+                  ]
+                }
+              )
+            ] })
+          ] }),
+          chips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-chipbar", children: chips.map((k) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { title: "\u79FB\u9664\u7B5B\u9009\uFF1A" + query[k], onClick: () => filter(k, void 0), children: [
+            labelFor(k),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "close", size: 13 })
+          ] }, k)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "st-items", children: [
+            query.view === "attention" && sessionAttention,
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-listhead", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: query.view === "history" ? "\u5F52\u6863\u4EFB\u52A1" : query.view === "all" ? "\u4EFB\u52A1\u5217\u8868" : "\u53D7\u7BA1\u4EFB\u52A1\u5F85\u5904\u7406" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-count", children: page ? query.view === "attention" ? page.attention.length : page.total : "\u2026" })
+            ] }),
+            !page ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-empty", role: "status", children: "\u8BFB\u53D6\u4E2D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+              query.view === "attention" ? ["\u5F85\u56DE\u7B54", "\u5F85\u9A8C\u6536", "\u53D7\u963B", "\u6295\u9012\u4E0D\u786E\u5B9A", "\u5F85\u540C\u6B65"].map((kind) => {
+                const group = page.attention.filter((a) => a.kind === kind);
+                return group.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-groupname", children: [
+                    kind,
+                    " \xB7 ",
+                    group.length
+                  ] }),
+                  group.map((a) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { className: "st-row", "aria-pressed": id3 === a.taskId, onClick: () => choose(a.taskId), children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: a.title }),
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+                      a.affected.length > 1 ? "\u5F71\u54CD " + a.affected.length + " \u9879\u4EFB\u52A1" : kind,
+                      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "chevron", size: 14 })
+                    ] })
+                  ] }, a.key))
+                ] }, kind);
+              }) : page.items.map((t) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { className: "st-row", "aria-pressed": id3 === t.id, onClick: () => choose(t.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: t.title }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Pill, { label: t.label, status: t.status }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { title: when(t.updatedAt), children: when(t.updatedAt, true) })
+                ] }),
+                typeof t.wait === "string" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: readableReason(t.wait) })
+              ] }, t.id)),
+              (query.view === "attention" ? !page.attention.length : !page.items.length) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-empty", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-emptyicon", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: query.view === "attention" ? "inbox" : query.view === "history" ? "archive" : "list", size: 24 }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: chips.length || query.search ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4EFB\u52A1\u3002" : query.view === "attention" ? "\u5F53\u524D\u6CA1\u6709\u5F85\u5904\u7406\u7684\u53D7\u7BA1\u4EFB\u52A1\u3002" : query.view === "history" ? "\u8FD8\u6CA1\u6709\u5F52\u6863\u4EFB\u52A1" : "\u8FD8\u6CA1\u6709\u4EFB\u52A1" }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: chips.length || query.search ? "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u7B5B\u9009\u518D\u67E5\u770B\u3002" : query.view === "attention" ? "\u5171\u540C\u95EE\u9898\u3001\u5F85\u9A8C\u6536\u7ED3\u679C\u548C\u53D7\u963B\u4EFB\u52A1\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002" : query.view === "history" ? "\u4EFB\u52A1\u5F52\u6863\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u56DE\u770B\u51B3\u5B9A\u548C\u4EA4\u4ED8\u6587\u4EF6\u3002" : "\u521B\u5EFA\u4EFB\u52A1\u540E\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u8DDF\u8FDB\u6267\u884C\u548C\u9A8C\u6536\u3002" }),
+                chips.length || query.search ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) : query.view === "attention" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => filter("view", "all"), children: "\u67E5\u770B\u5168\u90E8\u4EFB\u52A1" }) : query.view === "all" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => edit("create"), children: "\u521B\u5EFA\u7B2C\u4E00\u9879\u4EFB\u52A1" }) : null
+              ] }),
+              (query.cursor || page.next) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-listfoot", children: [
+                query.cursor && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: void 0 })), children: "\u9996\u9875" }),
+                page.next && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => setQuery((q) => ({ ...q, cursor: page.next })), children: "\u4E0B\u4E00\u9875" })
+              ] })
+            ] })
+          ] })
+        ] })
+      ] })
+    ] }) }),
+    showDetail && selected && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("article", { className: "st-detail", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-detailtop", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: selected.title }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { "aria-label": "\u8FD4\u56DE\u5217\u8868", title: "\u8FD4\u56DE\u5217\u8868", onClick: () => choose(""), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "close", size: 16 }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Pill, { status: selected.status, label: statusNames[selected.status] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "archivedAt" in selected ? "\u5F52\u6863\u4E8E " + when(selected.archivedAt) : "\u66F4\u65B0\u4E8E " + when(selected.updatedAt) })
+        ] }),
+        selected.scopeLabel && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "group", size: 14 }),
+          selected.scopeLabel
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ResultHeader, { task: selected, name }),
+      feedback,
+      !!(selected.queueReason || selected.reason) && selected.runtime !== "\u5386\u53F2" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: readableReason(selected.queueReason || selected.reason || "") }),
+      mode && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: actionForm }),
+      !mode && selected.actions.some((a) => a !== "answer") && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-actions", children: ["review", "resume", "reconcile", "archive", "update", "pause", "cancel"].filter((a) => selected.actions.includes(a)).map((a) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: ["review", "resume", "reconcile", "archive"].includes(a) ? "st-primary" : void 0, onClick: () => edit(a), children: actions[a] }, a)) }),
+      qs.some((q) => !q.decision) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-blocktitle", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "chat" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u9700\u8981\u56DE\u7B54" })
+        ] }),
+        qs.filter((q) => !q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-question", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: q.question }),
+          q.context && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: q.context }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+            q.options.join(" / "),
+            q.taskIds.length > 1 && " \xB7 \u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1"
+          ] }),
+          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-primary", onClick: () => edit("answer", q.id), children: "\u56DE\u7B54\u95EE\u9898" })
+        ] }, q.id))
+      ] }),
+      files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-blocktitle", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u4EA4\u4ED8\u6587\u4EF6" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-count", children: files.length })
+        ] }),
+        files.map((file2, index) => {
+          const visible = preview?.task === selected.id && preview.name === file2 ? preview : void 0;
+          const toggle = async () => {
+            const request2 = ++previewRequest.current;
+            if (visible) {
+              setPreview(void 0);
+              return;
+            }
+            try {
+              const content3 = await read(api.preview(selected.id, index));
+              if (request2 === previewRequest.current) setPreview({ task: selected.id, ...content3 });
+            } catch (e) {
+              if (request2 === previewRequest.current) fail(problem(e));
+            }
+          };
+          return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-file", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+              "button",
+              {
+                className: "st-file-toggle",
+                onClick: toggle,
+                "aria-expanded": !!visible,
+                "aria-label": visible ? "\u5173\u95ED\u9884\u89C8" : "\u9884\u89C8\u4EA7\u7269",
+                title: file2,
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "file", size: 16 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: fileName(file2) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: visible ? "\u6536\u8D77" : "\u9884\u89C8" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "chevron", size: 14 })
+                ]
+              }
+            ),
+            visible && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FilePreview, { file: visible, renderMarkdown })
+          ] }, index);
+        })
+      ] }),
+      selected.origin && openOrigin && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("section", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", onClick: () => openOrigin(selected.origin), children: "\u67E5\u770B\u539F\u6D88\u606F" }) }),
+      !selected.review && !selected.result && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-blocktitle", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u4EFB\u52A1\u76EE\u6807" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected.goal }),
+        selected.checkpoint.remaining.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining })
+      ] }),
+      qs.some((q) => q.decision) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-blocktitle", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "chat" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u5DF2\u7B54\u95EE\u9898" })
+        ] }),
+        qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-question", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: q.question }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-answer", children: q.decision.answer }),
+            q.decision.authority === "user" ? "\u7528\u6237\u56DE\u7B54" : "\u534F\u8C03\u4F1A\u8BDD\u56DE\u7B54"
+          ] }),
+          !mode && selected.actions.includes("answer") && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => edit("answer", q.id), children: "\u66F4\u65B0\u51B3\u5B9A" })
+        ] }, q.id))
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-folds", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: "\u4EFB\u52A1\u8981\u6C42\u4E0E\u4F1A\u8BDD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-foldbody", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected.goal }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u9A8C\u6536\u6761\u4EF6", items: selected.acceptance }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u58F0\u660E\u8D44\u6E90", items: selected.resources }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u5DE5\u4F5C\u76EE\u5F55" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected.assignee.cwd })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-actions", children: [selected.coordinator, selected.assignee].map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { onClick: () => {
+              try {
+                open(p.id);
+              } catch (e) {
+                fail(problem(e));
+              }
+            }, children: [
+              i ? "\u6267\u884C" : "\u534F\u8C03",
+              " \xB7 ",
+              name(p.id).replace(/^协调\s*[·・]\s*/, ""),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "external", size: 13 })
+            ] }, i)) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: "\u6267\u884C\u4E0E\u9A8C\u6536\u8BB0\u5F55" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-foldbody", children: [
+            selected.checkpoint.summary && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: "\u6267\u884C\u8FDB\u5C55" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected.checkpoint.summary })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u5DF2\u5B8C\u6210", items: selected.checkpoint.done }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u5269\u4F59\u5DE5\u4F5C", items: selected.checkpoint.remaining }),
+            selected.result && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h4", { children: [
+                  "\u63D0\u4EA4\u7ED3\u679C \xB7 ",
+                  when(selected.result.at)
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected.result.summary })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u7ED3\u679C\u8BC1\u636E", items: selected.result.evidence })
+            ] }),
+            selected.review && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h4", { children: [
+                  selected.review.accepted ? "\u9A8C\u6536\u901A\u8FC7" : "\u9000\u56DE\u8865\u505A",
+                  " \xB7 ",
+                  when(selected.review.at)
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: selected.review.explanation }),
+                selected.review.checked?.map((yes, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+                  yes ? "\u5DF2\u6838\u5BF9" : "\u5F85\u8865\u505A",
+                  "\uFF1A",
+                  selected.acceptance[i]
+                ] }, i))
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RecordList, { title: "\u6838\u9A8C\u8BC1\u636E", items: selected.review.evidence })
+            ] }),
+            qs.filter((q) => q.decision).map((q) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h4", { children: q.question }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: [q.context, q.options.join(" / "), "\u5F71\u54CD " + q.taskIds.length + " \u9879\u4EFB\u52A1", "\u51B3\u5B9A v" + q.version].filter(Boolean).join(" \xB7 ") })
+            ] }, q.id))
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: "\u7248\u672C\u4E0E\u6295\u9012" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-foldbody", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+              "\u5F53\u524D v",
+              selected.revision,
+              " \xB7 \u5DF2\u91C7\u7528 v",
+              selected.appliedRevision,
+              " \xB7 \u88C1\u51B3 v",
+              selected.decisionRevision,
+              " / \u5DF2\u91C7\u7528 v",
+              selected.appliedDecisionRevision
+            ] }),
+            selected.deliveries.map((e) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+              e.kind,
+              " \xB7 ",
+              e.status,
+              " ",
+              e.reason
+            ] }, e.id))
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: "\u6700\u8FD1\u6D3B\u52A8" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ol", { children: selected.history.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
+            when(h.at),
+            " \xB7 ",
+            h.actor === "operator:owner" ? "\u7528\u6237" : name(h.actor),
+            " \xB7 ",
+            h.action,
+            " \xB7 ",
+            h.detail
+          ] }, i)) })
+        ] })
+      ] })
+    ] }, selected.id)
+  ] });
+}
+
+// src/message-navigation.tsx
+var import_react4 = require("react");
+var import_jsx_runtime5 = require("react/jsx-runtime");
+function findRow(message, mainOnly) {
+  const chat = [...document.querySelectorAll("[data-conversation-session]")].find(
+    (element) => element.dataset.conversationSession === message.origin.sessionId && (!mainOnly || !element.closest("[data-sessivra-pane]")) && !element.closest("[hidden], [inert]") && element.getClientRects().length > 0
+  );
+  if (!chat) return;
+  const rows = [...chat.querySelectorAll("[data-chat-node-key]")];
+  const turn = "turn" in message ? message.turn : void 0;
+  return rows.find((row) => row.dataset.chatNodeKey === message.nodeKey && row.getClientRects().length > 0) ?? rows.find((row) => turn !== void 0 && row.dataset.chatTurn === String(turn) && row.getClientRects().length > 0);
+}
+function createMessageNavigator(sessions, open, resolve2) {
+  const listeners = /* @__PURE__ */ new Set();
+  let state = {};
+  let active;
+  const publish = (next) => {
+    state = next;
+    listeners.forEach((notify) => notify());
+  };
   return {
-    trigger: "@",
-    name: "messenger-target",
-    showGroupTitle: false,
-    candidates: async () => [],
-    codec: {
-      clipboardText: canonical,
-      serialize: (ref) => Promise.resolve(canonical(ref))
+    subscribe(notify) {
+      listeners.add(notify);
+      return () => {
+        listeners.delete(notify);
+      };
+    },
+    snapshot: () => state,
+    dismiss() {
+      active?.abort();
+      publish({});
+    },
+    async jump(location, expectedId = "", bookmark = false) {
+      active?.abort();
+      const controller = new AbortController();
+      active = controller;
+      const { signal } = controller;
+      publish({ loading: true });
+      try {
+        const message = await resolve2(location, expectedId);
+        signal.throwIfAborted();
+        const childSessionId = message.origin.sessionId;
+        const target2 = message.child ? { childSessionId, parentSessionId: message.child.parentSessionId, mode: message.child.mode } : childSessionId;
+        open(target2);
+        await sessions.using(target2, { source: "workspaceOperation", signal }, async (reference) => {
+          await reference.ready;
+          signal.throwIfAborted();
+          await reference.binding.session.loadThrough(message.origin.seq);
+        });
+        const until = Date.now() + 4e3;
+        while (!signal.aborted && Date.now() < until) {
+          const row = findRow(message, bookmark);
+          if (row) {
+            row.scrollIntoView({ block: "center" });
+            publish({ row });
+            return;
+          }
+          await new Promise((resolve3) => setTimeout(resolve3, 70));
+        }
+        if (!signal.aborted) publish({ error: "\u5DF2\u6253\u5F00\u4F1A\u8BDD\uFF0C\u539F\u6D88\u606F\u672A\u80FD\u5B9A\u4F4D\u3002" });
+      } catch (error51) {
+        if (!signal.aborted) publish({ error: error51 instanceof Error ? error51.message : "\u65E0\u6CD5\u6253\u5F00\u539F\u6D88\u606F" });
+      }
     }
   };
 }
+function MessageJumpNotice({ navigator: navigator2, Button: Button3 }) {
+  const state = (0, import_react4.useSyncExternalStore)(navigator2.subscribe, navigator2.snapshot);
+  const { row, loading, error: error51 } = state;
+  (0, import_react4.useEffect)(() => {
+    if (!row) return;
+    row.setAttribute("data-sessivra-message-highlight", "");
+    const timer = setTimeout(() => {
+      if (navigator2.snapshot() === state) navigator2.dismiss();
+    }, 2400);
+    return () => {
+      clearTimeout(timer);
+      row.removeAttribute("data-sessivra-message-highlight");
+    };
+  }, [navigator2, row, state]);
+  if (row) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: `
+    [data-sessivra-message-highlight]{
+      outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));
+      outline-offset:3px;border-radius:var(--dsw-radius-md);
+    }
+  ` });
+  if (!loading && !error51) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { style: {
+    position: "fixed",
+    bottom: 24,
+    right: 24,
+    zIndex: 100,
+    maxWidth: "calc(100vw - 48px)",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    padding: "6px 8px 6px 12px",
+    fontSize: 13,
+    borderRadius: "var(--dsw-radius-md)",
+    color: "var(--dsw-alias-label-primary)",
+    background: "var(--dsw-alias-bg-layer-1)",
+    boxShadow: "var(--dsw-elevation-soft)"
+  }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { role: error51 ? "alert" : "status", children: error51 ?? "\u6B63\u5728\u5B9A\u4F4D\u539F\u6D88\u606F\u2026" }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button3, { size: "sm", variant: "ghost", onClick: () => navigator2.dismiss(), children: error51 ? "\u5173\u95ED" : "\u53D6\u6D88" })
+  ] });
+}
 
-// src/client.tsx
-var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+// src/bookmark-library.tsx
+var import_react5 = require("react");
+
+// src/turn-bookmarks.ts
+var storageKey = "sessivra.turn-bookmarks.v1";
+var turnBookmarksChanged = "sessivra:turn-bookmarks-changed";
+var markSelector = ".SNx2jG_mark";
+var previewSelector = ".SNx2jG_preview";
+var styles2 = `
+.sessivra-turn-bookmark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.sessivra-turn-bookmark:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.sessivra-turn-bookmark:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+.sessivra-turn-bookmark svg{width:17px;height:15px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round}
+.sessivra-turn-bookmark[aria-pressed=true]{color:var(--dsw-alias-state-business-primary)}
+.sessivra-turn-bookmark[aria-pressed=true] svg{fill:currentColor;stroke-width:.6}
+.SNx2jG_preview:has(>.sessivra-turn-bookmark){pointer-events:auto;overflow:visible}
+.SNx2jG_preview:has(>.sessivra-turn-bookmark)::before{content:'';position:absolute;inset:0 100% 0 auto;width:6px}
+.SNx2jG_preview:has(>.sessivra-turn-bookmark)>.SNx2jG_previewPrompt{padding-inline-end:26px}
+.SNx2jG_preview>.sessivra-turn-bookmark{position:absolute;top:3px;right:4px}
+[data-conversation-scroll] .SNx2jG_mark[data-sessivra-bookmarked]::before{background:var(--dsw-alias-state-business-primary);opacity:1}
+[data-conversation-scroll] .SNx2jG_mark[data-sessivra-bookmarked]:not(:focus-visible)::after{content:'';position:absolute;top:calc(50% - 2px);left:10px;width:4px;height:4px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}
+`;
+function markTurn(mark) {
+  return mark.getAttribute("aria-label")?.match(/\d+/)?.[0];
+}
+function loadBookmarks(win) {
+  try {
+    const value = JSON.parse(win.localStorage.getItem(storageKey) ?? "[]");
+    return new Set(Array.isArray(value) ? value.filter((key) => typeof key === "string") : []);
+  } catch {
+    return /* @__PURE__ */ new Set();
+  }
+}
+function listTurnBookmarks(win) {
+  return [...loadBookmarks(win)].reverse().flatMap((key) => {
+    try {
+      const value = JSON.parse(key);
+      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !value[0] || value[0].length > 256 || typeof value[1] !== "string" || !/^\d+$/.test(value[1])) return [];
+      const turn = Number(value[1]);
+      return Number.isSafeInteger(turn) ? [{ sessionId: value[0], turn }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+function mountTurnBookmarks(host, fish) {
+  const doc = host.ownerDocument, win = doc.defaultView;
+  if (!win) return;
+  const style = doc.createElement("style");
+  style.textContent = styles2;
+  doc.head.append(style);
+  const controls = /* @__PURE__ */ new Map();
+  let marked = /* @__PURE__ */ new Set();
+  let bookmarks = loadBookmarks(win), frame = 0;
+  function toggle(key) {
+    const next = loadBookmarks(win);
+    if (!next.delete(key)) next.add(key);
+    try {
+      win.localStorage.setItem(storageKey, JSON.stringify([...next]));
+    } catch {
+      return false;
+    }
+    bookmarks = next;
+    scan();
+    win.dispatchEvent(new Event(turnBookmarksChanged));
+    return true;
+  }
+  function put(target2, key, preview) {
+    let control = controls.get(target2);
+    if (!control || control.key !== key || control.button.parentElement !== target2) {
+      control?.button.remove();
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = "sessivra-turn-bookmark";
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", `0 0 ${fish.width} ${fish.height}`);
+      svg.setAttribute("aria-hidden", "true");
+      const path2 = doc.createElementNS(svg.namespaceURI, "path");
+      path2.setAttribute("d", fish.path);
+      path2.setAttribute("fill-rule", "evenodd");
+      svg.append(path2);
+      button.append(svg);
+      if (preview) {
+        button.tabIndex = -1;
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+      }
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!toggle(key)) button.title = "\u65E0\u6CD5\u4FDD\u5B58\u8F6E\u6B21\u6536\u85CF";
+      });
+      target2.insertBefore(button, preview ? null : target2.lastElementChild);
+      control = { key, button };
+      controls.set(target2, control);
+    }
+    const pressed = bookmarks.has(key);
+    control.button.setAttribute("aria-pressed", String(pressed));
+    control.button.setAttribute("aria-label", pressed ? "\u53D6\u6D88\u6536\u85CF\u6B64\u8F6E" : "\u6536\u85CF\u6B64\u8F6E");
+    control.button.title = pressed ? "\u53D6\u6D88\u6536\u85CF\u6B64\u8F6E" : "\u6536\u85CF\u6B64\u8F6E";
+  }
+  function scan() {
+    const seen = /* @__PURE__ */ new Set(), nextMarks = /* @__PURE__ */ new Set();
+    for (const chat of host.querySelectorAll("[data-conversation-content][data-conversation-session]")) {
+      const session = chat.dataset.conversationSession;
+      if (!session || chat.closest("[hidden], [inert]")) continue;
+      const keyFor = (turn) => JSON.stringify([session, turn]);
+      for (const mark of chat.querySelectorAll(markSelector)) {
+        const turn = markTurn(mark);
+        if (!turn) continue;
+        const key = keyFor(turn);
+        nextMarks.add(mark);
+        mark.toggleAttribute("data-sessivra-bookmarked", bookmarks.has(key));
+        mark.setAttribute("aria-keyshortcuts", "B");
+        const previewId = mark.getAttribute("aria-describedby");
+        const preview = previewId && doc.getElementById(previewId);
+        if (preview && preview.matches(previewSelector) && chat.contains(preview)) {
+          seen.add(preview);
+          put(preview, key, true);
+        }
+      }
+      for (const tail of chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")) {
+        const actions2 = tail.querySelector(":scope > [data-clock=end]");
+        const turn = tail.dataset.turnTail;
+        if (!actions2 || !turn) continue;
+        seen.add(actions2);
+        put(actions2, keyFor(turn), false);
+      }
+    }
+    for (const [target2, control] of controls) if (!seen.has(target2)) {
+      control.button.remove();
+      controls.delete(target2);
+    }
+    for (const mark of marked) if (!nextMarks.has(mark)) clearMark(mark);
+    marked = nextMarks;
+  }
+  const clearMark = (mark) => {
+    mark.removeAttribute("data-sessivra-bookmarked");
+    mark.removeAttribute("aria-keyshortcuts");
+  };
+  const schedule = () => {
+    if (!frame) frame = win.requestAnimationFrame(() => {
+      frame = 0;
+      scan();
+    });
+  };
+  const observer = new MutationObserver(schedule);
+  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-describedby", "data-conversation-session", "data-turn-tail", "data-actions-reveal", "hidden", "inert"] });
+  const onStorage = (event) => {
+    if (event.key === storageKey || event.key === null) {
+      bookmarks = loadBookmarks(win);
+      schedule();
+    }
+  };
+  const onKey = (event) => {
+    if (event.key.toLowerCase() !== "b" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    const mark = event.target instanceof Element && event.target.closest(markSelector);
+    const session = mark && mark.closest("[data-conversation-content]")?.dataset.conversationSession;
+    const turn = mark && markTurn(mark);
+    if (session && turn && toggle(JSON.stringify([session, turn]))) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  win.addEventListener("storage", onStorage);
+  host.addEventListener("keydown", onKey);
+  scan();
+  return () => {
+    observer.disconnect();
+    win.cancelAnimationFrame(frame);
+    win.removeEventListener("storage", onStorage);
+    host.removeEventListener("keydown", onKey);
+    for (const { button } of controls.values()) button.remove();
+    marked.forEach(clearMark);
+    style.remove();
+  };
+}
+
+// src/bookmark-library.tsx
+var import_jsx_runtime6 = require("react/jsx-runtime");
+var styles3 = `
+.sessivra-bookmark-library{display:flex;flex-direction:column;height:100%;min-height:0;color:var(--dsw-alias-label-primary)}
+.sessivra-bookmark-library header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;height:40px;padding-inline:16px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+.sessivra-bookmark-library h1{flex:none;font-size:14px;font-weight:500;margin:0}
+.sessivra-bookmark-library .bookmark-filter{min-width:0;max-width:min(65%,260px)}
+.sessivra-bookmark-library .bookmark-filter button{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:28px;font:inherit;font-size:13px;color:var(--dsw-alias-label-secondary);background:transparent;border:0;padding:4px 8px;border-radius:var(--dsw-radius-sm);cursor:pointer}
+.sessivra-bookmark-library .bookmark-filter svg{flex:none}
+.sessivra-bookmark-library .bookmark-filter span,.sessivra-bookmark-filter-label{display:block;min-width:0;max-width: min(50vw,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessivra-bookmark-library .bookmark-filter button:hover,.sessivra-bookmark-library .bookmark-filter button[aria-expanded=true],.sessivra-bookmark-library li>button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.sessivra-bookmark-library .bookmark-body{flex:1;min-height:0;overflow:auto;padding:8px 8px 16px}
+.sessivra-bookmark-library ul{list-style:none;padding:0;margin:0}
+.sessivra-bookmark-library li+li{border-top:1px solid var(--dsw-alias-border-l2)}
+.sessivra-bookmark-library li>button{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;text-align:start;width:100%;font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;padding:9px 8px;cursor:pointer}
+.sessivra-bookmark-library :focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+.sessivra-bookmark-library .bookmark-summary{min-width:0;display:grid;gap:2px}
+.sessivra-bookmark-library small,.sessivra-bookmark-library p,.sessivra-bookmark-library .bookmark-response,.sessivra-bookmark-library .bookmark-arrow{color:var(--dsw-alias-label-secondary)}
+.sessivra-bookmark-library small,.sessivra-bookmark-library .bookmark-response{font-size:12px;line-height:17px}
+.sessivra-bookmark-library .bookmark-prompt{font-size:14px;line-height:20px}
+.sessivra-bookmark-library small,.sessivra-bookmark-library .bookmark-response,.sessivra-bookmark-library .bookmark-prompt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sessivra-bookmark-library p{margin:6px 8px;font-size:13px}
+.sessivra-bookmark-library li>button:disabled{cursor:default}
+`;
+function BookmarkLibrary({ load, jump, Menu: Menu2 }) {
+  const [saved, setSaved] = (0, import_react5.useState)(() => listTurnBookmarks(window));
+  const [filter, setFilter] = (0, import_react5.useState)("");
+  const [filterOpen, setFilterOpen] = (0, import_react5.useState)(false);
+  const [sessions, setSessions] = (0, import_react5.useState)(() => /* @__PURE__ */ new Map());
+  (0, import_react5.useEffect)(() => {
+    const refresh = () => setSaved(listTurnBookmarks(window));
+    window.addEventListener("storage", refresh);
+    window.addEventListener(turnBookmarksChanged, refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener(turnBookmarksChanged, refresh);
+    };
+  }, []);
+  const sessionIds = [...new Set(saved.map((item) => item.sessionId))];
+  const selected = sessionIds.includes(filter) ? filter : "";
+  (0, import_react5.useEffect)(() => {
+    let disposed = false;
+    const groups = /* @__PURE__ */ new Map();
+    for (const { sessionId, turn } of saved) {
+      if (!groups.has(sessionId)) groups.set(sessionId, []);
+      groups.get(sessionId).push(turn);
+    }
+    setSessions(/* @__PURE__ */ new Map());
+    const pending = [...groups];
+    const read2 = async () => {
+      for (let group = pending.shift(); group && !disposed; group = pending.shift()) {
+        const [id3, turns] = group;
+        let result2 = null;
+        try {
+          result2 = await load(id3, turns.slice(0, 100));
+          for (let i = 100; i < turns.length && !disposed; i += 100) {
+            result2.items.push(...(await load(id3, turns.slice(i, i + 100))).items);
+          }
+        } catch {
+        }
+        if (!disposed) setSessions((previous) => new Map(previous).set(id3, result2));
+      }
+    };
+    void Promise.all(Array.from({ length: Math.min(4, pending.length) }, read2));
+    return () => {
+      disposed = true;
+    };
+  }, [saved, load]);
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "sessivra-bookmark-library", "aria-label": "\u6536\u85CF", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: styles3 }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { children: "\u6536\u85CF" }),
+      saved.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        Menu2,
+        {
+          className: "bookmark-filter",
+          portal: true,
+          align: "end",
+          compact: true,
+          autoFocus: true,
+          open: filterOpen,
+          onClose: () => setFilterOpen(false),
+          selectedId: selected ? `session:${selected}` : "all",
+          anchor: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", "aria-label": "\u6309\u4F1A\u8BDD\u7B5B\u9009", "aria-haspopup": "menu", "aria-expanded": filterOpen, onClick: () => setFilterOpen(!filterOpen), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: selected ? sessions.get(selected)?.title ?? "\u4F1A\u8BDD" : "\u5168\u90E8\u4F1A\u8BDD" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chevron, { path: "m3 4.5 3 3 3-3" })
+          ] }),
+          items: [{ id: "all", label: "\u5168\u90E8\u4F1A\u8BDD" }, ...sessionIds.map((id3, index) => ({
+            id: `session:${id3}`,
+            label: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "sessivra-bookmark-filter-label", children: sessions.get(id3)?.title ?? `\u4F1A\u8BDD ${index + 1}` })
+          }))],
+          onSelect: (id3) => {
+            setFilter(id3 === "all" ? "" : id3.slice("session:".length));
+            setFilterOpen(false);
+          }
+        }
+      )
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bookmark-body", children: saved.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u8FD8\u6CA1\u6709\u6536\u85CF\u3002\u70B9\u51FB\u4EFB\u610F\u8F6E\u6B21\u7684\u9C7C\u5F62\u6309\u94AE\uFF0C\u5C31\u53EF\u4EE5\u5728\u8FD9\u91CC\u627E\u5230\u5B83\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { children: saved.filter((item) => !selected || item.sessionId === selected).map(({ sessionId, turn }) => {
+      const session = sessions.get(sessionId), item = session?.items.find((entry) => entry.turn === turn);
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", disabled: !item, onClick: () => item && jump(item.anchor), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bookmark-summary", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { children: [
+            session?.title ?? "\u4F1A\u8BDD",
+            " \xB7 \u7B2C ",
+            turn,
+            " \u8F6E"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bookmark-prompt", children: item ? item.prompt || "\u672C\u8F6E\u95EE\u7B54" : session === void 0 ? "\u6B63\u5728\u8BFB\u53D6\u95EE\u7B54\u2026" : "\u539F\u8F6E\u6B21\u6682\u4E0D\u53EF\u7528" }),
+          item?.response && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bookmark-response", children: item.response })
+        ] }),
+        item && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bookmark-arrow", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chevron, { path: "m4.5 3 3 3-3 3" }) })
+      ] }) }, JSON.stringify([sessionId, turn]));
+    }) }) })
+  ] });
+}
+function Chevron({ path: path2 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { "aria-hidden": "true", width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: path2, stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round", strokeLinejoin: "round" }) });
+}
 
 // src/session-tree.tsx
-var import_react2 = require("react");
+var import_react6 = require("react");
 var import_react_dom = require("react-dom");
-var import_jsx_runtime3 = require("react/jsx-runtime");
+var import_jsx_runtime7 = require("react/jsx-runtime");
 function sessionForest(sessions) {
   const offered = new Map(sessions.map((session) => [session.id, session]));
   const rooted = (session) => {
@@ -15821,11 +16678,11 @@ function createSessionTreeStore(api, storage = browserStorage()) {
     if (Array.isArray(saved)) aliases = new Map(saved.filter((entry) => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "string" && entry[1].trim().length > 0 && entry[1].length <= 60));
   } catch {
   }
-  let snapshot = { nodes: /* @__PURE__ */ new Map(), parents: /* @__PURE__ */ new Map(), hiddenSessions: /* @__PURE__ */ new Set(), rows: /* @__PURE__ */ new Set(), problem: "", loaded: false, refreshing: false, expansion, aliases };
+  let snapshot2 = { nodes: /* @__PURE__ */ new Map(), parents: /* @__PURE__ */ new Map(), hiddenSessions: /* @__PURE__ */ new Set(), rows: /* @__PURE__ */ new Set(), problem: "", loaded: false, refreshing: false, expansion, aliases };
   const listeners = /* @__PURE__ */ new Set();
   let timer, inFlight = false, disposed = false, lastRevealed;
   const emit = (patch) => {
-    snapshot = { ...snapshot, ...patch };
+    snapshot2 = { ...snapshot2, ...patch };
     for (const listener of listeners) listener();
   };
   const refresh = async () => {
@@ -15833,9 +16690,9 @@ function createSessionTreeStore(api, storage = browserStorage()) {
     inFlight = true;
     emit({ refreshing: true });
     try {
-      const result = await api.tree();
+      const result2 = await api.tree();
       if (disposed || !listeners.size) return;
-      if (!result.ok) {
+      if (!result2.ok) {
         emit({ problem: "\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5" });
         return;
       }
@@ -15847,8 +16704,8 @@ function createSessionTreeStore(api, storage = browserStorage()) {
           visit(child);
         }
       };
-      sessionForest(result.value.filter((session) => !session.subagent || session.subagentKind === "teammate")).forEach(visit);
-      const hiddenSessions = new Set(result.value.filter((session) => session.subagent && !nodes.has(session.id)).map((session) => session.id));
+      sessionForest(result2.value.filter((session) => !session.subagent || session.subagentKind === "teammate")).forEach(visit);
+      const hiddenSessions = new Set(result2.value.filter((session) => session.subagent && !nodes.has(session.id)).map((session) => session.id));
       emit({ nodes, parents, hiddenSessions, problem: "", loaded: true });
     } catch {
       if (!disposed && listeners.size) emit({ problem: "\u5B50\u4F1A\u8BDD\u5217\u8868\u8FDE\u63A5\u4E2D\u65AD" });
@@ -15865,44 +16722,44 @@ function createSessionTreeStore(api, storage = browserStorage()) {
     }
     emit({ expansion: bounded });
   };
-  const isExpanded = (id2) => snapshot.expansion.get(id2) ?? !snapshot.parents.has(snapshot.parents.get(id2) ?? "");
+  const isExpanded = (id3) => snapshot2.expansion.get(id3) ?? !snapshot2.parents.has(snapshot2.parents.get(id3) ?? "");
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: () => snapshot2,
     refresh,
     isExpanded,
-    setAlias: (id2, name) => {
-      const node = snapshot.nodes.get(id2);
+    setAlias: (id3, name) => {
+      const node = snapshot2.nodes.get(id3);
       if (!node?.subagent || node.subagentKind !== "teammate") throw new Error("\u4EC5\u56E2\u961F\u961F\u5458\u652F\u6301\u663E\u793A\u540D\u79F0");
       const value = name.trim();
       if (value.length > 60) throw new Error("\u663E\u793A\u540D\u79F0\u6700\u591A 60 \u4E2A\u5B57\u7B26");
-      const next = new Map(snapshot.aliases);
-      if (value) next.set(id2, value);
-      else next.delete(id2);
+      const next = new Map(snapshot2.aliases);
+      if (value) next.set(id3, value);
+      else next.delete(id3);
       if (!storage) throw new Error("\u65E0\u6CD5\u4FDD\u5B58\u672C\u673A\u663E\u793A\u540D\u79F0");
       storage.setItem(aliasesKey, JSON.stringify([...next]));
       emit({ aliases: next });
     },
-    toggle: (id2) => {
-      const next = new Map(snapshot.expansion);
-      next.delete(id2);
-      next.set(id2, !isExpanded(id2));
+    toggle: (id3) => {
+      const next = new Map(snapshot2.expansion);
+      next.delete(id3);
+      next.set(id3, !isExpanded(id3));
       saveExpansion(next);
     },
-    reveal: (id2, force = false) => {
-      if (!id2) {
+    reveal: (id3, force = false) => {
+      if (!id3) {
         lastRevealed = void 0;
         return;
       }
-      if (!force && id2 === lastRevealed || !snapshot.nodes.has(id2)) return;
-      lastRevealed = id2;
-      const next = new Map(snapshot.expansion);
-      let parent = snapshot.parents.get(id2), changed = false;
+      if (!force && id3 === lastRevealed || !snapshot2.nodes.has(id3)) return;
+      lastRevealed = id3;
+      const next = new Map(snapshot2.expansion);
+      let parent = snapshot2.parents.get(id3), changed = false;
       while (parent) {
         if (!isExpanded(parent)) {
           next.set(parent, true);
           changed = true;
         }
-        parent = snapshot.parents.get(parent);
+        parent = snapshot2.parents.get(parent);
       }
       if (changed) saveExpansion(next);
     },
@@ -15921,9 +16778,9 @@ function createSessionTreeStore(api, storage = browserStorage()) {
       };
     },
     attach: (target2) => {
-      emit({ rows: /* @__PURE__ */ new Set([...snapshot.rows, target2]) });
+      emit({ rows: /* @__PURE__ */ new Set([...snapshot2.rows, target2]) });
       return () => {
-        const rows = new Set(snapshot.rows);
+        const rows = new Set(snapshot2.rows);
         rows.delete(target2);
         emit({ rows });
       };
@@ -15945,13 +16802,16 @@ function treePresentation(child, status, alias) {
   const state = waiting || taskState || (child.subagent && child.note !== "\u53EA\u8BFB" ? child.note : "") || (status?.running ?? child.running ? "\u8FD0\u884C\u4E2D" : "") || (child.subagent && child.subagentMode === "continuable" && child.parentAvailable === false ? "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" : "") || (child.subagent ? child.note : "") || "";
   return { label, state, waiting: Boolean(waiting) || Boolean(child.task && ["waiting-decision", "blocked", "review"].includes(child.task.status)), title: [label, child.subagent && `\u961F\u5458\uFF1A${child.subagentKind === "teammate" ? child.teammateName || child.label : child.label}`, description !== label && description, state, child.task && `${child.task.title} \xB7 \u5DF2\u91C7\u7528 v${child.task.appliedRevision} / \u5F53\u524D v${child.task.revision}${child.task.queued ? ` \xB7 \u540E\u7EED ${child.task.queued} \u9879` : ""}`].filter(Boolean).join(" \xB7 ") };
 }
-var styles = `
+var styles4 = `
 [data-dshsm-nested=true],[data-dshsm-hidden=true]{display:none!important}
-[data-dshsm-parent=true]{position:relative;padding-inline-start:calc(40px + var(--dsh-workspace-indent,0px))!important}
-.dshsm-native-children{font:inherit;color:var(--dsw-alias-label-primary);min-width:0;margin-inline-start:calc(40px + var(--dsh-workspace-indent,0px));--dshsm-tree-guide:var(--dsw-alias-border-l2,var(--dsw-alias-label-tertiary))}
+/* The host renders a display:contents slot anchor even when no leading item exists. */
+[data-dshsm-parent=true]{position:relative;--dshsm-tree-toggle-width:28px}
+[data-dshsm-parent=true]>span:first-child+span{font-weight:500}
+[data-dshsm-parent=true]:has(> span:first-child > :not([data-slot]),> span:first-child > [data-slot] > *){padding-inline-start:calc(var(--dshsm-tree-toggle-width) + var(--dsh-workspace-indent,0px))!important}
+.dshsm-native-children{font:inherit;color:var(--dsw-alias-label-primary);min-width:0;margin-inline-start:calc(28px + var(--dsh-workspace-indent,0px));--dshsm-tree-guide:var(--dsw-alias-border-l2,var(--dsw-alias-label-tertiary))}
 .dshsm-native-children *{box-sizing:border-box}
 .dshsm-native-children button,.dshsm-native-toggle{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}
-.dshsm-native-toggle{position:absolute;inset-inline-start:calc(4px + var(--dsh-workspace-indent,0px));top:2px;width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;z-index:1;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm,4px)}
+.dshsm-native-toggle{position:absolute;inset-inline-start:var(--dsh-workspace-indent,0px);top:2px;width:var(--dshsm-tree-toggle-width);height:28px;padding:0;display:flex;align-items:center;justify-content:center;z-index:1;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm,4px)}
 .dshsm-native-toggle:hover,.dshsm-native-children .dshsm-tree-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 .dshsm-native-toggle:active,.dshsm-native-children .dshsm-tree-toggle:active{background:var(--dsw-alias-interactive-bg-hover);box-shadow:inset 0 0 0 1px currentColor}
 .dshsm-native-children button:focus-visible,.dshsm-native-toggle:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
@@ -15975,7 +16835,7 @@ var styles = `
 .dshsm-tree-status{flex:none;max-width:5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dsw-alias-label-secondary)}
 .dshsm-tree-status[data-attention=true]{color:var(--dsw-alias-state-warning,#aa6700)}
 .dshsm-tree-current{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary);pointer-events:none}
-.dshsm-native-current{position:absolute;inset-inline-start:calc(28px + var(--dsh-workspace-indent,0px));top:4px}
+.dshsm-native-current{position:absolute;inset-inline-start:calc(var(--dshsm-tree-toggle-width) + var(--dsh-workspace-indent,0px) - 6px);top:4px}
 .dshsm-tree-row .dshsm-session-actions{display:none}
 .dshsm-tree-row:hover .dshsm-session-actions,.dshsm-tree-row:focus-within .dshsm-session-actions,.dshsm-tree-row .dshsm-session-actions[data-open=true]{display:inline-flex}
 @media(hover:none){.dshsm-tree-row .dshsm-session-actions{display:inline-flex}}
@@ -15985,16 +16845,16 @@ var styles = `
 .dshsm-tree-children{margin-inline-start:28px}
 .dshsm-tree-notice{font-size:12px;line-height:18px;padding:8px;color:var(--dsw-alias-label-tertiary)}
 `;
-var Chevron = ({ expanded }) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", style: { transform: expanded ? "rotate(90deg)" : void 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "m6 4 4 4-4 4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) });
+var Chevron2 = ({ expanded }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", style: { transform: expanded ? "rotate(90deg)" : void 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "m6 4 4 4-4 4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) });
 function TreeLabel({ label }) {
   const chars = Array.from(label), long = chars.length > 18;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-label", "data-long": long, children: long ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-label-start", children: chars.slice(0, -6).join("") }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-label-end", children: chars.slice(-6).join("") })
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-label", "data-long": long, children: long ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-label-start", children: chars.slice(0, -6).join("") }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-label-end", children: chars.slice(-6).join("") })
   ] }) : label });
 }
 function TreeToggle({ expanded, label, className, onToggle }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     "button",
     {
       type: "button",
@@ -16026,18 +16886,18 @@ function TreeToggle({ expanded, label, className, onToggle }) {
         event.stopPropagation();
         onToggle();
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chevron, { expanded })
+      children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Chevron2, { expanded })
     }
   );
 }
 function NativeSessionChildren({ sessionId, store, openSession, currentId, statuses, pinnedIds, renderActions, openTask }) {
-  const anchor = (0, import_react2.useRef)(null);
-  const [target2, setTarget] = (0, import_react2.useState)();
-  const revealed = (0, import_react2.useRef)();
-  const snapshot = (0, import_react2.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const node = snapshot.nodes.get(sessionId);
-  const hidden = snapshot.hiddenSessions.has(sessionId);
-  (0, import_react2.useEffect)(() => {
+  const anchor = (0, import_react6.useRef)(null);
+  const [target2, setTarget] = (0, import_react6.useState)();
+  const revealed = (0, import_react6.useRef)();
+  const snapshot2 = (0, import_react6.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const node = snapshot2.nodes.get(sessionId);
+  const hidden = snapshot2.hiddenSessions.has(sessionId);
+  (0, import_react6.useEffect)(() => {
     const row = anchor.current?.closest("[data-row-key]");
     if (!row || row.dataset.rowKey !== `session:${sessionId}`) return;
     const children = row.ownerDocument.createElement("div");
@@ -16060,18 +16920,10 @@ function NativeSessionChildren({ sessionId, store, openSession, currentId, statu
       children.remove();
     };
   }, [sessionId, store]);
-  let nested = false;
-  let parentId = snapshot.parents.get(sessionId);
-  while (parentId) {
-    if ([...snapshot.rows].some((item) => item.sessionId === parentId && item.row.isConnected)) {
-      nested = true;
-      break;
-    }
-    parentId = snapshot.parents.get(parentId);
-  }
-  const noticeOwner = [...snapshot.rows].find((item) => item.row.isConnected && !snapshot.hiddenSessions.has(item.sessionId) && !snapshot.parents.has(item.sessionId)) ?? [...snapshot.rows].find((item) => item.row.isConnected && !snapshot.hiddenSessions.has(item.sessionId));
-  const showNotice = !hidden && !nested && noticeOwner === target2 && Boolean(snapshot.problem || !snapshot.loaded);
-  (0, import_react2.useEffect)(() => {
+  const nested = snapshot2.parents.has(sessionId);
+  const noticeOwner = [...snapshot2.rows].find((item) => item.row.isConnected && !snapshot2.hiddenSessions.has(item.sessionId) && !snapshot2.parents.has(item.sessionId));
+  const showNotice = !hidden && !nested && noticeOwner === target2 && Boolean(snapshot2.problem || !snapshot2.loaded);
+  (0, import_react6.useEffect)(() => {
     if (!target2) return;
     if (nested) target2.row.dataset.dshsmNested = "true";
     else delete target2.row.dataset.dshsmNested;
@@ -16081,10 +16933,10 @@ function NativeSessionChildren({ sessionId, store, openSession, currentId, statu
     else delete target2.row.dataset.dshsmParent;
     target2.children.hidden = hidden || nested || !node?.children.length && !showNotice;
   }, [target2, hidden, nested, node, showNotice]);
-  (0, import_react2.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     store.reveal(currentId);
-  }, [store, currentId, snapshot.nodes]);
-  (0, import_react2.useEffect)(() => {
+  }, [store, currentId, snapshot2.nodes]);
+  (0, import_react6.useEffect)(() => {
     if (!currentId) {
       revealed.current = void 0;
       return;
@@ -16095,80 +16947,2595 @@ function NativeSessionChildren({ sessionId, store, openSession, currentId, statu
       selected.scrollIntoView?.({ block: "nearest" });
       revealed.current = currentId;
     }
-  }, [target2, currentId, hidden, nested, snapshot.expansion, snapshot.nodes]);
+  }, [target2, currentId, hidden, nested, snapshot2.expansion, snapshot2.nodes]);
   const ordered = (children) => pinnedIds ? [...children].sort((a, b) => Number(pinnedIds.has(b.id)) - Number(pinnedIds.has(a.id))) : children;
-  const containsCurrent = (id2) => {
-    let parent = currentId && snapshot.parents.get(currentId);
+  const containsCurrent = (id3) => {
+    let parent = currentId && snapshot2.parents.get(currentId);
     while (parent) {
-      if (parent === id2) return true;
-      parent = snapshot.parents.get(parent);
+      if (parent === id3) return true;
+      parent = snapshot2.parents.get(parent);
     }
     return false;
   };
-  const marker = (native = false) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `dshsm-tree-current${native ? " dshsm-native-current" : ""}`, role: "img", "aria-label": "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD", title: "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD\uFF0C\u5C55\u5F00\u53EF\u5B9A\u4F4D" });
+  const marker = (native = false) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: `dshsm-tree-current${native ? " dshsm-native-current" : ""}`, role: "img", "aria-label": "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD", title: "\u5305\u542B\u5F53\u524D\u4F1A\u8BDD\uFF0C\u5C55\u5F00\u53EF\u5B9A\u4F4D" });
   const branch = (child) => {
     const expanded2 = store.isExpanded(child.id), selected = currentId === child.id;
-    const display = treePresentation(child, statuses?.get(child.id), snapshot.aliases.get(child.id));
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { role: "listitem", className: "dshsm-tree-branch", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "dshsm-tree-row", "data-session-id": child.id, "data-selected": selected, draggable: !child.subagent || child.openable, onDragStart: (event) => {
+    const display = treePresentation(child, statuses?.get(child.id), snapshot2.aliases.get(child.id));
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { role: "listitem", className: "dshsm-tree-branch", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dshsm-tree-row", "data-session-id": child.id, "data-selected": selected, draggable: !child.subagent || child.openable, onDragStart: (event) => {
         event.stopPropagation();
         event.dataTransfer.setData("text/plain", child.id);
         event.dataTransfer.effectAllowed = "copy";
       }, children: [
-        child.children.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TreeToggle, { className: "dshsm-tree-toggle", label: display.label, expanded: expanded2, onToggle: () => store.toggle(child.id) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-spacer", "aria-hidden": "true" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", className: "dshsm-tree-name", disabled: child.subagent && !child.openable, "aria-current": selected ? "page" : void 0, "aria-label": `${child.subagent && !child.openable ? child.note ?? "\u6682\u4E0D\u53EF\u6253\u5F00" : "\u6253\u5F00\u4F1A\u8BDD"}\uFF1A${display.label}`, title: display.title, onClick: (event) => {
+        child.children.length ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TreeToggle, { className: "dshsm-tree-toggle", label: display.label, expanded: expanded2, onToggle: () => store.toggle(child.id) }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-spacer", "aria-hidden": "true" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "dshsm-tree-name", disabled: child.subagent && !child.openable, "aria-current": selected ? "page" : void 0, "aria-label": `${child.subagent && !child.openable ? child.note ?? "\u6682\u4E0D\u53EF\u6253\u5F00" : "\u6253\u5F00\u4F1A\u8BDD"}\uFF1A${display.label}`, title: display.title, onClick: (event) => {
           event.stopPropagation();
           openSession(child);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TreeLabel, { label: display.label }),
-          pinnedIds?.has(child.id) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-pin", title: "\u5DF2\u7F6E\u9876", children: "\u7F6E\u9876" }),
-          child.subagent && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-member", children: "\u961F\u5458" }),
-          display.state && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dshsm-tree-status", "data-attention": display.waiting, title: display.state, children: display.state === "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" ? "\u9700\u5F00\u7236\u4F1A\u8BDD" : display.state })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TreeLabel, { label: display.label }),
+          pinnedIds?.has(child.id) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-pin", title: "\u5DF2\u7F6E\u9876", children: "\u7F6E\u9876" }),
+          child.subagent && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-member", children: "\u961F\u5458" }),
+          display.state && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dshsm-tree-status", "data-attention": display.waiting, title: display.state, children: display.state === "\u9700\u5148\u6253\u5F00\u7236\u4F1A\u8BDD" ? "\u9700\u5F00\u7236\u4F1A\u8BDD" : display.state })
         ] }),
         !expanded2 && containsCurrent(child.id) && marker(),
         renderActions?.(child)
       ] }),
-      child.children.length > 0 && expanded2 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "list", "aria-label": `${display.label}\u7684\u5B50\u4F1A\u8BDD`, className: "dshsm-tree-children", children: ordered(child.children).map(branch) })
+      child.children.length > 0 && expanded2 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "list", "aria-label": `${display.label}\u7684\u5B50\u4F1A\u8BDD`, className: "dshsm-tree-children", children: ordered(child.children).map(branch) })
     ] }, child.id);
   };
   const expanded = store.isExpanded(sessionId), hasChildren = Boolean(node?.children.length);
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { ref: anchor, hidden: true }),
-    target2 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-      (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("style", { children: styles }),
-        showNotice && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { role: snapshot.problem ? "alert" : "status", className: "dshsm-tree-notice", children: [
-          snapshot.problem ? `${snapshot.problem}${snapshot.loaded ? "\uFF0C\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u7ED3\u679C" : ""}` : "\u6B63\u5728\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u2026",
-          snapshot.problem && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: snapshot.refreshing, onClick: () => void store.refresh(), children: snapshot.refreshing ? "\u91CD\u8BD5\u4E2D\u2026" : "\u91CD\u8BD5" })
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { ref: anchor, hidden: true }),
+    target2 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+      (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: styles4 }),
+        showNotice && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { role: snapshot2.problem ? "alert" : "status", className: "dshsm-tree-notice", children: [
+          snapshot2.problem ? `${snapshot2.problem}${snapshot2.loaded ? "\uFF0C\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u7ED3\u679C" : ""}` : "\u6B63\u5728\u8BFB\u53D6\u5B50\u4F1A\u8BDD\u2026",
+          snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", disabled: snapshot2.refreshing, onClick: () => void store.refresh(), children: snapshot2.refreshing ? "\u91CD\u8BD5\u4E2D\u2026" : "\u91CD\u8BD5" })
         ] }),
-        !hidden && !nested && expanded && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_jsx_runtime3.Fragment, { children: hasChildren && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "list", "aria-label": `${node.label}\u7684\u5B50\u4F1A\u8BDD`, onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: ordered(node.children).map(branch) }) })
+        !hidden && !nested && expanded && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_jsx_runtime7.Fragment, { children: hasChildren && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "list", "aria-label": `${node.label}\u7684\u5B50\u4F1A\u8BDD`, onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: ordered(node.children).map(branch) }) })
       ] }), target2.children),
-      !hidden && !nested && node?.task && openTask && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", title: node.task.title, "aria-label": "\u67E5\u770B\u4EFB\u52A1 " + node.task.title, onClick: (event) => {
+      !hidden && !nested && node?.task && openTask && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", title: node.task.title, "aria-label": "\u67E5\u770B\u4EFB\u52A1 " + node.task.title, onClick: (event) => {
         event.stopPropagation();
         openTask(node.task.id);
       }, children: node.task.label }),
-      !hidden && !nested && hasChildren && (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TreeToggle, { className: "dshsm-native-toggle", label: node.label, expanded, onToggle: () => store.toggle(sessionId) }), target2.row),
+      !hidden && !nested && hasChildren && (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TreeToggle, { className: "dshsm-native-toggle", label: node.label, expanded, onToggle: () => store.toggle(sessionId) }), target2.row),
       !hidden && !nested && !expanded && containsCurrent(sessionId) && (0, import_react_dom.createPortal)(marker(true), target2.row)
     ] })
   ] });
 }
 
+// src/import-contract.ts
+var path = external_exports.string().trim().min(1).max(4096);
+var importSourceEnum = external_exports.enum(["claude", "codex", "grok", "agy"]);
+var importQuery = external_exports.object({
+  source: importSourceEnum,
+  scope: external_exports.enum(["catalog", "directory", "project", "session"]),
+  target: path.optional(),
+  home: path.optional(),
+  cwd: path.optional(),
+  memory: path.optional(),
+  includeAutomaticMemory: external_exports.boolean().optional(),
+  includeGlobalMemory: external_exports.boolean().optional(),
+  catalogOffset: external_exports.number().int().min(0).max(4e4).optional(),
+  catalogToken: external_exports.string().uuid().optional()
+}).strict().refine((query) => query.scope === "catalog" || !!query.target, { path: ["target"], message: "\u8BF7\u9009\u62E9\u5BFC\u5165\u4F4D\u7F6E\u3002" });
+var importToken = external_exports.string().uuid();
+var importBrowse = external_exports.object({
+  source: importSourceEnum,
+  kind: external_exports.enum(["directory", "session", "memory"]),
+  path: path.optional()
+}).strict();
+var importFileChoice = importBrowse.extend({ kind: external_exports.enum(["session", "memory"]) });
+var importSelection = external_exports.array(importToken).min(1).max(20);
+var importedId = external_exports.string().regex(/^sessivra-import-[a-f0-9]{32}$/);
+var importSessionPrefix = "sessivra-import-";
+function isImportedSession(id3) {
+  return id3.startsWith(importSessionPrefix) && /^[a-f0-9]{32}$/u.test(id3.slice(importSessionPrefix.length));
+}
+
+// src/mention-menu.ts
+var categories = { sessions: "\u4F1A\u8BDD", bookmarks: "\u6536\u85CF", files: "\u6587\u4EF6" };
+var previewCount = 5;
+function mentionQuery(query) {
+  const match = /^(会话|收藏|文件)[:：](.*)$/u.exec(query);
+  const category = match && Object.keys(categories).find((key) => categories[key] === match[1]);
+  return { category, text: match ? match[2] : query };
+}
+function compactMentions(rows, category, query) {
+  if (mentionQuery(query).category === category || rows.length <= previewCount) return rows;
+  return [...rows.slice(0, previewCount), {
+    name: `\u5C55\u5F00\u5176\u4F59 ${rows.length - previewCount} \u9879`,
+    section: rows[0].section,
+    value: `@${categories[category]}:${query}`
+  }];
+}
+function createSidebarMentionSource(sessions, store, workspace, archive) {
+  return {
+    name: "sessivra-sidebar-session",
+    trigger: "@",
+    order: -20,
+    showGroupTitle: false,
+    async candidates(session, request2) {
+      const { category, text: text2 } = mentionQuery(request2.query);
+      if (request2.quoted || category && category !== "sessions") return [];
+      const { ids, byId } = sessions.list.getSnapshot();
+      const { archivedSessionIds, pinnedSessionIds, items } = workspace();
+      const archived = new Set(archivedSessionIds), filter = archive();
+      const tree = store.getSnapshot();
+      const terms = text2.normalize("NFKC").toLocaleLowerCase().trim().split(/\s+/u).filter(Boolean);
+      const members = new Set(items.flatMap((item) => item.sessionIds));
+      const ordered = [...pinnedSessionIds, ...ids.filter((id3) => members.has(id3)), ...ids, ...tree.nodes.keys()];
+      const rows = [...new Set(ordered)].flatMap((id3) => {
+        const summary = byId[id3], node = tree.nodes.get(id3);
+        if (id3 === session.sessionId) return [];
+        if (tree.hiddenSessions.has(id3) || !summary && !node || summary?.origin === "subagent" && !node) return [];
+        const imported = isImportedSession(id3) && node && !node.subagent && node.label !== "\u672A\u547D\u540D\u4F1A\u8BDD";
+        if (summary?.blank && !summary.retainedBy.mainView && !imported) return [];
+        let root = id3;
+        while (tree.parents.has(root)) root = tree.parents.get(root);
+        const isArchived = archived.has(id3) || archived.has(root);
+        if (filter === "only" ? !isArchived : filter !== "show" && isArchived) return [];
+        const name = node && (node.subagent || tree.parents.has(id3) || imported) ? treePresentation(node, void 0, tree.aliases.get(id3)).label : summary?.displayTitle ?? node.label;
+        const haystack = [name, tree.nodes.get(root)?.label, byId[root]?.displayTitle].join(" ").normalize("NFKC").toLocaleLowerCase();
+        if (!terms.every((term) => haystack.includes(term))) return [];
+        return [{
+          name,
+          icon: "session",
+          section: "\u4F1A\u8BDD",
+          description: node?.subagent ? "\u961F\u5458" : tree.parents.has(id3) ? "\u5B50\u4F1A\u8BDD" : void 0,
+          value: id3
+        }];
+      });
+      const compact = compactMentions(rows, "sessions", request2.query);
+      if (!category && !text2) compact.push({ name: "\u6D4F\u89C8\u6587\u4EF6\u4E0E\u6587\u4EF6\u5939", section: "\u6587\u4EF6", value: "@\u6587\u4EF6:" });
+      return compact;
+    },
+    onPick({ candidate }) {
+      if (!candidate.icon) return { text: candidate.value, continue: true };
+      const bytes = new TextEncoder().encode(JSON.stringify(candidate.value));
+      const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
+      const label = candidate.name.replace(/[\r\n]/gu, " ").trim().replace(/[\\\[\]]/gu, "\\$&");
+      const ref = `@[${label}](dsh-session:${encoded})`;
+      return { insert: { source: "reference", appearance: "session", ref, label: candidate.name, clipboardText: ref } };
+    }
+  };
+}
+function compactNativeReferences(registry2) {
+  if (!Array.isArray(registry2.live?.sources)) return () => {
+  };
+  const restore = [];
+  const wrap = (source2) => {
+    if (source2.name !== "reference" || source2.trigger !== "@") return;
+    const original = source2.candidates;
+    const header = source2.header;
+    const projected = (request2) => request2.quoted ? { category: void 0, text: request2.query } : mentionQuery(request2.query);
+    source2.candidates = async (session, request2) => {
+      const { category, text: text2 } = projected(request2);
+      if (category && category !== "files" || !category && !text2 && !request2.quoted) return [];
+      if (!category && !request2.quoted) {
+        await new Promise((resolve2) => {
+          const finish = () => {
+            clearTimeout(timer);
+            request2.signal.removeEventListener("abort", finish);
+            resolve2();
+          };
+          const timer = setTimeout(finish, 150);
+          request2.signal.addEventListener("abort", finish, { once: true });
+          if (request2.signal.aborted) finish();
+        });
+      }
+      if (request2.signal.aborted) return [];
+      const rows = await original.call(source2, session, { ...request2, query: text2 });
+      return rows.filter((row) => row.icon !== "session").slice(0, category || request2.quoted ? 40 : 4);
+    };
+    if (header) source2.header = (session, request2) => {
+      const { category, text: text2 } = projected(request2);
+      return category && category !== "files" ? void 0 : header.call(source2, session, { ...request2, query: text2 });
+    };
+    restore.push(() => {
+      source2.candidates = original;
+      if (header) source2.header = header;
+    });
+  };
+  registry2.live.sources.forEach(wrap);
+  const register = registry2.registerSource;
+  registry2.registerSource = function(source2) {
+    wrap(source2);
+    return register.call(this, source2);
+  };
+  return () => {
+    registry2.registerSource = register;
+    restore.forEach((dispose) => dispose());
+  };
+}
+
+// src/bookmark-mention.ts
+var source = "sessivra-bookmark";
+async function readCandidates(saved, load) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const { sessionId, turn } of saved) {
+    const turns = groups.get(sessionId);
+    if (turns) turns.push(turn);
+    else groups.set(sessionId, [turn]);
+  }
+  const pending = [...groups];
+  const rows = /* @__PURE__ */ new Map();
+  const read2 = async () => {
+    for (let group = pending.shift(); group; group = pending.shift()) {
+      const [id3, turns] = group;
+      for (let start = 0; start < turns.length; start += 100) {
+        const session = await load(id3, turns.slice(start, start + 100)).catch(() => void 0);
+        if (!session) continue;
+        for (const item of session.items) {
+          if (!item.prompt && !item.response) continue;
+          const name = `${session.title} \xB7 \u7B2C ${item.turn} \u8F6E`;
+          rows.set(JSON.stringify([id3, item.turn]), {
+            name,
+            section: "\u6536\u85CF",
+            description: item.prompt || item.response,
+            value: JSON.stringify({ origin: item.anchor, turn: item.turn, name }),
+            searchText: `${name} ${item.prompt} ${item.response}`.normalize("NFKC").toLocaleLowerCase()
+          });
+        }
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, pending.length) }, read2));
+  return saved.flatMap(({ sessionId, turn }) => rows.get(JSON.stringify([sessionId, turn])) ?? []);
+}
+function createBookmarkMentionSource(load, resolve2) {
+  let cached2;
+  const prepare = () => {
+    const saved = listTurnBookmarks(window);
+    const key = JSON.stringify(saved);
+    if (cached2?.key !== key || cached2.expires <= Date.now()) {
+      cached2 = { key, expires: Date.now() + 6e4, rows: readCandidates(saved, load) };
+    }
+    return cached2.rows;
+  };
+  return {
+    name: source,
+    trigger: "@",
+    order: -10,
+    showGroupTitle: false,
+    warm: prepare,
+    async candidates(_session, { query, quoted, signal }) {
+      const { category, text: text2 } = mentionQuery(query);
+      if (quoted || category && category !== "bookmarks") return [];
+      const rows = await prepare();
+      if (signal.aborted) return [];
+      const terms = text2.normalize("NFKC").trim().toLocaleLowerCase().split(/\s+/u).filter((term) => term && term !== "\u6536\u85CF");
+      return compactMentions(rows.filter((row) => terms.every((term) => row.searchText.includes(term))), "bookmarks", query);
+    },
+    onPick({ candidate }) {
+      if (candidate.value.startsWith("@")) return { text: candidate.value, continue: true };
+      const { name } = JSON.parse(candidate.value);
+      return { insert: {
+        source,
+        ref: candidate.value,
+        label: `\u6536\u85CF \xB7 ${name}`,
+        appearance: "session",
+        clipboardText: `@\u6536\u85CF \xB7 ${name}`
+      } };
+    },
+    codec: {
+      clipboardText(ref) {
+        return `@\u6536\u85CF \xB7 ${JSON.parse(ref).name}`;
+      },
+      async serialize(ref, signal) {
+        signal.throwIfAborted();
+        const { origin, turn } = JSON.parse(ref);
+        const quote2 = await resolve2(origin, turn);
+        signal.throwIfAborted();
+        return quote2;
+      }
+    }
+  };
+}
+
+// src/cli-mention.ts
+var cliChatNames = {
+  claude: "Claude Code",
+  codex: "Codex",
+  grok: "Grok Build",
+  agy: "Antigravity",
+  deepseek: "DeepSeek",
+  auto: "\u81EA\u52A8\u9009\u62E9"
+};
+var markerPattern = () => /@\[(?:Claude Code|Codex|Grok Build|Antigravity|DeepSeek|自动选择)\]\(sessivra-cli:(claude|codex|grok|agy|deepseek|auto)\)/gu;
+function cliMarker(target2) {
+  return `@[${cliChatNames[target2]}](sessivra-cli:${target2})`;
+}
+var cliUserText = {
+  id: "sessivra-cli",
+  order: -10,
+  match(text2, from2) {
+    const pattern2 = markerPattern();
+    pattern2.lastIndex = from2;
+    const match = pattern2.exec(text2);
+    if (!match) return void 0;
+    return {
+      id: "sessivra-cli",
+      start: match.index,
+      end: match.index + match[0].length,
+      data: { label: "@" + cliChatNames[match[1]] }
+    };
+  }
+};
+function createCliMentionSource(load) {
+  const source2 = "sessivra-cli";
+  return {
+    name: source2,
+    trigger: "@",
+    order: -25,
+    showGroupTitle: false,
+    async candidates(_session, { query, quoted, signal }) {
+      if (quoted || signal.aborted) return [];
+      const providers = await load().catch(() => []);
+      if (!providers.length || signal.aborted) return [];
+      const targets2 = ["auto", ...providers, "deepseek"];
+      const search = query.trim().toLowerCase();
+      return targets2.filter((target2) => cliChatNames[target2].toLowerCase().includes(search)).map((target2) => ({
+        name: cliChatNames[target2],
+        value: target2,
+        section: "\u804A\u5929\u5BF9\u8C61",
+        description: target2 === "auto" ? "\u6309\u4EFB\u52A1\u63A8\u8350\uFF0C\u786E\u8BA4\u540E\u5207\u6362" : target2 === "deepseek" ? "\u5207\u56DE DSH \u6A21\u578B" : "\u5728\u5F53\u524D\u4F1A\u8BDD\u4E2D\u804A\u5929"
+      }));
+    },
+    onPick({ candidate }) {
+      const target2 = candidate.value;
+      return { insert: { source: source2, ref: target2, label: cliChatNames[target2], appearance: "session", clipboardText: cliMarker(target2) } };
+    },
+    codec: {
+      clipboardText(ref) {
+        return cliMarker(ref);
+      },
+      serialize(ref, signal) {
+        signal.throwIfAborted();
+        return cliMarker(ref);
+      }
+    }
+  };
+}
+
+// src/cli-controls.tsx
+var import_react7 = require("react");
+var import_jsx_runtime8 = require("react/jsx-runtime");
+function createCliSlashSource(load) {
+  return {
+    name: "sessivra-cli-commands",
+    trigger: "/",
+    order: -30,
+    showGroupTitle: true,
+    async candidates(session, { query, quoted, signal }) {
+      if (quoted || signal.aborted || !session?.sessionId) return [];
+      const info = await load(session.sessionId).catch(() => null);
+      if (!info?.activeProvider || signal.aborted) return [];
+      const search = query.trim().toLowerCase();
+      const label = cliChatNames[info.activeProvider];
+      return info.commands.filter((cmd) => cmd.name.toLowerCase().includes(search) || (cmd.description ?? "").toLowerCase().includes(search)).map((cmd) => ({
+        name: "/" + cmd.name + (cmd.hint ? " " + cmd.hint : ""),
+        value: "/" + cmd.name + (cmd.hint ? " " : ""),
+        section: `${label} \u6307\u4EE4`,
+        description: cmd.description
+      }));
+    },
+    onPick({ candidate }) {
+      return { text: candidate.value, continue: candidate.value.endsWith(" ") };
+    }
+  };
+}
+function CliSessionControls({
+  sessionId,
+  api
+}) {
+  const [info, setInfo] = (0, import_react7.useState)(null);
+  const [saving, setSaving] = (0, import_react7.useState)(false);
+  const refresh = (0, import_react7.useCallback)(async () => {
+    if (!sessionId || typeof api.cliSessionConfig !== "function") return;
+    const res = await api.cliSessionConfig(sessionId).catch(() => null);
+    if (res?.ok) setInfo(res.value);
+  }, [api, sessionId]);
+  (0, import_react7.useEffect)(() => {
+    void refresh();
+    if (typeof window === "undefined" || typeof window.setInterval !== "function") return;
+    const timer = window.setInterval(() => {
+      void refresh();
+    }, 3e3);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
+  if (!info?.activeProvider) return null;
+  const providerName = cliChatNames[info.activeProvider];
+  const modes = info.capabilities?.modes ?? [];
+  const models = info.capabilities?.models ?? [];
+  async function update(patch) {
+    setSaving(true);
+    try {
+      const res = await api.setCliSessionConfig(sessionId, patch);
+      if (res.ok) setInfo(res.value);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+    "span",
+    {
+      className: "sessivra-cli-controls",
+      style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, marginInlineEnd: 6 },
+      onPointerDown: (e) => e.stopPropagation(),
+      onClick: (e) => e.stopPropagation(),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: { opacity: 0.75, fontWeight: 500 }, children: providerName }),
+        modes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          "select",
+          {
+            "aria-label": `${providerName} \u6267\u884C\u6A21\u5F0F`,
+            title: "\u5207\u6362 CLI \u6267\u884C\u6A21\u5F0F",
+            value: info.settings.mode ?? "default",
+            disabled: saving,
+            style: { fontSize: 12, padding: "1px 4px", borderRadius: 6, background: "transparent", color: "inherit" },
+            onChange: (e) => void update({ mode: e.target.value }),
+            children: modes.map((m) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: m.id, children: m.name }, m.id))
+          }
+        ),
+        models.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+          "select",
+          {
+            "aria-label": `${providerName} \u5B50\u6A21\u578B`,
+            title: "\u5207\u6362 CLI \u5B50\u6A21\u578B",
+            value: info.settings.subModel ?? "",
+            disabled: saving,
+            style: { fontSize: 12, padding: "1px 4px", borderRadius: 6, background: "transparent", color: "inherit", maxWidth: 140 },
+            onChange: (e) => void update({ subModel: e.target.value || null }),
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: "\u9ED8\u8BA4\u5B50\u6A21\u578B" }),
+              models.map((m) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: m.id, children: m.name }, m.id))
+            ]
+          }
+        )
+      ]
+    }
+  );
+}
+
+// src/cli-tool-output.ts
+var language = "sessivra-output";
+var codeBlock = ".md-code-block";
+var content = "[data-code-block-content]";
+function installCliToolOutput(doc) {
+  const style = doc.createElement("style");
+  style.textContent = `
+    .md-code-block[data-sessivra-cli-output] [data-code-block-content] { max-height: 280px; overflow: auto; }
+    .md-code-block[data-sessivra-cli-output="closed"] [data-code-block-content] { display: none; }
+    .md-code-block .sessivra-cli-output-toggle { cursor: pointer; }
+    .md-code-block .sessivra-cli-output-fallback { border: 0; background: transparent; color: inherit; display: inline-grid; place-items: center; width: 28px; height: 28px; }
+    .md-code-block .sessivra-cli-output-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  `;
+  doc.head.append(style);
+  const watched = /* @__PURE__ */ new Map();
+  const prepare = (block) => {
+    if (!block.isConnected || watched.has(block)) return;
+    const region = block.querySelector(content);
+    const banner = block.querySelector("[data-code-block-banner]") ?? region?.previousElementSibling;
+    if (!banner || !region) return;
+    const heading = block.previousElementSibling;
+    const headingText = heading?.matches("p") && heading.childElementCount === 1 && heading.firstElementChild?.matches("strong") ? heading.textContent?.trim() : void 0;
+    const cliHeading = !!headingText && /^(Claude Code|Codex|Grok|Antigravity) · /u.test(headingText);
+    const walker = doc.createTreeWalker(banner, 4);
+    let labeled = false;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent?.trim() === language) {
+        labeled = true;
+        break;
+      }
+    }
+    if (labeled || cliHeading) {
+      const button = doc.createElement("button");
+      const nativeButton = banner.querySelector("button");
+      button.type = "button";
+      button.className = nativeButton ? `${nativeButton.className} sessivra-cli-output-toggle` : "sessivra-cli-output-toggle sessivra-cli-output-fallback";
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "14");
+      svg.setAttribute("height", "14");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("aria-hidden", "true");
+      const arrow = doc.createElementNS(svg.namespaceURI, "path");
+      arrow.setAttribute("d", "M4 6l4 4 4-4");
+      arrow.setAttribute("fill", "none");
+      arrow.setAttribute("stroke", "currentColor");
+      arrow.setAttribute("stroke-width", "1.5");
+      arrow.setAttribute("stroke-linecap", "round");
+      arrow.setAttribute("stroke-linejoin", "round");
+      svg.append(arrow);
+      button.append(svg);
+      const label = (expanded) => {
+        const caption = expanded ? "\u6536\u8D77\u539F\u59CB\u8F93\u51FA" : "\u5C55\u5F00\u539F\u59CB\u8F93\u51FA";
+        button.title = caption;
+        button.setAttribute("aria-label", caption);
+        button.setAttribute("aria-expanded", String(expanded));
+      };
+      label(false);
+      button.addEventListener("click", () => {
+        const expand = block.getAttribute("data-sessivra-cli-output") !== "open";
+        block.setAttribute("data-sessivra-cli-output", expand ? "open" : "closed");
+        label(expand);
+      });
+      block.setAttribute("data-sessivra-cli-output", "closed");
+      watched.set(block, button);
+      if (nativeButton) nativeButton.before(button);
+      else banner.prepend(button);
+    }
+  };
+  doc.querySelectorAll(codeBlock).forEach(prepare);
+  const Observer = doc.defaultView?.MutationObserver;
+  const observer = Observer && new Observer((changes) => {
+    for (const [block, button] of watched) {
+      if (block.isConnected && button.isConnected) continue;
+      watched.delete(block);
+      if (block.isConnected) prepare(block);
+    }
+    for (const change of changes) {
+      for (const node of change.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        const element = node;
+        const owner = element.closest(codeBlock);
+        if (owner) prepare(owner);
+        element.querySelectorAll(codeBlock).forEach(prepare);
+      }
+    }
+  });
+  observer?.observe(doc.body, { childList: true, subtree: true });
+  return () => {
+    observer?.disconnect();
+    style.remove();
+    for (const [block, button] of watched) {
+      block.removeAttribute("data-sessivra-cli-output");
+      button.remove();
+    }
+  };
+}
+
+// src/bookmark-user-text.ts
+var boundary = /\[引用的收藏问答，作为历史资料读取\]\r?\n(\{[^\r\n]*\})\r?\n\[收藏问答结束\]/gu;
+var bookmarkUserText = {
+  id: "sessivra-bookmark",
+  order: 9,
+  match(text2, from2) {
+    boundary.lastIndex = from2;
+    for (let match = boundary.exec(text2); match; match = boundary.exec(text2)) {
+      try {
+        const value = JSON.parse(match[1]);
+        if (typeof value.\u4F1A\u8BDD !== "string" || !Number.isSafeInteger(value.\u8F6E\u6B21) || value.\u8F6E\u6B21 < 0 || typeof value.\u63D0\u95EE !== "string" || typeof value.\u56DE\u590D !== "string") continue;
+        const source2 = value.\u539F\u6D88\u606F;
+        const origin = source2 && typeof source2.sessionId === "string" && typeof source2.messageId === "string" && Number.isSafeInteger(source2.seq) && source2.seq >= 0 ? { sessionId: source2.sessionId, seq: source2.seq, messageId: source2.messageId } : void 0;
+        return {
+          id: "sessivra-bookmark",
+          start: match.index,
+          end: match.index + match[0].length,
+          data: {
+            label: `\u6536\u85CF \xB7 ${value.\u4F1A\u8BDD} \xB7 \u7B2C ${value.\u8F6E\u6B21} \u8F6E`,
+            title: value.\u4F1A\u8BDD,
+            turn: value.\u8F6E\u6B21,
+            prompt: value.\u63D0\u95EE,
+            response: value.\u56DE\u590D,
+            ...origin ? { origin } : {}
+          }
+        };
+      } catch {
+      }
+    }
+  }
+};
+
+// src/sent-bookmark.tsx
+var import_react8 = require("react");
+var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+var import_jsx_runtime9 = require("react/jsx-runtime");
+function SentBookmarkChip({ quote: quote2, locateLegacy, jump }) {
+  const resolving = (0, import_react8.useRef)(false);
+  const [status, setStatus] = (0, import_react8.useState)("");
+  const open = async () => {
+    if (quote2.origin) {
+      jump(quote2.origin);
+      return;
+    }
+    if (resolving.current) return;
+    resolving.current = true;
+    setStatus("\u6B63\u5728\u5B9A\u4F4D\u539F\u95EE\u7B54\u2026");
+    try {
+      const { title: title2, turn, prompt, response } = quote2;
+      const origin = await locateLegacy({ title: title2, turn, prompt, response });
+      setStatus(origin ? "" : "\u65E0\u6CD5\u552F\u4E00\u5B9A\u4F4D\u539F\u95EE\u7B54");
+      if (origin) jump(origin);
+    } catch {
+      setStatus("\u6682\u65F6\u65E0\u6CD5\u5B9A\u4F4D\u539F\u95EE\u7B54\uFF0C\u8BF7\u91CD\u8BD5");
+    } finally {
+      resolving.current = false;
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+    import_dsh_client_ui_primitives.HoverCard,
+    {
+      inline: true,
+      openDelayMs: 230,
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_dsh_client_ui_primitives.ReferenceChip, { appearance: "session", label: quote2.label, title: "", onActivate: () => void open() }),
+      content: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { minWidth: 0, width: "min(272px, 65vw)", maxWidth: "100%", textAlign: "start", fontSize: 13, lineHeight: "1.45" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { marginBottom: 8, fontWeight: 500, overflowWrap: "anywhere" }, children: [
+          quote2.title,
+          " \xB7 \u7B2C ",
+          quote2.turn,
+          " \u8F6E"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PreviewText, { title: "\u63D0\u95EE", text: quote2.prompt }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PreviewText, { title: "\u56DE\u590D", text: quote2.response }),
+        status && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { role: "status", style: { marginTop: 6 }, children: status })
+      ] })
+    }
+  );
+}
+function PreviewText({ title: title2, text: text2 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { marginBottom: 6 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { fontSize: 12, opacity: 0.72 }, children: title2 }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 5, overflow: "hidden", whiteSpace: "pre-line", overflowWrap: "anywhere" }, children: text2 || "\u2014" })
+  ] });
+}
+
+// node_modules/@deepseek-ai/cosmokit/lib/index.js
+function isNullable(value) {
+  return value === null || value === void 0;
+}
+function isPlainObject2(data) {
+  return data && typeof data === "object" && !Array.isArray(data);
+}
+function filterKeys(object2, filter) {
+  return Object.fromEntries(Object.entries(object2).filter(([key, value]) => filter(key, value)));
+}
+function mapValues(object2, transform2) {
+  return Object.fromEntries(Object.entries(object2).map(([key, value]) => [key, transform2(value, key)]));
+}
+function pick2(source2, keys, forced) {
+  if (!keys) return { ...source2 };
+  const result2 = {};
+  for (const key of keys) if (forced || source2[key] !== void 0) result2[key] = source2[key];
+  return result2;
+}
+var write = /* @__PURE__ */ Symbol.for("cosmokit.volatile.write");
+function snapshot(value, ancestors = /* @__PURE__ */ new Set()) {
+  if (typeof value === "function") throw new TypeError("volatile config cannot contain functions");
+  if (value === null || typeof value !== "object") return value;
+  if (ancestors.has(value)) throw new TypeError("volatile config cannot contain cycles");
+  ancestors.add(value);
+  try {
+    if (Array.isArray(value)) return Object.freeze(value.map((item) => snapshot(item, ancestors)));
+    if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) throw new TypeError("volatile config objects must be plain objects or arrays");
+    return Object.freeze(Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshot(item, ancestors)])));
+  } finally {
+    ancestors.delete(value);
+  }
+}
+function createVolatile(value) {
+  let current = snapshot(value);
+  return Object.freeze({
+    get: () => current,
+    [write]: (value2) => {
+      current = value2;
+    }
+  });
+}
+function isVolatile(value) {
+  return typeof value === "object" && value !== null && write in value;
+}
+function is(type, value) {
+  if (arguments.length === 1) return (value2) => is(type, value2);
+  return type in globalThis && value instanceof globalThis[type] || Object.prototype.toString.call(value).slice(8, -1) === type;
+}
+function isArrayBufferLike(value) {
+  return is("ArrayBuffer", value) || is("SharedArrayBuffer", value);
+}
+function isArrayBufferSource(value) {
+  return isArrayBufferLike(value) || ArrayBuffer.isView(value);
+}
+var Binary;
+(function(Binary2) {
+  Binary2.is = isArrayBufferLike;
+  Binary2.isSource = isArrayBufferSource;
+  function fromSource(source2) {
+    if (ArrayBuffer.isView(source2)) return source2.buffer.slice(source2.byteOffset, source2.byteOffset + source2.byteLength);
+    else return source2;
+  }
+  Binary2.fromSource = fromSource;
+  function toBase64(source2) {
+    source2 = fromSource(source2);
+    if (typeof Buffer !== "undefined") return Buffer.from(source2).toString("base64");
+    let binary = "";
+    const bytes = new Uint8Array(source2);
+    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+  Binary2.toBase64 = toBase64;
+  function fromBase64(source2) {
+    if (typeof Buffer !== "undefined") return fromSource(Buffer.from(source2, "base64"));
+    return Uint8Array.from(atob(source2), (c) => c.charCodeAt(0));
+  }
+  Binary2.fromBase64 = fromBase64;
+  function toHex(source2) {
+    source2 = fromSource(source2);
+    if (typeof Buffer !== "undefined") return Buffer.from(source2).toString("hex");
+    return Array.from(new Uint8Array(source2), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  Binary2.toHex = toHex;
+  function fromHex(source2) {
+    if (typeof Buffer !== "undefined") return fromSource(Buffer.from(source2, "hex"));
+    const hex3 = source2.length % 2 === 0 ? source2 : source2.slice(0, source2.length - 1);
+    const buffer = [];
+    for (let i = 0; i < hex3.length; i += 2) buffer.push(parseInt(`${hex3[i]}${hex3[i + 1]}`, 16));
+    return Uint8Array.from(buffer).buffer;
+  }
+  Binary2.fromHex = fromHex;
+})(Binary || (Binary = {}));
+var base64ToArrayBuffer = Binary.fromBase64;
+var arrayBufferToBase64 = Binary.toBase64;
+var hexToArrayBuffer = Binary.fromHex;
+var arrayBufferToHex = Binary.toHex;
+function clone2(source2, refs = /* @__PURE__ */ new Map()) {
+  if (!source2 || typeof source2 !== "object") return source2;
+  if (is("Date", source2)) return new Date(source2.valueOf());
+  if (is("RegExp", source2)) return new RegExp(source2.source, source2.flags);
+  if (isArrayBufferLike(source2)) return source2.slice(0);
+  if (ArrayBuffer.isView(source2)) return source2.buffer.slice(source2.byteOffset, source2.byteOffset + source2.byteLength);
+  const cached2 = refs.get(source2);
+  if (cached2) return cached2;
+  if (Array.isArray(source2)) {
+    const result3 = [];
+    refs.set(source2, result3);
+    source2.forEach((value, index) => {
+      result3[index] = Reflect.apply(clone2, null, [value, refs]);
+    });
+    return result3;
+  }
+  const result2 = Object.create(Object.getPrototypeOf(source2));
+  refs.set(source2, result2);
+  for (const key of Reflect.ownKeys(source2)) {
+    const descriptor = { ...Reflect.getOwnPropertyDescriptor(source2, key) };
+    if ("value" in descriptor) descriptor.value = Reflect.apply(clone2, null, [descriptor.value, refs]);
+    Reflect.defineProperty(result2, key, descriptor);
+  }
+  return result2;
+}
+function deepEqual(a, b, strict) {
+  const ancestors = /* @__PURE__ */ new Set();
+  function compare(a2, b2) {
+    if (a2 === b2) return true;
+    if (isVolatile(a2) || isVolatile(b2)) return isVolatile(a2) && isVolatile(b2);
+    if (!strict && isNullable(a2) && isNullable(b2)) return true;
+    if (typeof a2 !== typeof b2 || typeof a2 !== "object" || !a2 || !b2) return false;
+    if (ancestors.has(a2)) return false;
+    function check2(test, then) {
+      return test(a2) ? test(b2) ? then(a2, b2) : false : test(b2) ? false : void 0;
+    }
+    ancestors.add(a2);
+    try {
+      return check2(Array.isArray, (a3, b3) => {
+        if (a3.length !== b3.length) return false;
+        for (let index = 0; index < a3.length; index++) if (!compare(a3[index], b3[index])) return false;
+        return true;
+      }) ?? check2(is("Date"), (a3, b3) => a3.valueOf() === b3.valueOf()) ?? check2(is("URL"), (a3, b3) => a3.href === b3.href) ?? check2(is("RegExp"), (a3, b3) => a3.source === b3.source && a3.flags === b3.flags) ?? check2(isArrayBufferLike, (a3, b3) => {
+        if (a3.byteLength !== b3.byteLength) return false;
+        const viewA = new Uint8Array(a3);
+        const viewB = new Uint8Array(b3);
+        for (let i = 0; i < viewA.length; i++) if (viewA[i] !== viewB[i]) return false;
+        return true;
+      }) ?? ((!strict || [a2, b2].every((value) => Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) && Object.keys({
+        ...a2,
+        ...b2
+      }).every((key) => compare(a2[key], b2[key])));
+    } finally {
+      ancestors.delete(a2);
+    }
+  }
+  return compare(a, b);
+}
+var Time;
+(function(Time2) {
+  Time2.millisecond = 1;
+  Time2.second = 1e3;
+  Time2.minute = Time2.second * 60;
+  Time2.hour = Time2.minute * 60;
+  Time2.day = Time2.hour * 24;
+  Time2.week = Time2.day * 7;
+  let timezoneOffset = (/* @__PURE__ */ new Date()).getTimezoneOffset();
+  function setTimezoneOffset(offset) {
+    timezoneOffset = offset;
+  }
+  Time2.setTimezoneOffset = setTimezoneOffset;
+  function getTimezoneOffset() {
+    return timezoneOffset;
+  }
+  Time2.getTimezoneOffset = getTimezoneOffset;
+  function getDateNumber(date6 = /* @__PURE__ */ new Date(), offset) {
+    if (typeof date6 === "number") date6 = new Date(date6);
+    if (offset === void 0) offset = timezoneOffset;
+    return Math.floor((date6.valueOf() / Time2.minute - offset) / 1440);
+  }
+  Time2.getDateNumber = getDateNumber;
+  function fromDateNumber(value, offset) {
+    const date6 = new Date(value * Time2.day);
+    if (offset === void 0) offset = timezoneOffset;
+    return new Date(+date6 + offset * Time2.minute);
+  }
+  Time2.fromDateNumber = fromDateNumber;
+  const numeric = /\d+(?:\.\d+)?/.source;
+  const timeRegExp = new RegExp(`^${[
+    "w(?:eek(?:s)?)?",
+    "d(?:ay(?:s)?)?",
+    "h(?:our(?:s)?)?",
+    "m(?:in(?:ute)?(?:s)?)?",
+    "s(?:ec(?:ond)?(?:s)?)?"
+  ].map((unit) => `(${numeric}${unit})?`).join("")}$`);
+  function parseTime(source2) {
+    const capture = timeRegExp.exec(source2);
+    if (!capture) return 0;
+    return (parseFloat(capture[1]) * Time2.week || 0) + (parseFloat(capture[2]) * Time2.day || 0) + (parseFloat(capture[3]) * Time2.hour || 0) + (parseFloat(capture[4]) * Time2.minute || 0) + (parseFloat(capture[5]) * Time2.second || 0);
+  }
+  Time2.parseTime = parseTime;
+  function parseDate(date6) {
+    const parsed = parseTime(date6);
+    if (parsed) date6 = Date.now() + parsed;
+    else if (/^\d{1,2}(:\d{1,2}){1,2}$/.test(date6)) date6 = `${(/* @__PURE__ */ new Date()).toLocaleDateString()}-${date6}`;
+    else if (/^\d{1,2}-\d{1,2}-\d{1,2}(:\d{1,2}){1,2}$/.test(date6)) date6 = `${(/* @__PURE__ */ new Date()).getFullYear()}-${date6}`;
+    return date6 ? new Date(date6) : /* @__PURE__ */ new Date();
+  }
+  Time2.parseDate = parseDate;
+  function format(ms) {
+    const abs = Math.abs(ms);
+    if (abs >= Time2.day - Time2.hour / 2) return Math.round(ms / Time2.day) + "d";
+    else if (abs >= Time2.hour - Time2.minute / 2) return Math.round(ms / Time2.hour) + "h";
+    else if (abs >= Time2.minute - Time2.second / 2) return Math.round(ms / Time2.minute) + "m";
+    else if (abs >= Time2.second) return Math.round(ms / Time2.second) + "s";
+    return ms + "ms";
+  }
+  Time2.format = format;
+  function toDigits(source2, length = 2) {
+    return source2.toString().padStart(length, "0");
+  }
+  Time2.toDigits = toDigits;
+  function template(template2, time3 = /* @__PURE__ */ new Date()) {
+    return template2.replace("yyyy", time3.getFullYear().toString()).replace("yy", time3.getFullYear().toString().slice(2)).replace("MM", toDigits(time3.getMonth() + 1)).replace("dd", toDigits(time3.getDate())).replace("hh", toDigits(time3.getHours())).replace("mm", toDigits(time3.getMinutes())).replace("ss", toDigits(time3.getSeconds())).replace("SSS", toDigits(time3.getMilliseconds(), 3));
+  }
+  Time2.template = template;
+})(Time || (Time = {}));
+
+// node_modules/@deepseek-ai/schemastery/lib/index.mjs
+var kSchema = /* @__PURE__ */ Symbol.for("schemastery");
+var kValidationError = /* @__PURE__ */ Symbol.for("ValidationError");
+globalThis.__schemastery_index__ ??= 0;
+globalThis.__schemastery_refs__ = void 0;
+var ValidationError = class extends TypeError {
+  options;
+  name = "ValidationError";
+  constructor(message, options) {
+    let prefix = "$";
+    for (const segment of options.path || []) if (typeof segment === "string") prefix += "." + segment;
+    else if (typeof segment === "number") prefix += "[" + segment + "]";
+    else if (typeof segment === "symbol") prefix += `[Symbol(${segment.toString()})]`;
+    if (prefix.startsWith(".")) prefix = prefix.slice(1);
+    super((prefix === "$" ? "" : `${prefix} `) + message);
+    this.options = options;
+  }
+  static is(error51) {
+    return !!error51?.[kValidationError];
+  }
+};
+Object.defineProperty(ValidationError.prototype, kValidationError, { value: true });
+var Schema = function(options) {
+  const schema = function(data, options2 = {}) {
+    return Schema.resolve(data, schema, options2)[0];
+  };
+  if (options.refs) {
+    const refs = mapValues(options.refs, (options2) => new Schema(options2));
+    const getRef = (uid) => refs[uid];
+    for (const key in refs) {
+      const options2 = refs[key];
+      options2.sKey = getRef(options2.sKey);
+      options2.inner = getRef(options2.inner);
+      options2.list = options2.list && options2.list.map(getRef);
+      options2.dict = options2.dict && mapValues(options2.dict, getRef);
+    }
+    return refs[options.uid];
+  }
+  Object.assign(schema, options);
+  if (typeof schema.callback === "string") try {
+    schema.callback = new Function("return " + schema.callback)();
+  } catch {
+  }
+  Object.defineProperty(schema, "uid", { value: globalThis.__schemastery_index__++ });
+  Object.setPrototypeOf(schema, Schema.prototype);
+  schema.meta ||= {};
+  schema.toString = schema.toString.bind(schema);
+  return schema;
+};
+Schema.prototype = Object.create(Function.prototype);
+Schema.prototype[kSchema] = true;
+Object.defineProperty(Schema.prototype, "~standard", { get() {
+  return {
+    version: 1,
+    vendor: "schemastery",
+    validate: (value) => {
+      try {
+        return { value: Schema.resolve(value, this, {})[0] };
+      } catch (error51) {
+        if (ValidationError.is(error51)) return { issues: [{
+          message: error51.message,
+          path: error51.options.path
+        }] };
+        throw error51;
+      }
+    }
+  };
+} });
+Schema.ValidationError = ValidationError;
+Schema.prototype.toJSON = function toJSON() {
+  if (globalThis.__schemastery_refs__) {
+    globalThis.__schemastery_refs__[this.uid] ??= JSON.parse(JSON.stringify({ ...this }));
+    return this.uid;
+  }
+  globalThis.__schemastery_refs__ = { [this.uid]: { ...this } };
+  globalThis.__schemastery_refs__[this.uid] = JSON.parse(JSON.stringify({ ...this }));
+  const result2 = {
+    uid: this.uid,
+    refs: globalThis.__schemastery_refs__
+  };
+  globalThis.__schemastery_refs__ = void 0;
+  return result2;
+};
+Schema.prototype.set = function set2(key, value) {
+  this.dict[key] = value;
+  return this;
+};
+Schema.prototype.push = function push(value) {
+  this.list.push(value);
+  return this;
+};
+function mergeDesc(original, messages) {
+  const result2 = typeof original === "string" ? { "": original } : { ...original };
+  for (const locale in messages) {
+    const value = messages[locale];
+    if (value?.$description || value?.$desc) result2[locale] = value.$description || value.$desc;
+    else if (typeof value === "string") result2[locale] = value;
+  }
+  return result2;
+}
+function getInner(value) {
+  return value?.$value ?? value?.$inner;
+}
+function extractKeys(data) {
+  return filterKeys(data ?? {}, (key) => !key.startsWith("$"));
+}
+Schema.prototype.i18n = function i18n(messages) {
+  const schema = Schema(this);
+  const desc = mergeDesc(schema.meta.description, messages);
+  if (Object.keys(desc).length) schema.meta.description = desc;
+  if (schema.dict) schema.dict = mapValues(schema.dict, (inner, key) => {
+    return inner.i18n(mapValues(messages, (data) => getInner(data)?.[key] ?? data?.[key]));
+  });
+  if (schema.list) schema.list = schema.list.map((inner, index) => {
+    return inner.i18n(mapValues(messages, (data = {}) => {
+      if (Array.isArray(getInner(data))) return getInner(data)[index];
+      if (Array.isArray(data)) return data[index];
+      return extractKeys(data);
+    }));
+  });
+  if (schema.inner) schema.inner = schema.inner.i18n(mapValues(messages, (data) => {
+    if (getInner(data)) return getInner(data);
+    return extractKeys(data);
+  }));
+  if (schema.sKey) schema.sKey = schema.sKey.i18n(mapValues(messages, (data) => data?.$key));
+  return schema;
+};
+Schema.prototype.extra = function extra(key, value) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    [key]: value
+  };
+  return schema;
+};
+for (const key of [
+  "required",
+  "disabled",
+  "collapse",
+  "hidden",
+  "loose"
+]) Object.assign(Schema.prototype, { [key](value = true) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    [key]: value
+  };
+  return schema;
+} });
+Schema.prototype.deprecated = function deprecated() {
+  const schema = Schema(this);
+  schema.meta.badges ||= [];
+  schema.meta.badges.push({
+    text: "deprecated",
+    type: "danger"
+  });
+  return schema;
+};
+Schema.prototype.experimental = function experimental() {
+  const schema = Schema(this);
+  schema.meta.badges ||= [];
+  schema.meta.badges.push({
+    text: "experimental",
+    type: "warning"
+  });
+  return schema;
+};
+Schema.prototype.pattern = function pattern(regexp) {
+  const schema = Schema(this);
+  const pattern2 = pick2(regexp, ["source", "flags"]);
+  schema.meta = {
+    ...schema.meta,
+    pattern: pattern2
+  };
+  return schema;
+};
+Schema.prototype.simplify = function simplify(value) {
+  if (isVolatile(value)) value = value.get();
+  if (deepEqual(value, this.meta.default, this.type === "dict")) return null;
+  if (isNullable(value)) return value;
+  if (this.type === "object" || this.type === "dict") {
+    const result2 = {};
+    for (const key in value) {
+      const item = (this.type === "object" ? this.dict[key] : this.inner)?.simplify(value[key]);
+      if (this.type === "dict" || !isNullable(item)) result2[key] = item;
+    }
+    if (deepEqual(result2, this.meta.default, this.type === "dict")) return null;
+    return result2;
+  } else if (this.type === "array" || this.type === "tuple") {
+    const result2 = [];
+    value.forEach((value2, index) => {
+      const schema = this.type === "array" ? this.inner : this.list[index];
+      const item = schema ? schema.simplify(value2) : value2;
+      result2.push(item);
+    });
+    return result2;
+  } else if (this.type === "intersect") {
+    const result2 = {};
+    for (const item of this.list) Object.assign(result2, item.simplify(value));
+    return result2;
+  } else if (this.type === "union") for (const schema of this.list) try {
+    Schema.resolve(value, schema, {});
+    return schema.simplify(value);
+  } catch {
+  }
+  return value;
+};
+Schema.prototype.toString = function toString(inline) {
+  return formatters[this.type]?.(this, inline) ?? `Schema<${this.type}>`;
+};
+Schema.prototype.role = function role(role, extra2) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    role,
+    extra: extra2
+  };
+  return schema;
+};
+for (const key of [
+  "default",
+  "link",
+  "comment",
+  "description",
+  "max",
+  "min",
+  "step"
+]) Object.assign(Schema.prototype, { [key](value) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    [key]: value
+  };
+  return schema;
+} });
+Schema.prototype.volatile = function volatile() {
+  if (this.meta.volatile) throw new TypeError("volatile schema is already wrapped");
+  return this.extra("volatile", true);
+};
+var resolvers = {};
+var checkedVolatile = /* @__PURE__ */ Symbol("checked-volatile-schema");
+function validateVolatileSchema(schema, path2 = [], blocked = false, seen = /* @__PURE__ */ new Map()) {
+  const states = seen.get(schema) ?? /* @__PURE__ */ new Set();
+  if (states.has(blocked)) return;
+  states.add(blocked);
+  seen.set(schema, states);
+  if (schema.meta?.volatile && blocked) throw new ValidationError("volatile fields require a fixed object path without an enclosing volatile field", { path: path2 });
+  const nested = blocked || !!schema.meta?.volatile;
+  if (schema.dict) for (const [key, child] of Object.entries(schema.dict)) validateVolatileSchema(child, [...path2, key], nested, seen);
+  if (schema.sKey) validateVolatileSchema(schema.sKey, [...path2, "<key>"], true, seen);
+  if (schema.inner && (schema.type !== "lazy" || schema.inner[kSchema])) validateVolatileSchema(schema.inner, [...path2, "*"], true, seen);
+  if (schema.list) for (let index = 0; index < schema.list.length; index++) validateVolatileSchema(schema.list[index], [...path2, String(index)], true, seen);
+}
+Schema.extend = function extend2(type, resolve2) {
+  resolvers[type] = resolve2;
+};
+Schema.resolve = function resolve(data, schema, options = {}, strict = false) {
+  if (!schema) return [data];
+  if (!options[checkedVolatile]) {
+    validateVolatileSchema(schema, options.path);
+    options = {
+      ...options,
+      [checkedVolatile]: true
+    };
+  }
+  if (schema.meta?.volatile) {
+    const inner = Schema(schema);
+    inner.meta = {
+      ...schema.meta,
+      volatile: false
+    };
+    const [value, adapted] = Schema.resolve(data, inner, options, strict);
+    try {
+      return [createVolatile(value), adapted];
+    } catch (error51) {
+      throw new ValidationError(error51 instanceof Error ? error51.message : String(error51), options);
+    }
+  }
+  if (options.ignore?.(data, schema)) return [data];
+  if (isNullable(data) && schema.type !== "lazy") {
+    if (schema.meta.required) throw new ValidationError(`missing required value`, options);
+    let current = schema;
+    let fallback = schema.meta.default;
+    while (current?.type === "intersect" && isNullable(fallback)) {
+      current = current.list[0];
+      fallback = current?.meta.default;
+    }
+    if (isNullable(fallback)) return [data];
+    data = clone2(fallback);
+  }
+  const callback = resolvers[schema.type];
+  if (!callback) throw new ValidationError(`unsupported type "${schema.type}"`, options);
+  try {
+    return callback(data, schema, options, strict);
+  } catch (error51) {
+    if (!schema.meta.loose) throw error51;
+    return [schema.meta.default];
+  }
+};
+Schema.from = function from(source2) {
+  if (isNullable(source2)) return Schema.any();
+  else if ([
+    "string",
+    "number",
+    "boolean"
+  ].includes(typeof source2)) return Schema.const(source2).required();
+  else if (source2[kSchema]) return source2;
+  else if (typeof source2 === "function") switch (source2) {
+    case String:
+      return Schema.string().required();
+    case Number:
+      return Schema.number().required();
+    case Boolean:
+      return Schema.boolean().required();
+    case Function:
+      return Schema.function().required();
+    default:
+      return Schema.is(source2).required();
+  }
+  else throw new TypeError(`cannot infer schema from ${source2}`);
+};
+Schema.lazy = function lazy2(builder) {
+  const toJSON2 = () => {
+    if (!schema.inner[kSchema]) {
+      schema.inner = schema.builder();
+      schema.inner.meta = {
+        ...schema.meta,
+        ...schema.inner.meta
+      };
+    }
+    return schema.inner.toJSON();
+  };
+  const schema = new Schema({
+    type: "lazy",
+    builder,
+    inner: { toJSON: toJSON2 }
+  });
+  return schema;
+};
+Schema.natural = function natural() {
+  return Schema.number().step(1).min(0);
+};
+Schema.percent = function percent() {
+  return Schema.number().step(0.01).min(0).max(1).role("slider");
+};
+Schema.date = function date5() {
+  return Schema.union([Schema.is(Date), Schema.transform(Schema.string().role("datetime"), (value, options) => {
+    const date6 = new Date(value);
+    if (isNaN(+date6)) throw new ValidationError(`invalid date "${value}"`, options);
+    return date6;
+  }, true)]);
+};
+Schema.regExp = function regExp(flag = "") {
+  return Schema.union([Schema.is(RegExp), Schema.transform(Schema.string().role("regexp", { flag }), (value, options) => {
+    try {
+      return new RegExp(value, flag);
+    } catch (e) {
+      throw new ValidationError(e.message, options);
+    }
+  }, true)]);
+};
+Schema.arrayBuffer = function arrayBuffer(encoding) {
+  return Schema.union([
+    Schema.is(ArrayBuffer),
+    Schema.is(SharedArrayBuffer),
+    Schema.transform(Schema.any(), (value, options) => {
+      if (Binary.isSource(value)) return Binary.fromSource(value);
+      throw new ValidationError(`expected ArrayBufferSource but got ${value}`, options);
+    }, true),
+    ...encoding ? [Schema.transform(Schema.string(), (value, options) => {
+      try {
+        return encoding === "base64" ? Binary.fromBase64(value) : Binary.fromHex(value);
+      } catch (e) {
+        throw new ValidationError(e.message, options);
+      }
+    }, true)] : []
+  ]);
+};
+Schema.extend("lazy", (data, schema, options, strict) => {
+  if (!schema.inner[kSchema]) {
+    schema.inner = schema.builder();
+    schema.inner.meta = {
+      ...schema.meta,
+      ...schema.inner.meta
+    };
+    validateVolatileSchema(schema.inner, options.path, true);
+  }
+  return Schema.resolve(data, schema.inner, options, strict);
+});
+Schema.extend("any", (data) => {
+  return [data];
+});
+Schema.extend("never", (data, _, options) => {
+  throw new ValidationError(`expected nullable but got ${data}`, options);
+});
+Schema.extend("const", (data, { value }, options) => {
+  if (deepEqual(data, value)) return [value];
+  throw new ValidationError(`expected ${value} but got ${data}`, options);
+});
+function checkWithinRange(data, meta3, description, options, skipMin = false) {
+  const { max = Infinity, min = -Infinity } = meta3;
+  if (data > max) throw new ValidationError(`expected ${description} <= ${max} but got ${data}`, options);
+  if (data < min && !skipMin) throw new ValidationError(`expected ${description} >= ${min} but got ${data}`, options);
+}
+Schema.extend("string", (data, { meta: meta3 }, options) => {
+  if (typeof data !== "string") throw new ValidationError(`expected string but got ${data}`, options);
+  if (meta3.pattern) {
+    const regexp = new RegExp(meta3.pattern.source, meta3.pattern.flags);
+    if (!regexp.test(data)) throw new ValidationError(`expect string to match regexp ${regexp}`, options);
+  }
+  checkWithinRange(data.length, meta3, "string length", options);
+  return [data];
+});
+function decimalShift(data, digits) {
+  const str2 = data.toString();
+  if (str2.includes("e")) return data * Math.pow(10, digits);
+  const index = str2.indexOf(".");
+  if (index === -1) return data * Math.pow(10, digits);
+  const frac = str2.slice(index + 1);
+  const integer2 = str2.slice(0, index);
+  if (frac.length <= digits) return +(integer2 + frac.padEnd(digits, "0"));
+  return +(integer2 + frac.slice(0, digits) + "." + frac.slice(digits));
+}
+function isMultipleOf(data, min, step) {
+  step = Math.abs(step);
+  if (!/^\d+\.\d+$/.test(step.toString())) return (data - min) % step === 0;
+  const index = step.toString().indexOf(".");
+  const digits = step.toString().slice(index + 1).length;
+  return Math.abs(decimalShift(data, digits) - decimalShift(min, digits)) % decimalShift(step, digits) === 0;
+}
+Schema.extend("number", (data, { meta: meta3 }, options) => {
+  if (typeof data !== "number") throw new ValidationError(`expected number but got ${data}`, options);
+  checkWithinRange(data, meta3, "number", options);
+  const { step } = meta3;
+  if (step && !isMultipleOf(data, meta3.min ?? 0, step)) throw new ValidationError(`expected number multiple of ${step} but got ${data}`, options);
+  return [data];
+});
+Schema.extend("boolean", (data, _, options) => {
+  if (typeof data === "boolean") return [data];
+  throw new ValidationError(`expected boolean but got ${data}`, options);
+});
+Schema.extend("bitset", (data, { bits, meta: meta3 }, options) => {
+  let value = 0, keys = [];
+  if (typeof data === "number") {
+    value = data;
+    for (const key in bits) if (data & bits[key]) keys.push(key);
+  } else if (Array.isArray(data)) {
+    keys = data;
+    for (const key of keys) {
+      if (typeof key !== "string") throw new ValidationError(`expected string but got ${key}`, options);
+      if (key in bits) value |= bits[key];
+    }
+  } else throw new ValidationError(`expected number or array but got ${data}`, options);
+  if (value === meta3.default) return [value];
+  return [value, keys];
+});
+Schema.extend("function", (data, _, options) => {
+  if (typeof data === "function") return [data];
+  throw new ValidationError(`expected function but got ${data}`, options);
+});
+Schema.extend("is", (data, { constructor }, options) => {
+  if (typeof constructor === "function") {
+    if (data instanceof constructor) return [data];
+    throw new ValidationError(`expected ${constructor.name} but got ${data}`, options);
+  } else {
+    if (isNullable(data)) throw new ValidationError(`expected ${constructor} but got ${data}`, options);
+    let prototype = Object.getPrototypeOf(data);
+    while (prototype) {
+      if (prototype.constructor?.name === constructor) return [data];
+      prototype = Object.getPrototypeOf(prototype);
+    }
+    throw new ValidationError(`expected ${constructor} but got ${data}`, options);
+  }
+});
+function property(data, key, schema, options) {
+  try {
+    const [value, adapted] = Schema.resolve(data[key], schema, {
+      ...options,
+      path: [...options.path || [], key]
+    });
+    if (adapted !== void 0) data[key] = adapted;
+    return value;
+  } catch (e) {
+    if (!options?.autofix) throw e;
+    delete data[key];
+    return schema.meta.volatile ? createVolatile(schema.meta.default) : schema.meta.default;
+  }
+}
+Schema.extend("array", (data, { inner, meta: meta3 }, options) => {
+  if (!Array.isArray(data)) throw new ValidationError(`expected array but got ${data}`, options);
+  checkWithinRange(data.length, meta3, "array length", options, !isNullable(inner.meta.default));
+  return [data.map((_, index) => property(data, index, inner, options))];
+});
+Schema.extend("dict", (data, { inner, sKey }, options, strict) => {
+  if (!isPlainObject2(data)) throw new ValidationError(`expected object but got ${data}`, options);
+  const result2 = {};
+  for (const key in data) {
+    let rKey;
+    try {
+      rKey = Schema.resolve(key, sKey, options)[0];
+    } catch (error51) {
+      if (strict) continue;
+      throw error51;
+    }
+    result2[rKey] = property(data, key, inner, options);
+    data[rKey] = data[key];
+    if (key !== rKey) delete data[key];
+  }
+  return [result2];
+});
+Schema.extend("tuple", (data, { list }, options, strict) => {
+  if (!Array.isArray(data)) throw new ValidationError(`expected array but got ${data}`, options);
+  const result2 = list.map((inner, index) => property(data, index, inner, options));
+  if (strict) return [result2];
+  result2.push(...data.slice(list.length));
+  return [result2];
+});
+function merge2(result2, data) {
+  for (const key in data) {
+    if (key in result2) continue;
+    result2[key] = data[key];
+  }
+}
+Schema.extend("object", (data, { dict }, options, strict) => {
+  if (!isPlainObject2(data)) throw new ValidationError(`expected object but got ${data}`, options);
+  const result2 = {};
+  for (const key in dict) {
+    const value = property(data, key, dict[key], options);
+    if (!isNullable(value) || key in data) result2[key] = value;
+  }
+  if (!strict) merge2(result2, data);
+  return [result2];
+});
+Schema.extend("union", (data, { list, toString: toString2 }, options, strict) => {
+  const messages = [];
+  for (const inner of list) try {
+    return Schema.resolve(data, inner, options, strict);
+  } catch (error51) {
+    messages.push(error51);
+  }
+  throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
+});
+Schema.extend("intersect", (data, { list, toString: toString2 }, options, strict) => {
+  if (!list.length) return [data];
+  let result2;
+  for (const inner of list) {
+    const value = Schema.resolve(data, inner, options, true)[0];
+    if (isNullable(value)) continue;
+    if (isNullable(result2)) result2 = value;
+    else if (typeof result2 !== typeof value) throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
+    else if (typeof value === "object") merge2(result2 ??= {}, value);
+    else if (result2 !== value) throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
+  }
+  if (!strict && isPlainObject2(data)) merge2(result2, data);
+  return [result2];
+});
+Schema.extend("transform", (data, { inner, callback, preserve }, options) => {
+  const [result2, adapted = data] = Schema.resolve(data, inner, options, true);
+  if (preserve) return [callback(result2)];
+  else return [callback(result2), callback(adapted)];
+});
+var formatters = {};
+function defineMethod(name, keys, format) {
+  formatters[name] = format;
+  Object.assign(Schema, { [name](...args) {
+    const schema = new Schema({ type: name });
+    keys.forEach((key, index) => {
+      switch (key) {
+        case "sKey":
+          schema.sKey = args[index] ?? Schema.string();
+          break;
+        case "inner":
+          schema.inner = Schema.from(args[index]);
+          break;
+        case "list":
+          schema.list = args[index].map(Schema.from);
+          break;
+        case "dict":
+          schema.dict = mapValues(args[index], Schema.from);
+          break;
+        case "bits":
+          schema.bits = {};
+          for (const key2 in args[index]) {
+            if (typeof args[index][key2] !== "number") continue;
+            schema.bits[key2] = args[index][key2];
+          }
+          break;
+        case "callback": {
+          const callback = schema.callback = args[index];
+          callback["toJSON"] ||= () => callback.toString();
+          break;
+        }
+        case "constructor": {
+          const constructor = schema.constructor = args[index];
+          if (typeof constructor === "function") constructor["toJSON"] ||= () => constructor["name"];
+          break;
+        }
+        default:
+          schema[key] = args[index];
+      }
+    });
+    if (name === "object" || name === "dict") schema.meta.default = {};
+    else if (name === "array" || name === "tuple") schema.meta.default = [];
+    else if (name === "bitset") schema.meta.default = 0;
+    return schema;
+  } });
+}
+defineMethod("is", ["constructor"], ({ constructor }) => {
+  if (typeof constructor === "function") return constructor.name;
+  else return constructor;
+});
+defineMethod("any", [], () => "any");
+defineMethod("never", [], () => "never");
+defineMethod("const", ["value"], ({ value }) => typeof value === "string" ? JSON.stringify(value) : value);
+defineMethod("string", [], () => "string");
+defineMethod("number", [], () => "number");
+defineMethod("boolean", [], () => "boolean");
+defineMethod("bitset", ["bits"], () => "bitset");
+defineMethod("function", [], () => "function");
+defineMethod("array", ["inner"], ({ inner }) => `${inner.toString(true)}[]`);
+defineMethod("dict", ["inner", "sKey"], ({ inner, sKey }) => `{ [key: ${sKey.toString()}]: ${inner.toString()} }`);
+defineMethod("tuple", ["list"], ({ list }) => `[${list.map((inner) => inner.toString()).join(", ")}]`);
+defineMethod("object", ["dict"], ({ dict }) => {
+  if (Object.keys(dict).length === 0) return "{}";
+  return `{ ${Object.entries(dict).map(([key, inner]) => {
+    return `${key}${inner.meta.required ? "" : "?"}: ${inner.toString()}`;
+  }).join(", ")} }`;
+});
+defineMethod("union", ["list"], ({ list }, inline) => {
+  const result2 = list.map(({ toString: format }) => format()).join(" | ");
+  return inline ? `(${result2})` : result2;
+});
+defineMethod("intersect", ["list"], ({ list }) => {
+  return `${list.map((inner) => inner.toString(true)).join(" & ")}`;
+});
+defineMethod("transform", [
+  "inner",
+  "callback",
+  "preserve"
+], ({ inner }, isInner) => inner.toString(isInner));
+
+// node_modules/@deepseek-ai/dsh-storage/lib/index.js
+var UNIT_NAME_RE = /^[a-z][a-z0-9_]*$/;
+
+// node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
+function defineDomain(spec) {
+  if (!UNIT_NAME_RE.test(spec.name)) throw new Error(`domain name '${spec.name}' must match ${UNIT_NAME_RE}`);
+  if (!Number.isInteger(spec.version) || spec.version < 0) throw new Error(`domain '${spec.name}' version must be a non-negative integer, got ${spec.version}`);
+  for (const compat of spec.compatibleVersions ?? []) if (!Number.isInteger(compat) || compat < 0 || compat >= spec.version) throw new Error(`domain '${spec.name}' compatibleVersions entries must be non-negative integers below version ${spec.version}, got ${compat}`);
+  if (spec.layout !== void 0) {
+    const layout = spec.layout;
+    if (layout !== "single" && layout !== "per-record") throw new Error(`domain '${spec.name}' layout must be 'single' or 'per-record', got ${layout}`);
+  }
+  if (spec.invalidRecords !== void 0) {
+    const policy = spec.invalidRecords;
+    if (policy !== "backup-and-skip") throw new Error(`domain '${spec.name}' invalidRecords must be 'backup-and-skip' when present, got ${policy}`);
+  }
+  for (const table of Object.keys(spec.tables)) if (!UNIT_NAME_RE.test(table)) throw new Error(`domain '${spec.name}' table name '${table}' must match ${UNIT_NAME_RE}`);
+  if (spec.global !== void 0 && spec.global.schema.safeParse(null).success) throw new Error(`domain '${spec.name}' global schema must not accept null: null is the medium's "never written" sentinel, so a stored null could not round-trip`);
+  return spec;
+}
+var Config = Schema.object({
+  backend: Schema.string().required(),
+  routes: Schema.dict(Schema.string()).default({})
+});
+
+// src/doc-schema.ts
+var DOC_CONTENT_MAX = 2e5;
+var DOC_TITLE_MAX = 200;
+var DOC_COMMENT_MAX = 4e3;
+var DOC_QUOTE_MAX = 1e3;
+var DOC_MAX_COMMENTS = 200;
+var DOC_MAX_REPLIES = 64;
+var DOC_MAX_TABS = 16;
+var DOC_MAX_SUGGESTIONS = 100;
+var DOC_MAX_HISTORY = 30;
+var docAuthorSchema = external_exports.enum(["user", "assistant"]);
+var docTabSchema = external_exports.object({
+  id: external_exports.string().min(1).max(160),
+  title: external_exports.string().min(1).max(120),
+  content: external_exports.string().max(DOC_CONTENT_MAX)
+}).strict();
+var docSuggestionSchema = external_exports.object({
+  id: external_exports.string().min(1).max(160),
+  tabId: external_exports.string().min(1).max(160).optional(),
+  oldText: external_exports.string().min(1).max(DOC_CONTENT_MAX),
+  newText: external_exports.string().max(DOC_CONTENT_MAX),
+  occurrence: external_exports.number().int().min(0).default(0),
+  reason: external_exports.string().max(DOC_COMMENT_MAX).optional(),
+  author: docAuthorSchema,
+  createdAt: external_exports.number().int(),
+  updatedAt: external_exports.number().int(),
+  status: external_exports.enum(["pending", "accepted", "rejected"])
+}).strict();
+var docVersionSnapshotSchema = external_exports.object({
+  revision: external_exports.number().int().positive(),
+  title: external_exports.string().min(1).max(DOC_TITLE_MAX),
+  content: external_exports.string().max(DOC_CONTENT_MAX),
+  tabs: external_exports.array(docTabSchema).max(DOC_MAX_TABS).optional(),
+  author: docAuthorSchema,
+  summary: external_exports.string().max(300).optional(),
+  createdAt: external_exports.number().int()
+}).strict();
+var docCommentReplySchema = external_exports.object({
+  id: external_exports.string().min(1).max(160),
+  author: docAuthorSchema,
+  body: external_exports.string().min(1).max(DOC_COMMENT_MAX),
+  createdAt: external_exports.number().int(),
+  sentToAi: external_exports.boolean().optional()
+}).strict();
+var docCommentSchema = external_exports.object({
+  id: external_exports.string().min(1).max(160),
+  tabId: external_exports.string().min(1).max(160).optional(),
+  quote: external_exports.string().min(1).max(DOC_QUOTE_MAX),
+  occurrence: external_exports.number().int().min(0).default(0),
+  author: docAuthorSchema,
+  body: external_exports.string().min(1).max(DOC_COMMENT_MAX),
+  createdAt: external_exports.number().int(),
+  updatedAt: external_exports.number().int(),
+  status: external_exports.enum(["open", "resolved"]),
+  replies: external_exports.array(docCommentReplySchema).max(DOC_MAX_REPLIES),
+  pendingForAi: external_exports.boolean().optional()
+}).strict();
+var docRecordSchema = external_exports.object({
+  id: external_exports.string().min(1).max(160),
+  sessionId: external_exports.string().min(1).max(160),
+  workspace: external_exports.string().nullable(),
+  title: external_exports.string().min(1).max(DOC_TITLE_MAX),
+  content: external_exports.string().max(DOC_CONTENT_MAX),
+  tabs: external_exports.array(docTabSchema).max(DOC_MAX_TABS).optional(),
+  revision: external_exports.number().int().positive(),
+  createdBy: docAuthorSchema,
+  lastEditedBy: docAuthorSchema,
+  createdAt: external_exports.number().int(),
+  updatedAt: external_exports.number().int(),
+  sourcePath: external_exports.string().max(500).optional(),
+  comments: external_exports.array(docCommentSchema).max(DOC_MAX_COMMENTS),
+  suggestions: external_exports.array(docSuggestionSchema).max(DOC_MAX_SUGGESTIONS).optional(),
+  history: external_exports.array(docVersionSnapshotSchema).max(DOC_MAX_HISTORY).optional()
+}).strict();
+var docStateSchema = external_exports.object({
+  docs: external_exports.record(external_exports.string(), docRecordSchema)
+}).strict();
+var docDomainSpec = defineDomain({
+  name: "dsh_sessivra_docs",
+  version: 1,
+  tables: {},
+  global: {
+    schema: docStateSchema,
+    initial: { docs: {} }
+  }
+});
+
+// src/doc-contract.ts
+var id = external_exports.string().trim().min(1).max(160);
+var title = external_exports.string().trim().min(1).max(DOC_TITLE_MAX);
+var tabTitle = external_exports.string().trim().min(1).max(120);
+var content2 = external_exports.string().max(DOC_CONTENT_MAX);
+var body = external_exports.string().trim().min(1).max(DOC_COMMENT_MAX);
+var quote = external_exports.string().min(1).max(DOC_QUOTE_MAX);
+var relPath = external_exports.string().trim().min(1).max(500);
+var docListQuery = external_exports.object({
+  sessionId: id.optional(),
+  includeAll: external_exports.boolean().optional()
+}).strict();
+var docCreateInput = external_exports.object({
+  sessionId: id,
+  title,
+  content: content2.default(""),
+  tabs: external_exports.array(external_exports.object({ title: tabTitle, content: content2 }).strict()).max(16).optional()
+}).strict();
+var docUpdateInput = external_exports.object({
+  docId: id,
+  expectedRevision: external_exports.number().int().positive(),
+  tabId: id.optional(),
+  title: title.optional(),
+  content: content2.optional(),
+  summary: external_exports.string().max(300).optional()
+}).strict();
+var docAddCommentInput = external_exports.object({
+  docId: id,
+  tabId: id.optional(),
+  quote,
+  occurrence: external_exports.number().int().min(0).optional(),
+  body,
+  sendToAi: external_exports.boolean().optional()
+}).strict();
+var docReplyCommentInput = external_exports.object({
+  docId: id,
+  commentId: id,
+  body,
+  sendToAi: external_exports.boolean().optional()
+}).strict();
+var docSetCommentStatusInput = external_exports.object({
+  docId: id,
+  commentId: id,
+  status: external_exports.enum(["open", "resolved"])
+}).strict();
+var docDeleteCommentInput = external_exports.object({
+  docId: id,
+  commentId: id
+}).strict();
+var docAddSuggestionInput = external_exports.object({
+  docId: id,
+  tabId: id.optional(),
+  oldText: external_exports.string().min(1).max(DOC_CONTENT_MAX),
+  newText: content2,
+  occurrence: external_exports.number().int().min(0).optional(),
+  reason: external_exports.string().max(DOC_COMMENT_MAX).optional()
+}).strict();
+var docDecideSuggestionInput = external_exports.object({
+  docId: id,
+  suggestionId: id,
+  decision: external_exports.enum(["accept", "reject"])
+}).strict();
+var docRestoreVersionInput = external_exports.object({
+  docId: id,
+  revision: external_exports.number().int().positive()
+}).strict();
+var docManageTabInput = external_exports.discriminatedUnion("action", [
+  external_exports.object({ docId: id, action: external_exports.literal("add"), title: tabTitle, content: content2.optional() }).strict(),
+  external_exports.object({ docId: id, action: external_exports.literal("rename"), tabId: id, title: tabTitle }).strict(),
+  external_exports.object({ docId: id, action: external_exports.literal("remove"), tabId: id }).strict()
+]);
+var docImportWorkspaceInput = external_exports.object({
+  sessionId: id,
+  relativePath: relPath
+}).strict();
+var docSaveWorkspaceInput = external_exports.object({
+  docId: id,
+  relativePath: relPath,
+  tabId: id.optional()
+}).strict();
+var docListWorkspaceFilesInput = external_exports.object({
+  sessionId: id
+}).strict();
+
+// src/message-history.ts
+var messageLocation = external_exports.object({
+  sessionId: external_exports.string().min(1).max(256),
+  seq: external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
+}).strict();
+var messageOrigin = messageLocation.extend({ messageId: external_exports.string().min(1).max(256) });
+var bookmarkedTurnNumbers = external_exports.array(external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)).min(1).max(100);
+var bookmarkedTurn = external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+var legacyBookmarkQuote = external_exports.object({
+  title: external_exports.string().min(1).max(2e3),
+  turn: bookmarkedTurn,
+  prompt: external_exports.string().max(12016),
+  response: external_exports.string().max(12016)
+}).strict();
+var historyDocument = external_exports.object({
+  title: external_exports.string(),
+  titles: external_exports.array(external_exports.string()),
+  nextSeq: external_exports.number().int().nonnegative(),
+  messages: external_exports.array(external_exports.object({ seq: external_exports.number().int().nonnegative(), time: external_exports.number(), text: external_exports.string() }))
+});
+var historyIndex = defineDomain({
+  name: "dsh_sessivra_message_index",
+  version: 1,
+  layout: "per-record",
+  invalidRecords: "backup-and-skip",
+  tables: { sessions: { valueSchema: historyDocument.extend({ fingerprint: external_exports.string(), cwd: external_exports.string(), createdAt: external_exports.number() }) } }
+});
+
+// src/panel-contract.ts
+var id2 = external_exports.string().trim().min(1).max(160);
+var short = external_exports.string().trim().min(1).max(500);
+var text = external_exports.string().trim().min(1).max(8e3);
+var lines2 = external_exports.array(short).max(32);
+var request = { operationId: external_exports.string().uuid() };
+var target = { ...request, taskId: id2, expected: external_exports.string().regex(/^[a-f0-9]{64}$/) };
+var panelCommand = external_exports.discriminatedUnion("action", [
+  external_exports.object({
+    ...request,
+    action: external_exports.literal("create"),
+    coordinator: id2.optional(),
+    coordinatorDirectory: short.optional(),
+    assignee: id2.optional(),
+    title: short.max(160),
+    goal: text.max(7800),
+    acceptance: lines2.min(1),
+    scope: id2.optional(),
+    scopeLabel: short.optional(),
+    resources: lines2.optional(),
+    cwd: short.optional(),
+    reasoningEffort: short.max(40).optional(),
+    cliProvider: external_exports.enum(["claude", "codex", "grok", "agy"]).optional(),
+    origin: messageOrigin.optional(),
+    requiredQuestions: external_exports.array(external_exports.object({ topic: short, context: short, question: text, options: lines2.min(2).max(8) }).strict()).max(8).optional()
+  }).strict(),
+  external_exports.object({
+    ...target,
+    action: external_exports.literal("update"),
+    title: short,
+    goal: text,
+    acceptance: lines2.min(1),
+    explanation: text
+  }).strict(),
+  external_exports.object({
+    ...target,
+    action: external_exports.literal("answer"),
+    questionId: id2,
+    version: external_exports.number().int().positive(),
+    answer: text
+  }).strict(),
+  external_exports.object({
+    ...target,
+    action: external_exports.literal("review"),
+    checked: external_exports.array(external_exports.boolean()).max(32),
+    accepted: external_exports.boolean(),
+    explanation: text,
+    evidence: lines2.min(1),
+    remaining: lines2.optional()
+  }).strict(),
+  external_exports.object({ ...target, action: external_exports.enum(["pause", "resume", "cancel"]), reason: text }).strict(),
+  external_exports.object({ ...target, action: external_exports.enum(["archive", "reconcile"]) }).strict()
+]);
+var panelQuery = external_exports.object({
+  view: external_exports.enum(["attention", "all", "history"]),
+  search: external_exports.string().max(250).optional(),
+  workspace: short.optional(),
+  coordinator: id2.optional(),
+  assignee: id2.optional(),
+  scope: id2.optional(),
+  status: short.optional(),
+  sort: external_exports.enum(["attention", "recent"]).optional(),
+  cursor: external_exports.object({ priority: external_exports.number().int(), updatedAt: external_exports.number(), id: id2 }).strict().optional()
+}).strict();
+
+// src/validation.ts
+var policyInput = external_exports.object({ mode: external_exports.enum(["accept", "hold", "refuse"]), senders: external_exports.array(external_exports.string()).max(64), operatorSources: external_exports.array(external_exports.string()).max(64).optional(), crossWorkspace: external_exports.boolean(), alias: external_exports.string().max(80) }).strict();
+
+// src/contract.ts
+var cliPreferenceInput = external_exports.object({
+  provider: external_exports.enum(["claude", "codex", "grok", "agy"]),
+  enabled: external_exports.boolean().optional(),
+  executable: external_exports.string().max(500).optional(),
+  dispatchApproval: external_exports.enum(["ask", "direct"]).optional(),
+  timeoutSeconds: external_exports.number().int().min(1).max(1800).optional()
+}).strict();
+var cliSessionSettingsPatch = external_exports.object({
+  subModel: external_exports.string().max(160).nullable().optional(),
+  mode: external_exports.string().max(60).nullable().optional(),
+  effort: external_exports.string().max(40).nullable().optional()
+}).strict();
+var codec2 = (name, schema) => ({ mode: "strict", typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
+var parameter = (name, schema) => ({ name, wire: name, source: "json", codec: codec2(name, schema) });
+var endpoints = [
+  { method: "view", parameters: [] },
+  { method: "selectedFor", parameters: [parameter("sourceId", external_exports.string())] },
+  { method: "selectRecipient", parameters: [parameter("sourceId", external_exports.string()), parameter("targetId", external_exports.string()), parameter("label", external_exports.string().min(1).max(160))] },
+  { method: "authorizeSelected", parameters: [parameter("sourceId", external_exports.string()), parameter("revision", external_exports.string())] },
+  { method: "revokeSelected", parameters: [parameter("sourceId", external_exports.string()), parameter("revision", external_exports.string())] },
+  { method: "clearSelected", parameters: [parameter("sourceId", external_exports.string())] },
+  { method: "setDeliveryMode", parameters: [parameter("sourceId", external_exports.string()), parameter("revision", external_exports.string()), parameter("mode", external_exports.enum(["queue", "insert"]))] },
+  { method: "sendOperator", parameters: [parameter("sourceId", external_exports.string()), parameter("input", external_exports.object({ target: external_exports.string(), text: external_exports.string().min(1).max(8e3), id: external_exports.string().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional(), ttl: external_exports.number().int().positive().optional() }).strict())] },
+  { method: "conversation", parameters: [parameter("sourceId", external_exports.string()), parameter("targetId", external_exports.string())] },
+  { method: "policy", parameters: [parameter("id", external_exports.string()), parameter("input", policyInput)] },
+  { method: "release", parameters: [parameter("id", external_exports.string().regex(/^[a-zA-Z0-9_-]{1,128}$/))] },
+  { method: "backup", parameters: [parameter("includeText", external_exports.boolean())] },
+  { method: "clear", parameters: [parameter("confirmation", external_exports.literal("DELETE MESSENGER DATA"))] }
+];
+var descriptors = [
+  ...[
+    { method: "list", parameters: [parameter("query", docListQuery.optional())] },
+    { method: "get", parameters: [parameter("docId", external_exports.string().min(1).max(160))] },
+    { method: "create", parameters: [parameter("input", docCreateInput)] },
+    { method: "update", parameters: [parameter("input", docUpdateInput)] },
+    { method: "remove", parameters: [parameter("docId", external_exports.string().min(1).max(160))] },
+    { method: "manageTab", parameters: [parameter("input", docManageTabInput)] },
+    { method: "addSuggestion", parameters: [parameter("input", docAddSuggestionInput)] },
+    { method: "decideSuggestion", parameters: [parameter("input", docDecideSuggestionInput)] },
+    { method: "restoreVersion", parameters: [parameter("input", docRestoreVersionInput)] },
+    { method: "addComment", parameters: [parameter("input", docAddCommentInput)] },
+    { method: "replyComment", parameters: [parameter("input", docReplyCommentInput)] },
+    { method: "setCommentStatus", parameters: [parameter("input", docSetCommentStatusInput)] },
+    { method: "deleteComment", parameters: [parameter("input", docDeleteCommentInput)] },
+    { method: "listWorkspaceFiles", parameters: [parameter("input", docListWorkspaceFilesInput)] },
+    { method: "importWorkspaceFile", parameters: [parameter("input", docImportWorkspaceInput)] },
+    { method: "saveWorkspaceFile", parameters: [parameter("input", docSaveWorkspaceInput)] }
+  ].map((e) => ({ ...e, id: `dsh-plugin-sessivra#sessivraDocs/${e.method}`, service: "sessivraDocs", namespace: "sessivraDocs", invocation: { kind: "direct" }, result: codec2("doc-result", external_exports.json()) })),
+  ...[
+    { method: "preview", parameters: [parameter("query", importQuery)] },
+    { method: "browse", parameters: [parameter("browse", importBrowse)] },
+    { method: "pickFile", parameters: [parameter("query", importFileChoice)] },
+    { method: "commit", parameters: [parameter("token", importToken), parameter("keys", importSelection)] },
+    { method: "commitCatalog", parameters: [parameter("token", importToken), parameter("keys", importSelection), parameter("includeGlobalMemory", external_exports.boolean())] },
+    { method: "startCatalogImport", parameters: [parameter("token", importToken), parameter("keys", importSelection), parameter("includeGlobalMemory", external_exports.boolean())] },
+    { method: "catalogImportStatus", parameters: [parameter("id", importToken)] },
+    { method: "syncSession", parameters: [parameter("id", importedId)] },
+    { method: "archive", parameters: [parameter("id", importedId)] },
+    { method: "chunk", parameters: [parameter("id", importedId), parameter("offset", external_exports.number().int().min(0).max(5e3))] }
+  ].map((e) => ({ ...e, id: `dsh-plugin-sessivra#sessivraImport/${e.method}`, service: "sessivraImport", namespace: "sessivraImport", invocation: { kind: "direct" }, result: codec2("import-result", external_exports.json()) })),
+  ...[
+    { method: "list", parameters: [parameter("query", panelQuery)] },
+    { method: "cliStatus", parameters: [] },
+    { method: "refreshCliStatus", parameters: [] },
+    { method: "cliChatProviders", parameters: [] },
+    { method: "cliDetails", parameters: [] },
+    { method: "configureCli", parameters: [parameter("input", cliPreferenceInput)] },
+    { method: "enableInstalledClis", parameters: [] },
+    { method: "cliSessionConfig", parameters: [parameter("sessionId", external_exports.string().min(1).max(256))] },
+    { method: "setCliSessionConfig", parameters: [parameter("sessionId", external_exports.string().min(1).max(256)), parameter("settings", cliSessionSettingsPatch)] },
+    { method: "cliLogin", parameters: [parameter("provider", external_exports.enum(["claude", "codex", "grok", "agy"]))] },
+    { method: "participants", parameters: [] },
+    { method: "operation", parameters: [parameter("id", external_exports.string().uuid())] },
+    { method: "detail", parameters: [parameter("id", external_exports.string().max(160))] },
+    { method: "preview", parameters: [parameter("id", external_exports.string().max(160)), parameter("index", external_exports.number().int().min(0).max(63))] },
+    { method: "command", parameters: [parameter("command", panelCommand)] },
+    { method: "searchHistory", parameters: [parameter("query", external_exports.string().trim().min(1).max(250))] },
+    { method: "locateMessage", parameters: [parameter("location", messageLocation), parameter("expectedId", external_exports.string().max(256))] },
+    { method: "bookmarkedTurns", parameters: [parameter("sessionId", external_exports.string().min(1).max(256)), parameter("turns", bookmarkedTurnNumbers)] },
+    { method: "bookmarkReference", parameters: [parameter("origin", messageOrigin), parameter("turn", bookmarkedTurn)] },
+    { method: "locateLegacyBookmark", parameters: [parameter("quote", legacyBookmarkQuote)] },
+    { method: "sessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("turns", memoryTurns)] },
+    { method: "saveSessionMemory", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryEdit)] },
+    { method: "listSessionMemories", parameters: [] },
+    { method: "saveMemoryEntry", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryEntryEdit)] },
+    { method: "changeMemoryState", parameters: [parameter("sessionId", memorySessionId), parameter("input", memoryStateChange)] }
+  ].map((e) => ({ ...e, id: "dsh-plugin-sessivra#sessivraTaskPanel/" + e.method, service: "sessivraTaskPanel", namespace: "sessivraTaskPanel", invocation: { kind: "direct" }, result: codec2("panel-result", external_exports.json()) })),
+  ...endpoints.map((e) => ({ ...e, id: `dsh-session-messenger#sessionMessenger/${e.method}`, service: "sessionMessenger", namespace: "sessionMessenger", invocation: { kind: "direct" }, result: codec2("result", external_exports.json()) })),
+  { method: "tree", parameters: [], id: "dsh-session-messenger#sessionCollaboration/tree", service: "sessionCollaboration", namespace: "sessionCollaboration", invocation: { kind: "direct" }, result: codec2("tree-result", external_exports.json()) },
+  { method: "candidates", parameters: [parameter("sourceId", external_exports.string()), parameter("query", external_exports.string().max(256))], id: "dsh-session-messenger#sessionCollaboration/candidates", service: "sessionCollaboration", namespace: "sessionCollaboration", invocation: { kind: "direct" }, result: codec2("candidate-result", external_exports.json()) }
+];
+var remoteContribution = { package: "dsh-plugin-sessivra", descriptors };
+
+// src/recipient-source.ts
+function createLegacyRecipientSource() {
+  const canonical = (ref) => ref.replace(/\]\(dsh-message-target:([A-Za-z0-9_-]+)\)$/u, "](dsh-session:$1)");
+  return {
+    trigger: "@",
+    name: "messenger-target",
+    showGroupTitle: false,
+    candidates: async () => [],
+    codec: {
+      clipboardText: canonical,
+      serialize: (ref) => Promise.resolve(canonical(ref))
+    }
+  };
+}
+
+// src/client.tsx
+var import_dsh_client_ui_primitives3 = require("@deepseek-ai/dsh-client-ui-primitives");
+
+// src/import-panel.tsx
+var import_react9 = __toESM(require("react"), 1);
+var import_dsh_client_ui_primitives2 = require("@deepseek-ai/dsh-client-ui-primitives");
+
+// src/import-panel-styles.ts
+var importPanelStyles = `
+.sessivra-import {
+  display:flex; flex-direction:column; height:100%; min-height:0; min-width:0;
+  color:var(--dsw-alias-label-primary,CanvasText);
+  font:var(--dsw-font-s-14, 400 14px/20px system-ui);
+}
+.sessivra-import .muted {color:var(--dsw-alias-label-secondary,GrayText)}
+.sessivra-import .import-frame {
+  box-sizing:border-box; width:100%; max-width:1160px; margin-inline:auto;
+  padding-inline:clamp(20px,4vw,48px);
+}
+.sessivra-import > .import-frame {flex:none; padding-top:28px}
+.sessivra-import .import-header,.sessivra-import .import-controls,.sessivra-import .import-actions {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+}
+.sessivra-import .import-header {align-items:flex-start}
+.sessivra-import .import-header h1 {margin:0; font:var(--dsw-font-l-20, 500 20px/28px system-ui)}
+.sessivra-import .import-header p {margin:3px 0 0; font:var(--dsw-font-xs-13, 400 13px/18px system-ui)}
+.sessivra-import .import-actions {justify-content:flex-start; gap:8px}
+.sessivra-import .import-toolbar {display:grid; gap:12px; margin-top:16px}
+.sessivra-import .import-memory {display:flex; align-items:center; gap:8px}
+.sessivra-import .import-folder {display:flex; align-items:center; gap:8px; min-width:0}
+.sessivra-import .import-folder span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sessivra-import .import-toolbar > :last-child {width:100%; min-width:0; box-sizing:border-box}
+.sessivra-import .import-scroll {flex:1; min-height:0; overflow:auto}
+.sessivra-import .import-content {display:grid; gap:16px; padding-block:20px 28px; overflow-wrap:anywhere}
+.sessivra-import .import-content h2 {margin:0 0 6px; font:var(--dsw-font-s-14, 400 14px/20px system-ui)}
+.sessivra-import .import-content p {margin:0; padding-block:4px}
+.sessivra-import .import-content ul {list-style:none; padding:0; margin:0}
+.sessivra-import summary {cursor:pointer}
+.sessivra-import .import-project summary {
+  display:flex; align-items:center; min-height:36px; box-sizing:border-box; gap:8px;
+  padding:6px 8px; border-radius:var(--dsw-radius-sm,8px); list-style:none;
+}
+.sessivra-import .import-project summary::-webkit-details-marker {display:none}
+.sessivra-import .import-project summary svg {flex:none; color:var(--dsw-alias-label-secondary)}
+.sessivra-import .import-project[open] .import-chevron {transform:rotate(90deg)}
+.sessivra-import .import-project summary small {margin-inline-start:auto; flex:none}
+.sessivra-import .import-project > ul {padding-inline-start:24px}
+.sessivra-import .import-session,.sessivra-import .import-result-row,.sessivra-import .import-files li {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0;
+}
+.sessivra-import .import-session {
+  min-height:36px; padding-inline:8px; border-radius:var(--dsw-radius-sm,8px);
+}
+.sessivra-import .import-session label {min-width:0}
+.sessivra-import .import-session-label {display:flex; align-items:center; gap:4px; min-width:0}
+.sessivra-import .import-branch-toggle {padding-inline:4px; min-width:24px}
+.sessivra-import .import-branch-toggle[aria-expanded=true] svg {transform:rotate(90deg)}
+.sessivra-import .import-content .import-branches {
+  margin-inline-start:15px; padding-inline-start:12px; border-inline-start:1px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2));
+}
+.sessivra-import .import-session small {flex:none}
+.sessivra-import .import-session:hover,.sessivra-import .import-project summary:hover {
+  background:var(--dsw-alias-interactive-bg-hover);
+}
+.sessivra-import .import-session[data-selected=true] {background:var(--dsw-alias-interactive-bg-hover)}
+.sessivra-import .import-unavailable {color:var(--dsw-alias-label-secondary)}
+.sessivra-import .import-results li {padding:8px; border-top:1px solid var(--dsw-alias-border-l2)}
+.sessivra-import .import-results li.import-result-child {margin-inline-start:16px; border-inline-start:1px solid var(--dsw-alias-border-l2)}
+.sessivra-import .import-results details,.sessivra-import small {font:var(--dsw-font-xs-13, 400 13px/18px system-ui)}
+.sessivra-import .import-files li {justify-content:flex-start; flex-wrap:wrap}
+.sessivra-import .import-files button {white-space:normal; height:auto; min-height:28px; text-align:start}
+.sessivra-import .import-more {display:flex; justify-content:center}
+`;
+
+// src/import-panel.tsx
+var import_jsx_runtime10 = require("react/jsx-runtime");
+var maxSelection = 20;
+var globalMemoryLabel = "\u540C\u65F6\u5BFC\u5165\u5168\u5C40\u8BB0\u5FC6";
+var sourceTabs = [
+  { value: "codex", label: "Codex", id: "sessivra-import-codex", panelId: "sessivra-import-codex-panel" },
+  { value: "claude", label: "Claude Code", id: "sessivra-import-claude", panelId: "sessivra-import-claude-panel" },
+  { value: "grok", label: "Grok", id: "sessivra-import-grok", panelId: "sessivra-import-grok-panel" },
+  { value: "agy", label: "Antigravity", id: "sessivra-import-agy", panelId: "sessivra-import-agy-panel" }
+];
+function createImportCatalogState() {
+  return {
+    source: "codex",
+    folders: {},
+    pages: /* @__PURE__ */ new Map(),
+    jobs: /* @__PURE__ */ new Map()
+  };
+}
+function groupSessions(rows, unavailable, search) {
+  const projects = /* @__PURE__ */ new Map();
+  const standalone = [];
+  const nodes = /* @__PURE__ */ new Map();
+  for (const row of [...unavailable, ...rows]) nodes.set(row.sourceId, { row, children: [] });
+  for (const node of nodes.values()) {
+    const { parent, project } = node.row;
+    if (parent && !nodes.has(parent.sourceId)) nodes.set(parent.sourceId, {
+      row: { ...parent, updated: 0, ...project ? { project } : {} },
+      children: [],
+      placeholder: true
+    });
+  }
+  const filter = search.trim().toLocaleLowerCase();
+  const roots = [];
+  for (const node of nodes.values()) {
+    const parent = node.row.parent && nodes.get(node.row.parent.sourceId);
+    const visited = /* @__PURE__ */ new Set([node.row.sourceId]);
+    let cursor = parent;
+    while (cursor && !visited.has(cursor.row.sourceId)) {
+      visited.add(cursor.row.sourceId);
+      cursor = cursor.row.parent && nodes.get(cursor.row.parent.sourceId);
+    }
+    if (parent && !cursor) parent.children.push(node);
+    else roots.push(node);
+  }
+  const matches = (node, inherited = false) => {
+    const { row } = node;
+    const title2 = "displayTitle" in row ? row.displayTitle ?? row.title : row.title;
+    const own = inherited || !filter || `${row.project?.name ?? ""} ${title2} ${row.title}`.toLocaleLowerCase().includes(filter);
+    const children = node.children.map((child) => matches(child, own)).filter((child) => child !== void 0);
+    return own || children.length ? { ...node, children } : void 0;
+  };
+  for (const root of roots) {
+    const node = matches(root);
+    if (!node) continue;
+    const { row } = node;
+    if (!row.project) {
+      standalone.push(node);
+      continue;
+    }
+    const { key, name } = row.project;
+    let group = projects.get(key);
+    if (!group) projects.set(key, group = { name, rows: [] });
+    group.rows.push(node);
+  }
+  return { projects, standalone };
+}
+function result(response) {
+  if (!response.ok) throw new Error(response.error.message);
+  return response.value;
+}
+async function download(api, id3, file2) {
+  const chunks = [];
+  for (let index = 0; index < file2.chunks; index++) {
+    const base643 = result(await api.chunk(id3, file2.offset + index));
+    chunks.push(Uint8Array.from(atob(base643), (char) => char.charCodeAt(0)));
+  }
+  const blob = new Blob(chunks, { type: "application/octet-stream" });
+  if (blob.size !== file2.size) throw new Error("\u5F52\u6863\u6587\u4EF6\u957F\u5EA6\u4E0D\u7B26\uFF0C\u4E0B\u8F7D\u5DF2\u53D6\u6D88\u3002");
+  const url2 = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url2;
+  anchor.download = file2.name;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url2), 3e4);
+}
+function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory }) {
+  const [source2, setSource] = import_react9.default.useState(catalog.source);
+  const [folder, setFolder] = import_react9.default.useState(catalog.folders[source2]);
+  const cacheKey = JSON.stringify([source2, folder]);
+  const [search, setSearch] = import_react9.default.useState("");
+  const [preview, setPreview] = import_react9.default.useState(() => archiveId ? void 0 : catalog.pages.get(cacheKey)?.page);
+  const [selected, setSelected] = import_react9.default.useState([]);
+  const [expanded, setExpanded] = import_react9.default.useState({});
+  const [globalMemory, setGlobalMemory] = import_react9.default.useState(false);
+  const [report, setReport] = import_react9.default.useState();
+  const [job, setJob] = import_react9.default.useState();
+  const [loadNotice, setLoadNotice] = import_react9.default.useState("");
+  const [archive, setArchive] = import_react9.default.useState();
+  const [loading, setLoading] = import_react9.default.useState(!preview);
+  const [busy, setBusy] = import_react9.default.useState("");
+  const [error51, setError] = import_react9.default.useState("");
+  const [revision, refresh] = import_react9.default.useReducer((value) => value + 1, 0);
+  const scroll = import_react9.default.useRef(null);
+  const mounted = import_react9.default.useRef(false);
+  import_react9.default.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  import_react9.default.useEffect(() => {
+    let current = true;
+    setError("");
+    const load = async () => {
+      try {
+        if (archiveId) {
+          setLoading(true);
+          const files = result(await api.archive(archiveId));
+          if (current) setArchive(files);
+        } else {
+          let cached2 = catalog.pages.get(cacheKey);
+          if (!cached2) {
+            if (catalog.pages.size >= 4) catalog.pages.delete(catalog.pages.keys().next().value);
+            cached2 = { updated: 0 };
+            catalog.pages.set(cacheKey, cached2);
+          }
+          if (cached2.page && Date.now() - cached2.updated < 10 * 6e4) {
+            setPreview(cached2.page);
+            return;
+          }
+          setLoading(true);
+          const entry = cached2;
+          entry.pending ??= api.preview({ source: source2, scope: "catalog", catalogOffset: 0, ...folder ? { home: folder } : {} }).then((response) => {
+            entry.page = result(response);
+            entry.updated = Date.now();
+            return entry.page;
+          }).finally(() => {
+            entry.pending = void 0;
+          });
+          const page = await entry.pending;
+          if (current) setPreview(page);
+        }
+      } catch (failure2) {
+        if (current) setError(failure2 instanceof Error ? failure2.message : String(failure2));
+      } finally {
+        if (current) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      current = false;
+    };
+  }, [api, archiveId, cacheKey, catalog, folder, source2, revision]);
+  const perform = async (label, action) => {
+    setBusy(label);
+    setError("");
+    try {
+      await action();
+    } catch (failure2) {
+      setError(failure2 instanceof Error ? failure2.message : String(failure2));
+    } finally {
+      setBusy("");
+    }
+  };
+  const resetList = (page) => {
+    setPreview(page);
+    setSelected([]);
+    setExpanded({});
+    setReport(void 0);
+    setLoadNotice("");
+    setLoading(!page);
+    setError("");
+  };
+  const changeFolder = (path2) => {
+    if (path2 === folder) return;
+    catalog.folders[source2] = path2;
+    setFolder(path2);
+    setSearch("");
+    resetList(catalog.pages.get(JSON.stringify([source2, path2]))?.page);
+  };
+  const loadMore = () => {
+    if (preview?.nextOffset === void 0) return;
+    const { token, nextOffset } = preview;
+    setLoadNotice("");
+    void perform("\u6B63\u5728\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD\u2026", async () => {
+      const next = result(await api.preview({ source: source2, scope: "catalog", catalogToken: token, catalogOffset: nextOffset }));
+      const page = { ...next, rows: [...preview.rows, ...next.rows], warnings: [.../* @__PURE__ */ new Set([...preview.warnings, ...next.warnings])] };
+      catalog.pages.set(cacheKey, { page, updated: Date.now() });
+      setPreview(page);
+      setLoadNotice(`\u672C\u6B21\u65B0\u589E ${next.rows.length} \u6761\uFF0C\u5DF2\u52A0\u8F7D ${page.rows.length} \u6761${next.nextOffset === void 0 ? "\uFF0C\u5217\u8868\u5DF2\u5168\u90E8\u52A0\u8F7D\u3002" : "\uFF0C\u53EF\u7EE7\u7EED\u52A0\u8F7D\u3002"}`);
+    });
+  };
+  const fileList = (id3, files) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "import-files", children: files.map((file2, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      import_dsh_client_ui_primitives2.Button,
+      {
+        size: "sm",
+        variant: "ghost",
+        disabled: !!busy,
+        onClick: () => void perform("\u6B63\u5728\u4E0B\u8F7D\u2026", () => download(api, id3, file2)),
+        children: file2.name
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", children: [
+      file2.size.toLocaleString(),
+      " \u5B57\u8282"
+    ] })
+  ] }, index)) });
+  const { projects, standalone } = groupSessions(preview?.rows ?? [], preview?.unavailable ?? [], search);
+  const sourceTab = sourceTabs.find((item) => item.value === source2);
+  const date6 = (updated) => updated > 0 ? new Date(updated).toLocaleDateString() : "";
+  const sessionRow = ({ row, children, placeholder }) => {
+    const available = "key" in row;
+    const child = !!row.parent;
+    const title2 = available ? row.displayTitle ?? row.title : row.title;
+    const open2 = expanded[row.sourceId] ?? !!search.trim();
+    const checked = available && selected.includes(row.key);
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-session", "data-selected": checked, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-session-label", children: [
+          available && !child ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            import_dsh_client_ui_primitives2.Checkbox,
+            {
+              label: title2,
+              checked,
+              disabled: !!busy || !checked && selected.length >= maxSelection,
+              onChange: (value) => setSelected((current) => value ? [...current, row.key] : current.filter((key) => key !== row.key))
+            }
+          ) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: title2 }),
+          !!children.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            import_dsh_client_ui_primitives2.Button,
+            {
+              size: "sm",
+              variant: "ghost",
+              className: "import-branch-toggle",
+              "aria-label": `${open2 ? "\u6536\u8D77" : "\u5C55\u5F00"} ${title2} \u7684\u5B50\u4F1A\u8BDD`,
+              "aria-expanded": open2,
+              onClick: () => setExpanded((current) => ({ ...current, [row.sourceId]: !open2 })),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 14 })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { className: "muted", children: child ? "\u5B50\u4F1A\u8BDD" : placeholder ? "\u4E3B\u4F1A\u8BDD\u672A\u52A0\u8F7D" : available ? date6(row.updated) : "\u7F3A\u5C11\u672C\u673A\u539F\u6863" })
+      ] }),
+      open2 && !!children.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "import-branches", children: children.map(sessionRow) })
+    ] }, row.sourceId);
+  };
+  const watchImport = async (id3, roots) => {
+    while (mounted.current) {
+      const status = result(await api.catalogImportStatus(id3));
+      if (!mounted.current) return;
+      setJob(status);
+      if (status.phase === "failed") {
+        catalog.jobs.delete(cacheKey);
+        throw new Error(status.error ?? "\u5BFC\u5165\u5931\u8D25\u3002");
+      }
+      if (status.phase !== "done") {
+        await new Promise((resolve2) => window.setTimeout(resolve2, 600));
+        continue;
+      }
+      const next = status.result;
+      catalog.jobs.delete(cacheKey);
+      setReport((current) => {
+        const retried = new Set(roots);
+        return {
+          sessions: [...current?.sessions.filter((row) => !retried.has(row.rootKey ?? row.key)) ?? [], ...next.sessions],
+          failures: [...current?.failures.filter((row) => !retried.has(row.key)) ?? [], ...next.failures]
+        };
+      });
+      setSelected([...new Set(next.failures.map((row) => row.key))]);
+      if (scroll.current) scroll.current.scrollTop = 0;
+      return;
+    }
+  };
+  import_react9.default.useEffect(() => {
+    const pending = !archiveId && catalog.jobs.get(cacheKey);
+    if (pending) void perform("\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026", () => watchImport(pending.id, pending.selected));
+  }, [archiveId, cacheKey, catalog]);
+  const submit = () => {
+    if (!preview) return;
+    void perform("\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026", async () => {
+      const pending = catalog.jobs.get(cacheKey);
+      if (pending) return watchImport(pending.id, pending.selected);
+      setJob({ phase: "discovering", completed: 0, total: 0 });
+      const id3 = result(await api.startCatalogImport(preview.token, selected, globalMemory));
+      catalog.jobs.set(cacheKey, { id: id3, selected });
+      await watchImport(id3, selected);
+    });
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("main", { className: "sessivra-import", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("style", { children: importPanelStyles }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-frame", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "import-header", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h1", { children: archiveId ? "\u4F1A\u8BDD\u539F\u59CB\u5F52\u6863" : "\u5BFC\u5165\u4F1A\u8BDD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", children: archiveId ? "\u67E5\u770B\u5E76\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6\u3002" : "\u4ECE Codex\u3001Claude Code\u3001Grok \u6216 Antigravity \u5BFC\u5165\u4F1A\u8BDD\uFF0C\u5728 DSH \u67E5\u770B\u5B8C\u6574\u8BB0\u5F55\u5E76\u539F\u5730\u7EED\u804A\u3002" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-actions", children: archiveId ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", onClick: back, children: "\u8FD4\u56DE\u5BFC\u5165\u4F1A\u8BDD" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+          pickDirectory && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            import_dsh_client_ui_primitives2.Button,
+            {
+              variant: "outline",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
+              disabled: !!busy,
+              onClick: () => void perform("\u6B63\u5728\u9009\u62E9\u6587\u4EF6\u5939\u2026", async () => {
+                const path2 = await pickDirectory();
+                if (path2) changeFolder(path2);
+              }),
+              children: "\u9009\u62E9\u6587\u4EF6\u5939"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            import_dsh_client_ui_primitives2.Button,
+            {
+              variant: "outline",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 }),
+              disabled: loading || !!busy,
+              onClick: () => {
+                catalog.pages.delete(cacheKey);
+                resetList(preview);
+                refresh();
+              },
+              children: "\u5237\u65B0"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            import_dsh_client_ui_primitives2.Button,
+            {
+              variant: "primary",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconDownloadOutlineRegular, { size: 16 }),
+              disabled: !preview || loading || !selected.length || !!busy,
+              onClick: submit,
+              children: "\u5BFC\u5165\u6240\u9009\u4F1A\u8BDD"
+            }
+          )
+        ] }) })
+      ] }),
+      !archiveId && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-toolbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-controls", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.SegmentedTabs, { items: sourceTabs, value: source2, label: "\u6765\u6E90", onChange: (value) => {
+            if (busy || value === source2) return;
+            catalog.source = value;
+            const nextFolder = catalog.folders[value];
+            resetList(catalog.pages.get(JSON.stringify([value, nextFolder]))?.page);
+            setSearch("");
+            setGlobalMemory(false);
+            setSource(value);
+            setFolder(nextFolder);
+          } }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-memory", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "aria-hidden": "true", children: globalMemoryLabel }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Switch, { label: globalMemoryLabel, checked: globalMemory, onChange: setGlobalMemory, disabled: !!busy })
+          ] })
+        ] }),
+        folder && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-folder muted", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { title: folder, children: folder }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "ghost", disabled: !!busy, onClick: () => changeFolder(void 0), children: "\u4F7F\u7528\u9ED8\u8BA4\u76EE\u5F55" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          import_dsh_client_ui_primitives2.Input,
+          {
+            icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 16 }),
+            "aria-label": "\u641C\u7D22\u9879\u76EE\u6216\u4F1A\u8BDD",
+            placeholder: "\u641C\u7D22\u9879\u76EE\u6216\u4F1A\u8BDD",
+            value: search,
+            onChange: (event) => {
+              setSearch(event.target.value);
+              setExpanded({});
+            }
+          }
+        )
+      ] })
+    ] }),
+    archiveId ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-frame import-content", children: [
+      loading && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: "\u6B63\u5728\u8BFB\u53D6\u5F52\u6863\u2026" }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "alert", children: error51 }),
+      busy && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: busy }),
+      archive && fileList(archiveId, archive)
+    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_jsx_runtime10.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-scroll", ref: scroll, id: sourceTab.panelId, role: "tabpanel", "aria-labelledby": sourceTab.id, "aria-busy": loading, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-frame import-content", children: [
+      !!selected.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", "aria-live": "polite", children: [
+        "\u5DF2\u9009 ",
+        selected.length,
+        " \u9879"
+      ] }),
+      loading && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { className: "muted", role: "status", children: [
+        "\u6B63\u5728\u52A0\u8F7D ",
+        sourceTab.label,
+        " \u4F1A\u8BDD\u2026"
+      ] }),
+      busy && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" && job?.phase === "importing" ? `\u6B63\u5728\u5BFC\u5165 ${Math.min(job.completed + 1, job.total)} / ${job.total} \u6761\u4F1A\u8BDD${job.title ? ` \xB7 ${job.title}` : ""}` : busy === "\u6B63\u5728\u5BFC\u5165\u4F1A\u8BDD\u2026" ? "\u6B63\u5728\u67E5\u627E\u6240\u9009\u4E3B\u4F1A\u8BDD\u53CA\u5B50\u4F1A\u8BDD\u2026" : busy }),
+      loadNotice && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", role: "status", children: loadNotice }),
+      error51 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "alert", children: error51 }),
+      report && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { "aria-label": "\u5BFC\u5165\u7ED3\u679C", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("h2", { children: [
+          report.failures.length ? "\u5BFC\u5165\u5B8C\u6210\uFF0C\u90E8\u5206\u4F1A\u8BDD\u5931\u8D25" : "\u5BFC\u5165\u5B8C\u6210",
+          " \xB7 ",
+          report.sessions.length,
+          " \u6761\u53EF\u7EE7\u7EED"
+        ] }),
+        report.failures.map((row, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { role: "alert", children: [
+          row.title ?? preview?.rows.find((candidate) => candidate.key === row.key)?.title,
+          "\uFF1A",
+          row.message
+        ] }, row.key + ":" + index)),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "import-results", children: report.sessions.map((row) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: row.parentId ? "import-result-child" : void 0, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "import-result-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: row.title }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+              import_dsh_client_ui_primitives2.Button,
+              {
+                size: "sm",
+                variant: "outline",
+                disabled: !!busy,
+                onClick: () => void perform("\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026", () => open(row.id)),
+                children: "\u6253\u5F00\u5E76\u7EE7\u7EED"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", children: [
+            row.status === "updated" ? "\u5DF2\u589E\u91CF\u540C\u6B65 \xB7 " : row.status === "existing" ? "\u5DF2\u5BFC\u5165 \xB7 " : "",
+            row.projectedMessages,
+            " \u6761\u6B63\u6587"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("summary", { children: "\u4E0B\u8F7D\u539F\u59CB\u4F1A\u8BDD\u4E0E\u8BB0\u5FC6" }),
+            fileList(row.id, row.files)
+          ] })
+        ] }, row.id)) })
+      ] }),
+      !!projects.size && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { "aria-label": "\u9879\u76EE", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { children: "\u9879\u76EE" }),
+        [...projects].map(([key, group]) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { className: "import-project", open: !!search.trim(), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("summary", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { className: "import-chevron", size: 14 }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.IconFolderCloseRegular, { size: 16 }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: group.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("small", { className: "muted", children: [
+              group.rows.length,
+              " \u4E2A\u4F1A\u8BDD"
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { children: group.rows.map(sessionRow) })
+        ] }, search.trim() + ":" + key))
+      ] }),
+      !!standalone.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { "aria-label": "\u72EC\u7ACB\u4F1A\u8BDD", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { children: "\u72EC\u7ACB\u4F1A\u8BDD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { children: standalone.map(sessionRow) })
+      ] }),
+      preview && !projects.size && !standalone.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "muted", children: search.trim() ? preview.nextOffset === void 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE\u6216\u4F1A\u8BDD\u3002" : "\u5DF2\u52A0\u8F7D\u7684\u4F1A\u8BDD\u4E2D\u6CA1\u6709\u5339\u914D\u9879\u3002" : "\u6CA1\u6709\u627E\u5230\u672C\u673A\u53EF\u8BFB\u53D6\u7684\u4F1A\u8BDD\u3002" }),
+      preview?.nextOffset !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "import-more", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_dsh_client_ui_primitives2.Button, { size: "sm", variant: "outline", disabled: loading || !!busy, onClick: loadMore, children: busy === "\u6B63\u5728\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD\u2026" ? "\u52A0\u8F7D\u4E2D\u2026" : "\u52A0\u8F7D\u66F4\u591A\u4F1A\u8BDD" }) }),
+      !!preview?.warnings.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { className: "muted", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("summary", { children: "\u90E8\u5206\u8BB0\u5F55\u672A\u80FD\u52A0\u8F7D" }),
+        preview.warnings.map((warning) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { children: warning }, warning))
+      ] })
+    ] }) }) })
+  ] });
+}
+
+// src/session-attention.tsx
+var import_react10 = require("react");
+var import_jsx_runtime11 = require("react/jsx-runtime");
+var kinds = {
+  approval: { label: "\u7B49\u5F85\u5DE5\u5177\u6388\u6743", anchor: "data-approval-key" },
+  "plan-review": { label: "\u7B49\u5F85\u65B9\u6848\u786E\u8BA4", anchor: "data-plan-review-key" },
+  question: { label: "\u7B49\u5F85\u56DE\u7B54", anchor: "data-question-key" }
+};
+var empty = [];
+function createSessionAttention() {
+  let waits = empty;
+  const listeners = /* @__PURE__ */ new Set();
+  let navigation;
+  function update(snapshot2) {
+    const previous = new Map(waits.map((wait) => [wait.sessionId, wait]));
+    const next = [];
+    for (const [sessionId, status] of snapshot2) {
+      const pending = status.pendingInteraction;
+      if (!pending || pending.sessionId !== sessionId || !Object.hasOwn(kinds, pending.kind)) continue;
+      const kind = pending.kind;
+      const old = previous.get(sessionId);
+      next.push(old?.key === pending.key && old.kind === kind ? old : { sessionId, key: pending.key, kind, since: Date.now() });
+    }
+    next.sort((a, b) => a.since - b.since || a.sessionId.localeCompare(b.sessionId));
+    if (next.length === waits.length && next.every((wait, index) => wait === waits[index])) return;
+    waits = next;
+    for (const listener of listeners) listener();
+  }
+  return {
+    connect(source2) {
+      const read2 = () => update(source2.getSnapshot());
+      const unsubscribe = source2.subscribe(read2);
+      read2();
+      return () => {
+        unsubscribe();
+        navigation?.abort();
+        update(/* @__PURE__ */ new Map());
+      };
+    },
+    getSnapshot: () => waits,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    open(wait, target2, select) {
+      if (!waits.includes(wait)) return;
+      navigation?.abort();
+      navigation = new AbortController();
+      const { signal } = navigation;
+      select(target2);
+      void focusNativeWait(wait, signal, () => waits.includes(wait));
+    }
+  };
+}
+async function focusNativeWait(wait, signal, isPending) {
+  const deadline = Date.now() + 4e3;
+  const attribute = kinds[wait.kind].anchor;
+  while (!signal.aborted && isPending() && Date.now() < deadline) {
+    const chat = [...document.querySelectorAll("[data-conversation-session]")].find((element) => element.dataset.conversationSession === wait.sessionId && !element.closest("[data-sessivra-pane], [hidden], [inert]") && element.getClientRects().length > 0);
+    const card = chat && [...chat.querySelectorAll(`[${attribute}]`)].find((element) => element.getAttribute(attribute) === wait.key && element.getClientRects().length > 0);
+    if (card) {
+      card.scrollIntoView({ block: "nearest" });
+      const field = wait.kind === "question" ? card.querySelector("textarea:not([disabled]), input:not([disabled])") : null;
+      if (!field && !card.hasAttribute("tabindex")) card.tabIndex = -1;
+      (field ?? card).focus({ preventScroll: true });
+      return;
+    }
+    await new Promise((resolve2) => setTimeout(resolve2, 80));
+  }
+}
+function elapsed(since, now) {
+  const minutes = Math.max(0, Math.floor((now - since) / 6e4));
+  if (minutes === 0) return "\u521A\u53D1\u73B0";
+  if (minutes < 60) return `\u5DF2\u7B49 ${minutes} \u5206\u949F`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `\u5DF2\u7B49 ${hours} \u5C0F\u65F6` : `\u5DF2\u7B49 ${Math.floor(hours / 24)} \u5929`;
+}
+function SessionAttention({ attention, tree, useSessions, select }) {
+  const waits = (0, import_react10.useSyncExternalStore)(attention.subscribe, attention.getSnapshot);
+  return waits.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(WaitingRows, { ...{ waits, attention, tree, useSessions, select } });
+}
+function WaitingRows({ waits, attention, tree, useSessions, select }) {
+  const snapshot2 = (0, import_react10.useSyncExternalStore)(tree.subscribe, tree.getSnapshot);
+  const summaries = useSessions((state) => state.byId);
+  const [now, setNow] = (0, import_react10.useState)(Date.now);
+  (0, import_react10.useEffect)(() => {
+    const timer = setInterval(() => setNow(Date.now()), 3e4);
+    return () => clearInterval(timer);
+  }, []);
+  const rows = waits.flatMap((wait) => {
+    const { sessionId } = wait;
+    const node = snapshot2.nodes.get(sessionId);
+    const summary = summaries[sessionId];
+    if (snapshot2.hiddenSessions.has(sessionId) || summary?.origin === "subagent" && !node || !node && !summary) return [];
+    const name = (node && (node.subagent || snapshot2.parents.has(sessionId)) ? treePresentation(node, void 0, snapshot2.aliases.get(sessionId)).label : summary?.displayTitle ?? node?.label) || "\u672A\u547D\u540D\u4F1A\u8BDD";
+    let root = sessionId;
+    while (snapshot2.parents.has(root)) root = snapshot2.parents.get(root);
+    const parent = root === sessionId ? summary?.parentId : root;
+    const parentName = parent && (summaries[parent]?.displayTitle ?? snapshot2.nodes.get(parent)?.label);
+    const target2 = node?.subagent ? node.openable ? { childSessionId: node.id, parentSessionId: node.parentId, mode: node.subagentMode } : void 0 : sessionId;
+    return [{ wait, name, parentName, target: target2 }];
+  });
+  if (!rows.length) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { "aria-label": "\u4F1A\u8BDD\u7B49\u5F85", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "st-groupname", children: [
+      "\u4F1A\u8BDD\u7B49\u5F85 \xB7 ",
+      rows.length
+    ] }),
+    rows.map(({ wait, name, parentName, target: target2 }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+      "button",
+      {
+        type: "button",
+        className: "st-row",
+        disabled: !target2,
+        onClick: () => target2 && attention.open(wait, target2, select),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: name }),
+          parentName && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("small", { children: [
+            "\u4E3B\u4F1A\u8BDD \xB7 ",
+            parentName
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("small", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { children: [
+              kinds[wait.kind].label,
+              !target2 && " \xB7 \u4F1A\u8BDD\u6682\u4E0D\u53EF\u6253\u5F00"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("time", { dateTime: new Date(wait.since).toISOString(), title: "\u4ECE\u684C\u9762\u9996\u6B21\u770B\u5230\u6B64\u8BF7\u6C42\u65F6\u8BA1\u65F6", children: elapsed(wait.since, now) }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icon, { name: "chevron", size: 14 })
+          ] })
+        ]
+      },
+      JSON.stringify([wait.sessionId, wait.key])
+    ))
+  ] });
+}
+
 // src/session-tree-host.tsx
-var import_react5 = require("react");
+var import_react13 = require("react");
 
 // src/session-actions.tsx
-var import_react4 = require("react");
+var import_react12 = require("react");
 
 // src/session-dialog.tsx
-var import_react3 = require("react");
-var import_jsx_runtime4 = require("react/jsx-runtime");
+var import_react11 = require("react");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 function createSessionDialogStore() {
   let owner;
-  let content = null;
+  let content3 = null;
   const listeners = /* @__PURE__ */ new Set();
   const emit = () => listeners.forEach((listener) => listener());
   return {
-    getSnapshot: () => content,
+    getSnapshot: () => content3,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -16177,48 +19544,48 @@ function createSessionDialogStore() {
     },
     show: (key, next) => {
       owner = key;
-      content = next;
+      content3 = next;
       emit();
     },
     hide: (key) => {
       if (owner === key) {
         owner = void 0;
-        content = null;
+        content3 = null;
         emit();
       }
     },
     dispose: () => {
       owner = void 0;
-      content = null;
+      content3 = null;
       emit();
       listeners.clear();
     }
   };
 }
 function SessionDialogRequest({ dialogs, children }) {
-  const owner = (0, import_react3.useRef)(/* @__PURE__ */ Symbol("session-dialog")).current;
-  (0, import_react3.useLayoutEffect)(() => {
+  const owner = (0, import_react11.useRef)(/* @__PURE__ */ Symbol("session-dialog")).current;
+  (0, import_react11.useLayoutEffect)(() => {
     if (children) dialogs.show(owner, children);
     else dialogs.hide(owner);
   }, [dialogs, owner, children]);
-  (0, import_react3.useLayoutEffect)(() => () => dialogs.hide(owner), [dialogs, owner]);
+  (0, import_react11.useLayoutEffect)(() => () => dialogs.hide(owner), [dialogs, owner]);
   return null;
 }
 function SessionDialogOutlet({ dialogs }) {
-  const content = (0, import_react3.useSyncExternalStore)(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(import_jsx_runtime4.Fragment, { children: content });
+  const content3 = (0, import_react11.useSyncExternalStore)(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_jsx_runtime12.Fragment, { children: content3 });
 }
 
 // src/session-actions.tsx
-var import_jsx_runtime5 = require("react/jsx-runtime");
+var import_jsx_runtime13 = require("react/jsx-runtime");
 function SessionActionsMenu({ session, pinned, actions: actions2, controls, dialogs, onChanged, alias, setAlias }) {
-  const [open, setOpen] = (0, import_react4.useState)(false);
-  const [dialog, setDialog] = (0, import_react4.useState)();
-  const [title, setTitle] = (0, import_react4.useState)(session.label);
-  const [busy, setBusy] = (0, import_react4.useState)(false);
-  const [error51, setError] = (0, import_react4.useState)("");
-  const composing = (0, import_react4.useRef)(false);
-  const { Menu: Menu2, Modal: Modal2, Button: Button2 } = controls;
+  const [open, setOpen] = (0, import_react12.useState)(false);
+  const [dialog, setDialog] = (0, import_react12.useState)();
+  const [title2, setTitle] = (0, import_react12.useState)(session.label);
+  const [busy, setBusy] = (0, import_react12.useState)(false);
+  const [error51, setError] = (0, import_react12.useState)("");
+  const composing = (0, import_react12.useRef)(false);
+  const { Menu: Menu2, Modal: Modal2, Button: Button3 } = controls;
   const member = session.subagent && session.subagentKind === "teammate";
   const close = () => {
     if (!busy) {
@@ -16226,7 +19593,7 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
       setError("");
     }
   };
-  const run = async (operation, failure = "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") => {
+  const run = async (operation, failure2 = "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") => {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -16235,22 +19602,22 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
       setDialog(void 0);
       onChanged();
     } catch {
-      setError(failure);
+      setError(failure2);
       setDialog((current) => current ?? "error");
     } finally {
       setBusy(false);
     }
   };
   if (session.subagent && (!member || !setAlias)) return null;
-  const blocked = busy || !member && dialog === "rename" && !title.trim();
+  const blocked = busy || !member && dialog === "rename" && !title2.trim();
   const confirm = () => {
     if (blocked || composing.current) return;
-    if (dialog === "rename") void run(() => member ? Promise.resolve(setAlias(title.trim())) : actions2.rename(session.id, title.trim()), member ? "\u663E\u793A\u540D\u79F0\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002" : void 0);
+    if (dialog === "rename") void run(() => member ? Promise.resolve(setAlias(title2.trim())) : actions2.rename(session.id, title2.trim()), member ? "\u663E\u793A\u540D\u79F0\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002" : void 0);
     else if (dialog === "archive") void run(() => actions2.archive(session.id), "\u5F52\u6863\u672A\u5B8C\u6210\u3002\u4F1A\u8BDD\u82E5\u6B63\u5728\u8FD0\u884C\uFF0C\u8BF7\u5148\u505C\u6B62\u540E\u518D\u91CD\u8BD5\u3002");
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "dshsm-session-actions", "data-open": open || Boolean(dialog), onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: `.dshsm-session-actions{flex:none}.dshsm-native-children .dshsm-session-menu{width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm)}.dshsm-session-menu:hover{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-session-form{margin:0}.dshsm-session-form input{box-sizing:border-box;width:100%;height:44px;padding:7px 14px;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;font-weight:400;line-height:22px;outline:none}.dshsm-session-form input:focus-visible{border-color:var(--dsw-alias-label-secondary)}.dshsm-session-form input:disabled{color:var(--dsw-alias-label-dimmed)}.dshsm-session-form [role=alert]{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;margin:8px 0 0}.dshsm-session-hint{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;margin:8px 0 0}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dshsm-session-actions", "data-open": open || Boolean(dialog), onPointerOverCapture: (event) => event.stopPropagation(), onPointerOutCapture: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), onDoubleClick: (event) => event.stopPropagation(), onPointerDown: (event) => event.stopPropagation(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("style", { children: `.dshsm-session-actions{flex:none}.dshsm-native-children .dshsm-session-menu{width:28px;height:28px;padding:0;border-radius:var(--dsw-radius-sm)}.dshsm-session-menu:hover{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-session-form{margin:0}.dshsm-session-form input{box-sizing:border-box;width:100%;height:44px;padding:7px 14px;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;font-weight:400;line-height:22px;outline:none}.dshsm-session-form input:focus-visible{border-color:var(--dsw-alias-label-secondary)}.dshsm-session-form input:disabled{color:var(--dsw-alias-label-dimmed)}.dshsm-session-form [role=alert]{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;margin:8px 0 0}.dshsm-session-hint{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;margin:8px 0 0}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       Menu2,
       {
         open,
@@ -16258,37 +19625,37 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
         align: "end",
         autoFocus: true,
         onClose: () => setOpen(false),
-        anchor: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "dshsm-session-menu", disabled: busy, "aria-label": `\u7BA1\u7406\u4F1A\u8BDD\uFF1A${alias || session.label}`, title: member ? "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" : "\u7BA1\u7406\u4F1A\u8BDD", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: "\xB7\xB7\xB7" }),
+        anchor: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dshsm-session-menu", disabled: busy, "aria-label": `\u7BA1\u7406\u4F1A\u8BDD\uFF1A${alias || session.label}`, title: member ? "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" : "\u7BA1\u7406\u4F1A\u8BDD", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: "\xB7\xB7\xB7" }),
         items: member ? [{ id: "rename", label: "\u8BBE\u7F6E\u663E\u793A\u540D\u79F0" }] : [{ id: "rename", label: "\u91CD\u547D\u540D" }, { id: "pin", label: pinned ? "\u53D6\u6D88\u7F6E\u9876" : "\u7F6E\u9876" }, { id: "archive", label: "\u5F52\u6863", disabled: session.running }],
-        onSelect: (id2) => {
+        onSelect: (id3) => {
           setOpen(false);
           setError("");
-          if (id2 === "pin") {
+          if (id3 === "pin") {
             void run(() => actions2.pin(session.id, !pinned));
             return;
           }
           setTitle(member ? alias ?? "" : session.label);
-          setDialog(id2 === "rename" ? "rename" : "archive");
+          setDialog(id3 === "rename" ? "rename" : "archive");
         }
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(SessionDialogRequest, { dialogs, children: dialog && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SessionDialogRequest, { dialogs, children: dialog && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       Modal2,
       {
         open: true,
         title: dialog === "rename" ? member ? "\u8BBE\u7F6E\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u91CD\u547D\u540D\u4F1A\u8BDD" : dialog === "archive" ? "\u5F52\u6863\u4F1A\u8BDD" : "\u64CD\u4F5C\u672A\u5B8C\u6210",
         closeLabel: "\u5173\u95ED",
         onClose: close,
-        footer: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button2, { variant: "outline", disabled: busy, onClick: close, children: dialog === "error" ? "\u5173\u95ED" : "\u53D6\u6D88" }),
-          dialog !== "error" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button2, { variant: "primary", disabled: blocked, onClick: confirm, children: busy ? "\u5904\u7406\u4E2D\u2026" : dialog === "rename" ? member ? "\u4FDD\u5B58" : "\u91CD\u547D\u540D" : "\u5F52\u6863" })
+        footer: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "outline", disabled: busy, onClick: close, children: dialog === "error" ? "\u5173\u95ED" : "\u53D6\u6D88" }),
+          dialog !== "error" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "primary", disabled: blocked, onClick: confirm, children: busy ? "\u5904\u7406\u4E2D\u2026" : dialog === "rename" ? member ? "\u4FDD\u5B58" : "\u91CD\u547D\u540D" : "\u5F52\u6863" })
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("form", { className: "dshsm-session-form", onSubmit: (event) => {
+        children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("form", { className: "dshsm-session-form", onSubmit: (event) => {
           event.preventDefault();
           confirm();
         }, children: [
-          dialog === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { "data-modal-autofocus": true, "aria-label": member ? "\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u4F1A\u8BDD\u540D\u79F0", placeholder: member ? session.label : void 0, maxLength: member ? 60 : void 0, value: title, disabled: busy, onFocus: (event) => event.target.select(), onChange: (event) => {
+          dialog === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { "data-modal-autofocus": true, "aria-label": member ? "\u961F\u5458\u663E\u793A\u540D\u79F0" : "\u4F1A\u8BDD\u540D\u79F0", placeholder: member ? session.label : void 0, maxLength: member ? 60 : void 0, value: title2, disabled: busy, onFocus: (event) => event.target.select(), onChange: (event) => {
               setTitle(event.target.value);
               setError("");
             }, onCompositionStart: () => {
@@ -16301,17 +19668,17 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
                 if (!event.nativeEvent.isComposing) confirm();
               }
             } }),
-            member && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "dshsm-session-hint", children: [
+            member && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dshsm-session-hint", children: [
               "\u539F\u540D\uFF1A",
               session.label,
               "\u3002\u663E\u793A\u540D\u79F0\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\uFF0C\u7559\u7A7A\u6062\u590D\u9ED8\u8BA4\u540D\u79F0\u3002"
             ] })
-          ] }) : dialog === "archive" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
+          ] }) : dialog === "archive" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { children: [
             "\u5F52\u6863\u201C",
             session.label,
             "\u201D\u540E\u53EF\u5728\u5BBF\u4E3B\u7684\u5F52\u6863\u5217\u8868\u4E2D\u6062\u590D\u3002"
           ] }) : null,
-          error51 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "alert", children: error51 })
+          error51 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "alert", children: error51 })
         ] })
       }
     ) })
@@ -16319,49 +19686,49 @@ function SessionActionsMenu({ session, pinned, actions: actions2, controls, dial
 }
 
 // src/session-tree-host.tsx
-var import_jsx_runtime6 = require("react/jsx-runtime");
+var import_jsx_runtime14 = require("react/jsx-runtime");
 function NativeSessionTreeHost(props) {
   const selected = props.useSessions((list) => Object.values(list.byId).find((session) => (session.retainedBy.mainView ?? 0) > 0)?.id);
   const panelActive = props.usePanelInfo((info) => info.activePanelId !== null);
   const statuses = props.useSessionStatus((state) => state);
   const pinnedIds = new Set(props.useWorkspaces((state) => state.pinnedSessionIds));
-  const snapshot = (0, import_react5.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+  const snapshot2 = (0, import_react13.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
     NativeSessionChildren,
     {
       ...props,
       currentId: panelActive ? void 0 : selected,
       statuses,
       pinnedIds,
-      renderActions: (session) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-        session.task && props.openTask && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "dshsm-session-actions", title: "\u67E5\u770B\u4EFB\u52A1", onClick: (e) => {
+      renderActions: (session) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+        session.task && props.openTask && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "dshsm-session-actions", title: "\u67E5\u770B\u4EFB\u52A1", onClick: (e) => {
           e.stopPropagation();
           props.openTask?.(session.task.id);
         }, children: "\u4EFB\u52A1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(SessionActionsMenu, { session: { ...session, running: statuses.get(session.id)?.running ?? session.running }, pinned: pinnedIds.has(session.id), actions: props.sessionActions, controls: props.controls, dialogs: props.dialogs, alias: snapshot.aliases.get(session.id), setAlias: (name) => props.store.setAlias(session.id, name), onChanged: () => void props.store.refresh() })
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SessionActionsMenu, { session: { ...session, running: statuses.get(session.id)?.running ?? session.running }, pinned: pinnedIds.has(session.id), actions: props.sessionActions, controls: props.controls, dialogs: props.dialogs, alias: snapshot2.aliases.get(session.id), setAlias: (name) => props.store.setAlias(session.id, name), onChanged: () => void props.store.refresh() })
       ] })
     }
   );
 }
 
 // src/session-navigation.tsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react14 = __toESM(require("react"), 1);
 var import_react_dom2 = require("react-dom");
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_jsx_runtime15 = require("react/jsx-runtime");
 function createWorkspaceArchiveSource(slots) {
   let entry;
-  let source;
+  let source2;
   const current = () => {
     const next = slots.entriesOfSlot("sidebar.workspaces")[0];
     if (next !== entry) {
       entry = next;
-      source = void 0;
+      source2 = void 0;
       if (next?.locale === "workspace" && next.children?.["sidebar.workspaces.session.row.action"] && next.store && typeof next.store === "object" && "create" in next.store && typeof next.store.create === "function") {
         const instance = next.store.create();
-        if (instance && typeof instance === "object" && "getSnapshot" in instance && typeof instance.getSnapshot === "function" && "subscribe" in instance && typeof instance.subscribe === "function") source = instance;
+        if (instance && typeof instance === "object" && "getSnapshot" in instance && typeof instance.getSnapshot === "function" && "subscribe" in instance && typeof instance.subscribe === "function") source2 = instance;
       }
     }
-    return source;
+    return source2;
   };
   return {
     getSnapshot: () => {
@@ -16393,23 +19760,23 @@ function createWorkspaceArchiveSource(slots) {
   };
 }
 function searchTeamMembers(store, query, archivedIds = []) {
-  const snapshot = store.getSnapshot(), terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const snapshot2 = store.getSnapshot(), terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const archived = new Set(archivedIds);
   if (!terms.length) return [];
-  return [...snapshot.nodes.values()].flatMap((node) => {
+  return [...snapshot2.nodes.values()].flatMap((node) => {
     if (!node.subagent || node.subagentKind !== "teammate" || archived.has(node.id)) return [];
-    const display = treePresentation(node, void 0, snapshot.aliases.get(node.id));
+    const display = treePresentation(node, void 0, snapshot2.aliases.get(node.id));
     const parents = [], originalParents = [];
-    let parent = snapshot.nodes.get(node.parentId);
+    let parent = snapshot2.nodes.get(node.parentId);
     while (parent) {
       if (archived.has(parent.id)) return [];
-      parents.unshift(treePresentation(parent, void 0, snapshot.aliases.get(parent.id)).label);
+      parents.unshift(treePresentation(parent, void 0, snapshot2.aliases.get(parent.id)).label);
       originalParents.push(parent.label);
-      parent = parent.parentId ? snapshot.nodes.get(parent.parentId) : void 0;
+      parent = parent.parentId ? snapshot2.nodes.get(parent.parentId) : void 0;
     }
-    const path = parents.join(" / ");
-    const text2 = [display.label, treePresentation(node).label, node.teammateName, node.label, path, ...originalParents, node.workspace].join(" ").toLocaleLowerCase();
-    return terms.every((term) => text2.includes(term)) ? [{ node, display, path }] : [];
+    const path2 = parents.join(" / ");
+    const text2 = [display.label, treePresentation(node).label, node.teammateName, node.label, path2, ...originalParents, node.workspace].join(" ").toLocaleLowerCase();
+    return terms.every((term) => text2.includes(term)) ? [{ node, display, path: path2 }] : [];
   });
 }
 var searchLabels = ["\u641C\u7D22\u4F1A\u8BDD\u540D\u79F0", "Search session names"];
@@ -16421,22 +19788,22 @@ function findNativeSearch(doc) {
   const results = workspace && [...workspace.querySelectorAll('[role="tree"][aria-label]')].find((element) => resultLabels.includes(element.getAttribute("aria-label") ?? ""));
   return input && workspace && results ? { input, workspace, results } : void 0;
 }
-function revealNativeBranch(doc, store, id2, workspaces) {
-  const snapshot = store.getSnapshot();
-  let root = snapshot.nodes.get(id2);
-  while (root?.parentId && snapshot.nodes.has(root.parentId)) root = snapshot.nodes.get(root.parentId);
+function revealNativeBranch(doc, store, id3, workspaces) {
+  const snapshot2 = store.getSnapshot();
+  let root = snapshot2.nodes.get(id3);
+  while (root?.parentId && snapshot2.nodes.has(root.parentId)) root = snapshot2.nodes.get(root.parentId);
   if (!root) return () => {
   };
   const workspace = workspaces.find((item) => item.sessionIds.includes(root.id));
-  const normalize = (path2) => path2.replaceAll("\\", "/").replace(/\/$/, "").toLocaleLowerCase();
-  const path = workspace && normalize(workspace.path);
-  const groupIds = workspace ? workspaces.filter((item) => item.workspaceId === workspace.workspaceId || path.startsWith(`${normalize(item.path)}/`)).map((item) => item.workspaceId) : [""];
+  const normalize = (path3) => path3.replaceAll("\\", "/").replace(/\/$/, "").toLocaleLowerCase();
+  const path2 = workspace && normalize(workspace.path);
+  const groupIds = workspace ? workspaces.filter((item) => item.workspaceId === workspace.workspaceId || path2.startsWith(`${normalize(item.path)}/`)).map((item) => item.workspaceId) : [""];
   let stopped = false;
   const attempted = /* @__PURE__ */ new WeakSet();
   const reveal = () => {
     if (stopped) return;
-    store.reveal(id2, true);
-    const selected = [...doc.querySelectorAll("[data-session-id]")].find((element) => element.dataset.sessionId === id2);
+    store.reveal(id3, true);
+    const selected = [...doc.querySelectorAll("[data-session-id]")].find((element) => element.dataset.sessionId === id3);
     if (selected) {
       selected.scrollIntoView?.({ block: "nearest" });
       selected.querySelector(".dshsm-tree-name")?.focus({ preventScroll: true });
@@ -16478,17 +19845,61 @@ function revealNativeBranch(doc, store, id2, workspaces) {
   reveal();
   return stop;
 }
-function SearchMatches({ store, openSession, target: target2, query, reveal, archivedIds }) {
-  const snapshot = (0, import_react6.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const matches = searchTeamMembers(store, query, archivedIds);
-  const hasSupplement = matches.length > 0 || !snapshot.loaded || Boolean(snapshot.problem);
-  const [container] = (0, import_react6.useState)(() => target2.results.ownerDocument.createElement("div"));
-  (0, import_react6.useEffect)(() => {
+function HistoryTaskAction({ action: { Button: Button3, open }, location, onOpen }) {
+  const request2 = import_react14.default.useRef();
+  const [busy, setBusy] = (0, import_react14.useState)(false);
+  const [error51, setError] = (0, import_react14.useState)("");
+  (0, import_react14.useEffect)(() => () => request2.current?.abort(), []);
+  const start = async () => {
+    const controller = new AbortController();
+    request2.current = controller;
+    setBusy(true);
+    setError("");
+    try {
+      await open(location, controller.signal);
+      if (!controller.signal.aborted) onOpen();
+    } catch {
+      if (!controller.signal.aborted) setError("\u65E0\u6CD5\u8BFB\u53D6\u539F\u6D88\u606F\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dshsm-search-task", title: "\u6574\u7406\u6210\u4EFB\u52A1", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { size: "sm", variant: "ghost", "aria-label": "\u6574\u7406\u6210\u4EFB\u52A1", disabled: busy, onClick: () => void start(), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "M4 6h14M4 12h9M4 18h9M18 13v8m-4-4h8" }) }) }) }),
+    error51 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { role: "alert", className: "dshsm-search-heading", style: { gridColumn: "1 / -1" }, children: error51 })
+  ] });
+}
+function SearchMatches({ store, openSession, target: target2, query, reveal, archivedIds, searchHistory, openMessage, taskAction, showTeam = true }) {
+  const snapshot2 = (0, import_react14.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const matches = showTeam ? searchTeamMembers(store, query, archivedIds) : [];
+  const [history, setHistory] = (0, import_react14.useState)();
+  (0, import_react14.useEffect)(() => {
+    if (!searchHistory) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void searchHistory(query.slice(0, 250)).then(
+        (results) => {
+          if (active) setHistory({ query, results });
+        },
+        (error51) => {
+          if (active) setHistory({ query, error: error51 instanceof Error ? error51.message : "\u641C\u7D22\u5931\u8D25" });
+        }
+      );
+    }, 280);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, searchHistory]);
+  const currentHistory = history?.query === query ? history : void 0;
+  const hasSupplement = Boolean(searchHistory) || matches.length > 0 || showTeam && (!snapshot2.loaded || Boolean(snapshot2.problem));
+  const [container] = (0, import_react14.useState)(() => target2.results.ownerDocument.createElement("div"));
+  (0, import_react14.useEffect)(() => {
     container.dataset.dshsmSearch = "true";
     target2.results.after(container);
     return () => container.remove();
   }, [target2.results, container]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     const marked = /* @__PURE__ */ new Set();
     const mark = () => {
       if (hasSupplement) for (const sibling of target2.results.parentElement?.children ?? []) {
@@ -16508,36 +19919,78 @@ function SearchMatches({ store, openSession, target: target2, query, reveal, arc
       });
     };
   }, [hasSupplement, target2.results]);
-  const open = (node) => {
+  const clearSearch = () => {
     const clear = [...target2.workspace.querySelectorAll("button[aria-label]")].find((button) => ["\u6E05\u9664\u641C\u7D22", "Clear search"].includes(button.getAttribute("aria-label") ?? ""));
     clear?.click();
+  };
+  const open = (node) => {
+    clearSearch();
     store.reveal(node.id, true);
     openSession(node);
     reveal(node.id);
   };
-  return (0, import_react_dom2.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: `[data-dshsm-search-empty=true]{display:none!important}.dshsm-search-heading{color:var(--dsw-alias-label-tertiary);font-size:12px;padding:8px 12px 4px}.dshsm-search-result{display:block;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;padding:8px 12px;border-radius:var(--dsw-radius-md);font:inherit;cursor:pointer}.dshsm-search-result:hover,.dshsm-search-result:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-search-result:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}.dshsm-search-result:disabled{opacity:.65;cursor:default}.dshsm-search-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dshsm-search-result small{display:block;font-size:12px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` }),
-    matches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { "aria-label": "\u961F\u5458\u641C\u7D22\u7ED3\u679C", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dshsm-search-heading", children: [
+  return (0, import_react_dom2.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: `[data-dshsm-search-empty=true]{display:none!important}.dshsm-search-heading{color:var(--dsw-alias-label-tertiary);font-size:12px;padding:8px 12px 4px}.dshsm-search-result{display:block;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;padding:8px 12px;border-radius:var(--dsw-radius-md);font:inherit;cursor:pointer}.dshsm-search-result:hover,.dshsm-search-result:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.dshsm-search-result:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}.dshsm-search-result:disabled{opacity:.65;cursor:default}.dshsm-search-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dshsm-search-result small{display:block;font-size:12px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: `
+      .dshsm-search-hit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-inline-end:4px}
+      .dshsm-search-task button{color:var(--dsw-alias-label-secondary)}
+      @media (hover:hover){
+        .dshsm-search-task{opacity:0}
+        .dshsm-search-hit:hover .dshsm-search-task,.dshsm-search-hit:focus-within .dshsm-search-task{opacity:1}
+      }
+    ` }),
+    matches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { "aria-label": "\u961F\u5458\u641C\u7D22\u7ED3\u679C", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dshsm-search-heading", children: [
         "\u961F\u5458 \xB7 ",
         matches.length
       ] }),
-      matches.slice(0, 50).map(({ node, display, path }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "dshsm-search-result", disabled: !node.openable, title: `${display.title}
-${path}`, onClick: () => open(node), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: display.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { children: [
+      matches.slice(0, 50).map(({ node, display, path: path2 }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("button", { type: "button", className: "dshsm-search-result", disabled: !node.openable, title: `${display.title}
+${path2}`, onClick: () => open(node), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: display.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("small", { children: [
           node.teammateName,
           display.state ? ` \xB7 ${display.state}` : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { children: path })
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("small", { children: path2 })
       ] }, node.id)),
-      matches.length > 50 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dshsm-search-heading", children: "\u4EC5\u663E\u793A\u524D 50 \u4E2A\u961F\u5458\uFF0C\u8BF7\u7F29\u5C0F\u641C\u7D22\u8303\u56F4\u3002" })
+      matches.length > 50 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dshsm-search-heading", children: "\u4EC5\u663E\u793A\u524D 50 \u4E2A\u961F\u5458\uFF0C\u8BF7\u7F29\u5C0F\u641C\u7D22\u8303\u56F4\u3002" })
     ] }),
-    !snapshot.loaded && !snapshot.problem && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "status", className: "dshsm-search-heading", children: "\u6B63\u5728\u641C\u7D22\u961F\u5458\u2026" }),
-    snapshot.problem && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { role: "alert", className: "dshsm-search-heading", children: [
+    showTeam && !snapshot2.loaded && !snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { role: "status", className: "dshsm-search-heading", children: "\u6B63\u5728\u641C\u7D22\u961F\u5458\u2026" }),
+    showTeam && snapshot2.problem && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { role: "alert", className: "dshsm-search-heading", children: [
       "\u961F\u5458\u641C\u7D22\u6682\u672A\u66F4\u65B0\uFF0C",
-      snapshot.problem,
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", onClick: () => void store.refresh(), children: "\u91CD\u8BD5" })
+      snapshot2.problem,
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", onClick: () => void store.refresh(), children: "\u91CD\u8BD5" })
+    ] }),
+    searchHistory && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { "aria-label": "\u6D88\u606F\u6B63\u6587\u641C\u7D22\u7ED3\u679C", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dshsm-search-heading", title: currentHistory?.error, "aria-live": "polite", children: !currentHistory ? "\u6B63\u5728\u641C\u7D22\u6D88\u606F\u6B63\u6587\u2026" : currentHistory.error ? "\u6D88\u606F\u6B63\u6587\u6682\u65F6\u65E0\u6CD5\u641C\u7D22" : currentHistory.results?.items.length ? "\u6D88\u606F\u6B63\u6587" : "\u6CA1\u6709\u5339\u914D\u7684\u6D88\u606F\u6B63\u6587" }),
+      currentHistory?.results?.items.map((hit) => {
+        const location = { sessionId: hit.sessionId, seq: hit.seq };
+        return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dshsm-search-hit", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+            "button",
+            {
+              type: "button",
+              className: "dshsm-search-result",
+              title: hit.snippet,
+              onClick: () => {
+                clearSearch();
+                openMessage?.(location);
+              },
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: hit.snippet }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("small", { children: [
+                  hit.child ? "\u5B50\u4F1A\u8BDD \xB7 " : "",
+                  snapshot2.aliases.get(hit.sessionId) ?? hit.title
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("small", { children: hit.cwd })
+              ]
+            }
+          ),
+          taskAction && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(HistoryTaskAction, { action: taskAction, location, onOpen: clearSearch })
+        ] }, `${query}:${hit.sessionId}:${hit.seq}`);
+      }),
+      currentHistory?.results?.more && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dshsm-search-heading", children: "\u8FD8\u6709\u66F4\u591A\u547D\u4E2D\uFF0C\u53EF\u7F29\u5C0F\u5173\u952E\u8BCD\u8303\u56F4\u3002" }),
+      currentHistory?.results?.partial && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dshsm-search-heading", children: "\u90E8\u5206\u5386\u53F2\u6682\u4E0D\u53EF\u8BFB\u3002" })
     ] })
   ] }), container);
 }
@@ -16545,10 +19998,10 @@ function NativeTeamSearch(props) {
   const workspaces = props.useWorkspaces((state) => state.items);
   const archivedIds = props.useWorkspaces((state) => state.archivedSessionIds);
   const archiveFilter = props.useArchiveFilter((filter) => filter);
-  const pendingReveal = import_react6.default.useRef();
-  (0, import_react6.useEffect)(() => () => pendingReveal.current?.(), []);
-  const [search, setSearch] = (0, import_react6.useState)();
-  (0, import_react6.useEffect)(() => {
+  const pendingReveal = import_react14.default.useRef();
+  (0, import_react14.useEffect)(() => () => pendingReveal.current?.(), []);
+  const [search, setSearch] = (0, import_react14.useState)();
+  (0, import_react14.useEffect)(() => {
     let queued = false, stopped = false;
     let workspace;
     const scan = () => {
@@ -16579,30 +20032,31 @@ function NativeTeamSearch(props) {
       document.removeEventListener("input", scan);
     };
   }, []);
-  return search && (archiveFilter === "default" || archiveFilter === "show") ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SearchMatches, { ...props, ...search, archivedIds, reveal: (id2) => {
+  const showTeam = archiveFilter === "default" || archiveFilter === "show";
+  return search && (showTeam || props.searchHistory) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SearchMatches, { ...props, ...search, showTeam, archivedIds, reveal: (id3) => {
     pendingReveal.current?.();
-    pendingReveal.current = revealNativeBranch(document, props.store, id2, workspaces);
+    pendingReveal.current = revealNativeBranch(document, props.store, id3, workspaces);
   } }) : null;
 }
 function selectParentUnavailable(owner) {
   const child = owner.session?.subagent;
   return child?.address.mode === "continuable" && child.parentAvailable === false && owner.session?.running !== true ? { parentId: child.address.parentSessionId } : null;
 }
-function ParentUnavailableComposer({ store, openSession, matched, Button: Button2 }) {
-  const snapshot = (0, import_react6.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const parent = snapshot.nodes.get(matched.parentId);
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { role: "status", className: "dshsm-parent-notice", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: `.dshsm-parent-notice{border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);min-height:54px;color:var(--dsw-alias-label-tertiary);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 24px 20px;padding:10px 16px;font-size:13px;line-height:20px}.dshsm-parent-notice strong{color:var(--dsw-alias-label-primary);font-weight:510}` }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: "\u6B64\u961F\u5458\u6682\u65F6\u53EA\u8BFB" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "\u7236\u4F1A\u8BDD\u5F53\u524D\u4E0D\u5728\u7EBF\uFF0C\u8BF7\u5148\u6253\u5F00\u7236\u4F1A\u8BDD\uFF0C\u518D\u8FD4\u56DE\u6B64\u961F\u5458\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button2, { variant: "outline", size: "sm", disabled: !parent || parent.subagent && !parent.openable, onClick: () => {
+function ParentUnavailableComposer({ store, openSession, matched, Button: Button3 }) {
+  const snapshot2 = (0, import_react14.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const parent = snapshot2.nodes.get(matched.parentId);
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { role: "status", className: "dshsm-parent-notice", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("style", { children: `.dshsm-parent-notice{border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);min-height:54px;color:var(--dsw-alias-label-tertiary);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 24px 20px;padding:10px 16px;font-size:13px;line-height:20px}.dshsm-parent-notice strong{color:var(--dsw-alias-label-primary);font-weight:510}` }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("strong", { children: "\u6B64\u961F\u5458\u6682\u65F6\u53EA\u8BFB" }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: "\u7236\u4F1A\u8BDD\u5F53\u524D\u4E0D\u5728\u7EBF\uFF0C\u8BF7\u5148\u6253\u5F00\u7236\u4F1A\u8BDD\uFF0C\u518D\u8FD4\u56DE\u6B64\u961F\u5458\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { variant: "outline", size: "sm", disabled: !parent || parent.subagent && !parent.openable, onClick: () => {
       if (parent) openSession(parent);
     }, children: "\u6253\u5F00\u7236\u4F1A\u8BDD" })
   ] });
 }
 
 // src/session-views.tsx
-var import_react8 = require("react");
+var import_react18 = require("react");
 var import_react_dom4 = require("react-dom");
 
 // src/split-layout.ts
@@ -16612,23 +20066,23 @@ var clampRatio = (ratio) => Number.isFinite(ratio) ? Math.max(0.1, Math.min(0.9,
 function paneIds(node) {
   return node.kind === "pane" ? [node.id] : [...paneIds(node.first), ...paneIds(node.second)];
 }
-function removePane(node, id2) {
-  if (node.kind === "pane") return node.id === id2 ? void 0 : node;
-  const first = removePane(node.first, id2), second = removePane(node.second, id2);
+function removePane(node, id3) {
+  if (node.kind === "pane") return node.id === id3 ? void 0 : node;
+  const first = removePane(node.first, id3), second = removePane(node.second, id3);
   return !first ? second : !second ? first : first === node.first && second === node.second ? node : { ...node, first, second };
 }
-function promotePane(node, id2) {
-  if (id2 === MAIN_PANE || !paneIds(node).includes(id2)) return node;
-  const rename = (branch) => branch.kind === "pane" ? branch.id === id2 ? { ...branch, id: MAIN_PANE } : branch : { ...branch, first: rename(branch.first), second: rename(branch.second) };
+function promotePane(node, id3) {
+  if (id3 === MAIN_PANE || !paneIds(node).includes(id3)) return node;
+  const rename = (branch) => branch.kind === "pane" ? branch.id === id3 ? { ...branch, id: MAIN_PANE } : branch : { ...branch, first: rename(branch.first), second: rename(branch.second) };
   return rename(removePane(node, MAIN_PANE) ?? node);
 }
-function dockPane(node, source, target2, edge, splitId) {
-  if (source === target2 || !paneIds(node).includes(target2)) return node;
-  const pruned = removePane(node, source) ?? node;
+function dockPane(node, source2, target2, edge, splitId) {
+  if (source2 === target2 || !paneIds(node).includes(target2)) return node;
+  const pruned = removePane(node, source2) ?? node;
   const insert = (branch) => {
     if (branch.kind === "split") return { ...branch, first: insert(branch.first), second: insert(branch.second) };
     if (branch.id !== target2) return branch;
-    const added = { kind: "pane", id: source }, before = edge === "left" || edge === "top";
+    const added = { kind: "pane", id: source2 }, before = edge === "left" || edge === "top";
     return {
       kind: "split",
       id: splitId,
@@ -16640,10 +20094,10 @@ function dockPane(node, source, target2, edge, splitId) {
   };
   return insert(pruned);
 }
-function resizeSplit(node, id2, ratio) {
+function resizeSplit(node, id3, ratio) {
   if (node.kind === "pane") return node;
-  if (node.id === id2) return { ...node, ratio: clampRatio(ratio) };
-  return { ...node, first: resizeSplit(node.first, id2, ratio), second: resizeSplit(node.second, id2, ratio) };
+  if (node.id === id3) return { ...node, ratio: clampRatio(ratio) };
+  return { ...node, first: resizeSplit(node.first, id3, ratio), second: resizeSplit(node.second, id3, ratio) };
 }
 function splitGeometry(node, width, height) {
   const panes = /* @__PURE__ */ new Map();
@@ -16671,9 +20125,9 @@ function edgePreview(rect, edge) {
 }
 
 // src/compact-headers.tsx
-var import_react7 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 var import_react_dom3 = require("react-dom");
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_jsx_runtime16 = require("react/jsx-runtime");
 var css2 = `
 [data-sessivra-compact]{height:40px!important;min-height:40px!important;padding:4px 12px!important;overflow:hidden}
 [data-sessivra-compact] [data-sessivra-tab-row]{display:none!important}
@@ -16683,12 +20137,12 @@ var css2 = `
 .sessivra-header-menu button.sessivra-pane-close{width:24px;height:28px}
 `;
 function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
-  const [open, setOpen] = (0, import_react7.useState)(false);
-  const registry2 = (0, import_react7.useSyncExternalStore)(headerViews.subscribe, headerViews.getSnapshot, headerViews.getSnapshot);
+  const [open, setOpen] = (0, import_react15.useState)(false);
+  const registry2 = (0, import_react15.useSyncExternalStore)(headerViews.subscribe, headerViews.getSnapshot, headerViews.getSnapshot);
   const native = sessionId ? registry2.get(sessionId) : void 0;
   const views = native?.views ?? seat.tabs.map((tab, index) => ({ id: String(index), label: tab.textContent?.trim() ?? "" }));
   if (!views.length) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "sessivra-header-menu", onPointerDown: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "sessivra-header-menu", onPointerDown: (event) => event.stopPropagation(), onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
     Menu2,
     {
       open,
@@ -16696,19 +20150,19 @@ function ViewMenu({ seat, label, Menu: Menu2, headerViews, sessionId }) {
       autoFocus: true,
       align: "start",
       onClose: () => setOpen(false),
-      anchor: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", draggable: false, className: "sessivra-pane-close", title: "\u5207\u6362\u4F1A\u8BDD\u89C6\u56FE", "aria-label": `\u89C6\u56FE\u83DC\u5355\uFF1A${label}`, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "m4 6 4 4 4-4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }) }),
-      items: views.map((view) => ({ id: view.id, label: view.label, icon: (native ? view.id === (native.current ?? "chat") : seat.tabs[Number(view.id)]?.getAttribute("aria-selected") === "true") ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "aria-label": "\u5F53\u524D\u89C6\u56FE", children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", {}) })),
-      onSelect: (id2) => {
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", draggable: false, className: "sessivra-pane-close", title: "\u5207\u6362\u4F1A\u8BDD\u89C6\u56FE", "aria-label": `\u89C6\u56FE\u83DC\u5355\uFF1A${label}`, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen(!open), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "m4 6 4 4 4-4", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }) }),
+      items: views.map((view) => ({ id: view.id, label: view.label, icon: (native ? view.id === (native.current ?? "chat") : seat.tabs[Number(view.id)]?.getAttribute("aria-selected") === "true") ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "aria-label": "\u5F53\u524D\u89C6\u56FE", children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", {}) })),
+      onSelect: (id3) => {
         setOpen(false);
-        if (native) native.selectView(id2);
-        else seat.tabs[Number(id2)]?.click();
+        if (native) native.selectView(id3);
+        else seat.tabs[Number(id3)]?.click();
       }
     }
   ) });
 }
 function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, current }) {
-  const [seats, setSeats] = (0, import_react7.useState)([]);
-  (0, import_react7.useLayoutEffect)(() => {
+  const [seats, setSeats] = (0, import_react15.useState)([]);
+  (0, import_react15.useLayoutEffect)(() => {
     const markedHeaders = /* @__PURE__ */ new Set(), markedTabs = /* @__PURE__ */ new Set();
     const scan = () => {
       const headers = [...host.querySelectorAll("[data-sessivra-main-header],.sessivra-pane-native-header header")];
@@ -16739,23 +20193,2948 @@ function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, curre
       for (const row of markedTabs) delete row.dataset.sessivraTabRow;
     };
   }, [host]);
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("style", { children: css2 }),
-    seats.map((seat) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_react7.default.Fragment, { children: [
-      seat.menu && (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ViewMenu, { seat, label: labelFor(seat.id), Menu: Menu2, headerViews, sessionId: seat.id === MAIN_PANE ? current : seat.id }), seat.menu),
-      (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "sessivra-pane-close", draggable: false, title: "\u5173\u95ED\u89C6\u56FE", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${labelFor(seat.id)}`, onPointerDown: (event) => event.stopPropagation(), onDragStart: (event) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("style", { children: css2 }),
+    seats.map((seat) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_react15.default.Fragment, { children: [
+      seat.menu && (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ViewMenu, { seat, label: labelFor(seat.id), Menu: Menu2, headerViews, sessionId: seat.id === MAIN_PANE ? current : seat.id }), seat.menu),
+      (0, import_react_dom3.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "sessivra-pane-close", draggable: false, title: "\u5173\u95ED\u89C6\u56FE", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${labelFor(seat.id)}`, onPointerDown: (event) => event.stopPropagation(), onDragStart: (event) => {
         event.preventDefault();
         event.stopPropagation();
       }, onClick: (event) => {
         event.stopPropagation();
         close(seat.id);
-      }, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) }), seat.corner)
+      }, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) }), seat.corner)
     ] }, seat.id))
   ] });
 }
 
+// src/doc-pane.tsx
+var import_react17 = require("react");
+
+// src/doc-diagram.ts
+function escapeXml(value) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function estimateTextWidth(text2) {
+  let width = 0;
+  for (const ch of text2) {
+    width += ch.charCodeAt(0) > 255 ? 13 : 7.5;
+  }
+  return width;
+}
+function parseNodeToken(raw) {
+  const token = raw.trim();
+  if (!token) return null;
+  const patterns = [
+    { re: /^([A-Za-z0-9_.-]+)\s*\[\((.+)\)\]$/, shape: "cylinder" },
+    { re: /^([A-Za-z0-9_.-]+)\s*\(\[(.+)\]\)$/, shape: "stadium" },
+    { re: /^([A-Za-z0-9_.-]+)\s*\(\((.+)\)\)$/, shape: "circle" },
+    { re: /^([A-Za-z0-9_.-]+)\s*\{(.+)\}$/, shape: "diamond" },
+    { re: /^([A-Za-z0-9_.-]+)\s*\((.+)\)$/, shape: "round" },
+    { re: /^([A-Za-z0-9_.-]+)\s*\[(.+)\]$/, shape: "rect" }
+  ];
+  for (const { re, shape } of patterns) {
+    const m = token.match(re);
+    if (m) {
+      const label = m[2].trim().replace(/^["']|["']$/g, "").replace(/<br\s*\/?>/gi, " ");
+      return { id: m[1], label: label || m[1], shape };
+    }
+  }
+  const plain = token.match(/^([A-Za-z0-9_.-]+)$/);
+  if (plain) return { id: plain[1], label: plain[1], shape: "rect" };
+  return null;
+}
+function renderFlowchart(lines3, direction) {
+  const nodes = /* @__PURE__ */ new Map();
+  const order = [];
+  const edges = [];
+  const upsert = (node) => {
+    const existing = nodes.get(node.id);
+    if (!existing) {
+      nodes.set(node.id, node);
+      order.push(node.id);
+    } else if (existing.label === existing.id && node.label !== node.id) {
+      nodes.set(node.id, node);
+    }
+  };
+  for (const rawLine of lines3) {
+    const line = rawLine.replace(/%%.*$/, "").trim();
+    if (!line || /^(subgraph|end|style|classDef|class|click|linkStyle)\b/i.test(line)) continue;
+    const edgeRe = /^(.+?)\s*(?:--\s*([^->|]+?)\s*(-->|==>|-.->|---)|(-->|==>|-.->|---)(?:\|([^|]+)\|)?)\s*(.+)$/;
+    const edgeMatch = line.match(edgeRe);
+    if (edgeMatch) {
+      const leftNode = parseNodeToken(edgeMatch[1]);
+      const rightNode = parseNodeToken(edgeMatch[6]);
+      if (leftNode && rightNode) {
+        upsert(leftNode);
+        upsert(rightNode);
+        const op = edgeMatch[3] || edgeMatch[4] || "-->";
+        const label = (edgeMatch[2] || edgeMatch[5] || "").trim() || void 0;
+        edges.push({ from: leftNode.id, to: rightNode.id, label, dashed: op.includes(".") });
+        continue;
+      }
+    }
+    const solo = parseNodeToken(line);
+    if (solo) upsert(solo);
+  }
+  if (order.length === 0) return null;
+  const inDegree = new Map(order.map((id3) => [id3, 0]));
+  const adj = new Map(order.map((id3) => [id3, []]));
+  for (const edge of edges) {
+    if (edge.from !== edge.to) {
+      adj.get(edge.from)?.push(edge.to);
+      inDegree.set(edge.to, (inDegree.get(edge.to) ?? 0) + 1);
+    }
+  }
+  const layer = /* @__PURE__ */ new Map();
+  const queue = order.filter((id3) => (inDegree.get(id3) ?? 0) === 0);
+  if (!queue.length) queue.push(order[0]);
+  for (const id3 of queue) layer.set(id3, 0);
+  const visited = /* @__PURE__ */ new Set();
+  while (queue.length) {
+    const cur = queue.shift();
+    if (visited.has(cur)) continue;
+    visited.add(cur);
+    const curLayer = layer.get(cur) ?? 0;
+    for (const next of adj.get(cur) ?? []) {
+      const candidate = curLayer + 1;
+      if ((layer.get(next) ?? -1) < candidate) layer.set(next, candidate);
+      if (!visited.has(next)) queue.push(next);
+    }
+  }
+  for (const id3 of order) {
+    if (!layer.has(id3)) layer.set(id3, 0);
+  }
+  const maxLayer = Math.max(...layer.values());
+  const columns = /* @__PURE__ */ new Map();
+  for (const id3 of order) {
+    const rawL = layer.get(id3) ?? 0;
+    const effectiveL = direction === "RL" || direction === "BT" ? maxLayer - rawL : rawL;
+    const bucket = columns.get(effectiveL) ?? [];
+    bucket.push(id3);
+    columns.set(effectiveL, bucket);
+  }
+  const horizontal = direction === "LR" || direction === "RL";
+  const nodeDims = /* @__PURE__ */ new Map();
+  for (const id3 of order) {
+    const node = nodes.get(id3);
+    const w = Math.max(88, Math.min(220, Math.round(estimateTextWidth(node.label) + 28)));
+    const h = node.shape === "diamond" ? 54 : 40;
+    nodeDims.set(id3, { w, h });
+  }
+  const padX = 24;
+  const padY = 24;
+  const gapMain = horizontal ? 64 : 52;
+  const gapCross = horizontal ? 28 : 36;
+  const pos = /* @__PURE__ */ new Map();
+  const layerKeys = [...columns.keys()].sort((a, b) => a - b);
+  if (horizontal) {
+    let cursorX = padX;
+    let maxHeight = 0;
+    const layerSizes = layerKeys.map((k) => {
+      const ids = columns.get(k);
+      const colW = Math.max(...ids.map((id3) => nodeDims.get(id3).w));
+      const colH = ids.reduce((sum, id3) => sum + nodeDims.get(id3).h, 0) + Math.max(0, ids.length - 1) * gapCross;
+      maxHeight = Math.max(maxHeight, colH);
+      return { k, ids, colW, colH };
+    });
+    for (const { ids, colW, colH } of layerSizes) {
+      let cursorY2 = padY + Math.round((maxHeight - colH) / 2);
+      for (const id3 of ids) {
+        const dim = nodeDims.get(id3);
+        pos.set(id3, { x: cursorX + Math.round((colW - dim.w) / 2), y: cursorY2, w: dim.w, h: dim.h });
+        cursorY2 += dim.h + gapCross;
+      }
+      cursorX += colW + gapMain;
+    }
+    const width2 = cursorX - gapMain + padX;
+    const height2 = maxHeight + padY * 2;
+    return { kind: "flowchart", nodeCount: order.length, svg: buildFlowSvg(order, nodes, edges, pos, width2, height2, true) };
+  }
+  let cursorY = padY;
+  let maxWidth = 0;
+  const rowSizes = layerKeys.map((k) => {
+    const ids = columns.get(k);
+    const rowH = Math.max(...ids.map((id3) => nodeDims.get(id3).h));
+    const rowW = ids.reduce((sum, id3) => sum + nodeDims.get(id3).w, 0) + Math.max(0, ids.length - 1) * gapCross;
+    maxWidth = Math.max(maxWidth, rowW);
+    return { k, ids, rowW, rowH };
+  });
+  for (const { ids, rowW, rowH } of rowSizes) {
+    let cursorX = padX + Math.round((maxWidth - rowW) / 2);
+    for (const id3 of ids) {
+      const dim = nodeDims.get(id3);
+      pos.set(id3, { x: cursorX, y: cursorY + Math.round((rowH - dim.h) / 2), w: dim.w, h: dim.h });
+      cursorX += dim.w + gapCross;
+    }
+    cursorY += rowH + gapMain;
+  }
+  const width = maxWidth + padX * 2;
+  const height = cursorY - gapMain + padY;
+  return { kind: "flowchart", nodeCount: order.length, svg: buildFlowSvg(order, nodes, edges, pos, width, height, false) };
+}
+function buildFlowSvg(order, nodes, edges, pos, width, height, horizontal) {
+  const edgeParts = edges.map((edge) => {
+    const a = pos.get(edge.from);
+    const b = pos.get(edge.to);
+    if (!a || !b) return "";
+    const x1 = horizontal ? a.x <= b.x ? a.x + a.w : a.x : a.x + a.w / 2;
+    const y1 = horizontal ? a.y + a.h / 2 : a.y <= b.y ? a.y + a.h : a.y;
+    const x2 = horizontal ? a.x <= b.x ? b.x : b.x + b.w : b.x + b.w / 2;
+    const y2 = horizontal ? b.y + b.h / 2 : a.y <= b.y ? b.y : b.y + b.h;
+    const cx1 = horizontal ? (x1 + x2) / 2 : x1;
+    const cy1 = horizontal ? y1 : (y1 + y2) / 2;
+    const cx2 = horizontal ? (x1 + x2) / 2 : x2;
+    const cy2 = horizontal ? y2 : (y1 + y2) / 2;
+    const dash = edge.dashed ? ' stroke-dasharray="5 4"' : "";
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const labelSvg = edge.label ? `<g><rect x="${mx - Math.round(estimateTextWidth(edge.label) / 2 + 6)}" y="${my - 10}" width="${Math.round(estimateTextWidth(edge.label) + 12)}" height="18" rx="4" fill="var(--dsw-alias-bg-layer-1,#fff)" stroke="var(--dsw-alias-border-l2,#e5e7eb)" stroke-width="1"/><text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="11" fill="var(--dsw-alias-label-secondary,#4b5563)">${escapeXml(edge.label)}</text></g>` : "";
+    return `<path d="M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}" fill="none" stroke="var(--dsw-alias-label-secondary,#64748b)" stroke-width="1.5"${dash} marker-end="url(#sessivra-arrow)"/>${labelSvg}`;
+  });
+  const nodeParts = order.map((id3) => {
+    const node = nodes.get(id3);
+    const box = pos.get(id3);
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h / 2;
+    let shapeSvg;
+    if (node.shape === "diamond") {
+      const pts = `${cx},${box.y} ${box.x + box.w},${cy} ${cx},${box.y + box.h} ${box.x},${cy}`;
+      shapeSvg = `<polygon points="${pts}" fill="var(--dsw-alias-bg-layer-1,#fff)" stroke="var(--dsw-focus-ring-color,#3b82f6)" stroke-width="1.4"/>`;
+    } else if (node.shape === "stadium" || node.shape === "circle") {
+      shapeSvg = `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="${Math.round(box.h / 2)}" fill="var(--dsw-alias-bg-layer-1,#fff)" stroke="var(--dsw-focus-ring-color,#3b82f6)" stroke-width="1.4"/>`;
+    } else if (node.shape === "round") {
+      shapeSvg = `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="10" fill="var(--dsw-alias-bg-layer-1,#fff)" stroke="var(--dsw-alias-border-l2,#94a3b8)" stroke-width="1.4"/>`;
+    } else {
+      shapeSvg = `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="6" fill="var(--dsw-alias-bg-layer-1,#fff)" stroke="var(--dsw-alias-border-l2,#94a3b8)" stroke-width="1.4"/>`;
+    }
+    return `<g>${shapeSvg}<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12.5" font-weight="500" fill="var(--dsw-alias-label-primary,#1f2328)">${escapeXml(node.label)}</text></g>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:100%;height:auto;display:block;margin:0 auto">
+  <defs>
+    <marker id="sessivra-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--dsw-alias-label-secondary,#64748b)"/>
+    </marker>
+  </defs>
+  ${edgeParts.join("\n  ")}
+  ${nodeParts.join("\n  ")}
+</svg>`;
+}
+function renderSequence(lines3) {
+  const participants = [];
+  const pSet = /* @__PURE__ */ new Set();
+  const messages = [];
+  const ensure = (id3, label) => {
+    if (!pSet.has(id3)) {
+      pSet.add(id3);
+      participants.push({ id: id3, label: label || id3 });
+    }
+  };
+  for (const rawLine of lines3) {
+    const line = rawLine.replace(/%%.*$/, "").trim();
+    if (!line) continue;
+    const pMatch = line.match(/^(?:participant|actor)\s+([A-Za-z0-9_.-]+)(?:\s+as\s+(.+))?$/i);
+    if (pMatch) {
+      ensure(pMatch[1], pMatch[2]?.trim());
+      continue;
+    }
+    const mMatch = line.match(/^([A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*)\s*(-->>|->>|-->|->|--x|-x)\s*([A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*)\s*:\s*(.*)$/);
+    if (mMatch) {
+      ensure(mMatch[1]);
+      ensure(mMatch[3]);
+      messages.push({
+        from: mMatch[1],
+        to: mMatch[3],
+        label: mMatch[4].trim(),
+        dashed: mMatch[2].startsWith("--")
+      });
+    }
+  }
+  if (!participants.length) return null;
+  const colGap = 156;
+  const padX = 28;
+  const topY = 20;
+  const boxW = 112;
+  const boxH = 34;
+  const rowGap = 44;
+  const width = padX * 2 + Math.max(0, participants.length - 1) * colGap + boxW;
+  const height = topY + boxH + 24 + Math.max(1, messages.length) * rowGap + 24;
+  const xOf = new Map(participants.map((p, idx) => [p.id, padX + idx * colGap + boxW / 2]));
+  const lifelines = participants.map((p) => {
+    const cx = xOf.get(p.id);
+    return `<g>
+      <line x1="${cx}" y1="${topY + boxH}" x2="${cx}" y2="${height - 16}" stroke="var(--dsw-alias-border-l2,#cbd5e1)" stroke-dasharray="4 4"/>
+      <rect x="${cx - boxW / 2}" y="${topY}" width="${boxW}" height="${boxH}" rx="6" fill="var(--dsw-alias-bg-layer-1,#fff)" stroke="var(--dsw-alias-border-l2,#94a3b8)" stroke-width="1.4"/>
+      <text x="${cx}" y="${topY + 21}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--dsw-alias-label-primary,#1f2328)">${escapeXml(p.label)}</text>
+    </g>`;
+  });
+  const msgSvgs = messages.map((msg, idx) => {
+    const y = topY + boxH + 34 + idx * rowGap;
+    const x1 = xOf.get(msg.from);
+    const x2 = xOf.get(msg.to);
+    const dash = msg.dashed ? ' stroke-dasharray="5 4"' : "";
+    const mid = (x1 + x2) / 2;
+    return `<g>
+      <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--dsw-alias-label-secondary,#64748b)" stroke-width="1.5"${dash} marker-end="url(#sessivra-seq-arrow)"/>
+      <text x="${mid}" y="${y - 7}" text-anchor="middle" font-size="11.5" fill="var(--dsw-alias-label-primary,#1f2328)">${escapeXml(msg.label)}</text>
+    </g>`;
+  });
+  return {
+    kind: "sequence",
+    nodeCount: participants.length,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:100%;height:auto;display:block;margin:0 auto">
+  <defs>
+    <marker id="sessivra-seq-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--dsw-alias-label-secondary,#64748b)"/>
+    </marker>
+  </defs>
+  ${lifelines.join("\n  ")}
+  ${msgSvgs.join("\n  ")}
+</svg>`
+  };
+}
+function renderMermaidSvg(code) {
+  const lines3 = code.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines3.length) return null;
+  const header = lines3[0];
+  const flowMatch = header.match(/^(?:flowchart|graph)\s+(LR|RL|TD|TB|BT)\b/i);
+  if (flowMatch) {
+    return renderFlowchart(lines3.slice(1), flowMatch[1].toUpperCase());
+  }
+  if (/^(?:flowchart|graph)\s*$/i.test(header)) {
+    return renderFlowchart(lines3.slice(1), "TD");
+  }
+  if (/^sequenceDiagram\b/i.test(header)) {
+    return renderSequence(lines3.slice(1));
+  }
+  return null;
+}
+
+// src/doc-markdown.ts
+function isSafeImageSrc(src) {
+  const trimmed = src.trim();
+  return /^https?:\/\/[^\s"'<>]+$/i.test(trimmed) || /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed);
+}
+function computeLineDiff(before, after) {
+  const a = before.replace(/\r\n/g, "\n").split("\n");
+  const b = after.replace(/\r\n/g, "\n").split("\n");
+  const m = a.length;
+  const n = b.length;
+  if (m * n > 25e4) {
+    return [
+      ...a.map((text2) => ({ kind: "removed", text: text2 })),
+      ...b.map((text2) => ({ kind: "added", text: text2 }))
+    ];
+  }
+  const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
+  for (let i2 = m - 1; i2 >= 0; i2--) {
+    for (let j2 = n - 1; j2 >= 0; j2--) {
+      dp[i2][j2] = a[i2] === b[j2] ? dp[i2 + 1][j2 + 1] + 1 : Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1]);
+    }
+  }
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      out.push({ kind: "same", text: a[i] });
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      out.push({ kind: "removed", text: a[i++] });
+    } else {
+      out.push({ kind: "added", text: b[j++] });
+    }
+  }
+  while (i < m) out.push({ kind: "removed", text: a[i++] });
+  while (j < n) out.push({ kind: "added", text: b[j++] });
+  return out;
+}
+function splitTableRow(line) {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells = [];
+  let current = "";
+  let escaped = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (escaped) {
+      current += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (ch === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+function isTableSeparator(line) {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|") && !trimmed.includes("-")) return false;
+  const cells = splitTableRow(trimmed);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s+/g, "")));
+}
+function escapeTableCell(cell) {
+  return cell.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
+}
+function parseMarkdownBlocks(markdown) {
+  const lines3 = markdown.replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  let i = 0;
+  while (i < lines3.length) {
+    const line = lines3[i];
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    const fence = line.match(/^```([\w.+-]*)\s*$/);
+    if (fence) {
+      const language2 = fence[1] ?? "";
+      const codeLines = [];
+      i += 1;
+      while (i < lines3.length && !/^```\s*$/.test(lines3[i])) {
+        codeLines.push(lines3[i]);
+        i += 1;
+      }
+      if (i < lines3.length) i += 1;
+      blocks.push({ type: "code", language: language2, code: codeLines.join("\n") });
+      continue;
+    }
+    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+    if (heading) {
+      blocks.push({
+        type: "heading",
+        level: heading[1].length,
+        text: heading[2].trim()
+      });
+      i += 1;
+      continue;
+    }
+    const imageMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    if (imageMatch && isSafeImageSrc(imageMatch[2])) {
+      blocks.push({ type: "image", alt: imageMatch[1], src: imageMatch[2] });
+      i += 1;
+      continue;
+    }
+    if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
+      blocks.push({ type: "hr" });
+      i += 1;
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines3.length && isTableSeparator(lines3[i + 1])) {
+      const headers = splitTableRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines3.length && lines3[i].trim() && lines3[i].includes("|")) {
+        const rawRow = splitTableRow(lines3[i]);
+        const normalized = headers.map((_, col) => rawRow[col] ?? "");
+        rows.push(normalized);
+        i += 1;
+      }
+      blocks.push({ type: "table", headers, rows });
+      continue;
+    }
+    if (/^\s*>\s?/.test(line)) {
+      const quoteLines = [];
+      while (i < lines3.length && /^\s*>\s?/.test(lines3[i])) {
+        quoteLines.push(lines3[i].replace(/^\s*>\s?/, ""));
+        i += 1;
+      }
+      blocks.push({ type: "blockquote", text: quoteLines.join("\n") });
+      continue;
+    }
+    const unorderedMatch = line.match(/^\s*[-*+]\s+(?:\[([ xX])\]\s+)?(.*)$/);
+    const orderedMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+    if (unorderedMatch || orderedMatch) {
+      const ordered = Boolean(orderedMatch && !unorderedMatch);
+      const items = [];
+      while (i < lines3.length) {
+        const cur = lines3[i];
+        if (!ordered) {
+          const m = cur.match(/^\s*[-*+]\s+(?:\[([ xX])\]\s+)?(.*)$/);
+          if (!m) break;
+          items.push(m[1] !== void 0 ? { text: m[2], checked: m[1].toLowerCase() === "x" } : { text: m[2] });
+        } else {
+          const m = cur.match(/^\s*\d+\.\s+(.*)$/);
+          if (!m) break;
+          items.push({ text: m[1] });
+        }
+        i += 1;
+      }
+      blocks.push({ type: "list", ordered, items });
+      continue;
+    }
+    const paraLines = [line];
+    i += 1;
+    while (i < lines3.length && lines3[i].trim() && !/^```/.test(lines3[i]) && !/^#{1,4}\s+/.test(lines3[i]) && !/^!\[[^\]]*\]\([^)\s]+\)\s*$/.test(lines3[i].trim()) && !/^\s*(?:[-*_]\s*){3,}$/.test(lines3[i]) && !/^\s*>\s?/.test(lines3[i]) && !/^\s*[-*+]\s+/.test(lines3[i]) && !/^\s*\d+\.\s+/.test(lines3[i]) && !(lines3[i].includes("|") && i + 1 < lines3.length && isTableSeparator(lines3[i + 1]))) {
+      paraLines.push(lines3[i]);
+      i += 1;
+    }
+    blocks.push({ type: "paragraph", text: paraLines.join("\n") });
+  }
+  return blocks;
+}
+function extractDocOutline(markdown) {
+  const blocks = parseMarkdownBlocks(markdown);
+  const items = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    if (block.type === "heading") {
+      items.push({ blockIndex: i, level: block.level, text: block.text });
+    }
+  }
+  return items;
+}
+function serializeMarkdownBlocks(blocks) {
+  const parts = [];
+  for (const block of blocks) {
+    switch (block.type) {
+      case "heading":
+        parts.push(`${"#".repeat(block.level)} ${block.text}`);
+        break;
+      case "paragraph":
+        parts.push(block.text);
+        break;
+      case "hr":
+        parts.push("---");
+        break;
+      case "blockquote":
+        parts.push(
+          block.text.split("\n").map((line) => `> ${line}`).join("\n")
+        );
+        break;
+      case "code":
+        parts.push(`\`\`\`${block.language}
+${block.code}
+\`\`\``);
+        break;
+      case "image":
+        parts.push(`![${block.alt}](${block.src})`);
+        break;
+      case "list":
+        parts.push(
+          block.items.map((item, idx) => {
+            if (block.ordered) return `${idx + 1}. ${item.text}`;
+            if (item.checked !== void 0) return `- [${item.checked ? "x" : " "}] ${item.text}`;
+            return `- ${item.text}`;
+          }).join("\n")
+        );
+        break;
+      case "table": {
+        const headers = block.headers.map(escapeTableCell);
+        const sep = headers.map(() => "---");
+        const body2 = block.rows.map((row) => headers.map((_, col) => escapeTableCell(row[col] ?? "")));
+        parts.push(
+          [
+            `| ${headers.join(" | ")} |`,
+            `| ${sep.join(" | ")} |`,
+            ...body2.map((r) => `| ${r.join(" | ")} |`)
+          ].join("\n")
+        );
+        break;
+      }
+    }
+  }
+  return parts.join("\n\n");
+}
+function splitHighlightSegments(text2, comments) {
+  if (!text2) return [];
+  const openComments = comments.filter((c) => c.status === "open" && c.quote.trim().length > 0);
+  if (!openComments.length) return [{ text: text2 }];
+  const ranges = [];
+  for (const comment of openComments) {
+    const q = comment.quote;
+    let idx = text2.indexOf(q);
+    if (idx === -1 && q.trim() !== q) idx = text2.indexOf(q.trim());
+    if (idx !== -1) {
+      const len = text2.indexOf(q) !== -1 ? q.length : q.trim().length;
+      ranges.push({ start: idx, end: idx + len, commentId: comment.id });
+    }
+  }
+  if (!ranges.length) return [{ text: text2 }];
+  ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+  const segments = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.end <= cursor) continue;
+    const start = Math.max(cursor, range.start);
+    if (start > cursor) segments.push({ text: text2.slice(cursor, start) });
+    segments.push({ text: text2.slice(start, range.end), commentId: range.commentId });
+    cursor = range.end;
+  }
+  if (cursor < text2.length) segments.push({ text: text2.slice(cursor) });
+  return segments;
+}
+function escapeHtml(raw) {
+  return raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function inlineHtml(raw) {
+  let out = escapeHtml(raw);
+  out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+  return out;
+}
+function renderDocHtmlExport(title2, content3) {
+  const blocks = parseMarkdownBlocks(content3);
+  const body2 = blocks.map((block) => {
+    switch (block.type) {
+      case "heading":
+        return `<h${block.level}>${inlineHtml(block.text)}</h${block.level}>`;
+      case "paragraph":
+        return `<p>${inlineHtml(block.text).replace(/\n/g, "<br/>")}</p>`;
+      case "hr":
+        return "<hr/>";
+      case "blockquote":
+        return `<blockquote>${inlineHtml(block.text).replace(/\n/g, "<br/>")}</blockquote>`;
+      case "code": {
+        if (block.language.toLowerCase() === "mermaid") {
+          const diagram = renderMermaidSvg(block.code);
+          if (diagram) return `<div style="margin:16px 0;padding:12px;border:1px solid #d0d7de;border-radius:8px;background:#fafbfc">${diagram.svg}</div>`;
+        }
+        return `<pre><code>${escapeHtml(block.code)}</code></pre>`;
+      }
+      case "image":
+        return isSafeImageSrc(block.src) ? `<figure style="margin:16px 0;text-align:center"><img src="${escapeHtml(block.src)}" alt="${escapeHtml(block.alt)}" style="max-width:100%;border-radius:8px;border:1px solid #e5e7eb"/>${block.alt ? `<figcaption style="font-size:12px;color:#57606a;margin-top:6px">${escapeHtml(block.alt)}</figcaption>` : ""}</figure>` : "";
+      case "list": {
+        const tag = block.ordered ? "ol" : "ul";
+        const items = block.items.map((item) => {
+          const box = item.checked === void 0 ? "" : `<input type="checkbox" disabled ${item.checked ? "checked" : ""}/> `;
+          return `<li>${box}${inlineHtml(item.text)}</li>`;
+        }).join("");
+        return `<${tag}>${items}</${tag}>`;
+      }
+      case "table": {
+        const head = block.headers.map((h) => `<th>${inlineHtml(h)}</th>`).join("");
+        const rows = block.rows.map((r) => `<tr>${r.map((c) => `<td>${inlineHtml(c)}</td>`).join("")}</tr>`).join("");
+        return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+      }
+    }
+  }).join("\n");
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>${escapeHtml(title2)}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; max-width: 820px; margin: 40px auto; padding: 0 24px; line-height: 1.7; }
+  h1, h2, h3, h4 { margin-top: 1.5em; margin-bottom: 0.5em; font-weight: 600; }
+  h1 { font-size: 1.8em; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.3em; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; font-weight: 600; }
+  code { background: #f3f4f6; padding: 2px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+  pre { background: #f6f8fa; padding: 14px; border-radius: 8px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  blockquote { margin: 12px 0; padding: 4px 16px; border-left: 3px solid #d0d7de; color: #57606a; }
+  @media print { body { margin: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<h1>${escapeHtml(title2)}</h1>
+${body2}
+</body>
+</html>`;
+}
+function buildAiFeedbackPrompt(input) {
+  const lines3 = [`[\u534F\u4F5C\u6587\u6863\u53CD\u9988 \xB7 docId: ${input.docId}]`, `\u6587\u6863\uFF1A\u300A${input.title}\u300B`];
+  if (input.quote) lines3.push(`\u9009\u4E2D\u5185\u5BB9\uFF1A\u201C${input.quote}\u201D`);
+  if (input.commentId) lines3.push(`\u6279\u6CE8 ID\uFF1A${input.commentId}`);
+  lines3.push(`\u6211\u7684\u610F\u89C1\uFF1A${input.userMessage.trim()}`);
+  lines3.push(
+    input.commentId ? "\u8BF7\u6839\u636E\u6211\u7684\u610F\u89C1\u4F7F\u7528 doc_update \u4FEE\u6539\u6587\u6863\uFF08\u5982\u6709\u9700\u8981\uFF09\uFF0C\u5E76\u7528 doc_reply_comment \u5728\u8BE5\u6279\u6CE8\u4E0B\u56DE\u590D\u786E\u8BA4\u3002" : "\u8BF7\u7ED3\u5408\u8BE5\u534F\u4F5C\u6587\u6863\u56DE\u7B54\u6216\u76F4\u63A5\u7528 doc_update \u66F4\u65B0\u6587\u6863\u3002"
+  );
+  return lines3.join("\n");
+}
+
+// src/doc-editor.tsx
+var import_react16 = __toESM(require("react"), 1);
+var import_jsx_runtime17 = require("react/jsx-runtime");
+var QUICK_REWRITE_PRESETS = [
+  { id: "shorter", label: "\u66F4\u7CBE\u7B80", instruction: "\u8BF7\u7CBE\u7B80\u8FD9\u6BB5\u5185\u5BB9\uFF0C\u53BB\u6389\u5197\u4F59\u8868\u8FF0\u5E76\u4FDD\u7559\u6838\u5FC3\u8981\u70B9\uFF0C\u76F4\u63A5\u7528 doc_update \u66FF\u6362\u539F\u6BB5\u843D\u3002" },
+  { id: "grammar", label: "\u4FEE\u6B63\u62FC\u5199\u4E0E\u8BED\u6CD5", instruction: "\u8BF7\u4FEE\u6B63\u8FD9\u6BB5\u5185\u5BB9\u4E2D\u7684\u9519\u522B\u5B57\u3001\u8BED\u6CD5\u4E0E\u6807\u70B9\u95EE\u9898\uFF0C\u4FDD\u6301\u539F\u610F\u4E0D\u53D8\uFF0C\u76F4\u63A5\u7528 doc_update \u66FF\u6362\u539F\u6BB5\u843D\u3002" },
+  { id: "expand", label: "\u6269\u5199\u6DA6\u8272", instruction: "\u8BF7\u8865\u5145\u5FC5\u8981\u7EC6\u8282\u5E76\u6DA6\u8272\u8FD9\u6BB5\u8868\u8FBE\uFF0C\u4F7F\u5176\u66F4\u6E05\u6670\u4E13\u4E1A\uFF0C\u76F4\u63A5\u7528 doc_update \u66F4\u65B0\u6587\u6863\u3002" },
+  { id: "bullets", label: "\u8F6C\u4E3A\u8981\u70B9\u6E05\u5355", instruction: "\u8BF7\u5C06\u8FD9\u6BB5\u5185\u5BB9\u6539\u5199\u4E3A\u7ED3\u6784\u6E05\u6670\u7684 Markdown \u8981\u70B9\u5217\u8868\uFF0C\u76F4\u63A5\u7528 doc_update \u66F4\u65B0\u6587\u6863\u3002" },
+  { id: "table", label: "\u8F6C\u4E3A\u8868\u683C", instruction: "\u8BF7\u5C06\u8FD9\u6BB5\u5185\u5BB9\u6574\u7406\u4E3A\u6E05\u6670\u7684 Markdown \u8868\u683C\uFF0C\u76F4\u63A5\u7528 doc_update \u66F4\u65B0\u6587\u6863\u3002" }
+];
+function blockPlainText(block) {
+  switch (block.type) {
+    case "heading":
+    case "paragraph":
+    case "blockquote":
+      return block.text;
+    case "code":
+      return block.code;
+    case "list":
+      return block.items.map((item) => item.text).join("\n");
+    case "table":
+      return [block.headers.join(" | "), ...block.rows.map((r) => r.join(" | "))].join("\n");
+    case "image":
+      return block.alt || block.src;
+    case "hr":
+      return "";
+  }
+}
+function renderInlineMarkdown(text2, comments, selectedCommentId, onSelectComment) {
+  const renderStyledRun = (run, keyPrefix) => {
+    const tokenRegex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+    const parts = run.split(tokenRegex);
+    return parts.map((part, idx) => {
+      const key = `${keyPrefix}-${idx}`;
+      if (!part) return null;
+      if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("code", { className: "sessivra-doc-inline-code", children: part.slice(1, -1) }, key);
+      }
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("strong", { children: part.slice(2, -2) }, key);
+      }
+      if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("em", { children: part.slice(1, -1) }, key);
+      }
+      if (part.startsWith("~~") && part.endsWith("~~") && part.length > 4) {
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("del", { children: part.slice(2, -2) }, key);
+      }
+      const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+      if (link) {
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("a", { href: link[2], target: "_blank", rel: "noreferrer", children: link[1] }, key);
+      }
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_react16.default.Fragment, { children: part }, key);
+    });
+  };
+  const segments = splitHighlightSegments(text2, comments);
+  return segments.map((segment, index) => {
+    if (!segment.commentId) {
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_react16.default.Fragment, { children: renderStyledRun(segment.text, `r-${index}`) }, `seg-${index}`);
+    }
+    const commentId = segment.commentId;
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      "mark",
+      {
+        className: "sessivra-doc-mark",
+        "data-doc-comment-id": commentId,
+        "data-selected": selectedCommentId === commentId,
+        onClick: (event) => {
+          event.stopPropagation();
+          onSelectComment(commentId);
+        },
+        children: renderStyledRun(segment.text, `m-${index}`)
+      },
+      `seg-${index}`
+    );
+  });
+}
+function RichDocEditor({
+  content: content3,
+  mode,
+  comments,
+  suggestions = [],
+  selectedCommentId,
+  onSelectComment,
+  onChangeContent,
+  onProposeEdit,
+  onDecideSuggestion,
+  onQuickRewrite,
+  onCustomAskBlock
+}) {
+  const blocks = (0, import_react16.useMemo)(() => parseMarkdownBlocks(content3), [content3]);
+  const [editingIndex, setEditingIndex] = (0, import_react16.useState)(null);
+  const [editingCell, setEditingCell] = (0, import_react16.useState)(null);
+  const [draft, setDraft] = (0, import_react16.useState)("");
+  const [draftAlt, setDraftAlt] = (0, import_react16.useState)("");
+  const [aiMenuIndex, setAiMenuIndex] = (0, import_react16.useState)(null);
+  const [sourceCodeBlocks, setSourceCodeBlocks] = (0, import_react16.useState)({});
+  const pendingSuggestions = (0, import_react16.useMemo)(() => suggestions.filter((s) => s.status === "pending"), [suggestions]);
+  (0, import_react16.useEffect)(() => {
+    if (aiMenuIndex === null) return;
+    const dismiss = (event) => {
+      const target2 = event.target instanceof Element ? event.target : null;
+      if (!target2?.closest("[data-sessivra-ai-gutter]")) setAiMenuIndex(null);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") setAiMenuIndex(null);
+    };
+    document.addEventListener("mousedown", dismiss);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", dismiss);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [aiMenuIndex]);
+  if (mode === "source") {
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      "textarea",
+      {
+        className: "sessivra-doc-source-area",
+        "aria-label": "Markdown \u6E90\u7801\u7F16\u8F91\u5668",
+        value: content3,
+        onChange: (event) => onChangeContent(event.target.value),
+        placeholder: "\u5728\u8FD9\u91CC\u8F93\u5165 Markdown \u5185\u5BB9...",
+        spellCheck: false
+      }
+    );
+  }
+  const editable = mode === "rich" || mode === "suggest";
+  const suggesting = mode === "suggest";
+  const commitBlocks = (nextBlocks) => {
+    onChangeContent(serializeMarkdownBlocks(nextBlocks));
+  };
+  const startEditBlock = (index, initial, altText = "") => {
+    if (!editable) return;
+    const selectedText = window.getSelection?.()?.toString().trim();
+    if (selectedText) return;
+    setEditingCell(null);
+    setEditingIndex(index);
+    setDraft(initial);
+    setDraftAlt(altText);
+  };
+  const finishEditBlock = (index, block) => {
+    setEditingIndex(null);
+    const oldSerialized = serializeMarkdownBlocks([block]);
+    const updatedBlock = (() => {
+      switch (block.type) {
+        case "heading":
+          return { ...block, text: draft.trim() || "\u672A\u547D\u540D\u6807\u9898" };
+        case "paragraph":
+          return { ...block, text: draft };
+        case "blockquote":
+          return { ...block, text: draft };
+        case "code":
+          return { ...block, code: draft };
+        case "image":
+          return isSafeImageSrc(draft) ? { ...block, src: draft.trim(), alt: draftAlt.trim() } : block;
+        case "list": {
+          const lines3 = draft.split("\n").filter((line) => line.trim().length > 0);
+          return {
+            ...block,
+            items: lines3.length ? lines3.map((line, li) => {
+              const prev = block.items[li];
+              const checkMatch = line.match(/^\[([ xX])\]\s*(.*)$/);
+              if (checkMatch) return { text: checkMatch[2], checked: checkMatch[1].toLowerCase() === "x" };
+              return prev?.checked !== void 0 ? { text: line, checked: prev.checked } : { text: line };
+            }) : [{ text: "" }]
+          };
+        }
+        default:
+          return block;
+      }
+    })();
+    const newSerialized = serializeMarkdownBlocks([updatedBlock]);
+    if (oldSerialized === newSerialized) return;
+    if (suggesting && onProposeEdit) {
+      onProposeEdit(oldSerialized, newSerialized);
+      return;
+    }
+    const nextBlocks = blocks.map((entry, i) => i === index ? updatedBlock : entry);
+    commitBlocks(nextBlocks);
+  };
+  const startEditCell = (blockIdx, row, col, value) => {
+    if (!editable) return;
+    const selectedText = window.getSelection?.()?.toString().trim();
+    if (selectedText) return;
+    setEditingIndex(null);
+    setEditingCell({ block: blockIdx, row, col });
+    setDraft(value);
+  };
+  const finishEditCell = (blockIdx, row, col) => {
+    setEditingCell(null);
+    const targetBlock = blocks[blockIdx];
+    if (!targetBlock || targetBlock.type !== "table") return;
+    const oldSerialized = serializeMarkdownBlocks([targetBlock]);
+    const updatedBlock = row === -1 ? { ...targetBlock, headers: targetBlock.headers.map((h, ci) => ci === col ? draft : h) } : {
+      ...targetBlock,
+      rows: targetBlock.rows.map((r, ri) => ri === row ? r.map((c, ci) => ci === col ? draft : c) : r)
+    };
+    const newSerialized = serializeMarkdownBlocks([updatedBlock]);
+    if (oldSerialized === newSerialized) return;
+    if (suggesting && onProposeEdit) {
+      onProposeEdit(oldSerialized, newSerialized);
+      return;
+    }
+    const nextBlocks = blocks.map((entry, i) => i === blockIdx ? updatedBlock : entry);
+    commitBlocks(nextBlocks);
+  };
+  const moveBlock = (index, delta) => {
+    const target2 = index + delta;
+    if (target2 < 0 || target2 >= blocks.length) return;
+    const copy = [...blocks];
+    const [item] = copy.splice(index, 1);
+    copy.splice(target2, 0, item);
+    setEditingIndex(null);
+    commitBlocks(copy);
+  };
+  const removeBlock = (index) => {
+    setEditingIndex(null);
+    setEditingCell(null);
+    commitBlocks(blocks.filter((_, i) => i !== index));
+  };
+  const toggleChecklistItem = (blockIdx, itemIdx) => {
+    const nextBlocks = blocks.map((entry, i) => {
+      if (i !== blockIdx || entry.type !== "list") return entry;
+      return {
+        ...entry,
+        items: entry.items.map((item, j) => j === itemIdx ? { ...item, checked: !item.checked } : item)
+      };
+    });
+    commitBlocks(nextBlocks);
+  };
+  const mutateTable = (blockIdx, action) => {
+    const nextBlocks = blocks.map((entry, i) => {
+      if (i !== blockIdx || entry.type !== "table") return entry;
+      if (action === "addRow") {
+        return { ...entry, rows: [...entry.rows, entry.headers.map(() => "")] };
+      }
+      if (action === "addCol") {
+        return {
+          ...entry,
+          headers: [...entry.headers, `\u5217 ${entry.headers.length + 1}`],
+          rows: entry.rows.map((r) => [...r, ""])
+        };
+      }
+      if (action === "delRow" && entry.rows.length > 1) {
+        return { ...entry, rows: entry.rows.slice(0, -1) };
+      }
+      if (action === "delCol" && entry.headers.length > 1) {
+        return {
+          ...entry,
+          headers: entry.headers.slice(0, -1),
+          rows: entry.rows.map((r) => r.slice(0, -1))
+        };
+      }
+      return entry;
+    });
+    commitBlocks(nextBlocks);
+  };
+  if (!blocks.length) {
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      "div",
+      {
+        className: "sessivra-doc-p",
+        style: { color: "var(--dsw-alias-label-secondary,#6b7280)", cursor: editable ? "text" : "default" },
+        onClick: () => {
+          if (!editable) return;
+          commitBlocks([{ type: "paragraph", text: "" }]);
+          setEditingIndex(0);
+          setDraft("");
+        },
+        children: editable ? "\u70B9\u51FB\u8FD9\u91CC\u5F00\u59CB\u8F93\u5165\u5185\u5BB9\uFF0C\u6216\u4F7F\u7528\u5E95\u90E8\u5DE5\u5177\u680F\u63D2\u5165\u6807\u9898\u3001\u8868\u683C\u4E0E\u5217\u8868\u2026" : "\u6587\u6863\u6682\u65E0\u5185\u5BB9"
+      }
+    );
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { "data-sessivra-doc-blocks": "true", children: blocks.map((block, index) => {
+    const isEditing = editable && editingIndex === index;
+    const textForAi = blockPlainText(block).trim();
+    const blockRaw = serializeMarkdownBlocks([block]);
+    const blockSuggestions = pendingSuggestions.filter(
+      (sug) => blockRaw.includes(sug.oldText) || textForAi.includes(sug.oldText)
+    );
+    const inlineSuggestions = blockSuggestions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { "data-sessivra-inline-suggestions": "true", children: blockSuggestions.map((sug) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-sug-inline", "data-suggestion-inline": sug.id, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)", marginBottom: 4 }, children: [
+        sug.author === "assistant" ? "AI \u4FEE\u8BA2\u5EFA\u8BAE" : "\u6211\u7684\u4FEE\u8BA2\u5EFA\u8BAE",
+        sug.reason ? ` \xB7 ${sug.reason}` : ""
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "sessivra-doc-diff-del", children: sug.oldText }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "sessivra-doc-diff-ins", children: sug.newText || "\uFF08\u5220\u9664\uFF09" }) })
+      ] }),
+      onDecideSuggestion && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "button",
+          {
+            type: "button",
+            className: "sessivra-doc-btn sessivra-doc-btn-accept",
+            onClick: (e) => {
+              e.stopPropagation();
+              onDecideSuggestion(sug.id, "accept");
+            },
+            children: "\u2713 \u63A5\u53D7"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "button",
+          {
+            type: "button",
+            className: "sessivra-doc-btn sessivra-doc-btn-reject",
+            onClick: (e) => {
+              e.stopPropagation();
+              onDecideSuggestion(sug.id, "reject");
+            },
+            children: "\xD7 \u62D2\u7EDD"
+          }
+        )
+      ] })
+    ] }, sug.id)) }) : null;
+    const aiGutter = block.type !== "hr" && textForAi && (onQuickRewrite || onCustomAskBlock) ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-ai-gutter", "data-sessivra-ai-gutter": "true", contentEditable: false, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "sessivra-doc-ai-handle",
+          title: "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5",
+          "aria-label": "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5",
+          "aria-haspopup": "menu",
+          "aria-expanded": aiMenuIndex === index,
+          onClick: (event) => {
+            event.stopPropagation();
+            setAiMenuIndex((prev) => prev === index ? null : index);
+          },
+          children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M11.2 2.3a1.4 1.4 0 0 1 2 2L6 11.5l-3 .7.7-3 7.5-6.9Z" }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M9.6 3.9 11.6 5.9" }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 3.5h2M4 2.5v2" })
+          ] })
+        }
+      ),
+      aiMenuIndex === index && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-ai-menu", role: "menu", "aria-label": "AI \u5FEB\u6377\u6539\u5199\u83DC\u5355", children: [
+        QUICK_REWRITE_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "button",
+          {
+            type: "button",
+            role: "menuitem",
+            className: "sessivra-doc-ai-menu-item",
+            onClick: (event) => {
+              event.stopPropagation();
+              setAiMenuIndex(null);
+              onQuickRewrite?.(textForAi.slice(0, 600), preset.instruction);
+            },
+            children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: preset.label })
+          },
+          preset.id
+        )),
+        onCustomAskBlock && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-doc-ai-menu-sep", role: "separator" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+            "button",
+            {
+              type: "button",
+              role: "menuitem",
+              className: "sessivra-doc-ai-menu-item",
+              onClick: (event) => {
+                event.stopPropagation();
+                setAiMenuIndex(null);
+                onCustomAskBlock(textForAi.slice(0, 600));
+              },
+              children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: "\u81EA\u5B9A\u4E49\u4FEE\u6539\u8981\u6C42\u2026" })
+            }
+          )
+        ] })
+      ] })
+    ] }) : null;
+    const toolbar = editable ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block-actions", contentEditable: false, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", title: "\u4E0A\u79FB\u5757", "aria-label": "\u4E0A\u79FB\u5757", onClick: () => moveBlock(index, -1), children: "\u2191" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", title: "\u4E0B\u79FB\u5757", "aria-label": "\u4E0B\u79FB\u5757", onClick: () => moveBlock(index, 1), children: "\u2193" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", title: "\u5220\u9664\u5757", "aria-label": "\u5220\u9664\u5757", onClick: () => removeBlock(index), children: "\xD7" })
+    ] }) : null;
+    if (block.type === "image") {
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        toolbar,
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: 8 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+            "input",
+            {
+              className: "sessivra-doc-edit-input",
+              placeholder: "\u56FE\u7247\u8BF4\u660E\uFF08alt\uFF09",
+              value: draftAlt,
+              onChange: (e) => setDraftAlt(e.target.value)
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+            "input",
+            {
+              className: "sessivra-doc-edit-input",
+              placeholder: "\u56FE\u7247\u94FE\u63A5\uFF08https:// \u6216 data:image/...\uFF09",
+              value: draft,
+              onChange: (e) => setDraft(e.target.value)
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { display: "flex", gap: 6, justifyContent: "flex-end" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => setEditingIndex(null), children: "\u53D6\u6D88" }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => finishEditBlock(index, block), children: "\u4FDD\u5B58\u56FE\u7247" })
+          ] })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("figure", { className: "sessivra-doc-figure", onClick: () => startEditBlock(index, block.src, block.alt), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("img", { src: block.src, alt: block.alt }),
+          block.alt && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("figcaption", { children: block.alt })
+        ] }),
+        inlineSuggestions
+      ] }, index);
+    }
+    if (block.type === "hr") {
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        toolbar,
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("hr", { style: { border: 0, borderTop: "1px solid var(--dsw-alias-border-l2,#e5e7eb)", margin: "14px 0" } })
+      ] }, index);
+    }
+    if (block.type === "heading") {
+      const cls = `sessivra-doc-h${block.level}`;
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        aiGutter,
+        toolbar,
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "input",
+          {
+            className: `sessivra-doc-edit-input ${cls}`,
+            autoFocus: true,
+            value: draft,
+            onChange: (e) => setDraft(e.target.value),
+            onBlur: () => finishEditBlock(index, block),
+            onKeyDown: (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                finishEditBlock(index, block);
+              } else if (e.key === "Escape") {
+                setEditingIndex(null);
+              }
+            }
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: cls, onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
+        inlineSuggestions
+      ] }, index);
+    }
+    if (block.type === "paragraph") {
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        aiGutter,
+        toolbar,
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "textarea",
+          {
+            className: "sessivra-doc-edit-input",
+            autoFocus: true,
+            rows: Math.max(2, draft.split("\n").length),
+            value: draft,
+            onChange: (e) => setDraft(e.target.value),
+            onBlur: () => finishEditBlock(index, block),
+            onKeyDown: (e) => {
+              if (e.key === "Escape") setEditingIndex(null);
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                e.preventDefault();
+                finishEditBlock(index, block);
+              }
+            }
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "sessivra-doc-p", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
+        inlineSuggestions
+      ] }, index);
+    }
+    if (block.type === "blockquote") {
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        aiGutter,
+        toolbar,
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "textarea",
+          {
+            className: "sessivra-doc-edit-input",
+            autoFocus: true,
+            rows: Math.max(2, draft.split("\n").length),
+            value: draft,
+            onChange: (e) => setDraft(e.target.value),
+            onBlur: () => finishEditBlock(index, block),
+            onKeyDown: (e) => {
+              if (e.key === "Escape") setEditingIndex(null);
+            }
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("blockquote", { className: "sessivra-doc-quote", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
+        inlineSuggestions
+      ] }, index);
+    }
+    if (block.type === "code") {
+      const isMermaid = block.language.toLowerCase() === "mermaid";
+      const diagram = isMermaid ? renderMermaidSvg(block.code) : null;
+      const showSource = Boolean(sourceCodeBlocks[index]);
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        aiGutter,
+        toolbar,
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "textarea",
+          {
+            className: "sessivra-doc-edit-input",
+            style: { fontFamily: "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace", fontSize: 12.5 },
+            autoFocus: true,
+            rows: Math.max(4, draft.split("\n").length),
+            value: draft,
+            onChange: (e) => setDraft(e.target.value),
+            onBlur: () => finishEditBlock(index, block),
+            onKeyDown: (e) => {
+              if (e.key === "Escape") setEditingIndex(null);
+            }
+          }
+        ) : diagram && !showSource ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-diagram", "data-sessivra-diagram": "mermaid", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-diagram-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: diagram.kind === "sequence" ? "\u65F6\u5E8F\u56FE\u9884\u89C8" : "\u6D41\u7A0B\u56FE\u9884\u89C8" }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { style: { display: "inline-flex", gap: 6 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-block-btn",
+                  style: { width: "auto", padding: "0 6px" },
+                  onClick: () => setSourceCodeBlocks((prev) => ({ ...prev, [index]: true })),
+                  children: "\u67E5\u770B\u6E90\u7801"
+                }
+              ),
+              editable && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-block-btn",
+                  style: { width: "auto", padding: "0 6px" },
+                  onClick: () => startEditBlock(index, block.code),
+                  children: "\u7F16\u8F91\u56FE\u8868"
+                }
+              )
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-doc-diagram-canvas", dangerouslySetInnerHTML: { __html: diagram.svg } })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          diagram && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", marginBottom: 4 }, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "sessivra-doc-block-btn",
+              style: { width: "auto", padding: "0 6px" },
+              onClick: () => setSourceCodeBlocks((prev) => ({ ...prev, [index]: false })),
+              children: "\u9884\u89C8\u56FE\u5F62"
+            }
+          ) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("pre", { className: "sessivra-doc-code", onClick: () => startEditBlock(index, block.code), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("code", { children: block.code }) })
+        ] })
+      ] }, index);
+    }
+    if (block.type === "list") {
+      const isChecklist = block.items.some((item) => item.checked !== void 0);
+      const listText = block.items.map((item) => item.checked !== void 0 ? `[${item.checked ? "x" : " "}] ${item.text}` : item.text).join("\n");
+      const Tag = block.ordered ? "ol" : "ul";
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+        aiGutter,
+        toolbar,
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          "textarea",
+          {
+            className: "sessivra-doc-edit-input",
+            autoFocus: true,
+            rows: Math.max(2, draft.split("\n").length),
+            value: draft,
+            onChange: (e) => setDraft(e.target.value),
+            onBlur: () => finishEditBlock(index, block),
+            onKeyDown: (e) => {
+              if (e.key === "Escape") setEditingIndex(null);
+            }
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Tag, { className: "sessivra-doc-list", "data-checklist": isChecklist, children: block.items.map((item, itemIdx) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("li", { onClick: () => startEditBlock(index, listText), children: item.checked !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "sessivra-doc-check-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+            "input",
+            {
+              type: "checkbox",
+              checked: item.checked,
+              onClick: (e) => e.stopPropagation(),
+              onChange: () => toggleChecklistItem(index, itemIdx)
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { style: { textDecoration: item.checked ? "line-through" : "none", opacity: item.checked ? 0.65 : 1 }, children: renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment) })
+        ] }) : renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment) }, itemIdx)) }),
+        inlineSuggestions
+      ] }, index);
+    }
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      aiGutter,
+      toolbar,
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-table-wrap", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("table", { className: "sessivra-doc-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tr", { children: block.headers.map((header, colIdx) => {
+            const active = editingCell?.block === index && editingCell.row === -1 && editingCell.col === colIdx;
+            return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { onClick: () => startEditCell(index, -1, colIdx, header), children: active ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+              "input",
+              {
+                className: "sessivra-doc-edit-input",
+                autoFocus: true,
+                value: draft,
+                onChange: (e) => setDraft(e.target.value),
+                onBlur: () => finishEditCell(index, -1, colIdx),
+                onKeyDown: (e) => {
+                  if (e.key === "Enter") finishEditCell(index, -1, colIdx);
+                  if (e.key === "Escape") setEditingCell(null);
+                }
+              }
+            ) : renderInlineMarkdown(header, comments, selectedCommentId, onSelectComment) }, colIdx);
+          }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tbody", { children: block.rows.map((row, rowIdx) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tr", { children: block.headers.map((_, colIdx) => {
+            const cell = row[colIdx] ?? "";
+            const active = editingCell?.block === index && editingCell.row === rowIdx && editingCell.col === colIdx;
+            return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { onClick: () => startEditCell(index, rowIdx, colIdx, cell), children: active ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+              "textarea",
+              {
+                className: "sessivra-doc-edit-input",
+                autoFocus: true,
+                rows: Math.max(2, Math.ceil(draft.length / 24)),
+                value: draft,
+                onChange: (e) => setDraft(e.target.value),
+                onBlur: () => finishEditCell(index, rowIdx, colIdx),
+                onKeyDown: (e) => {
+                  if (e.key === "Escape") setEditingCell(null);
+                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") finishEditCell(index, rowIdx, colIdx);
+                }
+              }
+            ) : renderInlineMarkdown(cell, comments, selectedCommentId, onSelectComment) }, colIdx);
+          }) }, rowIdx)) })
+        ] }),
+        editable && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-table-controls", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "addRow"), children: "+ \u884C" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "addCol"), children: "+ \u5217" }),
+          block.rows.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "delRow"), children: "- \u672B\u884C" }),
+          block.headers.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "delCol"), children: "- \u672B\u5217" })
+        ] })
+      ] }),
+      inlineSuggestions
+    ] }, index);
+  }) });
+}
+
+// src/doc-styles.ts
+var docPaneStyles = `
+.sessivra-doc-pane{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);border-left:1px solid var(--dsw-alias-border-l2,#e5e7eb);pointer-events:auto;z-index:3;font-size:14px;line-height:1.65}
+.sessivra-doc-pane[data-fullscreen=true]{border-left:0;z-index:6}
+.sessivra-doc-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;padding:0 12px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);flex:none;background:var(--dsw-alias-bg-layer-1,#fff)}
+.sessivra-doc-topbar-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.sessivra-doc-topbar-right{display:flex;align-items:center;gap:4px;flex:none}
+.sessivra-doc-switcher{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.sessivra-doc-switcher:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+.sessivra-doc-switcher-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessivra-doc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 9px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.sessivra-doc-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+.sessivra-doc-btn[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.12));border-color:var(--dsw-focus-ring-color,#3b82f6)}
+.sessivra-doc-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);cursor:pointer;position:relative}
+.sessivra-doc-icon-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#f59e0b;color:#fff;font-size:10px;font-weight:600;line-height:1}
+.sessivra-doc-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px;font-size:12px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#f9fafb)}
+.sessivra-doc-banner[data-tone=error]{background:rgba(239,68,68,.1);color:#b91c1c}
+.sessivra-doc-body{display:flex;flex:1;min-height:0;min-width:0;position:relative;overflow:hidden}
+.sessivra-doc-scroll{flex:1;min-width:0;min-height:0;overflow:auto;padding:24px 28px 88px 36px;position:relative}
+.sessivra-doc-page{max-width:740px;margin:0 auto}
+.sessivra-doc-outline{width:204px;flex:none;border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#fafafa);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sessivra-doc-outline-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);font-size:12px;font-weight:600}
+.sessivra-doc-outline-list{flex:1;overflow:auto;padding:8px 6px;display:flex;flex-direction:column;gap:2px}
+.sessivra-doc-outline-item{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#4b5563);font-size:12px;line-height:1.45;padding:5px 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessivra-doc-outline-item:hover,.sessivra-doc-outline-item[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f2328);font-weight:500}
+.sessivra-doc-ai-gutter{position:absolute;left:-28px;top:4px;z-index:4}
+.sessivra-doc-ai-handle{width:24px;height:24px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#64748b);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .12s ease,background .12s ease,color .12s ease}
+.sessivra-doc-block:hover .sessivra-doc-ai-handle,.sessivra-doc-block:focus-within .sessivra-doc-ai-handle,.sessivra-doc-ai-handle[aria-expanded=true]{opacity:1}
+.sessivra-doc-ai-handle:hover,.sessivra-doc-ai-handle[aria-expanded=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.1));color:var(--dsw-focus-ring-color,#2563eb);border-color:var(--dsw-alias-border-l2,#dbeafe)}
+.sessivra-doc-ai-menu{position:absolute;left:0;top:28px;min-width:196px;padding:5px;border-radius:10px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:2px;z-index:9}
+.sessivra-doc-ai-menu-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:7px;padding:6px 10px;background:transparent;color:var(--dsw-alias-label-primary,#1f2328);font-size:12.5px;cursor:pointer;white-space:nowrap}
+.sessivra-doc-ai-menu-item:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
+.sessivra-doc-ai-menu-sep{height:1px;background:var(--dsw-alias-border-l2,#e5e7eb);margin:3px 4px}
+.sessivra-doc-diagram{margin:12px 0;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:10px;background:var(--dsw-alias-bg-layer-2,#fafbfc);overflow:hidden}
+.sessivra-doc-diagram-head{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b7280)}
+.sessivra-doc-diagram-canvas{padding:14px 12px;overflow-x:auto}
+.sessivra-doc-figure{margin:12px 0;padding:10px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:10px;background:var(--dsw-alias-bg-layer-2,#fafbfc);text-align:center}
+.sessivra-doc-figure img{max-width:100%;max-height:420px;border-radius:6px;display:block;margin:0 auto}
+.sessivra-doc-figure figcaption{margin-top:6px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b7280)}
+.sessivra-doc-tabs{display:flex;align-items:center;gap:4px;padding:4px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#fafafa);overflow-x:auto;flex:none}
+.sessivra-doc-tab{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.sessivra-doc-tab:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-tab[data-active=true]{background:var(--dsw-alias-bg-layer-1,#fff);border-color:var(--dsw-alias-border-l2,#e5e7eb);color:var(--dsw-alias-label-primary,#1f2328);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sessivra-doc-tab-close{border:0;background:transparent;color:inherit;opacity:.6;cursor:pointer;padding:0 2px;font-size:12px;line-height:1}
+.sessivra-doc-tab-close:hover{opacity:1}
+.sessivra-doc-inspector-tabs{display:flex;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-1,#fff);flex:none}
+.sessivra-doc-inspector-tab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer}
+.sessivra-doc-inspector-tab[data-active=true]{color:var(--dsw-alias-label-primary,#1f2328);border-bottom-color:var(--dsw-focus-ring-color,#3b82f6);font-weight:600}
+.sessivra-doc-diff-del{background:rgba(239,68,68,.15);color:#b91c1c;text-decoration:line-through;padding:1px 4px;border-radius:3px;word-break:break-word}
+.sessivra-doc-diff-ins{background:rgba(34,197,94,.16);color:#15803d;padding:1px 4px;border-radius:3px;word-break:break-word}
+.sessivra-doc-sug-inline{margin:6px 4px 2px;padding:8px 10px;border-radius:8px;border:1px dashed rgba(34,197,94,.55);background:rgba(34,197,94,.06);font-size:12.5px}
+.sessivra-doc-sug-actions{display:flex;align-items:center;gap:6px;margin-top:8px}
+.sessivra-doc-btn-accept{border-color:rgba(22,163,74,.4);color:#15803d;background:rgba(34,197,94,.08)}
+.sessivra-doc-btn-accept:hover{background:rgba(34,197,94,.18)}
+.sessivra-doc-btn-reject{border-color:rgba(220,38,38,.35);color:#b91c1c;background:rgba(239,68,68,.06)}
+.sessivra-doc-btn-reject:hover{background:rgba(239,68,68,.15)}
+.sessivra-doc-history-diff{margin-top:8px;max-height:220px;overflow:auto;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:6px;background:var(--dsw-alias-bg-layer-2,#f9fafb);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.5}
+.sessivra-doc-diff-line{padding:1px 6px;white-space:pre-wrap;word-break:break-all}
+.sessivra-doc-diff-line[data-kind=added]{background:rgba(34,197,94,.16);color:#15803d}
+.sessivra-doc-diff-line[data-kind=removed]{background:rgba(239,68,68,.14);color:#b91c1c}
+.sessivra-doc-title-input{width:100%;border:0;outline:0;background:transparent;color:inherit;font-size:22px;font-weight:700;line-height:1.35;margin:0 0 14px;padding:2px 0}
+.sessivra-doc-meta{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dsw-alias-label-secondary,#6b7280);margin-bottom:18px;flex-wrap:wrap}
+.sessivra-doc-block{position:relative;margin:8px 0;border-radius:6px;transition:background .12s ease}
+.sessivra-doc-block[data-editable=true]:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.025))}
+.sessivra-doc-block-actions{position:absolute;top:2px;right:4px;display:none;gap:2px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:6px;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.08);z-index:2}
+.sessivra-doc-block:hover>.sessivra-doc-block-actions,.sessivra-doc-block:focus-within>.sessivra-doc-block-actions{display:flex}
+.sessivra-doc-block-btn{border:0;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);width:22px;height:22px;border-radius:4px;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.sessivra-doc-block-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-h1{font-size:20px;font-weight:700;margin:14px 0 6px;padding:2px 4px;line-height:1.35}
+.sessivra-doc-h2{font-size:17px;font-weight:650;margin:14px 0 6px;padding:2px 4px;line-height:1.4}
+.sessivra-doc-h3{font-size:15px;font-weight:600;margin:10px 0 4px;padding:2px 4px}
+.sessivra-doc-h4{font-size:14px;font-weight:600;margin:8px 0 4px;padding:2px 4px}
+.sessivra-doc-p{margin:6px 0;padding:3px 4px;white-space:pre-wrap;word-break:break-word}
+.sessivra-doc-quote{margin:8px 0;padding:6px 14px;border-left:3px solid var(--dsw-alias-border-l2,#d1d5db);color:var(--dsw-alias-label-secondary,#4b5563);white-space:pre-wrap}
+.sessivra-doc-code{margin:10px 0;padding:12px 14px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#f6f8fa);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;overflow-x:auto;white-space:pre}
+.sessivra-doc-inline-code{background:var(--dsw-alias-bg-layer-2,#f3f4f6);padding:1px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.88em}
+.sessivra-doc-list{margin:6px 0;padding-left:22px}
+.sessivra-doc-list[data-checklist=true]{list-style:none;padding-left:4px}
+.sessivra-doc-list li{margin:4px 0;line-height:1.6}
+.sessivra-doc-check-row{display:flex;align-items:flex-start;gap:8px}
+.sessivra-doc-check-row input[type=checkbox]{margin-top:5px;cursor:pointer}
+.sessivra-doc-table-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px}
+.sessivra-doc-table{width:100%;border-collapse:collapse;font-size:13px}
+.sessivra-doc-table th,.sessivra-doc-table td{border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);padding:8px 10px;text-align:left;vertical-align:top;min-width:88px}
+.sessivra-doc-table th:last-child,.sessivra-doc-table td:last-child{border-right:0}
+.sessivra-doc-table tr:last-child td{border-bottom:0}
+.sessivra-doc-table th{background:var(--dsw-alias-bg-layer-2,#f8fafc);font-weight:600}
+.sessivra-doc-table-controls{display:flex;gap:6px;padding:4px 8px;border-top:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#f8fafc)}
+.sessivra-doc-edit-input{width:100%;box-sizing:border-box;border:1px solid var(--dsw-focus-ring-color,#3b82f6);border-radius:6px;padding:6px 8px;background:var(--dsw-alias-bg-layer-1,#fff);color:inherit;font:inherit;line-height:inherit;resize:vertical;outline:0}
+.sessivra-doc-source-area{width:100%;min-height:420px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px;padding:14px;background:var(--dsw-alias-bg-layer-2,#f9fafb);color:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.65;resize:vertical;outline:0}
+.sessivra-doc-source-area:focus{border-color:var(--dsw-focus-ring-color,#3b82f6)}
+.sessivra-doc-mark{background:rgba(250,204,21,.42);color:inherit;border-bottom:2px solid #eab308;border-radius:2px;padding:0 1px;cursor:pointer;transition:background .12s ease}
+.sessivra-doc-mark:hover,.sessivra-doc-mark[data-selected=true]{background:rgba(250,204,21,.75)}
+.sessivra-doc-comments{width:276px;flex:none;border-left:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#fafafa);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sessivra-doc-comments-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);font-size:12px;font-weight:600}
+.sessivra-doc-comments-list{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.sessivra-doc-card{background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:12px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.04);transition:border-color .12s ease,box-shadow .12s ease}
+.sessivra-doc-card[data-selected=true]{border-color:#eab308;box-shadow:0 4px 14px rgba(234,179,8,.16)}
+.sessivra-doc-card[data-resolved=true]{opacity:.72}
+.sessivra-doc-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.sessivra-doc-card-author{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.sessivra-doc-avatar{width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;background:#d97706}
+.sessivra-doc-avatar[data-author=user]{background:#2563eb}
+.sessivra-doc-card-time{font-size:11px;font-weight:400;color:var(--dsw-alias-label-secondary,#6b7280)}
+.sessivra-doc-card-quote{font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b7280);background:rgba(250,204,21,.22);border-left:2px solid #eab308;padding:3px 7px;border-radius:4px;margin-bottom:7px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sessivra-doc-card-body{font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.sessivra-doc-replies{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l2,#f1f5f9);display:flex;flex-direction:column;gap:6px}
+.sessivra-doc-reply{font-size:12px;line-height:1.5}
+.sessivra-doc-reply-meta{display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:2px}
+.sessivra-doc-reply-box{margin-top:8px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:10px;padding:7px 8px;background:var(--dsw-alias-bg-layer-2,#f9fafb)}
+.sessivra-doc-reply-box textarea{width:100%;box-sizing:border-box;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px;resize:none;min-height:36px}
+.sessivra-doc-reply-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+.sessivra-doc-send-toggle{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dsw-alias-label-secondary,#4b5563);cursor:pointer;user-select:none}
+.sessivra-doc-send-btn{width:24px;height:24px;border:0;border-radius:999px;background:var(--dsw-alias-label-primary,#1f2328);color:var(--dsw-alias-bg-layer-1,#fff);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px}
+.sessivra-doc-send-btn:disabled{opacity:.35;cursor:not-allowed}
+.sessivra-doc-toolbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px 8px;border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);box-shadow:0 6px 22px rgba(0,0,0,.12);z-index:5}
+.sessivra-doc-tool-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.sessivra-doc-tool-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
+.sessivra-doc-tool-sep{width:1px;height:16px;background:var(--dsw-alias-border-l2,#e5e7eb);margin:0 3px}
+.sessivra-doc-selection-bar{position:absolute;z-index:6;display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:9px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);box-shadow:0 4px 16px rgba(0,0,0,.14)}
+.sessivra-doc-composer-pop{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 28px));background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:12px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);z-index:7}
+.sessivra-doc-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;padding:28px;text-align:center;color:var(--dsw-alias-label-secondary,#6b7280)}
+.sessivra-doc-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.sessivra-doc-modal{width:min(420px,100%);max-height:80%;display:flex;flex-direction:column;gap:10px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:12px;padding:14px;box-shadow:0 10px 32px rgba(0,0,0,.22)}
+.sessivra-doc-file-list{overflow:auto;max-height:220px;display:flex;flex-direction:column;gap:4px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px;padding:6px}
+.sessivra-doc-file-item{text-align:left;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sessivra-doc-file-item:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
+.sessivra-doc-header-trigger{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer}
+.sessivra-doc-header-trigger:hover,.sessivra-doc-header-trigger[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-pending-pill{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,.12);color:#2563eb;font-weight:600}
+`;
+
+// src/doc-pane.tsx
+var import_jsx_runtime18 = require("react/jsx-runtime");
+function formatTime(ts) {
+  try {
+    return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+function downloadTextFile(filename, content3, mime) {
+  const blob = new Blob([content3], { type: mime });
+  const url2 = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url2;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url2), 1e3);
+}
+function sanitizeFileName(title2, ext) {
+  const clean = title2.replace(/[\\/:*?"<>|]+/g, "-").trim() || "document";
+  return clean.endsWith(ext) ? clean : `${clean}${ext}`;
+}
+function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, onDelete }) {
+  const [replyText, setReplyText] = (0, import_react17.useState)("");
+  const [sendToAi, setSendToAi] = (0, import_react17.useState)(true);
+  const [submitting, setSubmitting] = (0, import_react17.useState)(false);
+  const submit = async () => {
+    const trimmed = replyText.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    try {
+      await onReply(trimmed, sendToAi);
+      setReplyText("");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+    "article",
+    {
+      className: "sessivra-doc-card",
+      "data-doc-comment-card": comment.id,
+      "data-selected": selected,
+      "data-resolved": comment.status === "resolved",
+      onClick: onSelect,
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-card-author", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-avatar", "data-author": comment.author, children: comment.author === "assistant" ? "AI" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: comment.author === "assistant" ? "AI \u52A9\u624B" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(comment.createdAt) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 2 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-block-btn",
+                title: comment.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u6279\u6CE8" : "\u6807\u8BB0\u5DF2\u89E3\u51B3",
+                "aria-label": comment.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u6279\u6CE8" : "\u6807\u8BB0\u5DF2\u89E3\u51B3",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  onToggleResolve();
+                },
+                children: "\u2713"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-block-btn",
+                title: "\u5220\u9664\u6279\u6CE8",
+                "aria-label": "\u5220\u9664\u6279\u6CE8",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  onDelete();
+                },
+                children: "\xD7"
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-quote", title: comment.quote, children: [
+          "\u201C",
+          comment.quote,
+          "\u201D"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-body", children: [
+          comment.body,
+          comment.pendingForAi && comment.status === "open" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { marginTop: 4 }, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-pending-pill", children: "\u5DF2\u53D1\u9001\u7ED9 AI" }) })
+        ] }),
+        comment.replies.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-replies", children: comment.replies.map((reply) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: reply.author === "assistant" ? "AI \u52A9\u624B" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(reply.createdAt) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: reply.body })
+        ] }, reply.id)) }),
+        comment.status === "open" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-box", onClick: (e) => e.stopPropagation(), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "textarea",
+            {
+              "aria-label": "\u56DE\u590D\u6279\u6CE8",
+              placeholder: "\u8F93\u5165\u56DE\u590D\u6216\u4FEE\u6539\u8981\u6C42\u2026",
+              value: replyText,
+              onChange: (e) => setReplyText(e.target.value),
+              onKeyDown: (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  void submit();
+                }
+              }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-foot", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "checkbox", checked: sendToAi, onChange: (e) => setSendToAi(e.target.checked) }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u53D1\u9001\u7ED9 AI" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-send-btn",
+                title: "\u53D1\u9001\u56DE\u590D",
+                "aria-label": "\u53D1\u9001\u56DE\u590D",
+                disabled: !replyText.trim() || submitting,
+                onClick: () => void submit(),
+                children: "\u2191"
+              }
+            )
+          ] })
+        ] })
+      ]
+    }
+  );
+}
+function SuggestionCard({
+  suggestion,
+  onDecide
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+    "article",
+    {
+      className: "sessivra-doc-card",
+      "data-doc-suggestion-card": suggestion.id,
+      "data-resolved": suggestion.status !== "pending",
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-card-author", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-avatar", "data-author": suggestion.author, children: suggestion.author === "assistant" ? "AI" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: suggestion.author === "assistant" ? "AI \u5EFA\u8BAE" : "\u6211\u7684\u5EFA\u8BAE" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(suggestion.createdAt) })
+          ] }),
+          suggestion.status !== "pending" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: suggestion.status === "accepted" ? "\u5DF2\u63A5\u53D7" : "\u5DF2\u62D2\u7EDD" })
+        ] }),
+        suggestion.reason && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)", marginBottom: 6 }, children: suggestion.reason }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-diff-del", children: suggestion.oldText }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-diff-ins", children: suggestion.newText || "\uFF08\u5220\u9664\u6B64\u6BB5\uFF09" }) })
+        ] }),
+        suggestion.status === "pending" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "sessivra-doc-btn sessivra-doc-btn-accept",
+              "aria-label": "\u63A5\u53D7\u4FEE\u8BA2\u5EFA\u8BAE",
+              onClick: () => onDecide("accept"),
+              children: "\u2713 \u63A5\u53D7"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "sessivra-doc-btn sessivra-doc-btn-reject",
+              "aria-label": "\u62D2\u7EDD\u4FEE\u8BA2\u5EFA\u8BAE",
+              onClick: () => onDecide("reject"),
+              children: "\xD7 \u62D2\u7EDD"
+            }
+          )
+        ] })
+      ]
+    }
+  );
+}
+function HistoryCard({
+  snapshot: snapshot2,
+  currentContent,
+  activeTabId,
+  expanded,
+  onToggle,
+  onRestore
+}) {
+  const snapContent = (0, import_react17.useMemo)(() => {
+    if (activeTabId && snapshot2.tabs?.length) {
+      return snapshot2.tabs.find((t) => t.id === activeTabId)?.content ?? snapshot2.content;
+    }
+    return snapshot2.content;
+  }, [snapshot2, activeTabId]);
+  const diffLines = (0, import_react17.useMemo)(
+    () => expanded ? computeLineDiff(snapContent, currentContent) : [],
+    [expanded, snapContent, currentContent]
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("article", { className: "sessivra-doc-card", "data-doc-history-rev": snapshot2.revision, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-head", style: { cursor: "pointer" }, onClick: onToggle, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-card-author", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-avatar", "data-author": snapshot2.author, children: snapshot2.author === "assistant" ? "AI" : "\u6211" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+          "v",
+          snapshot2.revision
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(snapshot2.createdAt) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: expanded ? "\u6536\u8D77 \u25B4" : "\u5BF9\u6BD4 \u25BE" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)" }, children: snapshot2.summary || snapshot2.title }),
+    expanded && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-history-diff", "aria-label": `v${snapshot2.revision} \u4E0E\u5F53\u524D\u7248\u672C\u5DEE\u5F02`, children: diffLines.map((line, idx) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-diff-line", "data-kind": line.kind, children: line.kind === "added" ? `+ ${line.text}` : line.kind === "removed" ? `- ${line.text}` : `  ${line.text}` }, idx)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { marginTop: 8, display: "flex", justifyContent: "flex-end" }, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "sessivra-doc-btn",
+          "aria-label": `\u6062\u590D\u5230\u7248\u672C v${snapshot2.revision}`,
+          onClick: onRestore,
+          children: "\u6062\u590D\u6B64\u7248\u672C"
+        }
+      ) })
+    ] })
+  ] });
+}
+var modeLabels = {
+  rich: "\u5BCC\u6587\u672C\u7F16\u8F91",
+  suggest: "\u4FEE\u8BA2\u5EFA\u8BAE",
+  review: "\u9605\u8BFB\u6279\u6CE8",
+  source: "Markdown \u6E90\u7801"
+};
+function DocPane({ store, Menu: Menu2, style, sendToSession }) {
+  const snap = (0, import_react17.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const doc = snap.activeDoc;
+  const activeTab = (0, import_react17.useMemo)(() => {
+    if (!doc?.tabs?.length) return void 0;
+    return doc.tabs.find((t) => t.id === snap.activeTabId) ?? doc.tabs[0];
+  }, [doc?.tabs, snap.activeTabId]);
+  const docContent = activeTab ? activeTab.content : doc?.content ?? "";
+  const [localTitle, setLocalTitle] = (0, import_react17.useState)(doc?.title ?? "");
+  const [localContent, setLocalContent] = (0, import_react17.useState)(docContent);
+  const dirtyRef = (0, import_react17.useRef)(false);
+  const saveTimerRef = (0, import_react17.useRef)(void 0);
+  const scrollRef = (0, import_react17.useRef)(null);
+  const [docMenuOpen, setDocMenuOpen] = (0, import_react17.useState)(false);
+  const [modeMenuOpen, setModeMenuOpen] = (0, import_react17.useState)(false);
+  const [exportMenuOpen, setExportMenuOpen] = (0, import_react17.useState)(false);
+  const [showResolved, setShowResolved] = (0, import_react17.useState)(false);
+  const [showDecidedSuggestions, setShowDecidedSuggestions] = (0, import_react17.useState)(false);
+  const [showOutline, setShowOutline] = (0, import_react17.useState)(false);
+  const [activeOutlineBlock, setActiveOutlineBlock] = (0, import_react17.useState)();
+  const [expandedHistoryRev, setExpandedHistoryRev] = (0, import_react17.useState)();
+  const [renamingTabId, setRenamingTabId] = (0, import_react17.useState)(null);
+  const [renamingTabTitle, setRenamingTabTitle] = (0, import_react17.useState)("");
+  const [addingTab, setAddingTab] = (0, import_react17.useState)(false);
+  const [newTabTitle, setNewTabTitle] = (0, import_react17.useState)("");
+  const [selectionBar, setSelectionBar] = (0, import_react17.useState)(null);
+  const [composer, setComposer] = (0, import_react17.useState)(null);
+  const [workspaceModal, setWorkspaceModal] = (0, import_react17.useState)(null);
+  const [workspacePathInput, setWorkspacePathInput] = (0, import_react17.useState)("");
+  const [imageModal, setImageModal] = (0, import_react17.useState)(false);
+  const [imageUrl, setImageUrl] = (0, import_react17.useState)("");
+  const [imageAlt, setImageAlt] = (0, import_react17.useState)("");
+  const [imageError, setImageError] = (0, import_react17.useState)("");
+  (0, import_react17.useEffect)(() => {
+    dirtyRef.current = false;
+    setLocalTitle(doc?.title ?? "");
+    setLocalContent(docContent);
+  }, [doc?.id, doc?.revision, activeTab?.id]);
+  (0, import_react17.useEffect)(() => () => {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+  }, []);
+  const scheduleSave = (nextTitle, nextContent) => {
+    dirtyRef.current = true;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      dirtyRef.current = false;
+      void store.saveDoc({
+        title: nextTitle.trim() || "\u672A\u547D\u540D\u6587\u6863",
+        content: nextContent,
+        ...activeTab ? { tabId: activeTab.id } : {}
+      });
+    }, 500);
+  };
+  const handleTitleChange = (value) => {
+    setLocalTitle(value);
+    scheduleSave(value, localContent);
+  };
+  const handleContentChange = (value) => {
+    setLocalContent(value);
+    scheduleSave(localTitle, value);
+  };
+  const insertSnippet = (snippet) => {
+    const trimmed = localContent.trimEnd();
+    const next = trimmed ? `${trimmed}
+
+${snippet}` : snippet;
+    handleContentChange(next);
+  };
+  const tabComments = (0, import_react17.useMemo)(
+    () => (doc?.comments ?? []).filter((c) => !activeTab || !c.tabId || c.tabId === activeTab.id),
+    [doc?.comments, activeTab]
+  );
+  const openComments = (0, import_react17.useMemo)(() => tabComments.filter((c) => c.status === "open"), [tabComments]);
+  const visibleComments = (0, import_react17.useMemo)(
+    () => showResolved ? tabComments : openComments,
+    [tabComments, openComments, showResolved]
+  );
+  const tabSuggestions = (0, import_react17.useMemo)(
+    () => (doc?.suggestions ?? []).filter((s) => !activeTab || !s.tabId || s.tabId === activeTab.id),
+    [doc?.suggestions, activeTab]
+  );
+  const pendingSuggestions = (0, import_react17.useMemo)(
+    () => tabSuggestions.filter((s) => s.status === "pending"),
+    [tabSuggestions]
+  );
+  const visibleSuggestions = (0, import_react17.useMemo)(
+    () => showDecidedSuggestions ? tabSuggestions : pendingSuggestions,
+    [tabSuggestions, pendingSuggestions, showDecidedSuggestions]
+  );
+  const historyList = (0, import_react17.useMemo)(
+    () => [...doc?.history ?? []].sort((a, b) => b.revision - a.revision),
+    [doc?.history]
+  );
+  const outline = (0, import_react17.useMemo)(() => extractDocOutline(localContent), [localContent]);
+  const jumpToBlock = (blockIndex) => {
+    setActiveOutlineBlock(blockIndex);
+    const target2 = scrollRef.current?.querySelector(`[data-doc-block-index="${blockIndex}"]`);
+    target2?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
+  const handleMouseUpInDoc = () => {
+    const sel = window.getSelection?.();
+    const container = scrollRef.current;
+    if (!sel || !container || sel.isCollapsed) {
+      setSelectionBar(null);
+      return;
+    }
+    const text2 = sel.toString().trim();
+    if (!text2 || text2.length < 2) {
+      setSelectionBar(null);
+      return;
+    }
+    if (!sel.anchorNode || !container.contains(sel.anchorNode)) {
+      setSelectionBar(null);
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const hostRect = container.getBoundingClientRect();
+    setSelectionBar({
+      quote: text2.slice(0, 600),
+      top: Math.max(8, rect.top - hostRect.top + container.scrollTop - 38),
+      left: Math.max(12, Math.min(hostRect.width - 170, rect.left - hostRect.left))
+    });
+  };
+  const dispatchFeedback = async (prompt) => {
+    if (!snap.sessionId) return;
+    const ok = await sendToSession(snap.sessionId, prompt);
+    if (!ok) {
+      await store.refresh(snap.sessionId, { autoOpen: false });
+    }
+  };
+  const submitComposer = async () => {
+    if (!composer || !doc) return;
+    const text2 = composer.text.trim();
+    if (!text2) return;
+    if (composer.kind === "comment") {
+      const quote2 = composer.quote || doc.title;
+      const created = await store.addComment({
+        quote: quote2,
+        body: text2,
+        sendToAi: composer.sendToAi
+      });
+      setComposer(null);
+      setSelectionBar(null);
+      if (created && composer.sendToAi) {
+        await dispatchFeedback(
+          buildAiFeedbackPrompt({
+            docId: doc.id,
+            title: doc.title,
+            commentId: created.comment.id,
+            quote: quote2,
+            userMessage: text2
+          })
+        );
+      }
+      return;
+    }
+    const suggestHint = snap.mode === "suggest" ? "\n\uFF08\u5F53\u524D\u5904\u4E8E\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF0C\u8BF7\u4F7F\u7528 doc_suggest \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\u4F9B\u6211\u9010\u6761\u63A5\u53D7\u6216\u62D2\u7EDD\u3002\uFF09" : "";
+    const prompt = buildAiFeedbackPrompt({
+      docId: doc.id,
+      title: doc.title,
+      quote: composer.quote || void 0,
+      userMessage: `${text2}${suggestHint}`
+    });
+    setComposer(null);
+    setSelectionBar(null);
+    await dispatchFeedback(prompt);
+  };
+  const handleReplyComment = async (comment, body2, sendToAi) => {
+    if (!doc) return;
+    const res = await store.replyComment({ commentId: comment.id, body: body2, sendToAi });
+    if (res && sendToAi) {
+      await dispatchFeedback(
+        buildAiFeedbackPrompt({
+          docId: doc.id,
+          title: doc.title,
+          commentId: comment.id,
+          quote: comment.quote,
+          userMessage: body2
+        })
+      );
+    }
+  };
+  const openWorkspaceDialog = async (kind) => {
+    setWorkspaceModal(kind);
+    if (kind === "save") {
+      setWorkspacePathInput(doc?.sourcePath ?? sanitizeFileName(localTitle || "document", ".md"));
+    } else {
+      setWorkspacePathInput("");
+    }
+    await store.loadWorkspaceFiles();
+  };
+  const confirmWorkspaceDialog = async () => {
+    const target2 = workspacePathInput.trim();
+    if (!target2) return;
+    if (workspaceModal === "import") {
+      const imported = await store.importWorkspaceFile(target2);
+      if (imported) setWorkspaceModal(null);
+    } else if (workspaceModal === "save") {
+      const saved = await store.saveWorkspaceFile(target2);
+      if (saved) setWorkspaceModal(null);
+    }
+  };
+  const handlePickImageFile = (file2) => {
+    if (!file2) return;
+    if (file2.size > 15e4) {
+      setImageError("\u56FE\u7247\u6587\u4EF6\u4E0D\u80FD\u8D85\u8FC7 150KB\uFF08\u6216\u8BF7\u76F4\u63A5\u586B\u5199 https:// \u56FE\u7247\u94FE\u63A5\uFF09");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!isSafeImageSrc(dataUrl)) {
+        setImageError("\u4EC5\u652F\u6301 PNG / JPEG / GIF / WebP \u683C\u5F0F\u56FE\u7247");
+        return;
+      }
+      setImageError("");
+      setImageUrl(dataUrl);
+      if (!imageAlt) setImageAlt(file2.name.replace(/\.[^.]+$/, ""));
+    };
+    reader.readAsDataURL(file2);
+  };
+  const confirmInsertImage = () => {
+    const trimmed = imageUrl.trim();
+    if (!isSafeImageSrc(trimmed)) {
+      setImageError("\u8BF7\u8F93\u5165\u6709\u6548\u7684 https:// \u56FE\u7247\u5730\u5740\u6216\u9009\u62E9\u672C\u5730 PNG/JPEG/GIF/WebP \u56FE\u7247");
+      return;
+    }
+    insertSnippet(`![${imageAlt.trim()}](${trimmed})`);
+    setImageModal(false);
+    setImageUrl("");
+    setImageAlt("");
+    setImageError("");
+  };
+  const docMenuItems = [
+    ...snap.docs.map((item) => ({
+      id: `doc:${item.id}`,
+      label: item.openComments > 0 ? `${item.title} (${item.openComments})` : item.title,
+      icon: item.id === snap.activeDocId ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", {})
+    })),
+    { id: "action:new", label: "+ \u65B0\u5EFA\u534F\u4F5C\u6587\u6863" },
+    ...doc ? [{ id: "action:add-tab", label: "+ \u6DFB\u52A0\u6587\u6863\u9875\u7B7E" }] : [],
+    { id: "action:import", label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md" },
+    ...doc ? [{ id: "action:delete", label: "\u5220\u9664\u5F53\u524D\u6587\u6863" }] : []
+  ];
+  const exportItems = [
+    { id: "copy-md", label: "\u590D\u5236 Markdown" },
+    { id: "download-md", label: "\u4E0B\u8F7D .md \u6587\u4EF6" },
+    { id: "download-html", label: "\u5BFC\u51FA HTML\uFF08\u53EF\u6253\u5370 PDF\uFF09" },
+    { id: "save-workspace", label: "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A\u6587\u4EF6\u2026" }
+  ];
+  const totalPendingBadge = openComments.length + pendingSuggestions.length;
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+    "aside",
+    {
+      className: "sessivra-doc-pane",
+      "data-sessivra-doc-pane": "true",
+      "data-fullscreen": snap.fullscreen,
+      style,
+      "aria-label": "Sessivra \u534F\u4F5C\u6587\u6863",
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("style", { children: docPaneStyles }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("header", { className: "sessivra-doc-topbar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-topbar-left", children: [
+            doc && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                "data-sessivra-outline-toggle": "true",
+                title: showOutline ? "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2" : "\u5C55\u5F00\u76EE\u5F55\u5927\u7EB2",
+                "aria-label": showOutline ? "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2" : "\u5C55\u5F00\u76EE\u5F55\u5927\u7EB2",
+                "aria-pressed": showOutline,
+                onClick: () => setShowOutline((prev) => !prev),
+                children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { "aria-hidden": "true", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: "M2.5 4h11M2.5 8h8M2.5 12h9.5" }) })
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              Menu2,
+              {
+                open: docMenuOpen,
+                portal: true,
+                autoFocus: true,
+                align: "start",
+                onClose: () => setDocMenuOpen(false),
+                anchor: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "sessivra-doc-switcher",
+                    "aria-label": "\u5207\u6362\u534F\u4F5C\u6587\u6863",
+                    onClick: () => setDocMenuOpen(!docMenuOpen),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-switcher-title", children: doc?.title ?? "\u534F\u4F5C\u6587\u6863" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { "aria-hidden": "true", children: "\u25BE" })
+                    ]
+                  }
+                ),
+                items: docMenuItems,
+                onSelect: (selected) => {
+                  setDocMenuOpen(false);
+                  if (selected === "action:new") {
+                    void store.createDoc("\u672A\u547D\u540D\u65B9\u6848\u6587\u6863", "## \u80CC\u666F\u4E0E\u76EE\u6807\n\n\u5728\u8FD9\u91CC\u64B0\u5199\u65B9\u6848\u8981\u70B9\u2026");
+                  } else if (selected === "action:add-tab") {
+                    setAddingTab(true);
+                    setNewTabTitle("");
+                  } else if (selected === "action:import") {
+                    void openWorkspaceDialog("import");
+                  } else if (selected === "action:delete" && doc) {
+                    void store.removeDoc(doc.id);
+                  } else if (selected.startsWith("doc:")) {
+                    void store.selectDoc(selected.slice(4));
+                  }
+                }
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-topbar-right", children: [
+            doc && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                Menu2,
+                {
+                  open: modeMenuOpen,
+                  portal: true,
+                  autoFocus: true,
+                  align: "end",
+                  onClose: () => setModeMenuOpen(false),
+                  anchor: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "sessivra-doc-btn",
+                      "data-active": snap.mode === "suggest",
+                      "aria-label": "\u5207\u6362\u7F16\u8F91\u6A21\u5F0F",
+                      onClick: () => setModeMenuOpen(!modeMenuOpen),
+                      children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: modeLabels[snap.mode] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { "aria-hidden": "true", children: "\u25BE" })
+                      ]
+                    }
+                  ),
+                  items: Object.keys(modeLabels).map((m) => ({
+                    id: m,
+                    label: modeLabels[m],
+                    icon: m === snap.mode ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", {})
+                  })),
+                  onSelect: (id3) => {
+                    setModeMenuOpen(false);
+                    store.setMode(id3);
+                  }
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                Menu2,
+                {
+                  open: exportMenuOpen,
+                  portal: true,
+                  autoFocus: true,
+                  align: "end",
+                  onClose: () => setExportMenuOpen(false),
+                  anchor: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "sessivra-doc-btn",
+                      "aria-label": "\u5BFC\u51FA\u6216\u4FDD\u5B58\u6587\u6863",
+                      onClick: () => setExportMenuOpen(!exportMenuOpen),
+                      children: "\u5BFC\u51FA \u25BE"
+                    }
+                  ),
+                  items: exportItems,
+                  onSelect: (id3) => {
+                    setExportMenuOpen(false);
+                    if (id3 === "copy-md") {
+                      void navigator.clipboard?.writeText(localContent);
+                    } else if (id3 === "download-md") {
+                      downloadTextFile(sanitizeFileName(localTitle, ".md"), localContent, "text/markdown;charset=utf-8");
+                    } else if (id3 === "download-html") {
+                      downloadTextFile(
+                        sanitizeFileName(localTitle, ".html"),
+                        renderDocHtmlExport(localTitle, localContent),
+                        "text/html;charset=utf-8"
+                      );
+                    } else if (id3 === "save-workspace") {
+                      void openWorkspaceDialog("save");
+                    }
+                  }
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-btn",
+                  "data-active": snap.showComments && snap.rightPanel === "history",
+                  "aria-label": "\u67E5\u770B\u7248\u672C\u5386\u53F2",
+                  onClick: () => {
+                    if (snap.showComments && snap.rightPanel === "history") {
+                      store.setShowComments(false);
+                    } else {
+                      store.setRightPanel("history");
+                    }
+                  },
+                  children: "\u5386\u53F2"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-btn",
+                  "data-active": snap.showComments && snap.rightPanel !== "history",
+                  "aria-label": "\u5207\u6362\u6279\u6CE8\u4E0E\u4FEE\u8BA2\u680F",
+                  onClick: () => {
+                    if (snap.showComments && snap.rightPanel !== "history") {
+                      store.setShowComments(false);
+                    } else {
+                      store.setRightPanel(pendingSuggestions.length > 0 && openComments.length === 0 ? "suggestions" : "comments");
+                    }
+                  },
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u5BA1\u9605" }),
+                    totalPendingBadge > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-badge", children: totalPendingBadge })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                title: snap.fullscreen ? "\u8FD8\u539F\u5206\u5C4F" : "\u5168\u5C4F\u5C55\u5F00",
+                "aria-label": snap.fullscreen ? "\u8FD8\u539F\u5206\u5C4F" : "\u5168\u5C4F\u5C55\u5F00",
+                onClick: () => store.setFullscreen(!snap.fullscreen),
+                children: snap.fullscreen ? "\u2921" : "\u2922"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                title: "\u5173\u95ED\u6587\u6863\u9762\u677F",
+                "aria-label": "\u5173\u95ED\u6587\u6863\u9762\u677F",
+                onClick: () => store.setOpen(false),
+                children: "\xD7"
+              }
+            )
+          ] })
+        ] }),
+        doc && (doc.tabs && doc.tabs.length > 0 || addingTab) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-tabs", "data-sessivra-doc-tabs": "true", role: "tablist", "aria-label": "\u6587\u6863\u9875\u7B7E", children: [
+          (doc.tabs ?? []).map((tab) => {
+            const isActive = activeTab?.id === tab.id;
+            if (renamingTabId === tab.id) {
+              return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "input",
+                {
+                  className: "sessivra-doc-edit-input",
+                  style: { width: 120, height: 24, padding: "2px 6px", fontSize: 12 },
+                  autoFocus: true,
+                  value: renamingTabTitle,
+                  onChange: (e) => setRenamingTabTitle(e.target.value),
+                  onBlur: () => {
+                    const next = renamingTabTitle.trim();
+                    setRenamingTabId(null);
+                    if (next && next !== tab.title) void store.renameTab(tab.id, next);
+                  },
+                  onKeyDown: (e) => {
+                    if (e.key === "Enter") {
+                      const next = renamingTabTitle.trim();
+                      setRenamingTabId(null);
+                      if (next && next !== tab.title) void store.renameTab(tab.id, next);
+                    } else if (e.key === "Escape") {
+                      setRenamingTabId(null);
+                    }
+                  }
+                },
+                tab.id
+              );
+            }
+            return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+              "div",
+              {
+                role: "tab",
+                "aria-selected": isActive,
+                className: "sessivra-doc-tab",
+                "data-active": isActive,
+                "data-doc-tab-id": tab.id,
+                onClick: () => store.selectTab(tab.id),
+                onDoubleClick: () => {
+                  setRenamingTabId(tab.id);
+                  setRenamingTabTitle(tab.title);
+                },
+                title: "\u70B9\u51FB\u5207\u6362\uFF0C\u53CC\u51FB\u91CD\u547D\u540D",
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: tab.title }),
+                  (doc.tabs?.length ?? 0) > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "sessivra-doc-tab-close",
+                      "aria-label": `\u5220\u9664\u9875\u7B7E ${tab.title}`,
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        void store.removeTab(tab.id);
+                      },
+                      children: "\xD7"
+                    }
+                  )
+                ]
+              },
+              tab.id
+            );
+          }),
+          addingTab ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "input",
+            {
+              className: "sessivra-doc-edit-input",
+              "aria-label": "\u65B0\u9875\u7B7E\u540D\u79F0",
+              placeholder: "\u8F93\u5165\u9875\u7B7E\u540D\u79F0\uFF0C\u56DE\u8F66\u786E\u8BA4",
+              style: { width: 150, height: 24, padding: "2px 6px", fontSize: 12 },
+              autoFocus: true,
+              value: newTabTitle,
+              onChange: (e) => setNewTabTitle(e.target.value),
+              onBlur: () => {
+                const name = newTabTitle.trim();
+                setAddingTab(false);
+                if (name) void store.addTab(name, `## ${name}
+
+\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026`);
+              },
+              onKeyDown: (e) => {
+                if (e.key === "Enter") {
+                  const name = newTabTitle.trim();
+                  setAddingTab(false);
+                  if (name) void store.addTab(name, `## ${name}
+
+\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026`);
+                } else if (e.key === "Escape") {
+                  setAddingTab(false);
+                }
+              }
+            }
+          ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "sessivra-doc-tab",
+              "aria-label": "\u65B0\u589E\u9875\u7B7E",
+              onClick: () => {
+                setAddingTab(true);
+                setNewTabTitle("");
+              },
+              children: "+ \u9875\u7B7E"
+            }
+          )
+        ] }),
+        (snap.error || snap.notice) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-banner", "data-tone": snap.error ? "error" : "info", role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: snap.error ?? snap.notice }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { style: { display: "inline-flex", gap: 6 }, children: [
+            snap.error && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => void store.refresh(snap.sessionId, { autoOpen: false }), children: "\u5237\u65B0\u6700\u65B0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u63D0\u793A", onClick: () => store.clearNotice(), children: "\xD7" })
+          ] })
+        ] }),
+        !doc ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-empty", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 15, fontWeight: 600, color: "var(--dsw-alias-label-primary,#1f2328)" }, children: "\u5F53\u524D\u4F1A\u8BDD\u8FD8\u6CA1\u6709\u534F\u4F5C\u6587\u6863" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12.5, maxWidth: 280 }, children: "\u4F60\u53EF\u4EE5\u76F4\u63A5\u8BA9\u5DE6\u4FA7 AI \u5E2E\u4F60\u8D77\u8349\u65B9\u6848\u6587\u6863\uFF0C\u6216\u8005\u624B\u52A8\u65B0\u5EFA / \u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 Markdown \u6587\u4EF6\u3002" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-btn",
+                onClick: () => void store.createDoc("\u672A\u547D\u540D\u65B9\u6848\u6587\u6863", "## \u65B9\u6848\u6982\u8FF0\n\n\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026"),
+                children: "+ \u65B0\u5EFA\u6587\u6863"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => void openWorkspaceDialog("import"), children: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md" })
+          ] })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-body", children: [
+          showOutline && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("nav", { className: "sessivra-doc-outline", "data-sessivra-doc-outline": "true", "aria-label": "\u6587\u6863\u76EE\u5F55\u5927\u7EB2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-outline-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u76EE\u5F55\u5927\u7EB2" }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-icon-btn",
+                  style: { width: 22, height: 22 },
+                  "aria-label": "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2",
+                  onClick: () => setShowOutline(false),
+                  children: "\xD7"
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-outline-list", children: outline.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "8px 6px" }, children: "\u6682\u65E0\u6807\u9898\u3002\u6DFB\u52A0 `#` \u6216 `##` \u6807\u9898\u540E\u5C06\u81EA\u52A8\u751F\u6210\u76EE\u5F55\u3002" }) : outline.map((item) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-outline-item",
+                "data-active": activeOutlineBlock === item.blockIndex,
+                style: { paddingLeft: 8 + (item.level - 1) * 12 },
+                title: item.text,
+                onClick: () => jumpToBlock(item.blockIndex),
+                children: item.text
+              },
+              item.blockIndex
+            )) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { ref: scrollRef, className: "sessivra-doc-scroll", onMouseUp: handleMouseUpInDoc, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-page", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "input",
+                {
+                  className: "sessivra-doc-title-input",
+                  "aria-label": "\u6587\u6863\u6807\u9898",
+                  value: localTitle,
+                  onChange: (e) => handleTitleChange(e.target.value),
+                  readOnly: snap.mode === "review"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-meta", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                  "\u7248\u672C v",
+                  doc.revision
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                  "\u6700\u8FD1\u7F16\u8F91\uFF1A",
+                  doc.lastEditedBy === "assistant" ? "AI \u52A9\u624B" : "\u6211"
+                ] }),
+                snap.mode === "suggest" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { color: "#15803d", fontWeight: 600 }, children: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" }),
+                doc.sourcePath && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                  "\u5DE5\u4F5C\u533A\uFF1A",
+                  doc.sourcePath
+                ] }),
+                snap.saving && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u4FDD\u5B58\u4E2D\u2026" }),
+                !(doc.tabs && doc.tabs.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "sessivra-doc-block-btn",
+                    style: { width: "auto", padding: "0 6px", fontSize: 11 },
+                    onClick: () => {
+                      setAddingTab(true);
+                      setNewTabTitle("");
+                    },
+                    children: "+ \u6DFB\u52A0\u9875\u7B7E"
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                RichDocEditor,
+                {
+                  content: localContent,
+                  mode: snap.mode,
+                  comments: tabComments,
+                  suggestions: pendingSuggestions,
+                  selectedCommentId: snap.selectedCommentId,
+                  onSelectComment: (id3) => store.selectComment(id3),
+                  onChangeContent: handleContentChange,
+                  onProposeEdit: (oldText, newText) => {
+                    void store.addSuggestion({ oldText, newText, reason: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\u7F16\u8F91" });
+                  },
+                  onDecideSuggestion: (id3, decision) => {
+                    void store.decideSuggestion(id3, decision);
+                  },
+                  onQuickRewrite: (blockText, instruction) => {
+                    const finalInstruction = snap.mode === "suggest" ? `${instruction}\uFF08\u8BF7\u4F7F\u7528 doc_suggest \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\uFF0C\u4E0D\u8981\u76F4\u63A5\u8986\u76D6\u539F\u6587\u3002\uFF09` : instruction;
+                    void dispatchFeedback(
+                      buildAiFeedbackPrompt({
+                        docId: doc.id,
+                        title: doc.title,
+                        quote: blockText,
+                        userMessage: finalInstruction
+                      })
+                    );
+                  },
+                  onCustomAskBlock: (blockText) => {
+                    setComposer({ kind: "ask", quote: blockText, text: "", sendToAi: true });
+                  }
+                }
+              )
+            ] }),
+            selectionBar && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+              "div",
+              {
+                className: "sessivra-doc-selection-bar",
+                style: { top: selectionBar.top, left: selectionBar.left },
+                onMouseDown: (e) => e.preventDefault(),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "sessivra-doc-tool-btn",
+                      onClick: () => {
+                        setComposer({ kind: "comment", quote: selectionBar.quote, text: "", sendToAi: true });
+                        setSelectionBar(null);
+                      },
+                      children: "\u{1F4AC} \u6279\u6CE8"
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "sessivra-doc-tool-btn",
+                      onClick: () => {
+                        setComposer({ kind: "ask", quote: selectionBar.quote, text: "", sendToAi: true });
+                        setSelectionBar(null);
+                      },
+                      children: "\u2728 \u95EE AI"
+                    }
+                  )
+                ]
+              }
+            ),
+            composer && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-composer-pop", "data-sessivra-doc-composer": composer.kind, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { style: { fontSize: 12.5 }, children: composer.kind === "comment" ? "\u6DFB\u52A0\u884C\u5185\u6279\u6CE8" : "\u9488\u5BF9\u9009\u4E2D\u5185\u5BB9\u95EE AI" }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u53D6\u6D88", onClick: () => setComposer(null), children: "\xD7" })
+              ] }),
+              composer.quote && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-quote", children: [
+                "\u201C",
+                composer.quote,
+                "\u201D"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "textarea",
+                {
+                  className: "sessivra-doc-edit-input",
+                  autoFocus: true,
+                  rows: 3,
+                  placeholder: composer.kind === "comment" ? "\u5199\u4E0B\u6279\u6CE8\u6216\u5E0C\u671B AI \u4FEE\u6539\u7684\u5185\u5BB9\u2026" : "\u544A\u8BC9 AI \u4F60\u60F3\u600E\u4E48\u4FEE\u6539\u6216\u8FFD\u95EE\u4EC0\u4E48\u2026",
+                  value: composer.text,
+                  onChange: (e) => setComposer({ ...composer, text: e.target.value }),
+                  onKeyDown: (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      void submitComposer();
+                    } else if (e.key === "Escape") {
+                      setComposer(null);
+                    }
+                  }
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-foot", style: { marginTop: 8 }, children: [
+                composer.kind === "comment" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "input",
+                    {
+                      type: "checkbox",
+                      checked: composer.sendToAi,
+                      onChange: (e) => setComposer({ ...composer, sendToAi: e.target.checked })
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u53D1\u9001\u7ED9 AI" })
+                ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: "\u5C06\u76F4\u63A5\u53D1\u9001\u5230\u5F53\u524D\u5DE6\u4FA7\u4F1A\u8BDD" }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "sessivra-doc-btn",
+                    disabled: !composer.text.trim(),
+                    onClick: () => void submitComposer(),
+                    children: composer.kind === "comment" ? composer.sendToAi ? "\u6279\u6CE8\u5E76\u53D1\u9001 \u2191" : "\u4EC5\u4FDD\u5B58\u6279\u6CE8" : "\u53D1\u9001\u7ED9 AI \u2191"
+                  }
+                )
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-toolbar", role: "toolbar", "aria-label": "\u6587\u6863\u5FEB\u6377\u5DE5\u5177\u680F", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u4E8C\u7EA7\u6807\u9898", onClick: () => insertSnippet("## \u65B0\u7AE0\u8282\u6807\u9898"), children: [
+                "T",
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("sub", { children: "T" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-tool-btn",
+                  title: "\u63D2\u5165\u8868\u683C",
+                  onClick: () => insertSnippet("| \u9879\u76EE | \u8BF4\u660E | \u5907\u6CE8 |\n| --- | --- | --- |\n| \u793A\u4F8B | \u5185\u5BB9 | \u2014 |"),
+                  children: "\u8868\u683C"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u5217\u8868", onClick: () => insertSnippet("- \u8981\u70B9\u4E00\n- \u8981\u70B9\u4E8C"), children: "\u5217\u8868" }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u5F85\u529E\u6E05\u5355", onClick: () => insertSnippet("- [ ] \u5F85\u529E\u4E8B\u9879\u4E00\n- [ ] \u5F85\u529E\u4E8B\u9879\u4E8C"), children: "\u5F85\u529E" }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u4EE3\u7801\u5757", onClick: () => insertSnippet("```\n// \u4EE3\u7801\u5185\u5BB9\n```"), children: "\u4EE3\u7801" }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-tool-btn",
+                  title: "\u63D2\u5165 Mermaid \u6D41\u7A0B\u56FE",
+                  onClick: () => insertSnippet("```mermaid\nflowchart LR\n  A[\u8F93\u5165\u5185\u5BB9] -->|\u8FC7\u6EE4| B[\u6574\u7406\u5F52\u6863]\n  B --> C[\u77E5\u8BC6\u5E93]\n```"),
+                  children: "\u6D41\u7A0B\u56FE"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-tool-btn",
+                  title: "\u63D2\u5165\u56FE\u7247",
+                  onClick: () => {
+                    setImageError("");
+                    setImageModal(true);
+                  },
+                  children: "\u56FE\u7247"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-tool-sep", "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-tool-btn",
+                  title: "\u6DFB\u52A0\u6279\u6CE8",
+                  onClick: () => {
+                    const selected = window.getSelection?.()?.toString().trim() ?? "";
+                    setComposer({ kind: "comment", quote: selected.slice(0, 600), text: "", sendToAi: true });
+                  },
+                  children: "\u{1F4AC} \u6279\u6CE8"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "sessivra-doc-tool-btn",
+                  title: "\u9488\u5BF9\u6587\u6863\u5411 AI \u63D0\u95EE\u6216\u63D0\u51FA\u4FEE\u6539",
+                  onClick: () => {
+                    const selected = window.getSelection?.()?.toString().trim() ?? "";
+                    setComposer({ kind: "ask", quote: selected.slice(0, 600), text: "", sendToAi: true });
+                  },
+                  children: "\u2728 \u95EE AI"
+                }
+              )
+            ] })
+          ] }),
+          snap.showComments && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("section", { className: "sessivra-doc-comments", "aria-label": "\u6587\u6863\u5BA1\u9605\u4E0E\u5386\u53F2\u680F", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-inspector-tabs", role: "tablist", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  "aria-selected": snap.rightPanel === "comments",
+                  className: "sessivra-doc-inspector-tab",
+                  "data-active": snap.rightPanel === "comments",
+                  onClick: () => store.setRightPanel("comments"),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u6279\u6CE8" }),
+                    openComments.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-badge", children: openComments.length })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  "aria-selected": snap.rightPanel === "suggestions",
+                  className: "sessivra-doc-inspector-tab",
+                  "data-active": snap.rightPanel === "suggestions",
+                  onClick: () => store.setRightPanel("suggestions"),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u4FEE\u8BA2" }),
+                    pendingSuggestions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-badge", children: pendingSuggestions.length })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  "aria-selected": snap.rightPanel === "history",
+                  className: "sessivra-doc-inspector-tab",
+                  "data-active": snap.rightPanel === "history",
+                  onClick: () => store.setRightPanel("history"),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u5386\u53F2" })
+                }
+              )
+            ] }),
+            snap.rightPanel === "comments" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-comments-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                  "\u6279\u6CE8 (",
+                  openComments.length,
+                  ")"
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "checkbox", checked: showResolved, onChange: (e) => setShowResolved(e.target.checked) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u663E\u793A\u5DF2\u89E3\u51B3" })
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-list", children: visibleComments.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: "\u6682\u65E0\u672A\u89E3\u51B3\u6279\u6CE8\u3002\u5728\u5DE6\u4FA7\u6587\u6863\u5212\u9009\u4EFB\u610F\u6587\u5B57\uFF0C\u5373\u53EF\u6DFB\u52A0\u6279\u6CE8\u6216\u76F4\u63A5\u95EE AI\uFF1BAI \u9047\u5230\u4E0D\u786E\u5B9A\u5047\u8BBE\u65F6\u4E5F\u4F1A\u4E3B\u52A8\u5728\u8FD9\u91CC\u5411\u4F60\u63D0\u95EE\u3002" }) : visibleComments.map((comment) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                CommentCard,
+                {
+                  comment,
+                  selected: snap.selectedCommentId === comment.id,
+                  onSelect: () => store.selectComment(comment.id),
+                  onReply: (body2, sendToAi) => handleReplyComment(comment, body2, sendToAi),
+                  onToggleResolve: () => void store.setCommentStatus(comment.id, comment.status === "resolved" ? "open" : "resolved"),
+                  onDelete: () => void store.deleteComment(comment.id)
+                },
+                comment.id
+              )) })
+            ] }),
+            snap.rightPanel === "suggestions" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-comments-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                  "\u4FEE\u8BA2\u5EFA\u8BAE (",
+                  pendingSuggestions.length,
+                  ")"
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "input",
+                    {
+                      type: "checkbox",
+                      checked: showDecidedSuggestions,
+                      onChange: (e) => setShowDecidedSuggestions(e.target.checked)
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u542B\u5DF2\u5904\u7406" })
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-list", children: visibleSuggestions.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: "\u6682\u65E0\u5F85\u5BA1\u6838\u4FEE\u8BA2\u5EFA\u8BAE\u3002\u5207\u6362\u5230\u300C\u4FEE\u8BA2\u5EFA\u8BAE\u300D\u6A21\u5F0F\u7F16\u8F91\u6BB5\u843D\uFF0C\u6216\u8BA9 AI \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\uFF08doc_suggest\uFF09\u5373\u53EF\u5728\u6B64\u9010\u6761\u63A5\u53D7\u6216\u62D2\u7EDD\u3002" }) : visibleSuggestions.map((suggestion) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                SuggestionCard,
+                {
+                  suggestion,
+                  onDecide: (decision) => void store.decideSuggestion(suggestion.id, decision)
+                },
+                suggestion.id
+              )) })
+            ] }),
+            snap.rightPanel === "history" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-head", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                "\u7248\u672C\u5386\u53F2\uFF08\u5F53\u524D v",
+                doc.revision,
+                "\uFF09"
+              ] }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-list", children: historyList.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: [
+                "\u5F53\u524D\u4E3A\u521D\u59CB\u7248\u672C v",
+                doc.revision,
+                "\uFF0C\u540E\u7EED\u6BCF\u6B21\u7F16\u8F91\u4E0E\u4FEE\u8BA2\u90FD\u4F1A\u81EA\u52A8\u7559\u5B58\u5FEB\u7167\uFF0C\u652F\u6301\u5BF9\u6BD4\u4E0E\u4E00\u952E\u56DE\u6EDA\u3002"
+              ] }) : historyList.map((snapshot2) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                HistoryCard,
+                {
+                  snapshot: snapshot2,
+                  currentContent: localContent,
+                  activeTabId: activeTab?.id,
+                  expanded: expandedHistoryRev === snapshot2.revision,
+                  onToggle: () => setExpandedHistoryRev((prev) => prev === snapshot2.revision ? void 0 : snapshot2.revision),
+                  onRestore: () => void store.restoreVersion(snapshot2.revision)
+                },
+                snapshot2.revision
+              )) })
+            ] })
+          ] })
+        ] }),
+        imageModal && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setImageModal(false), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-modal", onClick: (e) => e.stopPropagation(), role: "dialog", "aria-label": "\u63D2\u5165\u56FE\u7247", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { style: { fontSize: 13.5 }, children: "\u63D2\u5165\u56FE\u7247" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setImageModal(false), children: "\xD7" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "input",
+            {
+              type: "file",
+              accept: "image/png,image/jpeg,image/gif,image/webp",
+              "aria-label": "\u9009\u62E9\u672C\u5730\u56FE\u7247",
+              onChange: (e) => handlePickImageFile(e.target.files?.[0])
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "input",
+            {
+              className: "sessivra-doc-edit-input",
+              "aria-label": "\u56FE\u7247\u94FE\u63A5",
+              placeholder: "\u6216\u7C98\u8D34\u56FE\u7247\u94FE\u63A5\uFF08https://...\uFF09",
+              value: imageUrl,
+              onChange: (e) => {
+                setImageUrl(e.target.value);
+                setImageError("");
+              }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "input",
+            {
+              className: "sessivra-doc-edit-input",
+              "aria-label": "\u56FE\u7247\u8BF4\u660E",
+              placeholder: "\u56FE\u7247\u8BF4\u660E\uFF08\u53EF\u9009\uFF09",
+              value: imageAlt,
+              onChange: (e) => setImageAlt(e.target.value)
+            }
+          ),
+          imageError && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "#b91c1c" }, children: imageError }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => setImageModal(false), children: "\u53D6\u6D88" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", disabled: !imageUrl.trim(), onClick: confirmInsertImage, children: "\u63D2\u5165\u56FE\u7247" })
+          ] })
+        ] }) }),
+        workspaceModal && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setWorkspaceModal(null), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-modal", onClick: (e) => e.stopPropagation(), role: "dialog", "aria-label": "\u5DE5\u4F5C\u533A\u6587\u4EF6", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { style: { fontSize: 13.5 }, children: workspaceModal === "import" ? "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 Markdown \u6587\u4EF6" : "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A Markdown \u6587\u4EF6" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setWorkspaceModal(null), children: "\xD7" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: [
+            "\u5DE5\u4F5C\u533A\uFF1A",
+            snap.workspace ?? "\u672A\u68C0\u6D4B\u5230\u5DE5\u4F5C\u533A\u76EE\u5F55"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "input",
+            {
+              className: "sessivra-doc-edit-input",
+              placeholder: workspaceModal === "import" ? "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 docs/spec.md" : "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 docs/proposal.md",
+              value: workspacePathInput,
+              onChange: (e) => setWorkspacePathInput(e.target.value),
+              onKeyDown: (e) => {
+                if (e.key === "Enter") void confirmWorkspaceDialog();
+              }
+            }
+          ),
+          snap.workspaceFiles.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-file-list", children: snap.workspaceFiles.map((file2) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "sessivra-doc-file-item",
+              onClick: () => setWorkspacePathInput(file2),
+              children: file2
+            },
+            file2
+          )) }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => setWorkspaceModal(null), children: "\u53D6\u6D88" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "sessivra-doc-btn",
+                disabled: !workspacePathInput.trim() || !snap.workspace,
+                onClick: () => void confirmWorkspaceDialog(),
+                children: workspaceModal === "import" ? "\u5BFC\u5165" : "\u4FDD\u5B58"
+              }
+            )
+          ] })
+        ] }) })
+      ]
+    }
+  );
+}
+
+// src/session-memory-card.ts
+var css3 = `
+.sessivra-memory {min-width:0;margin:.25rem 0 .65rem;padding:.35rem .65rem;border-inline-start:2px solid var(--dsw-alias-border-l2,#999);color:var(--dsw-alias-label-primary);font-size:.8125rem}
+.sessivra-memory summary,.sessivra-memory button {cursor:pointer}
+.sessivra-memory p {margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sessivra-memory form:not([hidden]) {display:grid;gap:.35rem;margin:.35rem 0}
+.sessivra-memory textarea {box-sizing:border-box;width:100%;min-height:4rem;resize:vertical;font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#999);border-radius:.25rem;padding:.45rem}
+.sessivra-memory button {font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2,#999);border-radius:.25rem;padding:.2rem .55rem;margin-inline-end:.3rem}
+.sessivra-memory :focus-visible {outline:2px solid var(--dsw-focus-ring-color,#3578db);outline-offset:2px}
+`;
+function unwrap(result2) {
+  if (!result2.ok) throw new Error(result2.error.message);
+  return result2.value;
+}
+var editorId = 0;
+function memoryCard(doc, api, sessionId, turn, observed) {
+  const card = doc.createElement("details");
+  card.className = "sessivra-memory";
+  const summary = doc.createElement("summary");
+  summary.textContent = observed ? `\u672C\u8F6E\u8BB0\u5FC6 \xB7 v${observed.revision}` : "\u6DFB\u52A0\u4F1A\u8BDD\u8BB0\u5FC6";
+  card.append(summary);
+  if (observed) {
+    const body2 = doc.createElement("p");
+    body2.textContent = observed.text;
+    card.append(body2);
+  }
+  const status = doc.createElement("p");
+  status.setAttribute("role", "status");
+  const form = doc.createElement("form");
+  form.hidden = true;
+  form.setAttribute("aria-label", "\u7F16\u8F91\u4F1A\u8BDD\u8BB0\u5FC6");
+  const label = doc.createElement("label");
+  const scope = doc.createElement("p");
+  scope.hidden = true;
+  const input = doc.createElement("textarea");
+  input.id = `sessivra-memory-editor-${++editorId}`;
+  label.htmlFor = input.id;
+  label.textContent = "\u8BB0\u5FC6\u6B63\u6587";
+  input.required = true;
+  input.maxLength = memoryMaxLength;
+  const actions2 = doc.createElement("div");
+  const save = doc.createElement("button");
+  save.type = "submit";
+  save.textContent = "\u4FDD\u5B58\u8BB0\u5FC6";
+  const cancel = doc.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "\u53D6\u6D88";
+  actions2.append(save, cancel);
+  form.append(scope, label, input, actions2);
+  const edit = doc.createElement("button");
+  edit.type = "button";
+  edit.textContent = observed ? "\u7F16\u8F91\u5F53\u524D\u8BB0\u5FC6" : "\u586B\u5199\u8BB0\u5FC6";
+  card.append(edit, form, status);
+  let revision = 0;
+  let ownerId = sessionId;
+  const closeEditor = () => {
+    form.hidden = true;
+    edit.hidden = false;
+    edit.focus();
+  };
+  edit.onclick = async () => {
+    edit.disabled = true;
+    status.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7248\u672C\u2026";
+    try {
+      const view = observed ? unwrap(await api.sessionMemory(sessionId, [])) : void 0;
+      const current = observed && view?.records.find((entry) => entry.id === observed.id);
+      if (!card.isConnected) return;
+      if (observed && !current) {
+        status.textContent = "\u8FD9\u6761\u8BB0\u5FC6\u5DF2\u5220\u9664\u6216\u79FB\u51FA\u5F53\u524D\u4F1A\u8BDD\u8303\u56F4\u3002\u6B64\u5904\u663E\u793A\u5386\u53F2\u5FEB\u7167\u3002";
+        return;
+      }
+      ownerId = observed ? view?.owners?.[observed.id] ?? sessionId : sessionId;
+      scope.hidden = !current || current.scope?.kind !== "project";
+      scope.textContent = scope.hidden ? "" : "\u9879\u76EE\u5171\u4EAB\u8BB0\u5FC6\u3002\u540C\u9879\u76EE\u4F1A\u8BDD\u4F1A\u4F7F\u7528\u4FDD\u5B58\u540E\u7684\u7248\u672C\u3002";
+      revision = current?.revision ?? 0;
+      input.value = current?.text ?? "";
+      status.textContent = "";
+      form.hidden = false;
+      edit.hidden = true;
+      input.focus();
+    } catch {
+      status.textContent = "\u6682\u65F6\u65E0\u6CD5\u6253\u5F00\u8BB0\u5FC6\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+    } finally {
+      edit.disabled = false;
+    }
+  };
+  cancel.onclick = () => {
+    status.textContent = "";
+    closeEditor();
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const text2 = input.value.trim();
+    if (!text2) {
+      status.textContent = "\u8BF7\u8F93\u5165\u8BB0\u5FC6\u5185\u5BB9\u3002";
+      input.focus();
+      return;
+    }
+    save.disabled = cancel.disabled = input.readOnly = true;
+    status.textContent = "\u6B63\u5728\u4FDD\u5B58\u2026";
+    try {
+      const updated = unwrap(await api.saveMemoryEntry(ownerId, { revision, text: text2, ...observed ? { id: observed.id } : { turn } }));
+      status.textContent = updated.enabled ? `\u5DF2\u4FDD\u5B58 v${updated.revision}\uFF0C\u4E0B\u8F6E\u751F\u6548\u3002` : `\u5DF2\u4FDD\u5B58 v${updated.revision}\u3002\u8BE5\u8BB0\u5FC6\u5DF2\u505C\u7528\u3002`;
+      closeEditor();
+    } catch (error51) {
+      status.textContent = String(error51).includes("MEMORY_VERSION_CONFLICT") ? "\u8BB0\u5FC6\u5DF2\u5728\u522B\u5904\u66F4\u65B0\u3002\u8BF7\u590D\u5236\u8349\u7A3F\uFF0C\u53D6\u6D88\u540E\u91CD\u65B0\u6253\u5F00\u3002" : String(error51).includes("MEMORY_ACTIVE_LIMIT") ? "\u672C\u4F1A\u8BDD\u5DF2\u6709 12 \u6761\u542F\u7528\u8BB0\u5FC6\u3002\u8BF7\u5148\u5728\u8BB0\u5FC6\u5E93\u505C\u7528\u4E00\u6761\u3002" : "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8349\u7A3F\u4ECD\u5728\u3002\u8BF7\u91CD\u8BD5\u3002";
+    } finally {
+      save.disabled = cancel.disabled = input.readOnly = false;
+    }
+  };
+  return card;
+}
+function mountSessionMemory(host, api) {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView;
+  if (!win) return;
+  const style = doc.createElement("style");
+  style.textContent = css3;
+  host.append(style);
+  const cards = /* @__PURE__ */ new Map();
+  const views = /* @__PURE__ */ new Map();
+  let frame = 0;
+  let mounted = true;
+  const scan = () => {
+    frame = 0;
+    const chats = /* @__PURE__ */ new Set();
+    const seen = /* @__PURE__ */ new Set();
+    for (const chat of host.querySelectorAll("[data-conversation-content][data-conversation-session]")) {
+      const sessionId = chat.dataset.conversationSession;
+      if (!sessionId) continue;
+      const tails = [...chat.querySelectorAll("[data-turn-tail][data-actions-reveal]")].filter((tail) => tail.closest("[data-conversation-content]") === chat && /^\d+$/.test(tail.dataset.turnTail ?? ""));
+      if (!tails.length) continue;
+      chats.add(chat);
+      const turns = tails.map((tail) => Number(tail.dataset.turnTail));
+      const key = JSON.stringify([sessionId, turns]);
+      let loading = views.get(chat);
+      if (loading?.key !== key) {
+        const request2 = { key, view: void 0 };
+        views.set(chat, request2);
+        loading = request2;
+        const load = async () => {
+          const all = unwrap(await api.sessionMemory(sessionId, turns.slice(0, 100)));
+          for (let offset = 100; offset < turns.length && mounted && views.get(chat) === request2; offset += 100) {
+            const page = unwrap(await api.sessionMemory(sessionId, turns.slice(offset, offset + 100)));
+            Object.assign(all.snapshots, page.snapshots);
+          }
+          return all;
+        };
+        void load().then((view) => {
+          if (!mounted || views.get(chat) !== request2) return;
+          request2.view = view;
+          schedule();
+        }).catch(() => {
+        });
+      }
+      for (const [index, tail] of tails.entries()) {
+        const turn = turns[index];
+        const cardKey = JSON.stringify([sessionId, turn]);
+        const card = cards.get(tail);
+        const observed = loading.view?.snapshots[turn] ?? [];
+        const canManage = loading.view && index === tails.length - 1;
+        if (card?.key === cardKey && card.element.parentElement === tail.parentElement) {
+          if (loading.view) card.add.hidden = !canManage;
+          seen.add(tail);
+          continue;
+        }
+        if (!observed.length && !canManage) continue;
+        card?.element.remove();
+        const element = doc.createElement("div");
+        const add = memoryCard(doc, api, sessionId, turn);
+        add.hidden = !canManage;
+        element.append(...observed.map((snapshot2) => memoryCard(doc, api, sessionId, turn, snapshot2)), add);
+        tail.after(element);
+        cards.set(tail, { key: cardKey, element, add });
+        seen.add(tail);
+      }
+    }
+    for (const [tail, card] of cards) if (!seen.has(tail)) {
+      card.element.remove();
+      cards.delete(tail);
+    }
+    for (const chat of views.keys()) if (!chats.has(chat)) views.delete(chat);
+  };
+  const schedule = () => {
+    if (!frame) frame = win.requestAnimationFrame(scan);
+  };
+  const observer = new win.MutationObserver(schedule);
+  observer.observe(host, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-conversation-session", "data-turn-tail", "data-actions-reveal"]
+  });
+  schedule();
+  return () => {
+    mounted = false;
+    observer.disconnect();
+    win.cancelAnimationFrame(frame);
+    for (const { element } of cards.values()) element.remove();
+    style.remove();
+  };
+}
+
 // src/session-views.tsx
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_jsx_runtime19 = require("react/jsx-runtime");
 function SessionViewContent(props) {
   const session = props.useSession((value) => value);
   const conversation = props.useConversation((value) => value);
@@ -16764,22 +23143,22 @@ function SessionViewContent(props) {
   const pending = session.subagent?.address.mode === "continuable" && session.subagent.parentAvailable === void 0;
   const settling = !active && session.openState === "loading" && blank !== true || pending;
   const hero = !active && (session.openState === "open" || blank === true);
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(import_jsx_runtime9.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_jsx_runtime19.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
 }
 function createSessionViews(sessions) {
-  let snapshot = [];
+  let snapshot2 = [];
   const listeners = /* @__PURE__ */ new Set();
   const emit = () => {
     for (const listener of listeners) listener();
   };
-  const close = (id2) => {
-    const removed = snapshot.find((pane) => pane.id === id2);
-    snapshot = snapshot.filter((pane) => pane.id !== id2);
+  const close = (id3) => {
+    const removed = snapshot2.find((pane) => pane.id === id3);
+    snapshot2 = snapshot2.filter((pane) => pane.id !== id3);
     removed?.reference.release();
     emit();
   };
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: () => snapshot2,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -16787,35 +23166,45 @@ function createSessionViews(sessions) {
       };
     },
     open(target2, label) {
-      const id2 = typeof target2 === "string" ? target2 : target2.childSessionId;
-      if (snapshot.some((pane) => pane.id === id2)) return id2;
+      const id3 = typeof target2 === "string" ? target2 : target2.childSessionId;
+      if (snapshot2.some((pane) => pane.id === id3)) return id3;
       const reference = sessions.retain(target2, { source: "sessivraView" });
-      snapshot = [...snapshot, { id: id2, label, reference, ready: false }];
+      snapshot2 = [...snapshot2, { id: id3, label, reference, ready: false }];
       emit();
       void reference.ready.then(() => {
-        snapshot = snapshot.map((pane) => pane.reference === reference ? { ...pane, ready: true } : pane);
+        snapshot2 = snapshot2.map((pane) => pane.reference === reference ? { ...pane, ready: true } : pane);
         emit();
       }, () => {
-        snapshot = snapshot.map((pane) => pane.reference === reference ? { ...pane, error: "\u4F1A\u8BDD\u6253\u5F00\u5931\u8D25\uFF0C\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u6253\u5F00" } : pane);
+        snapshot2 = snapshot2.map((pane) => pane.reference === reference ? { ...pane, error: "\u4F1A\u8BDD\u6253\u5F00\u5931\u8D25\uFF0C\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u6253\u5F00" } : pane);
         emit();
       });
-      return id2;
+      return id3;
     },
     close,
     dispose() {
-      const old = snapshot;
-      snapshot = [];
+      const old = snapshot2;
+      snapshot2 = [];
       old.forEach((pane) => pane.reference.release());
       emit();
       listeners.clear();
     }
   };
 }
-var styles2 = `
+var noopSubscribe = () => () => {
+};
+var emptyDocState = void 0;
+var styles5 = `
 [data-sessivra-views]{display:flex!important;flex-direction:column;position:relative!important;min-height:0;isolation:isolate;overflow:hidden}
 [data-sessivra-views]>[data-conversation-content]{position:absolute!important;left:var(--sessivra-main-left,0px)!important;top:var(--sessivra-main-top,0px)!important;width:var(--sessivra-main-width,100%)!important;height:var(--sessivra-main-height,0px)!important;min-width:0!important;min-height:0!important;max-width:none!important;box-sizing:border-box;z-index:1;overflow:hidden}
 [data-sessivra-views][data-sessivra-split=true] [data-sessivra-main-header]{position:absolute!important;left:var(--sessivra-main-left,0px);top:var(--sessivra-header-top,0px);width:var(--sessivra-main-width,100%);min-width:0;box-sizing:border-box;z-index:4}
 [data-sessivra-visible=true]{background:var(--dsw-alias-interactive-bg-hover)!important}
+/* DSH rc.1's native TurnNavigator owns the outline, previews and history jumps. */
+@container (width >= 112px){
+  [data-conversation-scroll] .SNx2jG_slot>.SNx2jG_frame{display:block;left:2px;right:auto;width:14px}
+}
+[data-conversation-scroll] .SNx2jG_mark::before{left:0;right:auto;width:12px;transform-origin:left center}
+[data-conversation-scroll] .SNx2jG_mark:focus-visible::after{width:14px;inset:0}
+[data-conversation-scroll] .SNx2jG_frame>.SNx2jG_preview{left:calc(100% + 6px);right:auto;width:min(300px,calc(100cqw - 8px))}
 .sessivra-pane:focus-visible,.sessivra-pane-close:focus-visible,.sessivra-divider:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:-2px}
 .sessivra-canvas{flex:1;min-height:0;min-width:0;position:relative;pointer-events:none;z-index:2}
 .sessivra-pane{position:absolute;box-sizing:border-box;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--dsw-alias-border-l2);overflow:hidden;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);pointer-events:auto}
@@ -16834,29 +23223,47 @@ var styles2 = `
 `;
 var position = (rect) => ({ left: rect.x, top: rect.y, width: rect.width, height: rect.height });
 function SessionViews(props) {
-  const panes = (0, import_react8.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
-  (0, import_react8.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  const panes = (0, import_react18.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
+  (0, import_react18.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  const docSnap = (0, import_react18.useSyncExternalStore)(
+    props.docStore ? props.docStore.subscribe : noopSubscribe,
+    props.docStore ? props.docStore.getSnapshot : () => emptyDocState,
+    props.docStore ? props.docStore.getSnapshot : () => emptyDocState
+  );
   const listedCurrent = props.useSessions((list) => Object.values(list.byId).find((row) => (row.retainedBy.mainView ?? 0) > 0)?.id);
-  const [nativeCurrent, setNativeCurrent] = (0, import_react8.useState)();
+  const [nativeCurrent, setNativeCurrent] = (0, import_react18.useState)();
   const current = listedCurrent ?? nativeCurrent;
   const panel = props.usePanelInfo((info) => info.activePanelId);
-  const [host, setHost] = (0, import_react8.useState)();
-  const [canvas, setCanvas] = (0, import_react8.useState)(null);
-  const [size, setSize] = (0, import_react8.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
-  const [layout, setLayout] = (0, import_react8.useState)(mainLayout);
-  const [notice, setNotice] = (0, import_react8.useState)("");
-  const [preview, setPreview] = (0, import_react8.useState)();
-  const drag = (0, import_react8.useRef)({ consumed: false });
-  const resize = (0, import_react8.useRef)();
-  const pointerDock = (0, import_react8.useRef)();
-  const suppressClick = (0, import_react8.useRef)(0);
-  const splitSerial = (0, import_react8.useRef)(0);
-  const promotion = (0, import_react8.useRef)();
-  const [promoting, setPromoting] = (0, import_react8.useState)();
-  const labelFor = (id2) => props.store.getSnapshot().nodes.get(id2 === MAIN_PANE ? current ?? "" : id2)?.label ?? panes.find((pane) => pane.id === id2)?.label ?? "\u4F1A\u8BDD";
-  const close = (id2) => {
-    if (id2 !== MAIN_PANE) {
-      props.views.close(id2);
+  const [host, setHost] = (0, import_react18.useState)();
+  const { fish, memoryApi } = props;
+  (0, import_react18.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
+  (0, import_react18.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
+  const [canvas, setCanvas] = (0, import_react18.useState)(null);
+  const [size, setSize] = (0, import_react18.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
+  const [layout, setLayout] = (0, import_react18.useState)(mainLayout);
+  const [notice, setNotice] = (0, import_react18.useState)("");
+  const [preview, setPreview] = (0, import_react18.useState)();
+  const drag = (0, import_react18.useRef)({ consumed: false });
+  const resize = (0, import_react18.useRef)();
+  const docResize = (0, import_react18.useRef)();
+  const pointerDock = (0, import_react18.useRef)();
+  const suppressClick = (0, import_react18.useRef)(0);
+  const splitSerial = (0, import_react18.useRef)(0);
+  const promotion = (0, import_react18.useRef)();
+  const [promoting, setPromoting] = (0, import_react18.useState)();
+  (0, import_react18.useEffect)(() => {
+    props.docStore?.setSession(current);
+  }, [props.docStore, current]);
+  const docOpen = Boolean(props.docStore && docSnap?.open && current);
+  const docFullscreen = Boolean(docOpen && docSnap?.fullscreen);
+  const docGap = docOpen && !docFullscreen ? Math.min(6, size.width) : 0;
+  const docWidth = docFullscreen ? size.width : docOpen && size.width > 0 ? Math.max(240, Math.min(Math.max(240, size.width - 240), Math.round((size.width - docGap) * (docSnap?.widthRatio ?? 0.48)))) : 0;
+  const chatWidth = docFullscreen ? 0 : Math.max(0, size.width - docWidth - docGap);
+  const splitActive = panes.length > 0 || docOpen;
+  const labelFor = (id3) => props.store.getSnapshot().nodes.get(id3 === MAIN_PANE ? current ?? "" : id3)?.label ?? panes.find((pane) => pane.id === id3)?.label ?? "\u4F1A\u8BDD";
+  const close = (id3) => {
+    if (id3 !== MAIN_PANE) {
+      props.views.close(id3);
       return;
     }
     const replacement = panes.find((pane) => pane.ready && !pane.error) ?? panes[0];
@@ -16867,7 +23274,7 @@ function SessionViews(props) {
     promotion.current = { closed: current ?? "", replacement: replacement.id };
     setPromoting(replacement.id);
   };
-  (0, import_react8.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     if (!promoting || promotion.current?.replacement !== promoting) return;
     const node = props.store.getSnapshot().nodes.get(promoting);
     props.selectSession(node?.subagent ? { parentSessionId: node.parentId, childSessionId: node.id, mode: node.subagentMode } : promoting);
@@ -16879,15 +23286,15 @@ function SessionViews(props) {
     }, 1e4);
     return () => window.clearTimeout(timer);
   }, [promoting, props.selectSession, props.store]);
-  const geometry = (0, import_react8.useMemo)(() => splitGeometry(layout, size.width, size.height), [layout, size.width, size.height]);
-  const focus = (id2) => queueMicrotask(() => [...document.querySelectorAll("[data-sessivra-pane]")].find((element) => element.dataset.sessivraPane === id2)?.focus());
-  const dock = (id2, destination, edge) => {
-    const source = id2 === current ? MAIN_PANE : id2;
-    if (source === destination) return;
+  const geometry = (0, import_react18.useMemo)(() => splitGeometry(layout, chatWidth, size.height), [layout, chatWidth, size.height]);
+  const focus = (id3) => queueMicrotask(() => [...document.querySelectorAll("[data-sessivra-pane]")].find((element) => element.dataset.sessivraPane === id3)?.focus());
+  const dock = (id3, destination, edge) => {
+    const source2 = id3 === current ? MAIN_PANE : id3;
+    if (source2 === destination) return;
     if (!paneIds(layout).includes(destination)) return;
-    if (source !== MAIN_PANE) {
-      const existing = panes.find((pane) => pane.id === source);
-      const node = props.store.getSnapshot().nodes.get(source);
+    if (source2 !== MAIN_PANE) {
+      const existing = panes.find((pane) => pane.id === source2);
+      const node = props.store.getSnapshot().nodes.get(source2);
       if (!existing && (!node || node.subagent && !node.openable)) return;
       try {
         if (!existing && node) props.views.open(node.subagent ? { parentSessionId: node.parentId, childSessionId: node.id, mode: node.subagentMode } : node.id, node.label);
@@ -16897,17 +23304,17 @@ function SessionViews(props) {
       }
     }
     const splitId = `split-${++splitSerial.current}`;
-    setLayout((previous) => dockPane(previous, source, destination, edge, splitId));
+    setLayout((previous) => dockPane(previous, source2, destination, edge, splitId));
     setNotice("");
-    focus(source);
+    focus(source2);
   };
-  (0, import_react8.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     let mounted;
     const scan = () => {
-      const content = [...document.querySelectorAll("[data-conversation-content]")].find((element) => !element.closest("[data-sessivra-pane]") && element.parentElement?.hasAttribute("data-phase"));
-      setNativeCurrent(content?.dataset.conversationSession);
-      if (mounted?.isConnected && content?.parentElement === mounted) return;
-      mounted = content?.parentElement ?? void 0;
+      const content3 = [...document.querySelectorAll("[data-conversation-content]")].find((element) => !element.closest("[data-sessivra-pane]") && element.parentElement?.hasAttribute("data-phase"));
+      setNativeCurrent(content3?.dataset.conversationSession);
+      if (mounted?.isConnected && content3?.parentElement === mounted) return;
+      mounted = content3?.parentElement ?? void 0;
       setHost((previous) => previous === mounted ? previous : mounted);
     };
     const observer = new MutationObserver(scan);
@@ -16915,7 +23322,7 @@ function SessionViews(props) {
     scan();
     return () => observer.disconnect();
   }, []);
-  (0, import_react8.useLayoutEffect)(() => {
+  (0, import_react18.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     host.dataset.sessivraViews = "true";
     return () => {
@@ -16923,10 +23330,10 @@ function SessionViews(props) {
       for (const name of ["left", "top", "width", "height"]) host.style.removeProperty(`--sessivra-main-${name}`);
     };
   }, [host, panel]);
-  (0, import_react8.useLayoutEffect)(() => {
+  (0, import_react18.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const header = host.querySelector(':scope > [data-slot="conversation.header"] header') ?? host.querySelector(":scope > header");
-    host.dataset.sessivraSplit = String(panes.length > 0);
+    host.dataset.sessivraSplit = String(splitActive);
     if (header) {
       header.dataset.sessivraMainHeader = "";
       header.dataset.viewSource = MAIN_PANE;
@@ -16940,14 +23347,14 @@ function SessionViews(props) {
         header.removeAttribute("draggable");
       }
     };
-  }, [host, panel, panes.length, current]);
-  (0, import_react8.useEffect)(() => {
+  }, [host, panel, panes.length, splitActive, current]);
+  (0, import_react18.useEffect)(() => {
     const visible = new Set(panel === null ? [current, ...panes.map((pane) => pane.id)] : []);
     const marked = /* @__PURE__ */ new Set();
     const sync = () => {
       for (const row of document.querySelectorAll("[data-row-key],[data-session-id]")) {
-        const id2 = row.dataset.rowKey?.replace(/^session:/, "") ?? row.dataset.sessionId;
-        if (id2 && visible.has(id2)) {
+        const id3 = row.dataset.rowKey?.replace(/^session:/, "") ?? row.dataset.sessionId;
+        if (id3 && visible.has(id3)) {
           if (row.dataset.sessivraVisible !== "true") row.dataset.sessivraVisible = "true";
           marked.add(row);
         } else if (marked.delete(row)) delete row.dataset.sessivraVisible;
@@ -16961,7 +23368,7 @@ function SessionViews(props) {
       for (const row of marked) delete row.dataset.sessivraVisible;
     };
   }, [current, panes, panel]);
-  (0, import_react8.useLayoutEffect)(() => {
+  (0, import_react18.useLayoutEffect)(() => {
     if (!canvas || !host) return;
     const measure = () => {
       const rect = canvas.getBoundingClientRect(), outer = host.getBoundingClientRect();
@@ -16980,22 +23387,22 @@ function SessionViews(props) {
       window.removeEventListener("resize", measure);
     };
   }, [canvas, host, panes.length, current]);
-  (0, import_react8.useLayoutEffect)(() => {
+  (0, import_react18.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const rect = geometry.panes.get(MAIN_PANE);
     if (!rect) return;
-    const header = panes.length ? Math.min(size.header, rect.height) : 0;
+    const header = splitActive ? Math.min(size.header, rect.height) : 0;
     host.style.setProperty("--sessivra-header-top", `${rect.y + size.y}px`);
     for (const [name, value] of Object.entries({ left: rect.x + size.x, top: rect.y + size.y + header, width: rect.width, height: rect.height - header })) host.style.setProperty(`--sessivra-main-${name}`, `${value}px`);
     return () => {
       host.style.removeProperty("--sessivra-header-top");
     };
-  }, [host, panel, geometry, size.x, size.y, size.header, panes.length]);
-  (0, import_react8.useEffect)(() => {
+  }, [host, panel, geometry, size.x, size.y, size.header, splitActive]);
+  (0, import_react18.useEffect)(() => {
     const retained = new Set(panes.map((pane) => pane.id));
-    setLayout((previous) => paneIds(previous).filter((id2) => id2 !== MAIN_PANE && !retained.has(id2)).reduce((next, id2) => removePane(next, id2) ?? mainLayout(), previous));
+    setLayout((previous) => paneIds(previous).filter((id3) => id3 !== MAIN_PANE && !retained.has(id3)).reduce((next, id3) => removePane(next, id3) ?? mainLayout(), previous));
   }, [panes]);
-  (0, import_react8.useLayoutEffect)(() => {
+  (0, import_react18.useLayoutEffect)(() => {
     if (current && promotion.current?.replacement === current) {
       setLayout((previous) => promotePane(previous, current));
       promotion.current = void 0;
@@ -17006,7 +23413,7 @@ function SessionViews(props) {
     }
     if (current) props.views.close(current);
   }, [current, props.views]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     if (!host || !canvas || panel !== null) return;
     const hit = (event) => {
       const bounds = canvas.getBoundingClientRect(), x = event.clientX - bounds.left, y = event.clientY - bounds.top;
@@ -17020,29 +23427,29 @@ function SessionViews(props) {
       const pane = composer.closest("[data-sessivra-pane]");
       return pane?.dataset.sessivraPane ?? current;
     };
-    const place = (source, event) => {
+    const place = (source2, event) => {
       const target2 = composerAt(event);
       if (target2) {
-        const id2 = source === MAIN_PANE ? current : source;
-        const label = id2 && (props.store.getSnapshot().nodes.get(id2)?.label ?? panes.find((pane) => pane.id === id2)?.label);
-        if (!id2 || !label || !props.referenceDrop.insert(target2, id2, label)) setNotice("\u5F53\u524D\u8F93\u5165\u6846\u6682\u65F6\u65E0\u6CD5\u63D2\u5165\u5F15\u7528\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+        const id3 = source2 === MAIN_PANE ? current : source2;
+        const label = id3 && (props.store.getSnapshot().nodes.get(id3)?.label ?? panes.find((pane) => pane.id === id3)?.label);
+        if (!id3 || !label || !props.referenceDrop.insert(target2, id3, label)) setNotice("\u5F53\u524D\u8F93\u5165\u6846\u6682\u65F6\u65E0\u6CD5\u63D2\u5165\u5F15\u7528\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
         else setNotice("");
         return true;
       }
       const location = hit(event);
       if (!location) return false;
-      dock(source, location.target, location.edge);
+      dock(source2, location.target, location.edge);
       return true;
     };
     const sourceAt = (event) => {
       const element = event.target instanceof Element ? event.target.closest("[data-view-source],[data-session-id],[data-row-key]") : null;
-      const id2 = element?.dataset.viewSource ?? element?.dataset.sessionId ?? element?.dataset.rowKey?.replace(/^session:/, "");
-      return id2 && (id2 === MAIN_PANE || props.store.getSnapshot().nodes.has(id2) || panes.some((pane) => pane.id === id2)) ? id2 : void 0;
+      const id3 = element?.dataset.viewSource ?? element?.dataset.sessionId ?? element?.dataset.rowKey?.replace(/^session:/, "");
+      return id3 && (id3 === MAIN_PANE || props.store.getSnapshot().nodes.has(id3) || panes.some((pane) => pane.id === id3)) ? id3 : void 0;
     };
     const pointerDown = (event) => {
-      if (event.button !== 0 || event.target instanceof Element && event.target.closest("button:not([data-view-source]),input,select,textarea,[contenteditable=true]")) return;
-      const source = sourceAt(event);
-      pointerDock.current = source ? { source, x: event.clientX, y: event.clientY, overCanvas: false } : void 0;
+      if (event.button !== 0 || event.target instanceof Element && event.target.closest("[data-sessivra-doc-pane],button:not([data-view-source]),input,select,textarea,[contenteditable=true]")) return;
+      const source2 = sourceAt(event);
+      pointerDock.current = source2 ? { source: source2, x: event.clientX, y: event.clientY, overCanvas: false } : void 0;
     };
     const pointerMove = (event) => {
       const active = pointerDock.current;
@@ -17084,8 +23491,8 @@ function SessionViews(props) {
       }
       pointerDock.current = void 0;
       const element = event.target instanceof Element ? event.target.closest("[data-view-source],[data-session-id],[data-row-key]") : null;
-      const id2 = element?.dataset.viewSource ?? element?.dataset.sessionId ?? element?.dataset.rowKey?.replace(/^session:/, "");
-      drag.current = { source: id2 && (id2 === MAIN_PANE || props.store.getSnapshot().nodes.has(id2) || panes.some((pane) => pane.id === id2)) ? id2 : void 0, consumed: false };
+      const id3 = element?.dataset.viewSource ?? element?.dataset.sessionId ?? element?.dataset.rowKey?.replace(/^session:/, "");
+      drag.current = { source: id3 && (id3 === MAIN_PANE || props.store.getSnapshot().nodes.has(id3) || panes.some((pane) => pane.id === id3)) ? id3 : void 0, consumed: false };
     };
     const over = (event) => {
       if (!drag.current.source) return;
@@ -17101,12 +23508,12 @@ function SessionViews(props) {
       else setPreview((previous) => previous?.target === location.target && previous.edge === location.edge ? previous : location);
     };
     const drop = (event) => {
-      const location = hit(event), source = drag.current.source;
-      if (!source || !location) return;
+      const location = hit(event), source2 = drag.current.source;
+      if (!source2 || !location) return;
       event.preventDefault();
       event.stopPropagation();
       drag.current.consumed = true;
-      place(source, event);
+      place(source2, event);
       setPreview(void 0);
     };
     const end = (event) => {
@@ -17152,7 +23559,7 @@ function SessionViews(props) {
       host.removeEventListener("dragleave", leave);
     };
   }, [host, canvas, panel, current, panes, layout, geometry, props.store, props.views, props.referenceDrop]);
-  const setRatio = (id2, ratio) => setLayout((previous) => resizeSplit(previous, id2, ratio));
+  const setRatio = (id3, ratio) => setLayout((previous) => resizeSplit(previous, id3, ratio));
   const cancelResize = () => {
     if (resize.current) {
       setRatio(resize.current.id, resize.current.ratio);
@@ -17161,26 +23568,26 @@ function SessionViews(props) {
   };
   const previewSource = drag.current.source ?? pointerDock.current?.source;
   if (!host || panel !== null) return null;
-  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("style", { children: styles2 }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
-      notice && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
+  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("style", { children: styles5 }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
+      notice && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
       panes.map((pane) => {
         const rect = geometry.panes.get(pane.id);
         if (!rect) return null;
-        return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
+        return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
             event.dataTransfer.setData("text/plain", pane.id);
             event.dataTransfer.effectAllowed = "move";
           }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
-            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
+            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
         ] }, pane.id);
       }),
-      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
         "div",
         {
           role: "separator",
@@ -17230,13 +23637,83 @@ function SessionViews(props) {
         },
         node.id
       )),
-      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) })
+      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) }),
+      docOpen && !docFullscreen && props.docStore && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+        "div",
+        {
+          role: "separator",
+          tabIndex: 0,
+          "aria-label": "\u8C03\u6574\u534F\u4F5C\u6587\u6863\u5BBD\u5EA6",
+          "aria-orientation": "vertical",
+          "aria-valuemin": 25,
+          "aria-valuemax": 75,
+          "aria-valuenow": Math.round((docSnap?.widthRatio ?? 0.48) * 100),
+          className: "sessivra-divider",
+          "data-axis": "x",
+          "data-doc-divider": "true",
+          style: position({ x: chatWidth, y: 0, width: docGap, height: size.height }),
+          onPointerDown: (event) => {
+            if (event.button !== 0 || !canvas || !props.docStore) return;
+            event.preventDefault();
+            event.currentTarget.focus();
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            docResize.current = { pointer: event.pointerId, startRatio: docSnap?.widthRatio ?? 0.48 };
+          },
+          onPointerMove: (event) => {
+            if (!docResize.current || docResize.current.pointer !== event.pointerId || !canvas || !props.docStore) return;
+            const bounds = canvas.getBoundingClientRect();
+            const ratio = (bounds.right - event.clientX) / Math.max(1, bounds.width);
+            props.docStore.setWidthRatio(ratio);
+          },
+          onPointerUp: (event) => {
+            if (docResize.current?.pointer === event.pointerId) {
+              docResize.current = void 0;
+              event.currentTarget.releasePointerCapture?.(event.pointerId);
+            }
+          },
+          onPointerCancel: () => {
+            if (docResize.current && props.docStore) {
+              props.docStore.setWidthRatio(docResize.current.startRatio);
+              docResize.current = void 0;
+            }
+          },
+          onLostPointerCapture: () => {
+            docResize.current = void 0;
+          },
+          onKeyDown: (event) => {
+            if (!props.docStore) return;
+            const ratio = docSnap?.widthRatio ?? 0.48;
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              props.docStore.setWidthRatio(ratio + (event.shiftKey ? 0.1 : 0.02));
+            } else if (event.key === "ArrowRight") {
+              event.preventDefault();
+              props.docStore.setWidthRatio(ratio - (event.shiftKey ? 0.1 : 0.02));
+            } else if (event.key === "Home") {
+              event.preventDefault();
+              props.docStore.setWidthRatio(0.75);
+            } else if (event.key === "End") {
+              event.preventDefault();
+              props.docStore.setWidthRatio(0.25);
+            }
+          }
+        }
+      ),
+      docOpen && props.docStore && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+        DocPane,
+        {
+          store: props.docStore,
+          Menu: props.Menu,
+          style: position({ x: docFullscreen ? 0 : chatWidth + docGap, y: 0, width: docWidth, height: size.height }),
+          sendToSession: props.sendToSession ?? (async () => false)
+        }
+      )
     ] })
   ] }), host);
 }
 
 // src/native-pane-header.tsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_jsx_runtime20 = require("react/jsx-runtime");
 function mirrorNativePaneHeader(slots) {
   let disposed = false, queued = false;
   let cleanup = [];
@@ -17245,10 +23722,10 @@ function mirrorNativePaneHeader(slots) {
     cleanup.reverse().forEach((dispose) => dispose());
     cleanup = [];
     const watched = /* @__PURE__ */ new Set();
-    const mirror = (source, target2) => {
-      if (!watched.has(source)) {
-        watched.add(source);
-        cleanup.push(slots.subscribe(source, () => {
+    const mirror = (source2, target2) => {
+      if (!watched.has(source2)) {
+        watched.add(source2);
+        cleanup.push(slots.subscribe(source2, () => {
           if (queued || disposed) return;
           queued = true;
           queueMicrotask(() => {
@@ -17257,22 +23734,22 @@ function mirrorNativePaneHeader(slots) {
           });
         }));
       }
-      for (const entry of slots.entriesOfSlot(source)) {
+      for (const entry of slots.entriesOfSlot(source2)) {
         const children = {};
-        const names = /* @__PURE__ */ new Map();
+        const names2 = /* @__PURE__ */ new Map();
         for (const [name, spec] of Object.entries(entry.children ?? {})) {
           const alias = `sessivra.pane-header.${name}`;
-          names.set(name, alias);
+          names2.set(name, alias);
           children[alias] = spec;
         }
         const Component = entry.component;
         const Occurrence = (props) => {
           const render = (method) => (name, ...args) => {
-            const alias = names.get(name);
+            const alias = names2.get(name);
             if (!alias) throw new Error(`Undeclared native header child: ${name}`);
             return props[method](alias, ...args);
           };
-          return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
+          return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
         };
         cleanup.push(slots.register({
           name: target2,
@@ -17281,9 +23758,9 @@ function mirrorNativePaneHeader(slots) {
           ...entry.store ? { store: entry.store } : {},
           ...entry.locale ? { locale: entry.locale } : {},
           ...entry.select ? { select: entry.select } : {},
-          ...names.size ? { children } : {}
+          ...names2.size ? { children } : {}
         }, Occurrence));
-        for (const [name, alias] of names) mirror(name, alias);
+        for (const [name, alias] of names2) mirror(name, alias);
       }
     };
     mirror("conversation.header", "sessivra.conversation.header");
@@ -17297,28 +23774,28 @@ function mirrorNativePaneHeader(slots) {
 }
 
 // src/header-views.tsx
-var import_react9 = require("react");
+var import_react19 = require("react");
 function createHeaderViews() {
-  let snapshot = /* @__PURE__ */ new Map();
+  let snapshot2 = /* @__PURE__ */ new Map();
   const listeners = /* @__PURE__ */ new Set();
   const emit = () => {
     for (const listener of listeners) listener();
   };
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: () => snapshot2,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-    register(id2, state) {
-      snapshot = new Map(snapshot).set(id2, state);
+    register(id3, state) {
+      snapshot2 = new Map(snapshot2).set(id3, state);
       emit();
       return () => {
-        if (snapshot.get(id2) === state) {
-          snapshot = new Map(snapshot);
-          snapshot.delete(id2);
+        if (snapshot2.get(id3) === state) {
+          snapshot2 = new Map(snapshot2);
+          snapshot2.delete(id3);
           emit();
         }
       };
@@ -17327,7 +23804,7 @@ function createHeaderViews() {
 }
 function HeaderViewsBridge(props) {
   const views = props.useConversationViews((views2) => views2), current = props.useStore((state) => state.view);
-  (0, import_react9.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
+  (0, import_react19.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
   return null;
 }
 function wireHeaderViews(slots, headerViews) {
@@ -17354,13 +23831,13 @@ function wireHeaderViews(slots, headerViews) {
 }
 
 // src/session-reference-drop.tsx
-var import_react10 = require("react");
+var import_react20 = require("react");
 function createSessionReferenceDrop() {
   const inputs = /* @__PURE__ */ new Map();
   return {
-    register(id2, actions2, input) {
-      const insert = (source, label) => {
-        const encoded = btoa(Array.from(new TextEncoder().encode(JSON.stringify(source)), (byte) => String.fromCharCode(byte)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
+    register(id3, actions2, input) {
+      const insert = (source2, label) => {
+        const encoded = btoa(Array.from(new TextEncoder().encode(JSON.stringify(source2)), (byte) => String.fromCharCode(byte)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
         const mention = `@[${label.replace(/[\\\[\]]/g, "\\$&")}](dsh-session:${encoded})`;
         const selection = actions2.captureInsertion();
         const inserted = input.insertReference({ source: "reference", ref: mention, label, appearance: "session", clipboardText: mention }, { ...selection, start: selection.end });
@@ -17370,70 +23847,918 @@ function createSessionReferenceDrop() {
         }
         return inserted;
       };
-      inputs.set(id2, insert);
+      inputs.set(id3, insert);
       return () => {
-        if (inputs.get(id2) === insert) inputs.delete(id2);
+        if (inputs.get(id3) === insert) inputs.delete(id3);
       };
     },
-    insert(target2, source, label) {
-      return inputs.get(target2)?.(source, label) ?? false;
+    insert(target2, source2, label) {
+      return inputs.get(target2)?.(source2, label) ?? false;
     }
   };
 }
 function SessionReferenceDropInput(props) {
-  (0, import_react10.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
+  (0, import_react20.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
   return null;
 }
 
+// src/doc-store.ts
+async function unwrap2(promise2) {
+  const res = await promise2;
+  if (!res.ok) throw new Error(res.error.message);
+  return res.value;
+}
+function clampDocRatio(ratio) {
+  return Number.isFinite(ratio) ? Math.max(0.25, Math.min(0.75, ratio)) : 0.48;
+}
+function resolveActiveTabId(doc, currentTabId) {
+  if (!doc?.tabs?.length) return void 0;
+  if (currentTabId && doc.tabs.some((t) => t.id === currentTabId)) return currentTabId;
+  return doc.tabs[0].id;
+}
+function createDocStore(api, options) {
+  const pollMs = options?.pollMs ?? 2500;
+  let state = {
+    open: false,
+    fullscreen: false,
+    widthRatio: 0.48,
+    mode: "rich",
+    showComments: true,
+    rightPanel: "comments",
+    docs: [],
+    loading: false,
+    saving: false,
+    workspaceFiles: []
+  };
+  const listeners = /* @__PURE__ */ new Set();
+  const seenAssistantRevisions = /* @__PURE__ */ new Map();
+  const seededSessions = /* @__PURE__ */ new Set();
+  let disposed = false;
+  let pollTimer;
+  let refreshSeq = 0;
+  const emit = () => {
+    for (const listener of listeners) listener();
+  };
+  const patch = (next) => {
+    state = { ...state, ...next };
+    emit();
+  };
+  const loadDoc = async (docId, silent = false) => {
+    if (!silent) patch({ loading: true, error: void 0 });
+    try {
+      const doc = await unwrap2(api.get(docId));
+      if (disposed) return void 0;
+      if (doc.lastEditedBy === "assistant") {
+        seenAssistantRevisions.set(doc.id, Math.max(seenAssistantRevisions.get(doc.id) ?? 0, doc.revision));
+      }
+      const nextTabId = resolveActiveTabId(doc, state.activeDocId === doc.id ? state.activeTabId : void 0);
+      const hasPendingSuggestions = (doc.suggestions ?? []).some((s) => s.status === "pending");
+      patch({
+        activeDocId: doc.id,
+        activeDoc: doc,
+        activeTabId: nextTabId,
+        ...hasPendingSuggestions && doc.comments.every((c) => c.status !== "open") ? { rightPanel: "suggestions" } : {},
+        loading: false,
+        error: void 0
+      });
+      return doc;
+    } catch (error51) {
+      if (!disposed) {
+        patch({
+          loading: false,
+          error: error51 instanceof Error ? error51.message : String(error51)
+        });
+      }
+      return void 0;
+    }
+  };
+  const refresh = async (sessionId = state.sessionId, opts) => {
+    if (!sessionId || disposed) return;
+    const seq = ++refreshSeq;
+    try {
+      const { docs } = await unwrap2(api.list({ sessionId }));
+      if (disposed || seq !== refreshSeq || sessionId !== state.sessionId) return;
+      const isSeeded = seededSessions.has(sessionId);
+      let assistantTriggeredDoc;
+      for (const doc of docs) {
+        const seen = seenAssistantRevisions.get(doc.id) ?? 0;
+        if (doc.lastEditedBy === "assistant" && doc.revision > seen) {
+          seenAssistantRevisions.set(doc.id, doc.revision);
+          if (isSeeded && (!assistantTriggeredDoc || doc.updatedAt > assistantTriggeredDoc.updatedAt)) {
+            assistantTriggeredDoc = doc;
+          }
+        }
+      }
+      seededSessions.add(sessionId);
+      let nextActiveId = state.activeDocId;
+      if (assistantTriggeredDoc) {
+        nextActiveId = assistantTriggeredDoc.id;
+      } else if (!nextActiveId || !docs.some((d) => d.id === nextActiveId)) {
+        nextActiveId = docs[0]?.id;
+      }
+      const shouldAutoOpen = Boolean(assistantTriggeredDoc && (opts?.autoOpen ?? true));
+      const activeSummary = nextActiveId ? docs.find((d) => d.id === nextActiveId) : void 0;
+      const needsFetch = Boolean(nextActiveId) && (!state.activeDoc || state.activeDoc.id !== nextActiveId || activeSummary && activeSummary.revision !== state.activeDoc.revision);
+      patch({
+        docs,
+        activeDocId: nextActiveId,
+        ...nextActiveId ? {} : { activeDoc: void 0, activeTabId: void 0 },
+        ...shouldAutoOpen ? { open: true } : {}
+      });
+      if (needsFetch && nextActiveId) {
+        await loadDoc(nextActiveId, true);
+      }
+    } catch (error51) {
+      if (!disposed && seq === refreshSeq) {
+        patch({ error: error51 instanceof Error ? error51.message : String(error51) });
+      }
+    }
+  };
+  const startPolling = () => {
+    if (pollTimer || pollMs <= 0) return;
+    pollTimer = setInterval(() => {
+      if (state.sessionId && !state.saving) void refresh(state.sessionId, { autoOpen: true });
+    }, pollMs);
+  };
+  const stopPolling = () => {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = void 0;
+    }
+  };
+  return {
+    getSnapshot: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setSession(sessionId) {
+      if (state.sessionId === sessionId) return;
+      patch({
+        sessionId,
+        docs: [],
+        activeDocId: void 0,
+        activeDoc: void 0,
+        activeTabId: void 0,
+        selectedCommentId: void 0,
+        error: void 0,
+        notice: void 0,
+        workspace: void 0,
+        workspaceFiles: []
+      });
+      if (sessionId) {
+        startPolling();
+        void refresh(sessionId, { autoOpen: false });
+      } else {
+        stopPolling();
+      }
+    },
+    refresh,
+    setOpen(open) {
+      patch({ open, ...open ? {} : { fullscreen: false }, error: void 0 });
+      if (open && state.sessionId) {
+        void refresh(state.sessionId, { autoOpen: false });
+      }
+    },
+    toggleOpen() {
+      const next = !state.open;
+      patch({ open: next, ...next ? {} : { fullscreen: false }, error: void 0 });
+      if (next && state.sessionId) {
+        void refresh(state.sessionId, { autoOpen: false });
+      }
+    },
+    setFullscreen(fullscreen) {
+      patch({ fullscreen });
+    },
+    setWidthRatio(ratio) {
+      patch({ widthRatio: clampDocRatio(ratio) });
+    },
+    setMode(mode) {
+      patch({ mode, ...mode === "suggest" ? { showComments: true, rightPanel: "suggestions" } : {} });
+    },
+    setShowComments(showComments) {
+      patch({ showComments });
+    },
+    setRightPanel(rightPanel) {
+      patch({ rightPanel, showComments: true });
+    },
+    selectTab(tabId) {
+      patch({ activeTabId: tabId, selectedCommentId: void 0 });
+    },
+    selectComment(commentId) {
+      patch({ selectedCommentId: commentId, ...commentId ? { showComments: true, rightPanel: "comments" } : {} });
+    },
+    clearNotice() {
+      patch({ notice: void 0, error: void 0 });
+    },
+    async selectDoc(docId) {
+      patch({ activeDocId: docId, activeTabId: void 0, selectedCommentId: void 0, open: true });
+      await loadDoc(docId, false);
+    },
+    async createDoc(title2, content3 = "") {
+      if (!state.sessionId) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const doc = await unwrap2(api.create({ sessionId: state.sessionId, title: title2, content: content3 }));
+        patch({
+          activeDocId: doc.id,
+          activeDoc: doc,
+          activeTabId: resolveActiveTabId(doc, void 0),
+          open: true,
+          saving: false,
+          notice: "\u5DF2\u65B0\u5EFA\u6587\u6863"
+        });
+        await refresh(state.sessionId, { autoOpen: false });
+        return doc;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async saveDoc(updates) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const doc = await unwrap2(
+          api.update({
+            docId: current.id,
+            expectedRevision: current.revision,
+            ...updates.tabId ?? state.activeTabId ? { tabId: updates.tabId ?? state.activeTabId } : {},
+            ...updates.title !== void 0 ? { title: updates.title } : {},
+            ...updates.content !== void 0 ? { content: updates.content } : {},
+            ...updates.summary ? { summary: updates.summary } : {}
+          })
+        );
+        patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return doc;
+      } catch (error51) {
+        const msg = error51 instanceof Error ? error51.message : String(error51);
+        if (msg.includes("DOC_REVISION_CONFLICT")) {
+          patch({ saving: false, error: "\u6587\u6863\u5DF2\u88AB AI \u66F4\u65B0\uFF0C\u8BF7\u70B9\u51FB\u5237\u65B0\u52A0\u8F7D\u6700\u65B0\u7248\u672C" });
+        } else {
+          patch({ saving: false, error: msg });
+        }
+        return void 0;
+      }
+    },
+    async removeDoc(docId) {
+      patch({ saving: true, error: void 0 });
+      try {
+        await unwrap2(api.remove(docId));
+        const remaining = state.docs.filter((d) => d.id !== docId);
+        const nextId = remaining[0]?.id;
+        patch({
+          docs: remaining,
+          activeDocId: nextId,
+          activeDoc: void 0,
+          activeTabId: void 0,
+          selectedCommentId: void 0,
+          saving: false,
+          notice: "\u5DF2\u5220\u9664\u6587\u6863"
+        });
+        if (nextId) await loadDoc(nextId, false);
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+      }
+    },
+    async addTab(title2, content3 = "") {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const res = await unwrap2(api.manageTab({ docId: current.id, action: "add", title: title2, content: content3 }));
+        patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId), saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return res;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async renameTab(tabId, title2) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const res = await unwrap2(api.manageTab({ docId: current.id, action: "rename", tabId, title: title2 }));
+        patch({ activeDoc: res.doc, saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return res;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async removeTab(tabId) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const res = await unwrap2(api.manageTab({ docId: current.id, action: "remove", tabId }));
+        patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, void 0), saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return res;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async addSuggestion(input) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const res = await unwrap2(
+          api.addSuggestion({
+            docId: current.id,
+            ...state.activeTabId ? { tabId: state.activeTabId } : {},
+            ...input
+          })
+        );
+        patch({ activeDoc: res.doc, showComments: true, rightPanel: "suggestions", saving: false, notice: "\u5DF2\u521B\u5EFA\u4FEE\u8BA2\u5EFA\u8BAE" });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return res;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async decideSuggestion(suggestionId, decision) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const res = await unwrap2(api.decideSuggestion({ docId: current.id, suggestionId, decision }));
+        patch({
+          activeDoc: res.doc,
+          saving: false,
+          notice: decision === "accept" ? "\u5DF2\u63A5\u53D7\u4FEE\u6539\u5EFA\u8BAE" : "\u5DF2\u62D2\u7EDD\u4FEE\u6539\u5EFA\u8BAE"
+        });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return res;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async restoreVersion(revision) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const doc = await unwrap2(api.restoreVersion({ docId: current.id, revision }));
+        patch({
+          activeDoc: doc,
+          activeTabId: resolveActiveTabId(doc, state.activeTabId),
+          saving: false,
+          notice: `\u5DF2\u6062\u590D\u5230 v${revision}\uFF08\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C v${doc.revision}\uFF09`
+        });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return doc;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async addComment(input) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const result2 = await unwrap2(
+          api.addComment({
+            docId: current.id,
+            ...state.activeTabId ? { tabId: state.activeTabId } : {},
+            quote: input.quote,
+            occurrence: input.occurrence,
+            body: input.body,
+            sendToAi: input.sendToAi
+          })
+        );
+        patch({
+          activeDoc: result2.doc,
+          selectedCommentId: result2.comment.id,
+          showComments: true,
+          rightPanel: "comments",
+          saving: false
+        });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return result2;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async replyComment(input) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const result2 = await unwrap2(
+          api.replyComment({
+            docId: current.id,
+            commentId: input.commentId,
+            body: input.body,
+            sendToAi: input.sendToAi
+          })
+        );
+        patch({ activeDoc: result2.doc, saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return result2;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async setCommentStatus(commentId, status) {
+      const current = state.activeDoc;
+      if (!current) return;
+      patch({ saving: true, error: void 0 });
+      try {
+        const result2 = await unwrap2(api.setCommentStatus({ docId: current.id, commentId, status }));
+        patch({ activeDoc: result2.doc, saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+      }
+    },
+    async deleteComment(commentId) {
+      const current = state.activeDoc;
+      if (!current) return;
+      patch({ saving: true, error: void 0 });
+      try {
+        const doc = await unwrap2(api.deleteComment({ docId: current.id, commentId }));
+        patch({
+          activeDoc: doc,
+          selectedCommentId: state.selectedCommentId === commentId ? void 0 : state.selectedCommentId,
+          saving: false
+        });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+      }
+    },
+    async loadWorkspaceFiles() {
+      if (!state.sessionId) return;
+      try {
+        const result2 = await unwrap2(api.listWorkspaceFiles({ sessionId: state.sessionId }));
+        patch({ workspace: result2.workspace, workspaceFiles: result2.files });
+      } catch (error51) {
+        patch({ error: error51 instanceof Error ? error51.message : String(error51) });
+      }
+    },
+    async importWorkspaceFile(relativePath) {
+      if (!state.sessionId) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const doc = await unwrap2(api.importWorkspaceFile({ sessionId: state.sessionId, relativePath }));
+        patch({
+          activeDocId: doc.id,
+          activeDoc: doc,
+          activeTabId: resolveActiveTabId(doc, void 0),
+          open: true,
+          saving: false,
+          notice: `\u5DF2\u5BFC\u5165 ${relativePath}`
+        });
+        await refresh(state.sessionId, { autoOpen: false });
+        return doc;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async saveWorkspaceFile(relativePath) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const result2 = await unwrap2(
+          api.saveWorkspaceFile({
+            docId: current.id,
+            relativePath,
+            ...state.activeTabId ? { tabId: state.activeTabId } : {}
+          })
+        );
+        patch({ activeDoc: result2.doc, saving: false, notice: `\u5DF2\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A\uFF1A${result2.savedPath}` });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return result2;
+      } catch (error51) {
+        patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    dispose() {
+      disposed = true;
+      stopPolling();
+      listeners.clear();
+    }
+  };
+}
+
+// src/doc-header-trigger.tsx
+var import_react21 = require("react");
+var import_jsx_runtime21 = require("react/jsx-runtime");
+var triggerCss = `
+.sessivra-doc-header-trigger{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer}
+.sessivra-doc-header-trigger:hover,.sessivra-doc-header-trigger[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-header-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#f59e0b;color:#fff;font-size:10px;font-weight:600;line-height:1}
+`;
+function DocHeaderTrigger(props) {
+  const snap = (0, import_react21.useSyncExternalStore)(props.docStore.subscribe, props.docStore.getSnapshot, props.docStore.getSnapshot);
+  const running = props.useSession((state) => state.running);
+  const prevRunning = (0, import_react21.useRef)(running);
+  (0, import_react21.useEffect)(() => {
+    if (prevRunning.current && !running && snap.sessionId === props.sessionId) {
+      void props.docStore.refresh(props.sessionId, { autoOpen: true });
+    }
+    prevRunning.current = running;
+  }, [running, props.sessionId, props.docStore, snap.sessionId]);
+  const isCurrent = snap.sessionId === props.sessionId;
+  const sessionDocs = isCurrent ? snap.docs : [];
+  const openComments = sessionDocs.reduce((sum, item) => sum + item.openComments, 0);
+  const active = isCurrent && snap.open;
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("style", { children: triggerCss }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+      "button",
+      {
+        type: "button",
+        className: "sessivra-doc-header-trigger",
+        "data-sessivra-doc-trigger": "true",
+        "data-active": active,
+        title: active ? "\u6536\u8D77\u534F\u4F5C\u6587\u6863" : "\u6253\u5F00\u534F\u4F5C\u6587\u6863",
+        "aria-label": active ? "\u6536\u8D77\u534F\u4F5C\u6587\u6863" : "\u6253\u5F00\u534F\u4F5C\u6587\u6863",
+        "aria-pressed": active,
+        onPointerDown: (event) => event.stopPropagation(),
+        onClick: (event) => {
+          event.stopPropagation();
+          if (snap.sessionId !== props.sessionId) {
+            props.docStore.setSession(props.sessionId);
+            props.docStore.setOpen(true);
+          } else {
+            props.docStore.toggleOpen();
+          }
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M4 2.5h5.5L12.5 5.5v8a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M9.5 2.5v3h3M5.5 8h5M5.5 10.5h3.5" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: "\u6587\u6863" }),
+          openComments > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-header-badge", "aria-label": `${openComments} \u6761\u672A\u89E3\u51B3\u6279\u6CE8`, children: openComments }) : sessionDocs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { style: { fontSize: 11, opacity: 0.7 }, children: sessionDocs.length }) : null
+        ]
+      }
+    )
+  ] });
+}
+
 // src/client.tsx
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_jsx_runtime22 = require("react/jsx-runtime");
 var reportLabels = { code: { copyLabel: "\u590D\u5236\u4EE3\u7801", copiedLabel: "\u5DF2\u590D\u5236" }, footnotes: "\u811A\u6CE8" };
-var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_dsh_client_ui_primitives.MarkdownText, { text: text2, labels: reportLabels });
+var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
+var bookmarkFish = { path: import_dsh_client_ui_primitives3.FISH_LOGO_PATH, ...import_dsh_client_ui_primitives3.FISH_LOGO_VIEWBOX };
 var inject = ["slots", "remote"];
 async function apply(ctx) {
   await ctx.remote.$mount(remoteContribution);
+  if (typeof document !== "undefined" && document.body) ctx.effect(() => installCliToolOutput(document), "sessivra: collapse CLI tool output");
   await ctx.inject(["remote.sessionMessenger"], (remoteCtx) => {
     remoteCtx.inject(["uiWorkspace", "sessions", "conversation", "remote.sessionCollaboration"], (treeCtx) => {
       const treeSlots = treeCtx.slots;
       const store = createSessionTreeStore(treeCtx.remote.sessionCollaboration);
       const dialogs = createSessionDialogStore();
       const sessions = treeCtx.sessions;
+      const attention = createSessionAttention();
+      treeCtx.inject(["uiSession"], (statusCtx) => {
+        const status = statusCtx.uiSession?.sessionStatus;
+        if (status) statusCtx.effect(() => attention.connect(status), "sessivra: session attention");
+      });
+      const archiveView = createWorkspaceArchiveSource(treeSlots);
+      treeCtx.inject(["inputTriggers", "workspaces"], (mentionCtx) => {
+        const host = mentionCtx;
+        const registry2 = host.inputTriggers;
+        const source2 = createSidebarMentionSource(sessions, store, () => host.workspaces.list.getSnapshot(), archiveView.getSnapshot);
+        mentionCtx.effect(() => compactNativeReferences(registry2), "sessivra: compact native file candidates");
+        mentionCtx.effect(() => registry2.registerSource(source2), "sessivra: sidebar mention candidates");
+      });
       const views = createSessionViews(sessions);
       const referenceDrop = createSessionReferenceDrop();
       const headerViews = createHeaderViews();
-      let requestedTask;
+      let activeDocStore;
+      const docStoreListeners = /* @__PURE__ */ new Set();
+      const setActiveDocStore = (next) => {
+        if (activeDocStore === next) return;
+        activeDocStore = next;
+        for (const listener of docStoreListeners) listener();
+      };
+      const subscribeDocStore = (listener) => {
+        docStoreListeners.add(listener);
+        return () => {
+          docStoreListeners.delete(listener);
+        };
+      };
+      const sendToSession = async (sessionId, prompt) => {
+        try {
+          const result2 = await sessions.using(
+            sessionId,
+            { source: "sessivraDoc" },
+            async (reference) => {
+              const session = reference.binding.session;
+              const handle = typeof session.beginSubmission === "function" ? session.beginSubmission({ mode: "queue", text: prompt, attachments: [] }) : void 0;
+              const sent = await session.prompt([{ type: "text", text: prompt }], "queue", void 0, handle?.requestId);
+              if (!sent.ok) {
+                handle?.abandon();
+                return false;
+              }
+              return true;
+            }
+          );
+          return Boolean(result2);
+        } catch {
+          return false;
+        }
+      };
+      treeCtx.inject(["remote.sessivraDocs"], (docCtx) => {
+        const docsApi = docCtx.remote?.sessivraDocs;
+        if (!docsApi) return;
+        const docStore = createDocStore(docsApi);
+        setActiveDocStore(docStore);
+        docCtx.effect(() => () => {
+          if (activeDocStore === docStore) setActiveDocStore(void 0);
+          docStore.dispose();
+        }, "sessivra: docs store");
+        const docSlots = docCtx.slots;
+        docSlots.inject(
+          "conversation.session.header.utilities",
+          () => docSlots.register(
+            { name: "conversation.session.header.utilities", id: "sessivra-doc-trigger", order: 50, inject: () => ({ docStore }) },
+            DocHeaderTrigger
+          )
+        );
+      });
+      const SessionViewsWithDocs = (props) => {
+        const docStore = import_react22.default.useSyncExternalStore(subscribeDocStore, () => activeDocStore, () => activeDocStore);
+        return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SessionViews, { ...props, docStore });
+      };
+      let requested = { key: 0 };
       let showTask;
+      let searchHistory;
+      let openMessage;
+      let memoryApi;
+      let syncImported;
+      let taskAction;
+      treeCtx.inject(["remote.sessivraImport", "layout"], (importCtx) => {
+        const panelId = "sessivra-import";
+        const catalog = createImportCatalogState();
+        const api = importCtx.remote.sessivraImport;
+        syncImported = async (id3) => {
+          if (!isImportedSession(id3) || typeof api.syncSession !== "function") return;
+          const res = await api.syncSession(id3).catch(() => null);
+          if (res?.ok && res.value.updated) await sessions.refresh();
+        };
+        importCtx.effect(() => () => {
+          syncImported = void 0;
+        });
+        const listeners = /* @__PURE__ */ new Set();
+        let selection = { key: 0 };
+        const show = (id3) => {
+          selection = { key: selection.key + 1, id: id3 };
+          importCtx.layout.selectPanel(panelId);
+          for (const notify of listeners) notify();
+        };
+        treeSlots.inject("sidebar.panellist", () => treeSlots.register({
+          name: "sidebar.panellist",
+          id: panelId,
+          order: 22,
+          label: () => "\u5BFC\u5165\u4F1A\u8BDD"
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
+        treeSlots.inject("main", () => treeSlots.register({ name: "main", key: panelId }, function MountedImport() {
+          const current = import_react22.default.useSyncExternalStore((listener) => {
+            listeners.add(listener);
+            return () => {
+              listeners.delete(listener);
+            };
+          }, () => selection);
+          return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+            ImportPanel,
+            {
+              api,
+              archiveId: current.id,
+              catalog,
+              pickDirectory: () => treeCtx.uiWorkspace.pickDirectory(),
+              back: () => show(),
+              open: async (id3) => {
+                await syncImported?.(id3);
+                await sessions.refresh();
+                treeCtx.uiWorkspace.openSession(id3);
+              }
+            },
+            current.key
+          );
+        }));
+        treeSlots.inject("sidebar.workspaces.session.menu.item", () => treeSlots.register({
+          name: "sidebar.workspaces.session.menu.item",
+          id: "sessivra-import-archive",
+          order: 500
+        }, ({ sessionId, useMenuOpenState }) => {
+          const [, setOpen] = useMenuOpenState();
+          if (!/^sessivra-import-[a-f0-9]{32}$/.test(sessionId)) return null;
+          return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_jsx_runtime22.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+              setOpen(false);
+              void syncImported?.(sessionId);
+            }, children: "\u540C\u6B65\u5916\u90E8\u65B0\u6D88\u606F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+              setOpen(false);
+              show(sessionId);
+            }, children: "\u67E5\u770B\u5BFC\u5165\u539F\u6863" })
+          ] });
+        }));
+      });
       treeCtx.inject(["remote.sessivraTaskPanel", "layout"], (panelCtx) => {
         const panelId = "sessivra-tasks";
         const listeners = /* @__PURE__ */ new Set();
-        showTask = (id2) => {
-          requestedTask = id2;
+        const api = panelCtx.remote.sessivraTaskPanel;
+        memoryApi = api;
+        panelCtx.effect(() => () => {
+          memoryApi = void 0;
+        });
+        const show = (selection) => {
+          requested = { key: requested.key + 1, ...selection };
           panelCtx.layout.selectPanel(panelId);
           for (const notify of listeners) notify();
         };
+        showTask = (id3) => show({ task: id3 });
+        const locateMessage = async (location, expected = "") => {
+          const result2 = await api.locateMessage(location, expected);
+          if (!result2.ok) throw new Error(result2.error.message);
+          return result2.value;
+        };
+        const navigator2 = createMessageNavigator(sessions, (target2) => panelCtx.uiWorkspace.openSession(target2), locateMessage);
+        searchHistory = async (query) => {
+          const result2 = await api.searchHistory(query);
+          if (!result2.ok) throw new Error(result2.error.message);
+          return result2.value;
+        };
+        openMessage = (location) => {
+          void navigator2.jump(location);
+        };
+        taskAction = { Button: import_dsh_client_ui_primitives3.Button, async open(location, signal) {
+          const source2 = await locateMessage(location);
+          signal.throwIfAborted();
+          navigator2.dismiss();
+          show({ source: source2 });
+        } };
         panelCtx.effect(() => () => {
           showTask = void 0;
+          searchHistory = void 0;
+          openMessage = void 0;
+          taskAction = void 0;
+          navigator2.dismiss();
         });
         const panelSlots = panelCtx.slots;
+        const memoryPanelId = "sessivra-memory-library";
+        panelSlots.inject("sidebar.panellist", () => panelSlots.register({
+          name: "sidebar.panellist",
+          id: memoryPanelId,
+          order: 23,
+          label: () => "\u8BB0\u5FC6\u5E93"
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: memoryPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+          MemoryLibrary,
+          {
+            api,
+            sessions: async () => {
+              const result2 = await api.participants();
+              if (!result2.ok) throw new Error(result2.error.message);
+              return result2.value.filter((row) => row.memoryEligible);
+            },
+            open: (id3) => panelCtx.uiWorkspace.openSession(id3),
+            jump: (origin) => {
+              void navigator2.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId);
+            }
+          }
+        )));
+        const bookmarkPanelId = "sessivra-bookmarks";
+        const loadBookmarks2 = async (sessionId, turns) => {
+          const result2 = await api.bookmarkedTurns(sessionId, turns);
+          if (!result2.ok) throw new Error(result2.error.message);
+          return result2.value;
+        };
+        panelCtx.inject(["inputTriggers"], (mentionCtx) => {
+          const cli = createCliMentionSource(async () => {
+            const result2 = await api.cliChatProviders();
+            return result2.ok ? result2.value : [];
+          });
+          const slash = createCliSlashSource(async (sessionId) => {
+            if (typeof api.cliSessionConfig !== "function") return null;
+            const result2 = await api.cliSessionConfig(sessionId);
+            return result2.ok ? result2.value : null;
+          });
+          const registry2 = mentionCtx.inputTriggers;
+          mentionCtx.effect(() => registry2.registerSource(cli), "sessivra: CLI chat mentions");
+          mentionCtx.effect(() => registry2.registerSource(slash), "sessivra: CLI slash commands");
+          const source2 = createBookmarkMentionSource(loadBookmarks2, async (origin, turn) => {
+            const result2 = await api.bookmarkReference(origin, turn);
+            if (!result2.ok) throw new Error(result2.error.message);
+            return result2.value;
+          });
+          const { inputTriggers } = mentionCtx;
+          mentionCtx.effect(() => {
+            const dispose = inputTriggers.registerSource(source2);
+            const warm = () => {
+              void source2.warm();
+            };
+            const timer = window.setTimeout(warm, 800);
+            window.addEventListener(turnBookmarksChanged, warm);
+            window.addEventListener("storage", warm);
+            return () => {
+              clearTimeout(timer);
+              window.removeEventListener(turnBookmarksChanged, warm);
+              window.removeEventListener("storage", warm);
+              dispose();
+            };
+          }, "sessivra: bookmark mentions");
+        });
+        const jumpBookmark = ({ sessionId, seq, messageId }) => {
+          void navigator2.jump({ sessionId, seq }, messageId, true);
+        };
+        panelCtx.inject(["uiConversation"], (textCtx) => {
+          const { uiConversation } = textCtx;
+          textCtx.effect(() => uiConversation.userText.register(cliUserText), "sessivra: display sent CLI selection");
+          panelSlots.inject("conversation.user.text.node", () => panelSlots.register({
+            name: "conversation.user.text.node",
+            key: cliUserText.id,
+            priority: 100
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: node.data.label })));
+          textCtx.effect(() => uiConversation.userText.register(bookmarkUserText), "sessivra: display sent bookmark references");
+          panelSlots.inject("conversation.user.text.node", () => panelSlots.register({
+            name: "conversation.user.text.node",
+            key: bookmarkUserText.id,
+            priority: 100
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote2) => {
+            const result2 = await api.locateLegacyBookmark(quote2);
+            if (!result2.ok) throw new Error(result2.error.message);
+            return result2.value;
+          } })));
+        });
+        panelSlots.inject("sidebar.panellist", () => panelSlots.register({
+          name: "sidebar.panellist",
+          id: bookmarkPanelId,
+          order: 21,
+          label: () => "\u6536\u85CF"
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: bookmarkFish.path }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
+        panelSlots.inject("shell.overlay", () => panelSlots.register({
+          name: "shell.overlay",
+          id: "sessivra-message-origin",
+          inject: () => ({ navigator: navigator2, Button: import_dsh_client_ui_primitives3.Button })
+        }, MessageJumpNotice));
+        panelSlots.inject("conversation.session.header.actions", () => panelSlots.register({
+          name: "conversation.session.header.actions",
+          id: "sessivra-cli-header-controls"
+        }, ({ sessionId }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(CliSessionControls, { sessionId, api })));
         panelSlots.inject("sidebar.panellist", () => panelSlots.register({
           name: "sidebar.panellist",
           id: panelId,
           order: 20,
           label: () => taskPanelTitle
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
         panelSlots.inject("main", () => panelSlots.register({ name: "main", key: panelId }, function Mounted(props) {
           const current = props.useSessions((s) => Object.values(s.byId).find((row) => row.retainedBy.mainView)?.id);
-          const task = import_react11.default.useSyncExternalStore((listener) => {
+          const selection = import_react22.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
-          }, () => requestedTask);
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(TaskPanel, { initialSession: current, initialTask: task, api: panelCtx.remote.sessivraTaskPanel, renderMarkdown: renderReport, open: (id2) => {
-            const node = store.getSnapshot().nodes.get(id2);
-            if (node?.subagent && !node.openable) throw new Error("\u4F1A\u8BDD\u5F53\u524D\u4E0D\u53EF\u6253\u5F00");
-            panelCtx.uiWorkspace.openSession(node?.subagent ? { parentSessionId: node.parentId, childSessionId: id2, mode: node.subagentMode } : id2);
-          } }, task);
+          }, () => requested);
+          import_react22.default.useEffect(() => () => {
+            if (requested === selection && selection.source) requested = { key: selection.key + 1 };
+          }, [selection]);
+          const initialSession = selection.source ? selection.source.child?.parentSessionId ?? selection.source.origin.sessionId : current;
+          return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+            TaskPanel,
+            {
+              initialSession,
+              initialTask: selection.task,
+              source: selection.source,
+              sessionAttention: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SessionAttention, { attention, tree: store, useSessions: props.useSessions, select: (target2) => panelCtx.uiWorkspace.openSession(target2) }),
+              openOrigin: (origin) => {
+                void navigator2.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId);
+              },
+              api,
+              renderMarkdown: renderReport,
+              open: (id3) => {
+                const node = store.getSnapshot().nodes.get(id3);
+                if (node?.subagent && !node.openable) throw new Error("\u4F1A\u8BDD\u5F53\u524D\u4E0D\u53EF\u6253\u5F00");
+                panelCtx.uiWorkspace.openSession(node?.subagent ? { parentSessionId: node.parentId, childSessionId: id3, mode: node.subagentMode } : id3);
+              }
+            },
+            selection.key
+          );
         }));
       });
       treeSlots.inject("conversation.session.header.actions", () => wireHeaderViews(treeCtx.slots, headerViews));
@@ -17451,13 +24776,20 @@ async function apply(ctx) {
         name: "shell.overlay",
         id: "sessivra-session-views",
         children: { "sessivra.conversation.pane": { kind: "single", scope: "session" }, "sessivra.conversation.header": { kind: "single", scope: "session" } },
-        inject: () => ({ views, store, referenceDrop, headerViews, Menu: import_dsh_client_ui_primitives.Menu, selectSession: (target2) => treeCtx.uiWorkspace.openSession(target2), startSession: () => treeCtx.uiWorkspace.startSession() })
-      }, SessionViews));
+        inject: () => ({ views, store, referenceDrop, headerViews, sendToSession, Menu: import_dsh_client_ui_primitives3.Menu, fish: bookmarkFish, memoryApi, selectSession: (target2) => treeCtx.uiWorkspace.openSession(target2), startSession: () => treeCtx.uiWorkspace.startSession() })
+      }, SessionViewsWithDocs));
       treeSlots.inject("sessivra.conversation.pane", () => treeSlots.register({ name: "sessivra.conversation.pane" }, SessionViewContent));
       treeSlots.inject("sessivra.conversation.header", () => mirrorNativePaneHeader(treeCtx.slots));
       const openSession = (session) => {
         if (session.subagent && !session.openable) return;
-        treeCtx.uiWorkspace.openSession(session.subagent ? { parentSessionId: session.parentId, childSessionId: session.id, mode: session.subagentMode } : session.id);
+        const target2 = session.subagent ? { parentSessionId: session.parentId, childSessionId: session.id, mode: session.subagentMode } : session.id;
+        if (!session.subagent && syncImported && isImportedSession(session.id)) {
+          void syncImported(session.id).finally(() => {
+            treeCtx.uiWorkspace.openSession(target2);
+          });
+          return;
+        }
+        treeCtx.uiWorkspace.openSession(target2);
       };
       treeCtx.effect(() => () => store.dispose(), "session-messenger: native tree");
       treeCtx.effect(() => () => dialogs.dispose(), "session-messenger: session dialogs");
@@ -17469,7 +24801,7 @@ async function apply(ctx) {
       treeSlots.inject("shell.overlay", () => treeSlots.register({
         name: "shell.overlay",
         id: "sessivra-team-search",
-        inject: () => ({ store, openSession, hooks: { archiveFilter: createWorkspaceArchiveSource(treeSlots) } })
+        inject: () => ({ store, openSession, searchHistory, openMessage, taskAction, hooks: { archiveFilter: archiveView } })
       }, NativeTeamSearch));
       treeSlots.inject("conversation.composer", () => treeSlots.register({
         // Chain seats use ascending priority; the native read-only entry is -10.
@@ -17477,7 +24809,7 @@ async function apply(ctx) {
         id: "sessivra-parent-unavailable",
         priority: -20,
         select: selectParentUnavailable,
-        inject: () => ({ store, openSession, Button: import_dsh_client_ui_primitives.Button })
+        inject: () => ({ store, openSession, Button: import_dsh_client_ui_primitives3.Button })
       }, ParentUnavailableComposer));
       treeSlots.inject("sidebar.workspaces.session.row.action", () => treeSlots.register({
         name: "sidebar.workspaces.session.row.action",
@@ -17485,16 +24817,16 @@ async function apply(ctx) {
         order: 300,
         inject: () => ({
           store,
-          openTask: (id2) => showTask?.(id2),
-          controls: { Menu: import_dsh_client_ui_primitives.Menu, Modal: import_dsh_client_ui_primitives.Modal, Button: import_dsh_client_ui_primitives.Button },
+          openTask: (id3) => showTask?.(id3),
+          controls: { Menu: import_dsh_client_ui_primitives3.Menu, Modal: import_dsh_client_ui_primitives3.Modal, Button: import_dsh_client_ui_primitives3.Button },
           dialogs,
           sessionActions: {
-            rename: async (id2, title) => {
-              const result = await sessions.using(id2, { source: "workspaceOperation" }, (reference) => reference.binding.session.rename(title));
-              if (!result.ok) throw new Error(result.error.message);
+            rename: async (id3, title2) => {
+              const result2 = await sessions.using(id3, { source: "workspaceOperation" }, (reference) => reference.binding.session.rename(title2));
+              if (!result2.ok) throw new Error(result2.error.message);
             },
-            pin: (id2, pinned) => pinned ? treeCtx.uiWorkspace.pinSession(id2) : treeCtx.uiWorkspace.unpinSession(id2),
-            archive: (id2) => treeCtx.uiWorkspace.archiveSession(id2)
+            pin: (id3, pinned) => pinned ? treeCtx.uiWorkspace.pinSession(id3) : treeCtx.uiWorkspace.unpinSession(id3),
+            archive: (id3) => treeCtx.uiWorkspace.archiveSession(id3)
           },
           openSession
         })

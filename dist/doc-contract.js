@@ -1,0 +1,111 @@
+import { z } from 'zod';
+import { DOC_COMMENT_MAX, DOC_CONTENT_MAX, DOC_QUOTE_MAX, DOC_TITLE_MAX } from './doc-schema.js';
+const id = z.string().trim().min(1).max(160);
+const title = z.string().trim().min(1).max(DOC_TITLE_MAX);
+const tabTitle = z.string().trim().min(1).max(120);
+const content = z.string().max(DOC_CONTENT_MAX);
+const body = z.string().trim().min(1).max(DOC_COMMENT_MAX);
+const quote = z.string().min(1).max(DOC_QUOTE_MAX);
+const relPath = z.string().trim().min(1).max(500);
+export const docListQuery = z
+    .object({
+    sessionId: id.optional(),
+    includeAll: z.boolean().optional(),
+})
+    .strict();
+export const docCreateInput = z
+    .object({
+    sessionId: id,
+    title,
+    content: content.default(''),
+    tabs: z.array(z.object({ title: tabTitle, content }).strict()).max(16).optional(),
+})
+    .strict();
+export const docUpdateInput = z
+    .object({
+    docId: id,
+    expectedRevision: z.number().int().positive(),
+    tabId: id.optional(),
+    title: title.optional(),
+    content: content.optional(),
+    summary: z.string().max(300).optional(),
+})
+    .strict();
+export const docAddCommentInput = z
+    .object({
+    docId: id,
+    tabId: id.optional(),
+    quote,
+    occurrence: z.number().int().min(0).optional(),
+    body,
+    sendToAi: z.boolean().optional(),
+})
+    .strict();
+export const docReplyCommentInput = z
+    .object({
+    docId: id,
+    commentId: id,
+    body,
+    sendToAi: z.boolean().optional(),
+})
+    .strict();
+export const docSetCommentStatusInput = z
+    .object({
+    docId: id,
+    commentId: id,
+    status: z.enum(['open', 'resolved']),
+})
+    .strict();
+export const docDeleteCommentInput = z
+    .object({
+    docId: id,
+    commentId: id,
+})
+    .strict();
+export const docAddSuggestionInput = z
+    .object({
+    docId: id,
+    tabId: id.optional(),
+    oldText: z.string().min(1).max(DOC_CONTENT_MAX),
+    newText: content,
+    occurrence: z.number().int().min(0).optional(),
+    reason: z.string().max(DOC_COMMENT_MAX).optional(),
+})
+    .strict();
+export const docDecideSuggestionInput = z
+    .object({
+    docId: id,
+    suggestionId: id,
+    decision: z.enum(['accept', 'reject']),
+})
+    .strict();
+export const docRestoreVersionInput = z
+    .object({
+    docId: id,
+    revision: z.number().int().positive(),
+})
+    .strict();
+export const docManageTabInput = z
+    .discriminatedUnion('action', [
+    z.object({ docId: id, action: z.literal('add'), title: tabTitle, content: content.optional() }).strict(),
+    z.object({ docId: id, action: z.literal('rename'), tabId: id, title: tabTitle }).strict(),
+    z.object({ docId: id, action: z.literal('remove'), tabId: id }).strict(),
+]);
+export const docImportWorkspaceInput = z
+    .object({
+    sessionId: id,
+    relativePath: relPath,
+})
+    .strict();
+export const docSaveWorkspaceInput = z
+    .object({
+    docId: id,
+    relativePath: relPath,
+    tabId: id.optional(),
+})
+    .strict();
+export const docListWorkspaceFilesInput = z
+    .object({
+    sessionId: id,
+})
+    .strict();

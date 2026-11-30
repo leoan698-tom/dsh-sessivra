@@ -5,9 +5,9 @@ export declare const taskStatus: z.ZodEnum<{
     blocked: "blocked";
     running: "running";
     cancelled: "cancelled";
-    completed: "completed";
     "waiting-decision": "waiting-decision";
     review: "review";
+    completed: "completed";
     dispatched: "dispatched";
     pausing: "pausing";
     paused: "paused";
@@ -49,9 +49,9 @@ export declare const taskSchema: z.ZodObject<{
         blocked: "blocked";
         running: "running";
         cancelled: "cancelled";
-        completed: "completed";
         "waiting-decision": "waiting-decision";
         review: "review";
+        completed: "completed";
         dispatched: "dispatched";
         pausing: "pausing";
         paused: "paused";
@@ -69,6 +69,11 @@ export declare const taskSchema: z.ZodObject<{
     questionIds: z.ZodArray<z.ZodString>;
     panelReceipts: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
     scopeLabel: z.ZodOptional<z.ZodString>;
+    origin: z.ZodOptional<z.ZodObject<{
+        sessionId: z.ZodString;
+        seq: z.ZodNumber;
+        messageId: z.ZodString;
+    }, z.core.$strict>>;
     result: z.ZodOptional<z.ZodObject<{
         summary: z.ZodString;
         evidence: z.ZodArray<z.ZodString>;
@@ -132,32 +137,32 @@ export declare const questionSchema: z.ZodObject<{
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export declare const eventKind: z.ZodEnum<{
+    cancel: "cancel";
+    pause: "pause";
     start: "start";
-    review: "review";
-    result: "result";
     question: "question";
+    review: "review";
+    resume: "resume";
+    result: "result";
     decision: "decision";
     update: "update";
     attention: "attention";
-    pause: "pause";
-    cancel: "cancel";
-    resume: "resume";
 }>;
 export declare const eventSchema: z.ZodObject<{
     id: z.ZodString;
     taskId: z.ZodString;
     target: z.ZodString;
     kind: z.ZodEnum<{
+        cancel: "cancel";
+        pause: "pause";
         start: "start";
-        review: "review";
-        result: "result";
         question: "question";
+        review: "review";
+        resume: "resume";
+        result: "result";
         decision: "decision";
         update: "update";
         attention: "attention";
-        pause: "pause";
-        cancel: "cancel";
-        resume: "resume";
     }>;
     revision: z.ZodNumber;
     decisionRevision: z.ZodNumber;
@@ -206,9 +211,9 @@ export declare const taskStateSchema: z.ZodObject<{
             blocked: "blocked";
             running: "running";
             cancelled: "cancelled";
-            completed: "completed";
             "waiting-decision": "waiting-decision";
             review: "review";
+            completed: "completed";
             dispatched: "dispatched";
             pausing: "pausing";
             paused: "paused";
@@ -226,6 +231,11 @@ export declare const taskStateSchema: z.ZodObject<{
         questionIds: z.ZodArray<z.ZodString>;
         panelReceipts: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
         scopeLabel: z.ZodOptional<z.ZodString>;
+        origin: z.ZodOptional<z.ZodObject<{
+            sessionId: z.ZodString;
+            seq: z.ZodNumber;
+            messageId: z.ZodString;
+        }, z.core.$strict>>;
         result: z.ZodOptional<z.ZodObject<{
             summary: z.ZodString;
             evidence: z.ZodArray<z.ZodString>;
@@ -293,16 +303,16 @@ export declare const taskStateSchema: z.ZodObject<{
         taskId: z.ZodString;
         target: z.ZodString;
         kind: z.ZodEnum<{
+            cancel: "cancel";
+            pause: "pause";
             start: "start";
-            review: "review";
-            result: "result";
             question: "question";
+            review: "review";
+            resume: "resume";
+            result: "result";
             decision: "decision";
             update: "update";
             attention: "attention";
-            pause: "pause";
-            cancel: "cancel";
-            resume: "resume";
         }>;
         revision: z.ZodNumber;
         decisionRevision: z.ZodNumber;
@@ -353,9 +363,9 @@ export declare const archiveSchema: z.ZodObject<{
             blocked: "blocked";
             running: "running";
             cancelled: "cancelled";
-            completed: "completed";
             "waiting-decision": "waiting-decision";
             review: "review";
+            completed: "completed";
             dispatched: "dispatched";
             pausing: "pausing";
             paused: "paused";
@@ -373,6 +383,11 @@ export declare const archiveSchema: z.ZodObject<{
         questionIds: z.ZodArray<z.ZodString>;
         panelReceipts: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
         scopeLabel: z.ZodOptional<z.ZodString>;
+        origin: z.ZodOptional<z.ZodObject<{
+            sessionId: z.ZodString;
+            seq: z.ZodNumber;
+            messageId: z.ZodString;
+        }, z.core.$strict>>;
         result: z.ZodOptional<z.ZodObject<{
             summary: z.ZodString;
             evidence: z.ZodArray<z.ZodString>;
@@ -440,16 +455,16 @@ export declare const archiveSchema: z.ZodObject<{
         taskId: z.ZodString;
         target: z.ZodString;
         kind: z.ZodEnum<{
+            cancel: "cancel";
+            pause: "pause";
             start: "start";
-            review: "review";
-            result: "result";
             question: "question";
+            review: "review";
+            resume: "resume";
+            result: "result";
             decision: "decision";
             update: "update";
             attention: "attention";
-            pause: "pause";
-            cancel: "cancel";
-            resume: "resume";
         }>;
         revision: z.ZodNumber;
         decisionRevision: z.ZodNumber;
@@ -507,9 +522,9 @@ export declare const archiveDomainSpec: {
                         blocked: "blocked";
                         running: "running";
                         cancelled: "cancelled";
-                        completed: "completed";
                         "waiting-decision": "waiting-decision";
                         review: "review";
+                        completed: "completed";
                         dispatched: "dispatched";
                         pausing: "pausing";
                         paused: "paused";
@@ -527,6 +542,11 @@ export declare const archiveDomainSpec: {
                     questionIds: z.ZodArray<z.ZodString>;
                     panelReceipts: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
                     scopeLabel: z.ZodOptional<z.ZodString>;
+                    origin: z.ZodOptional<z.ZodObject<{
+                        sessionId: z.ZodString;
+                        seq: z.ZodNumber;
+                        messageId: z.ZodString;
+                    }, z.core.$strict>>;
                     result: z.ZodOptional<z.ZodObject<{
                         summary: z.ZodString;
                         evidence: z.ZodArray<z.ZodString>;
@@ -594,16 +614,16 @@ export declare const archiveDomainSpec: {
                     taskId: z.ZodString;
                     target: z.ZodString;
                     kind: z.ZodEnum<{
+                        cancel: "cancel";
+                        pause: "pause";
                         start: "start";
-                        review: "review";
-                        result: "result";
                         question: "question";
+                        review: "review";
+                        resume: "resume";
+                        result: "result";
                         decision: "decision";
                         update: "update";
                         attention: "attention";
-                        pause: "pause";
-                        cancel: "cancel";
-                        resume: "resume";
                     }>;
                     revision: z.ZodNumber;
                     decisionRevision: z.ZodNumber;
@@ -667,9 +687,9 @@ export declare const taskDomainSpec: {
                     blocked: "blocked";
                     running: "running";
                     cancelled: "cancelled";
-                    completed: "completed";
                     "waiting-decision": "waiting-decision";
                     review: "review";
+                    completed: "completed";
                     dispatched: "dispatched";
                     pausing: "pausing";
                     paused: "paused";
@@ -687,6 +707,11 @@ export declare const taskDomainSpec: {
                 questionIds: z.ZodArray<z.ZodString>;
                 panelReceipts: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
                 scopeLabel: z.ZodOptional<z.ZodString>;
+                origin: z.ZodOptional<z.ZodObject<{
+                    sessionId: z.ZodString;
+                    seq: z.ZodNumber;
+                    messageId: z.ZodString;
+                }, z.core.$strict>>;
                 result: z.ZodOptional<z.ZodObject<{
                     summary: z.ZodString;
                     evidence: z.ZodArray<z.ZodString>;
@@ -754,16 +779,16 @@ export declare const taskDomainSpec: {
                 taskId: z.ZodString;
                 target: z.ZodString;
                 kind: z.ZodEnum<{
+                    cancel: "cancel";
+                    pause: "pause";
                     start: "start";
-                    review: "review";
-                    result: "result";
                     question: "question";
+                    review: "review";
+                    resume: "resume";
+                    result: "result";
                     decision: "decision";
                     update: "update";
                     attention: "attention";
-                    pause: "pause";
-                    cancel: "cancel";
-                    resume: "resume";
                 }>;
                 revision: z.ZodNumber;
                 decisionRevision: z.ZodNumber;
@@ -808,7 +833,7 @@ export declare const taskDomainSpec: {
                 appliedRevision: number;
                 decisionRevision: number;
                 appliedDecisionRevision: number;
-                status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "completed" | "waiting-decision" | "review" | "dispatched" | "pausing" | "paused" | "cancelling";
+                status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
                 createdAt: number;
                 updatedAt: number;
                 checkpoint: {
@@ -828,6 +853,11 @@ export declare const taskDomainSpec: {
                 }[];
                 panelReceipts?: Record<string, string> | undefined;
                 scopeLabel?: string | undefined;
+                origin?: {
+                    sessionId: string;
+                    seq: number;
+                    messageId: string;
+                } | undefined;
                 result?: {
                     summary: string;
                     evidence: string[];
@@ -880,7 +910,7 @@ export declare const taskDomainSpec: {
                 id: string;
                 taskId: string;
                 target: string;
-                kind: "start" | "review" | "result" | "question" | "decision" | "update" | "attention" | "pause" | "cancel" | "resume";
+                kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
                 revision: number;
                 decisionRevision: number;
                 messageId: string;

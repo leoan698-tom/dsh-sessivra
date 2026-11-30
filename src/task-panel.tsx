@@ -3,16 +3,23 @@ import { css } from './task-panel-styles.js';
 import { Icon, Pill, when } from './task-panel-visual.js';
 import { fileName, taskFiles } from './task-files.js';
 import { resultOverview } from './task-result-overview.js';
+import { LocalCliPage } from './local-cli-page.js';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessivraPanel } from './task-panel-service.js';
 import type { PanelCommand, PanelQuery } from './panel-contract.js';
+import type { MessageOrigin, ResolvedMessage } from './message-history.js';
 
 type RemoteApi = {
-  [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview']: (
+  [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliSessionConfig' | 'setCliSessionConfig']: (
     ...args: Parameters<SessivraPanel[K]>
   ) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;
 };
 export type TaskPanelApi = RemoteApi;
+export type TaskHistoryApi = {
+  [K in 'searchHistory' | 'locateMessage' | 'bookmarkedTurns' | 'bookmarkReference' | 'locateLegacyBookmark']: (
+    ...args: Parameters<SessivraPanel[K]>
+  ) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;
+};
 export const taskPanelTitle = '任务中心';
 type Detail = Awaited<ReturnType<SessivraPanel['detail']>>;
 type Person = Awaited<ReturnType<SessivraPanel['participants']>>[number];
@@ -152,24 +159,33 @@ export function TaskPanel({
   renderMarkdown,
   initialSession,
   initialTask,
+  source: initialSource,
+  openOrigin,
+  sessionAttention,
 }: {
   api: RemoteApi;
   open: (id: string) => void;
   renderMarkdown: (text: string) => React.ReactNode;
   initialSession?: string;
   initialTask?: string;
+  source?: ResolvedMessage;
+  openOrigin?: (origin: MessageOrigin) => void;
+  sessionAttention?: React.ReactNode;
 }) {
   const [query, setQuery] = useState<PanelQuery>({ view: 'attention' }),
     [page, setPage] = useState<Page>(),
     [sessions, setSessions] = useState<Person[]>([]);
+  const [source, setSource] = useState(initialSource);
   const [id, select] = useState(initialTask ?? ''),
     [item, detail] = useState<Detail>(),
-    [mode, setMode] = useState(''),
+    [mode, setMode] = useState(source ? 'create' : ''),
     [question, setQuestion] = useState('');
   const [owner, setOwner] = useState(initialSession ?? ''),
     [executor, setExecutor] = useState(''),
     [tick, reload] = useState(0);
   const [filtersOpen, showFilters] = useState(false);
+  const [showCli, setShowCli] = useState(false);
+  const [enabledClis, setEnabledClis] = useState<string[]>([]);
   const panel = useRef<HTMLElement>(null);
   const autoPick = useRef(false);
   const pendingKey = 'sessivra-task-panel/pending-operation';
@@ -193,6 +209,7 @@ export function TaskPanel({
     try {
       const receipt = await read(api.operation(pending));
       if (receipt) {
+        setSource(undefined);
         setMode('');
         select(receipt.id);
         reload((n) => n + 1);
@@ -215,12 +232,15 @@ export function TaskPanel({
   const name = (key: string) => sessions.find((s) => s.id === key)?.label ?? key;
   useEffect(() => {
     let active = true;
+    if (typeof api.cliChatProviders === 'function') {
+      read(api.cliChatProviders()).then(rows => { if (active) setEnabledClis(rows); }).catch(() => {});
+    }
     read(api.participants())
       .then((rows) => {
         if (active) {
           setSessions(rows);
           setOwner((current) =>
-            rows.some((s) => s.id === current && !s.child) ? current : (rows.find((s) => !s.child)?.id ?? 'new'),
+            rows.some((s) => s.id === current && !s.child) ? current : (rows.find((s) => !s.child && (!source || s.workspace === source.cwd))?.id ?? 'new'),
           );
         }
       })
@@ -228,7 +248,7 @@ export function TaskPanel({
     return () => {
       active = false;
     };
-  }, [api, initialSession]);
+  }, [api, initialSession, source]);
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -300,6 +320,8 @@ export function TaskPanel({
         scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, 'groupLabel') || undefined,
         cwd: !executor ? str(f, 'cwd') || undefined : undefined,
         reasoningEffort: !executor ? str(f, 'effort') || undefined : undefined,
+        cliProvider: !executor ? (str(f, 'cliProvider') as 'claude' | 'codex' | 'grok' | 'agy' | '') || undefined : undefined,
+        ...(source ? { origin: source.origin } : {}),
         requiredQuestions: prerequisite
           ? [
               {
@@ -382,6 +404,7 @@ export function TaskPanel({
       }
       const result = await read(api.command({ ...JSON.parse(key), operationId: operation.current.id }));
       rememberPending('');
+      setSource(undefined);
       setMode('');
       select(result.id);
       if (mode === 'create') setSessions(await read(api.participants()));
@@ -395,7 +418,11 @@ export function TaskPanel({
       setBusy(false);
     }
   }
-  const queuedFor = executor && sessions.find((s) => s.id === executor);
+  const coordinator = sessions.find((s) => s.id === owner && !s.child);
+  const assignee = sessions.find((s) => s.id === executor);
+  const assigneeHasTasks = assignee && page?.items.some(
+    (t) => t.assignee === assignee.id && !['completed', 'cancelled', 'failed'].includes(t.status),
+  );
   const files = selected ? taskFiles(selected) : [];
   const qs = selected?.questions.filter(q => !q.mergedInto) ?? [];
   const chips = (['workspace','status','coordinator','assignee','scope'] as const).filter(k=>query[k]);
@@ -404,6 +431,7 @@ export function TaskPanel({
   const actionForm = (
     <form onSubmit={submit} key={mode + question} aria-label={actions[mode] ?? '新建任务'}>
       <h3>{actions[mode] ?? '新建任务'}</h3>
+      {mode === 'create' && source && <p className="st-question">来源 · {source.title}</p>}
       {(mode === 'create' || mode === 'update') && (
         <>
           <label>
@@ -412,10 +440,10 @@ export function TaskPanel({
               required
               name="title"
               maxLength={160}
-              defaultValue={mode === 'update' ? base.current?.title : ''}
+              defaultValue={mode === 'update' ? base.current?.title : source?.excerpt.trim().split(/\r?\n/, 1)[0]?.slice(0, 120)}
             />
           </label>
-          <Notes label="目标" name="goal" required value={mode === 'update' ? base.current?.goal : ''} />
+          <Notes label="目标" name="goal" required value={mode === 'update' ? base.current?.goal : source?.excerpt} />
           <Notes
             label="验收条件（每行一项）"
             name="acceptance"
@@ -450,7 +478,7 @@ export function TaskPanel({
           {owner === 'new' && (
             <label>
               协调会话工作目录
-              <input name="coordinatorDirectory" required defaultValue={query.workspace ?? sessions.find(s=>s.id===initialSession)?.workspace ?? ''} />
+              <input name="coordinatorDirectory" required defaultValue={source?.cwd ?? query.workspace ?? sessions.find(s=>s.id===initialSession)?.workspace ?? ''} />
             </label>
           )}
           <label>
@@ -491,6 +519,17 @@ export function TaskPanel({
           <Notes label="声明资源（每行一个路径）" name="resources" />
           {!executor && (
             <>
+              <label>
+                子会话执行引擎
+                <select name="cliProvider" defaultValue="">
+                  <option value="">DSH 默认模型</option>
+                  {enabledClis.map(p => (
+                    <option key={p} value={p}>
+                      {{ claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', agy: 'Antigravity' }[p] ?? p}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
                 子会话目录
                 <input name="cwd" placeholder={sessions.find((s) => s.id === owner)?.workspace ?? ''} />
@@ -567,30 +606,29 @@ export function TaskPanel({
           我已核对下方最新要求与结果，使用当前版本
         </label>
       )}
-      {mode === 'create' && owner && (
+      {mode === 'create' && (
         <p>
-          {owner === 'new' ? '新建会话' : name(owner)} 协调，将交给
-          {queuedFor ? queuedFor.label : '新建的普通子会话'}执行。
-          {executor && sessions.find((s) => s.id === executor)?.workspace}{' '}
-          {queuedFor &&
-          page?.items.some(
-            (t) => t.assignee === executor && !['completed', 'cancelled', 'failed'].includes(t.status),
-          )
-            ? '执行会话已有任务，将排队。'
-            : '提交后按前置问题、会话和资源可用情况安排。'}
+          {coordinator || owner === 'new' ? (
+            <>
+              {coordinator ? <>「{coordinator.label}」负责协调。</> : '将新建会话负责协调。'}
+              {assignee ? <>「{assignee.label}」负责执行。</> : '将新建子会话执行任务。'}
+              {assigneeHasTasks && '执行会话有其他待处理任务，本任务可能需要排队。'}
+              如有前置问题，请先答复。执行会话和所需资源可用后，系统会安排任务。
+            </>
+          ) : '请选择负责协调的会话。'}
         </p>
       )}
       <div className="st-actions">
         <button type="submit" disabled={busy || (stale && !checkedVersion)}>
           {busy ? '提交中…' : mode === 'create' ? '创建并安排' : '确认' + actions[mode]}
         </button>
-        <button type="button" disabled={busy} onClick={() => setMode('')}>
+        <button type="button" disabled={busy} onClick={() => { setSource(undefined); setMode(''); }}>
           返回
         </button>
       </div>
     </form>
   );
-  const showDetail = !!selected && mode !== 'create';
+  const showDetail = !!selected && mode !== 'create' && !showCli;
   const feedback = <>
     {error && <p role="alert">{error}</p>}
     {pending && !busy && <button onClick={() => void checkPending()}>回查上次提交</button>}
@@ -601,12 +639,15 @@ export function TaskPanel({
       <div className="st-master"><div className="st-shell">
       <header className="st-head">
         <h2>{taskPanelTitle}</h2>
-        {mode !== 'create' && <button className="st-primary" onClick={() => edit('create')}><Icon name="plus" size={14}/>新建任务</button>}
+        {mode !== 'create' && !showCli && <button className="st-primary" onClick={() => edit('create')}><Icon name="plus" size={14}/>新建任务</button>}
       </header>
-      {!showDetail && feedback}
+      {!showDetail && !showCli && feedback}
       {mode === 'create' ? <div className="st-formpage">{actionForm}</div> : <>
       <nav aria-label="任务视图">{(['attention','all','history'] as const).map((v,i)=>
-        <button key={v} aria-pressed={query.view===v} onClick={()=>filter('view',v)}>{['待处理','全部任务','历史'][i]}</button>)}</nav>
+        <button key={v} aria-pressed={!showCli && query.view===v} onClick={()=>{setShowCli(false); filter('view',v);}}>{['待处理','全部任务','历史'][i]}</button>)}
+        <button aria-pressed={showCli} onClick={()=>setShowCli(true)}>本机 CLI</button>
+      </nav>
+      {showCli ? <LocalCliPage api={api}/> : <>
       <div className="st-bar"><label className="st-search"><Icon name="search"/><input type="search" aria-label="搜索任务" placeholder="搜索任务" value={query.search??''} onChange={e=>filter('search',e.target.value)}/></label><button aria-expanded={filtersOpen} onClick={()=>showFilters(!filtersOpen)}><Icon name="filter"/>筛选{chips.length>0 && <span className="st-count">{chips.length}</span>}</button></div>
       {filtersOpen && <div className="st-filters">
         <label>工作目录<select
@@ -669,16 +710,17 @@ export function TaskPanel({
       </div>}
       {chips.length>0 && <div className="st-chipbar">{chips.map(k=><button key={k} title={'移除筛选：'+query[k]} onClick={()=>filter(k,undefined)}>{labelFor(k)}<Icon name="close" size={13}/></button>)}</div>}
       <aside className="st-items">
-        <div className="st-listhead"><span>{query.view==='history'?'归档任务':query.view==='all'?'任务列表':'需要你处理'}</span><span className="st-count">{page?(query.view==='attention'?page.attention.length:page.total):'…'}</span></div>
+        {query.view === 'attention' && sessionAttention}
+        <div className="st-listhead"><span>{query.view==='history'?'归档任务':query.view==='all'?'任务列表':'受管任务待处理'}</span><span className="st-count">{page?(query.view==='attention'?page.attention.length:page.total):'…'}</span></div>
         {!page ? <p className="st-empty" role="status">读取中…</p> : <>
         {query.view==='attention' ? ['待回答','待验收','受阻','投递不确定','待同步'].map(kind=>{
            const group=page.attention.filter(a=>a.kind===kind);
            return group.length>0 && <section key={kind}><div className="st-groupname">{kind} · {group.length}</div>{group.map(a=><button className="st-row" key={a.key} aria-pressed={id===a.taskId} onClick={()=>choose(a.taskId)}><strong>{a.title}</strong><small>{a.affected.length>1?'影响 '+a.affected.length+' 项任务':kind}<Icon name="chevron" size={14}/></small></button>)}</section>;
         }):page.items.map(t=><button className="st-row" key={t.id} aria-pressed={id===t.id} onClick={()=>choose(t.id)}><strong>{t.title}</strong><small><Pill label={t.label} status={t.status}/><time title={when(t.updatedAt)}>{when(t.updatedAt,true)}</time></small>{typeof t.wait==='string'&&<small>{readableReason(t.wait)}</small>}</button>)}
-        {(query.view==='attention'?!page.attention.length:!page.items.length) && <div className="st-empty"><span className="st-emptyicon"><Icon name={query.view==='attention'?'inbox':query.view==='history'?'archive':'list'} size={24}/></span><h4>{chips.length||query.search?'没有符合条件的任务。':query.view==='attention'?'当前没有需要处理的事项。':query.view==='history'?'还没有归档任务':'还没有任务'}</h4><p>{chips.length||query.search?'换个关键词，或清除筛选再查看。':query.view==='attention'?'共同问题、待验收结果和受阻任务会出现在这里。':query.view==='history'?'任务归档后，可以在这里回看决定和交付文件。':'创建任务后，可以在这里跟进执行和验收。'}</p>{chips.length||query.search?<button onClick={clearFilters}>清除筛选</button>:query.view==='attention'?<button onClick={()=>filter('view','all')}>查看全部任务</button>:query.view==='all'?<button onClick={()=>edit('create')}>创建第一项任务</button>:null}</div>}
+        {(query.view==='attention'?!page.attention.length:!page.items.length) && <div className="st-empty"><span className="st-emptyicon"><Icon name={query.view==='attention'?'inbox':query.view==='history'?'archive':'list'} size={24}/></span><h4>{chips.length||query.search?'没有符合条件的任务。':query.view==='attention'?'当前没有待处理的受管任务。':query.view==='history'?'还没有归档任务':'还没有任务'}</h4><p>{chips.length||query.search?'换个关键词，或清除筛选再查看。':query.view==='attention'?'共同问题、待验收结果和受阻任务会出现在这里。':query.view==='history'?'任务归档后，可以在这里回看决定和交付文件。':'创建任务后，可以在这里跟进执行和验收。'}</p>{chips.length||query.search?<button onClick={clearFilters}>清除筛选</button>:query.view==='attention'?<button onClick={()=>filter('view','all')}>查看全部任务</button>:query.view==='all'?<button onClick={()=>edit('create')}>创建第一项任务</button>:null}</div>}
         {(query.cursor||page.next)&&<div className="st-listfoot">{query.cursor && <button onClick={()=>setQuery(q=>({...q,cursor:undefined}))}>首页</button>}{page.next && <button onClick={()=>setQuery(q=>({...q,cursor:page.next!}))}>下一页</button>}</div>}
         </>}
-      </aside></>}
+      </aside></>}</>}
       </div></div>
 
       {showDetail && selected && <article className="st-detail" key={selected.id}>
@@ -721,6 +763,7 @@ export function TaskPanel({
             </div>;
           })}
         </section>}
+        {selected.origin && openOrigin && <section><button type="button" onClick={() => openOrigin(selected.origin!)}>查看原消息</button></section>}
         {!selected.review && !selected.result && <section><div className="st-blocktitle"><h4>任务目标</h4></div><p>{selected.goal}</p>{selected.checkpoint.remaining.length>0 && <RecordList title="剩余工作" items={selected.checkpoint.remaining}/>}</section>}
         {qs.some(q=>q.decision) && <section><div className="st-blocktitle"><Icon name="chat"/><h4>已答问题</h4></div>{qs.filter(q=>q.decision).map(q=><div className="st-question" key={q.id}><strong>{q.question}</strong><p><span className="st-answer">{q.decision!.answer}</span>{q.decision!.authority==='user'?'用户回答':'协调会话回答'}</p>{!mode && selected.actions.includes('answer') && <button onClick={()=>edit('answer',q.id)}>更新决定</button>}</div>)}</section>}
         <div className="st-folds">

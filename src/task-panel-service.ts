@@ -5,12 +5,26 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { open, realpath, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { MessageHistory, bookmarkedTurn, bookmarkedTurnNumbers, legacyBookmarkQuote, messageLocation, messageOrigin, readBookmarkedTurns, readBookmarkReference, readMessageOrigin, type LegacyBookmarkQuote, type MessageLocation, type MessageOrigin } from './message-history.js';
 import type { Collaboration } from './collaboration.js';
 import { workspace, type Messenger } from './core.js';
 import type { Tasks } from './tasks.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery, type PanelCommand } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
+import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns,
+  type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
+import type { installSessionMemory } from './session-memory.js';
+import { cliPreferenceInput, type LocalCli, type LocalCliStatus } from './local-cli.js';
+import type { CliChatController } from './cli-chat.js';
+import { z } from 'zod';
+
+const cliSessionIdSchema = z.string().trim().min(1).max(256);
+const cliSettingsPatchSchema = z.object({
+  subModel: z.string().max(160).nullable().optional(),
+  mode: z.string().max(60).nullable().optional(),
+  effort: z.string().max(40).nullable().optional(),
+}).strict();
 
 type Item = ReturnType<Tasks['panelTasks']>[number];
 export const labels: Record<Item['status'], string> = {
@@ -28,16 +42,102 @@ export const labels: Record<Item['status'], string> = {
   failed: '失败',
 };
 export class SessivraPanel extends TypertRemoteService {
+  private history: MessageHistory;
   constructor(
     ctx: Context,
     private tasks: Tasks,
     private collaboration: Collaboration,
     private messenger: Messenger,
+    private memory: Awaited<ReturnType<typeof installSessionMemory>>,
+    private localCli: LocalCli,
+    private cliChat?: CliChatController,
   ) {
     super(ctx, 'sessivraTaskPanel');
+    this.history = new MessageHistory(ctx);
+    ctx.effect(() => () => this.history.close());
   }
   private owner() {
     if (this.ctx.invocation?.peer.principal.kind !== 'owner') throw new Error('PANEL_OWNER_REQUIRED');
+  }
+  @Remote async sessionMemory(sessionId: string, turns: number[]) {
+    this.owner();
+    return this.memory.read(memorySessionId.parse(sessionId), memoryTurns.parse(turns));
+  }
+  @Remote async saveSessionMemory(sessionId: string, input: MemoryEdit) {
+    this.owner();
+    return this.memory.save(memorySessionId.parse(sessionId), memoryEdit.parse(input));
+  }
+  @Remote async listSessionMemories() {
+    this.owner();
+    return this.memory.list();
+  }
+  @Remote async saveMemoryEntry(sessionId: string, input: MemoryEntryEdit) {
+    this.owner();
+    return this.memory.saveEntry(memorySessionId.parse(sessionId), memoryEntryEdit.parse(input));
+  }
+  @Remote async changeMemoryState(sessionId: string, input: MemoryStateChange) {
+    this.owner();
+    return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+  }
+  @Remote async cliStatus() {
+    this.owner();
+    return this.localCli.status();
+  }
+  @Remote async refreshCliStatus() {
+    this.owner();
+    return this.localCli.status(true);
+  }
+  @Remote cliChatProviders() {
+    this.owner();
+    return this.localCli.chatProviders();
+  }
+  @Remote cliDetails() {
+    this.owner();
+    return this.localCli.details();
+  }
+  @Remote async configureCli(input: z.input<typeof cliPreferenceInput>) {
+    this.owner();
+    return this.localCli.configure(input);
+  }
+  @Remote async enableInstalledClis() {
+    this.owner();
+    return this.localCli.enableAllInstalled();
+  }
+  @Remote cliSessionConfig(sessionId: string) {
+    this.owner();
+    const validId = cliSessionIdSchema.parse(sessionId);
+    return this.cliChat?.sessionConfigView(validId) ?? { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+  }
+  @Remote async setCliSessionConfig(sessionId: string, settings: { subModel?: string | null; mode?: string | null; effort?: string | null }) {
+    this.owner();
+    const validId = cliSessionIdSchema.parse(sessionId);
+    const validPatch = cliSettingsPatchSchema.parse(settings);
+    if (!this.cliChat) return { activeProvider: null, settings: {}, capabilities: null, commands: [] };
+    return this.cliChat.updateSessionSettings(validId, validPatch);
+  }
+  @Remote async cliLogin(provider: LocalCliStatus['provider']) {
+    this.owner();
+    return this.localCli.login(provider);
+  }
+  @Remote async searchHistory(query: string) {
+    this.owner();
+    return this.history.search(query);
+  }
+  @Remote async locateMessage(location: MessageLocation, expectedId: string) {
+    this.owner();
+    return readMessageOrigin(this.ctx, messageLocation.parse(location), expectedId || undefined);
+  }
+  @Remote async bookmarkedTurns(sessionId: string, turns: number[]) {
+    this.owner();
+    return readBookmarkedTurns(this.ctx, sessionId, bookmarkedTurnNumbers.parse(turns));
+  }
+  @Remote async bookmarkReference(origin: MessageOrigin, turn: number) {
+    this.owner();
+    return readBookmarkReference(this.ctx, messageOrigin.parse(origin), bookmarkedTurn.parse(turn));
+  }
+  @Remote async locateLegacyBookmark(quote: LegacyBookmarkQuote) {
+    this.owner();
+    return this.history.locateLegacyBookmark(legacyBookmarkQuote.parse(quote));
   }
   private async header(id: string) {
     const live = this.tasks.transport.live(id);
@@ -51,10 +151,12 @@ export class SessivraPanel extends TypertRemoteService {
     const sessions = await this.collaboration.tree();
     const byId = new Map(sessions.map((s) => [s.id, s]));
     const excluded = new Set<string>();
+    const memoryEligible = new Set<string>();
     await Promise.all(
       sessions.map(async (session) => {
         const header = await this.header(session.id).catch(() => null);
         if (!header || managedBySuperagent(header)) excluded.add(session.id);
+        else if (!header.parentSession && !session.subagent) memoryEligible.add(session.id);
       }),
     );
     return sessions
@@ -75,6 +177,8 @@ export class SessivraPanel extends TypertRemoteService {
         workspace: workspace(s.workspace),
         child: s.subagent,
         parent: s.parentId ?? null,
+        memoryEligible: memoryEligible.has(s.id),
+        projectId: this.memory.projectFor(s.id),
       }));
   }
   @Remote list(raw: unknown) {
@@ -244,6 +348,14 @@ export class SessivraPanel extends TypertRemoteService {
         throw new Error('请选择存在的绝对工作目录');
     }
     const coordinatorId = c.coordinator ?? 'sessivra-coordinator-' + c.operationId;
+    const requestId = 'panel-' + c.operationId;
+    const id = taskIdFor(coordinatorId, requestId);
+    const previous = this.tasks.panelLookup(id);
+    if (previous) {
+      if (previous.panelReceipts?.[requestId] !== fingerprint) throw new Error('TASK_REQUEST_ID_CONFLICT');
+      return { id };
+    }
+    if (c.origin) await readMessageOrigin(this.ctx, c.origin, c.origin.messageId);
     if (c.coordinatorDirectory) {
       const controller = this.ctx.get('sessionController');
       if (!controller) throw new Error('TASK_SESSION_CONTROLLER_UNAVAILABLE');
@@ -257,13 +369,6 @@ export class SessivraPanel extends TypertRemoteService {
     }
     const owner = await this.coordinator(coordinatorId);
     this.tasks.transport.caller(owner);
-    const requestId = 'panel-' + c.operationId,
-      id = taskIdFor(owner.id, requestId);
-    const previous = this.tasks.panelLookup(id);
-    if (previous) {
-      if (previous.panelReceipts?.[requestId] !== fingerprint) throw new Error('TASK_REQUEST_ID_CONFLICT');
-      return { id };
-    }
     const assign = (target: string) =>
       this.tasks.assign(
         owner,
@@ -276,6 +381,7 @@ export class SessivraPanel extends TypertRemoteService {
           scope: c.scope ?? requestId,
           resources: c.resources,
           requiredQuestions: c.requiredQuestions,
+          ...(c.origin ? { origin: c.origin } : {}),
         },
         { scopeLabel: c.scopeLabel, fingerprint },
       );
@@ -285,7 +391,7 @@ export class SessivraPanel extends TypertRemoteService {
     } else {
       const child = await this.collaboration.createChild(
         owner,
-        { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort },
+        { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider },
         new AbortController().signal,
         async (target) => {
           const t = await assign(target);

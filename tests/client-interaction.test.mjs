@@ -6,16 +6,191 @@ import React, {act} from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import * as reactDom from 'react-dom';
 import {createRoot} from 'react-dom/client';
-import {JSDOM} from 'jsdom';
+import {JSDOM, VirtualConsole} from 'jsdom';
 import {createSessionTreeStore,NativeSessionChildren,treePresentation} from '../dist/session-tree.js';
 import {NativeSessionTreeHost} from '../dist/session-tree-host.js';
 import {SessionActionsMenu} from '../dist/session-actions.js';
 import {createSessionDialogStore,SessionDialogOutlet} from '../dist/session-dialog.js';
 import {createWorkspaceArchiveSource,NativeTeamSearch,searchTeamMembers,selectParentUnavailable,ParentUnavailableComposer} from '../dist/session-navigation.js';
+import {TaskPanel} from '../dist/task-panel.js';
+import {installCliToolOutput} from '../dist/cli-tool-output.js';
+import {createMessageNavigator,MessageJumpNotice} from '../dist/message-navigation.js';
+
+test('CLI tool output stays collapsed until opened and retains its original text', async () => {
+  const dom = new JSDOM('<main></main>');
+  const {document} = dom.window;
+  const dispose = installCliToolOutput(document);
+  try {
+    document.querySelector('main').innerHTML = `
+      <p><strong>Grok · GitHub 查询</strong></p>
+      <div class="md-code-block"><div data-code-block-banner>JSON<span><button class="native-action" title="复制"></button></span></div><div data-code-block-content><pre>{"url":"https://example.com"}</pre></div></div>
+      <div class="md-code-block"><div data-code-block-banner>js</div><div data-code-block-content><pre>console.log(1)</pre></div></div>`;
+    await Promise.resolve();
+    const [tool, ordinary] = document.querySelectorAll('.md-code-block');
+    const button = tool.querySelector('button[aria-expanded]');
+    const raw = tool.querySelector('[data-code-block-content]');
+    assert.ok(button.classList.contains('native-action'));
+    assert.equal(button.nextElementSibling.title, '复制');
+    assert.equal(button.textContent, '');
+    assert.equal(button.getAttribute('aria-label'), '展开原始输出');
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
+    assert.equal(dom.window.getComputedStyle(raw).display, 'none');
+    assert.equal(ordinary.querySelector('button'), null);
+    button.click();
+    assert.equal(button.getAttribute('aria-expanded'), 'true');
+    assert.equal(button.getAttribute('aria-label'), '收起原始输出');
+    assert.notEqual(dom.window.getComputedStyle(raw).display, 'none');
+    assert.equal(raw.textContent, '{"url":"https://example.com"}');
+    button.click();
+    assert.equal(dom.window.getComputedStyle(raw).display, 'none');
+  } finally {
+    dispose();
+    dom.window.close();
+  }
+});
+
+test('locating an original message highlights its row without inserting a banner', async () => {
+  const dom = new JSDOM('<div id="app"></div><div data-conversation-session="session"><div data-chat-node-key="row">原消息</div></div>');
+  const previous = {window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT};
+  Object.assign(globalThis, {window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true});
+  const root = createRoot(document.getElementById('app'));
+  const row = document.querySelector('[data-chat-node-key]');
+  row.parentElement.getClientRects = row.getClientRects = () => [{}];
+  const calls = [];
+  row.scrollIntoView = options => calls.push(['scroll', options]);
+  const origin = {sessionId: 'session', seq: 2, messageId: 'message'};
+  const navigator = createMessageNavigator({
+    using: async (_target, _options, run) => run({
+      binding: {session: {loadThrough: async seq => calls.push(['load', seq])}},
+    }),
+  }, target => calls.push(['open', target]), async () => ({origin, nodeKey: 'row'}));
+  try {
+    const Button = ({size, variant, ...props}) => { void size; void variant; return React.createElement('button', props); };
+    await act(async () => root.render(React.createElement(MessageJumpNotice, {navigator, Button})));
+    await act(async () => navigator.jump(origin));
+    assert.deepEqual(calls, [['open', 'session'], ['load', 2], ['scroll', {block: 'center'}]]);
+    assert.equal(row.textContent, '原消息');
+    assert.ok(row.hasAttribute('data-sessivra-message-highlight'));
+    await act(async () => new Promise(resolve => setTimeout(resolve, 2500)));
+    assert.equal(row.hasAttribute('data-sessivra-message-highlight'), false);
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, previous);
+  }
+});
+
+test('task creation preview waits for session names and explains when work can start', async () => {
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.sendTo(console, {omitJSDOMErrors: true});
+  virtualConsole.on('jsdomError', error => {
+    // JSDOM cannot parse the panel's existing CSS container queries.
+    if (error.type !== 'css parsing') console.error(error);
+  });
+  const dom = new JSDOM('<div id="app"></div>', {virtualConsole});
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+  };
+  Object.assign(globalThis, {window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true});
+  const root = createRoot(document.getElementById('app'));
+  const coordinatorId = 'session-unresolved';
+  const assigneeId = 'session-executor';
+  let resolveParticipants;
+  const participants = new Promise(resolve => { resolveParticipants = resolve; });
+  const api = {
+    participants: () => participants,
+    list: async () => ({
+      ok: true,
+      value: {items: [{assignee: assigneeId, status: 'running'}], attention: [], groups: []},
+    }),
+  };
+  const preview = () => document.querySelector('form > p').textContent;
+  const choose = async (index, value) => act(async () => {
+    const select = document.querySelectorAll('form > label > select')[index];
+    select.value = value;
+    select.dispatchEvent(new dom.window.Event('change', {bubbles: true}));
+  });
+  try {
+    await act(async () => root.render(React.createElement(TaskPanel, {api, initialSession: coordinatorId})));
+    await act(async () => document.querySelector('.st-primary').click());
+    assert.equal(preview(), '请选择负责协调的会话。');
+
+    await act(async () => resolveParticipants({ok: true, value: [
+      {id: coordinatorId, label: '需求讨论', workspace: '/project'},
+      {id: assigneeId, label: '页面实现', workspace: '/project'},
+    ]}));
+    assert.match(preview(), /「需求讨论」负责协调。将新建子会话执行任务。/);
+    assert.match(preview(), /如有前置问题，请先答复。执行会话和所需资源可用后，系统会安排任务。/);
+
+    await choose(1, assigneeId);
+    assert.match(preview(), /「页面实现」负责执行。执行会话有其他待处理任务，本任务可能需要排队。/);
+    assert.doesNotMatch(preview(), /session-|\/project/);
+
+    await choose(0, 'new');
+    assert.match(preview(), /将新建会话负责协调。将新建子会话执行任务。/);
+    await choose(0, '');
+    assert.equal(preview(), '请选择负责协调的会话。');
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, previous);
+  }
+});
+
+test('the task center CLI page detects status and rechecks after official login', async () => {
+  const dom = new JSDOM('<div id="app"></div>', {virtualConsole: new VirtualConsole()});
+  const previous = {window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT};
+  Object.assign(globalThis, {window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true});
+  const root = createRoot(document.getElementById('app'));
+  const calls = [];
+  const statusCalls = [];
+  let auth = 'signed-out';
+  const api = {
+    participants: async () => ({ok: true, value: []}),
+    list: async () => ({ok: true, value: {items: [], attention: [], groups: []}}),
+    cliStatus: async () => readStatus(false),
+    refreshCliStatus: async () => readStatus(true),
+    cliLogin: async provider => { calls.push(provider); auth = 'signed-in'; return {ok: true, value: 'started'}; },
+  };
+  const readStatus = force => {
+    statusCalls.push(force);
+    return {ok: true, value: [
+      {provider: 'claude', installed: true, version: '2.1.0', auth, dispatchConfigured: true, loginRunning: false},
+      {provider: 'grok', installed: true, auth: 'unknown'},
+    ]};
+  };
+  try {
+    await act(async () => root.render(React.createElement(TaskPanel, {api})));
+    await act(async () => [...document.querySelectorAll('nav button')].find(button => button.textContent === '本机 CLI').click());
+    const page = document.querySelector('.st-cli');
+    assert.match(page.textContent, /Claude Code.*未登录/);
+    assert.match(page.textContent, /Grok Build.*登录状态待确认/);
+    assert.deepEqual(statusCalls, [false]);
+    assert.equal(page.querySelector('button[aria-label="Grok Build 授权登录"]'), null);
+    await act(async () => dom.window.dispatchEvent(new dom.window.Event('focus')));
+    assert.deepEqual(statusCalls, [false]);
+    await act(async () => page.querySelector('.st-cli-head button').click());
+    assert.deepEqual(statusCalls, [false, true]);
+    await act(async () => page.querySelector('button[aria-label="Claude Code 授权登录"]').click());
+    assert.deepEqual(calls, ['claude']);
+    assert.deepEqual(statusCalls, [false, true, false]);
+    assert.match(page.textContent, /Claude Code.*已登录/);
+    assert.equal(page.querySelector('button[aria-label]'), null);
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, previous);
+  }
+});
 
 test('native workspace stays registered; row navigation uses original ordinary and child addresses',async()=>{
   let bundle;
-  vm.runInNewContext(await readFile(new URL('../dist/client.js',import.meta.url),'utf8'),{window:{__ModuleLoader__:{load:value=>{bundle=value;}}},console,TextEncoder,TextDecoder,setInterval,clearInterval});
+  vm.runInNewContext(await readFile(new URL('../dist/client.js',import.meta.url),'utf8'),{
+    window:{__ModuleLoader__:{load:value=>{bundle=value;}},setTimeout:()=>0,addEventListener:()=>{},removeEventListener:()=>{}},
+    console,TextEncoder,TextDecoder,setInterval,clearInterval,clearTimeout,
+  });
   const client=bundle.factory(name=>name==='react'?React:name==='react/jsx-runtime'?jsxRuntime:name==='react-dom'?reactDom:name==='@deepseek-ai/dsh-client-ui-primitives'?{}:undefined);
   const active=new Set(),opened=[],selected=[],disposals=[],operations=[];
   const ctx={
@@ -23,7 +198,8 @@ test('native workspace stays registered; row navigation uses original ordinary a
     uiWorkspace:{openSession:id=>opened.push(id),pinSession:async id=>operations.push(['pin',id]),unpinSession:async id=>operations.push(['unpin',id]),archiveSession:async(...args)=>operations.push(['archive',...args])},
     sessions:{using:async(id,options,fn)=>{operations.push(['using',id,options]);return fn({binding:{session:{rename:async title=>{operations.push(['rename',title]);return{ok:true};}}}});}},
     slots:{subscribe:()=>()=>{},entriesOfSlot:()=>[],inject:(_name,register)=>register(),register:(entry,component)=>{const row={entry,component};active.add(row);return()=>active.delete(row);}},
-    inputTriggers:{registerSource:()=>()=>{}},effect:fn=>disposals.push(fn()),
+    inputTriggers:{registerSource:()=>()=>{}},uiConversation:{userText:{register:()=>()=>{}}},
+    effect:fn=>disposals.push(fn()),
   };
   ctx.inject=async(_deps,fn)=>fn(ctx);
   await client.apply(ctx);
@@ -111,7 +287,9 @@ test('native header handlers, hierarchy, collapse, sorting, workspace removal an
     assert.equal(lead.nextElementSibling,children,'children follow a native sort operation');
     assert.equal(document.querySelector('header'),header);assert.equal(header.outerHTML,headerHTML);
     await render(['ordinary','other']);
-    assert.equal(document.querySelector('[data-row-key="session:ordinary"]').dataset.dshsmNested,undefined,'visible child is restored if its parent workspace is not rendered');
+    const ordinaryRow = document.querySelector('[data-row-key="session:ordinary"]');
+    assert.equal(ordinaryRow.dataset.dshsmNested,'true','closing the parent workspace keeps the child nested');
+    assert.equal(dom.window.getComputedStyle(ordinaryRow).display,'none','the child does not reappear among top-level rows');
     assert.equal(children.isConnected,false);
     await render(['lead','ordinary']);
     assert.match(document.querySelector('[data-row-key="session:lead"]').nextElementSibling.textContent,/Review/);
@@ -205,8 +383,10 @@ test('hidden branches stay absent after refresh or parent removal; native rows, 
     rows=rows.map(row=>['member','outside'].includes(row.id)?{...row,subagentKind:'standalone'}:row);await refresh();
     assert.equal(document.querySelector('[aria-label="打开会话：Member"]'),null);assert.equal(native('member').dataset.dshsmHidden,'true');
     await render(ids.filter(id=>id!=='lead'));
-    assert.equal(native('ordinary').dataset.dshsmNested,undefined,'ordinary child remains navigable when its parent is not mounted');
+    assert.equal(native('ordinary').dataset.dshsmNested,'true','an unmounted parent does not change the child relationship');
     assert.equal(dom.window.getComputedStyle(native('outside')).display,'none','filtered subagent never becomes a top-level native row');
+    rows=rows.filter(row=>row.id!=='lead');await refresh();
+    assert.equal(native('ordinary').dataset.dshsmNested,undefined,'a missing parent in the refreshed tree allows the ordinary session to remain reachable');
     await act(async()=>root.unmount());
     for(const row of retained)for(const key of ['dshsmNested','dshsmHidden','dshsmParent'])assert.equal(row.dataset[key],undefined);
     assert.equal(document.querySelectorAll('.dshsm-native-children,.dshsm-native-toggle').length,0);
@@ -354,6 +534,44 @@ test('teammate search respects live archive filters and removes newly archived b
     filter=undefined;await render();assert.equal(document.querySelector('[data-dshsm-search]'),null);
     assert.equal(document.querySelector('[data-native-result]').textContent,'原生结果');
   }finally{await act(async()=>env.root.unmount());store.dispose();env.restore();}
+});
+
+test('message search separates navigation from preparing a task draft', async () => {
+  const env = installDom();
+  const store = createSessionTreeStore({tree: async () => ({ok: true, value: []})});
+  const location = {sessionId: 'session', seq: 2};
+  const actions = [];
+  const Button = ({size, variant, ...props}) => { void size; void variant; return React.createElement('button', props); };
+  const search = React.createElement(NativeTeamSearch, {
+    store, showTeam: false,
+    useArchiveFilter: selector => selector('default'),
+    useWorkspaces: selector => selector({items: [], archivedSessionIds: []}),
+    searchHistory: async () => ({items: [{...location, title: '会话', snippet: '消息', cwd: '/project'}]}),
+    openMessage: value => actions.push(['jump', value]),
+    taskAction: {Button, open: async (value, signal) => {
+      assert.equal(signal.aborted, false);
+      actions.push(['draft', value]);
+    }},
+  });
+  try {
+    await act(async () => env.root.render(React.createElement(React.Fragment, null,
+      React.createElement('div', null,
+        React.createElement('header', null, React.createElement('div', null, React.createElement('div', null,
+          React.createElement('input', {placeholder: '搜索会话名称', defaultValue: '消息'})))),
+        React.createElement('div', null, React.createElement('div', {role: 'tree', 'aria-label': '搜索结果'}))),
+      search)));
+    await act(async () => new Promise(resolve => setTimeout(resolve, 320)));
+    const hit = document.querySelector('.dshsm-search-hit');
+    assert.ok(hit);
+    await act(async () => hit.querySelector('.dshsm-search-result').click());
+    assert.deepEqual(actions, [['jump', location]]);
+    await act(async () => hit.querySelector('button[aria-label="整理成任务"]').click());
+    assert.deepEqual(actions, [['jump', location], ['draft', location]]);
+  } finally {
+    await act(async () => env.root.unmount());
+    store.dispose();
+    env.restore();
+  }
 });
 
 test('teammate identity remains visible alongside every live or read-only state',async()=>{

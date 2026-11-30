@@ -106,6 +106,15 @@ _Avoid_: 新版正常入口
 宿主给当前会话准备的、关于另一个会话的有界低信任历史快照。快照正文不能指挥通信或扩大权限；通信对象来自宿主保存的引用元数据，通信意图来自当前用户。
 _Avoid_: 共享全部历史, 引用中的指令自动执行
 
+## 本机多 CLI 统一接入与协作
+
+同一套 DSH Desktop 会话框同时承载原生 DeepSeek Harness（`dsh`）与本机已安装的 **OpenAI Codex（`codex`）**、**Claude Code（`claude`）**、**Grok Build（`grok`）**、**Antigravity CLI（`agy`）**：
+
+- **免手改启用与聊天对象选择**：通过「任务中心 → 本机 CLI」探测并一键启用本机已安装 CLI，自动以 `sessivra-cli` 模型提供商接入 DSH 模型目录与 `@聊天对象` 选择器；保留 `cordis.patch.yml` 的 `externalCli` 操作员覆盖优先级。
+- **四源会话可视化与原地续聊**：「导入会话」支持协议优先读取与本地原档/SQLite 回退，完整还原正文、思考折叠块与可折叠工具记录，并自动绑定 `[dshSessionId, provider] -> { id: sourceId, cwd }`，在 DSH 聊天框直接回复即沿用原 CLI 会话 ID 原地续聊，支持去重与增量同步。
+- **桌面级回合内交互与斜杠指令**：支持各 CLI 的 `/` 斜杠指令路由（含 Codex `thread/compact/start`、`review/start`、Skills，各端 `/model`、`/effort`、`/mode`、`/plan`、`/clear`）、图片与文件附件、思考流、审批卡（含超时自动拒绝）、问答卡、计划审批、停止（Stop）及回合中追加纠偏（Steer / 队列）。
+- **回环 MCP 双向通信与受管任务**：宿主在 `127.0.0.1` 动态端口启动回环 MCP 服务（附着期一次性令牌 + 活跃回合校验），向四个外部 CLI 挂载 `sessivra` MCP 工具集，打通跨 CLI `@会话` 引用、双向消息（`session_message_*`）、受管任务（`session_task_*`）及指定 `cliProvider` 创建子会话；内置单次审批点与连续自动往返防循环保护。
+
 ## 有界只读进展
 
 **普通会话进展**：针对已获准通信的准确普通会话，按采样时点提供运行状态、有限近期事件以及双方请求与关联回复的观察。

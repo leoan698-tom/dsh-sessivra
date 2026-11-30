@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { ChildTransport } from './core.js';
-/** rc.5's own Team mailbox uses these exported host adapters. They retain
- * plugin attribution and queue/steer semantics under native child ownership. */
+/** Use native child ownership and preserve plugin attribution on hosts that
+ * export the queue and steer adapters. */
 export declare function childTransport(ctx: Context): ChildTransport;
