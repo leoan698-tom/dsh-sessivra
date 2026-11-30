@@ -4,6 +4,7 @@ import type { ToolDefinition } from '@deepseek-ai/dsh-tools';
 import type {} from '@deepseek-ai/dsh-system-prompt';
 import { z } from 'zod';
 import { workspace } from './core.js';
+import { docManageTabInput } from './doc-contract.js';
 import { DOC_COMMENT_MAX, DOC_CONTENT_MAX, DOC_MAX_TABS, DOC_QUOTE_MAX, DOC_TITLE_MAX, docDomainSpec } from './doc-schema.js';
 import { DocsService } from './docs.js';
 import { SessivraDocsRemote } from './doc-service.js';
@@ -24,6 +25,42 @@ const docRules = `Sessivra Docs (collaborative side-by-side documents):
 - When the user asks for proposed edits / tracked changes (or when making sensitive wording changes the user should approve first), use doc_suggest instead of direct overwrite so the user can review the red/green diff and Accept or Reject each suggestion.
 - Before calling doc_update, make sure you have the latest expectedRevision (call doc_read if the user may have edited the doc or after a conflict). Prefer targeted edits (oldText/newText) for small revisions and full content only for major rewrites.
 - When the user sends feedback from a doc comment (referencing docId and commentId), apply the requested document edit with doc_update (or doc_suggest if asked for suggestions) and reply inside that thread using doc_reply_comment (set resolve=true when the feedback is fully addressed).`;
+
+const SUPPORTED_SCHEMA_KEYS = new Set([
+  'type',
+  'oneOf',
+  'properties',
+  'required',
+  'additionalProperties',
+  'items',
+  'enum',
+  'const',
+  'title',
+  'description',
+  'default',
+]);
+
+function sanitizeToolSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(sanitizeToolSchema);
+  if (!node || typeof node !== 'object') return node;
+  const src = node as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(src)) {
+    if (!SUPPORTED_SCHEMA_KEYS.has(key) || value === undefined) continue;
+    if (key === 'properties' && value && typeof value === 'object' && !Array.isArray(value)) {
+      const props: Record<string, unknown> = {};
+      for (const [propName, propSchema] of Object.entries(value as Record<string, unknown>)) {
+        props[propName] = sanitizeToolSchema(propSchema);
+      }
+      out.properties = props;
+    } else if (key === 'items' || key === 'oneOf' || (key === 'additionalProperties' && typeof value === 'object')) {
+      out[key] = sanitizeToolSchema(value);
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
 
 export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boolean): Promise<DocsService> {
   const domain = await ctx.storageDomain.open(docDomainSpec);
@@ -49,7 +86,9 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
     schema: S,
     execute: (args: z.output<S>, exec: Parameters<ToolDefinition['execute']>[1]) => Promise<unknown>,
   ) => {
-    const parameters = JSON.parse(JSON.stringify(z.toJSONSchema(schema, { target: 'draft-7' }))) as ToolDefinition['parameters'];
+    const parameters = sanitizeToolSchema(
+      JSON.parse(JSON.stringify(z.toJSONSchema(schema, { target: 'draft-7' }))),
+    ) as ToolDefinition['parameters'];
     ctx.tools.register({
       name,
       description,
@@ -200,15 +239,20 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
 
   register(
     'doc_manage_tab',
-    'Add, rename, or remove a tab inside a collaborative document.',
-    z.discriminatedUnion('action', [
-      z.object({ docId: id, action: z.literal('add'), title: tabTitle, content: content.optional() }).strict(),
-      z.object({ docId: id, action: z.literal('rename'), tabId: id, title: tabTitle }).strict(),
-      z.object({ docId: id, action: z.literal('remove'), tabId: id }).strict(),
-    ]),
+    'Add, rename, or remove a tab inside a collaborative document. Pass action="add" (requires title, optional content), action="rename" (requires tabId and title), or action="remove" (requires tabId).',
+    z
+      .object({
+        docId: id,
+        action: z.enum(['add', 'rename', 'remove']),
+        tabId: id.optional(),
+        title: tabTitle.optional(),
+        content: content.optional(),
+      })
+      .strict(),
     async (args, exec) => {
       caller(exec.agent);
-      const result = await docs.manageTab({ ...args, author: 'assistant' });
+      const parsed = docManageTabInput.parse(args);
+      const result = await docs.manageTab({ ...parsed, author: 'assistant' });
       return {
         docId: result.doc.id,
         revision: result.doc.revision,

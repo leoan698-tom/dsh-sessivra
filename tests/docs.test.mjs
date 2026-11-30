@@ -331,7 +331,7 @@ test('DocStore auto-opens on assistant doc creation and DocPane renders comments
       doc.lastEditedBy = 'user';
       return { ok: true, value: structuredClone(doc) };
     },
-    async remove() {
+    async deleteDoc() {
       return { ok: true, value: { deleted: true } };
     },
     async manageTab({ docId, action, tabId, title, content }) {
@@ -588,5 +588,90 @@ test('DocStore auto-opens on assistant doc creation and DocPane renders comments
     store.dispose();
     Object.assign(globalThis, previous);
     dom.window.close();
+  }
+});
+
+test('remoteContribution mounts cleanly on real dsh-api-gateway client and doc tools use supported object schemas', async () => {
+  const { Context, Service } = await import('@deepseek-ai/cordis');
+  const typertReg = await import('@deepseek-ai/dsh-typert-registry');
+  const gwClient = await import('@deepseek-ai/dsh-api-gateway/client');
+  const { remoteContribution } = await import('../dist/contract.js');
+  const { installDocs } = await import('../dist/doc-integration.js');
+
+  const ctx = new Context();
+  ctx.plugin(typertReg.default ?? typertReg);
+  class StubConnection extends Service {
+    isLoopback = true;
+    interactions = 'none';
+    rpc = { call: async () => ({ ok: true, value: null }), open: () => ({}) };
+    constructor(c) {
+      super(c, 'connection');
+    }
+    openWebSocket() {
+      return {};
+    }
+    subscribe() {
+      return () => {};
+    }
+  }
+  ctx.plugin(StubConnection);
+  ctx.plugin(gwClient.default ?? gwClient);
+  await new Promise(resolve => setTimeout(resolve, 40));
+
+  assert.ok(ctx.remote, 'real ClientRemoteService mounted');
+  await ctx.remote.$mount(remoteContribution);
+  assert.equal(typeof ctx.remote.sessivraDocs.deleteDoc, 'function');
+  assert.equal(typeof ctx.remote.sessivraDocs.list, 'function');
+
+  // Verify all doc_* tool parameter schemas stay within the DSH 0.2.2+ JSON Schema subset
+  const allowedKeys = new Set([
+    'type',
+    'oneOf',
+    'properties',
+    'required',
+    'additionalProperties',
+    'items',
+    'enum',
+    'const',
+    'title',
+    'description',
+    'default',
+  ]);
+  const checkNode = (node, path) => {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return;
+    for (const [k, v] of Object.entries(node)) {
+      assert.ok(allowedKeys.has(k), `unsupported JSON schema keyword "${k}" at ${path}`);
+      if (k === 'properties' && v && typeof v === 'object') {
+        for (const [prop, schema] of Object.entries(v)) checkNode(schema, `${path}.properties.${prop}`);
+      } else if (k === 'items' && v && typeof v === 'object') {
+        checkNode(v, `${path}.items`);
+      } else if (k === 'oneOf' && Array.isArray(v)) {
+        v.forEach((branch, idx) => checkNode(branch, `${path}.oneOf[${idx}]`));
+      }
+    }
+  };
+
+  const docCtx = new Context();
+  const registeredTools = [];
+  docCtx.storageDomain = {
+    open: async spec => {
+      let value = structuredClone(spec.global.initial);
+      return {
+        global: { get: () => value, set: async next => { value = next; } },
+        close: async () => {},
+      };
+    },
+  };
+  docCtx.tools = {
+    register(def) {
+      registeredTools.push(def);
+      return () => {};
+    },
+  };
+  await installDocs(docCtx, () => false);
+  assert.equal(registeredTools.length, 9);
+  for (const tool of registeredTools) {
+    assert.equal(tool.parameters.type, 'object', `${tool.name} parameters must have root type: "object"`);
+    checkNode(tool.parameters, `${tool.name}.parameters`);
   }
 });

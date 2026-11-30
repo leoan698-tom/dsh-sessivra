@@ -9,7 +9,7 @@ export type DocRemoteApi = {
     | 'get'
     | 'create'
     | 'update'
-    | 'remove'
+    | 'deleteDoc'
     | 'manageTab'
     | 'addSuggestion'
     | 'decideSuggestion'
@@ -312,7 +312,7 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
     async removeDoc(docId: string) {
       patch({ saving: true, error: undefined });
       try {
-        await unwrap(api.remove(docId));
+        await unwrap(api.deleteDoc(docId));
         const remaining = state.docs.filter(d => d.id !== docId);
         const nextId = remaining[0]?.id;
         patch({

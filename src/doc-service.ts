@@ -87,7 +87,7 @@ export class SessivraDocsRemote extends TypertRemoteService {
     });
   }
 
-  @Remote remove(docId: string) {
+  @Remote deleteDoc(docId: string) {
     this.owner();
     return this.docs.remove(docId);
   }

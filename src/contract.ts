@@ -57,11 +57,11 @@ const endpoints = [
 ];
 export const descriptors: InvocationDescriptor[] = [
   ...[
-    { method: 'list', parameters: [parameter('query', docListQuery.optional())] },
+    { method: 'list', parameters: [parameter('query', docListQuery)] },
     { method: 'get', parameters: [parameter('docId', z.string().min(1).max(160))] },
     { method: 'create', parameters: [parameter('input', docCreateInput)] },
     { method: 'update', parameters: [parameter('input', docUpdateInput)] },
-    { method: 'remove', parameters: [parameter('docId', z.string().min(1).max(160))] },
+    { method: 'deleteDoc', parameters: [parameter('docId', z.string().min(1).max(160))] },
     { method: 'manageTab', parameters: [parameter('input', docManageTabInput)] },
     { method: 'addSuggestion', parameters: [parameter('input', docAddSuggestionInput)] },
     { method: 'decideSuggestion', parameters: [parameter('input', docDecideSuggestionInput)] },
