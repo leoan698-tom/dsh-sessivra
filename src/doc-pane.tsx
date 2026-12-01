@@ -313,9 +313,18 @@ function HistoryCard({
           <span className="sessivra-doc-card-time">{formatTime(snapshot.createdAt)}</span>
         </span>
         <DocTooltip label={expanded ? '收起版本差异' : '对比此版本与当前版本'} side="left">
-          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--dsw-alias-label-secondary,#6b7280)' }}>
+          <button
+            id={`sessivra-history-diff-v${snapshot.revision}`}
+            type="button"
+            className="sessivra-doc-block-btn"
+            aria-label={`对比版本 v${snapshot.revision}`}
+            onClick={e => {
+              e.stopPropagation();
+              onToggle();
+            }}
+          >
             <DocIcons.diffCompare size={14} />
-          </span>
+          </button>
         </DocTooltip>
       </div>
       <div style={{ fontSize: 12, color: 'var(--dsw-alias-label-secondary,#4b5563)' }}>
@@ -1009,10 +1018,19 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 title="点击切换，双击重命名"
               >
                 <DocTooltip label="双击重命名或切换页签" side="bottom">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <button
+                    id={`sessivra-tab-select-${tab.id}`}
+                    type="button"
+                    className="sessivra-doc-tab-trigger"
+                    aria-label={`切换页签 ${tab.title}`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      store.selectTab(tab.id);
+                    }}
+                  >
                     {tabKind === 'sheet' ? <DocIcons.sheet size={13} /> : <DocIcons.doc size={13} />}
                     <span>{tab.title}</span>
-                  </span>
+                  </button>
                 </DocTooltip>
                 {(doc.tabs?.length ?? 0) > 1 && (
                   <DocTooltip label={`删除页签 ${tab.title}`} side="bottom">
@@ -1543,9 +1561,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   <button
                     id="sessivra-tab-comments"
                     type="button"
-                    role="tab"
-                    aria-selected={snap.rightPanel === 'comments'}
-                    aria-label="批注"
+                    aria-label="批注栏"
                     className="sessivra-doc-inspector-tab"
                     data-active={snap.rightPanel === 'comments'}
                     onClick={() => store.setRightPanel('comments')}
@@ -1558,9 +1574,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   <button
                     id="sessivra-tab-suggestions"
                     type="button"
-                    role="tab"
-                    aria-selected={snap.rightPanel === 'suggestions'}
-                    aria-label="修订"
+                    aria-label="修订栏"
                     className="sessivra-doc-inspector-tab"
                     data-active={snap.rightPanel === 'suggestions'}
                     onClick={() => store.setRightPanel('suggestions')}
@@ -1573,9 +1587,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   <button
                     id="sessivra-tab-history"
                     type="button"
-                    role="tab"
-                    aria-selected={snap.rightPanel === 'history'}
-                    aria-label="历史"
+                    aria-label="历史栏"
                     className="sessivra-doc-inspector-tab"
                     data-active={snap.rightPanel === 'history'}
                     onClick={() => store.setRightPanel('history')}

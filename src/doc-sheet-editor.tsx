@@ -449,10 +449,19 @@ export function DocSheetEditor({
                       }}
                     />
                   ) : (
-                    <>
+                    <button
+                      id={`sessivra-sheet-col-${colIndexToLetter(cIdx)}`}
+                      type="button"
+                      className="sessivra-sheet-col-btn"
+                      aria-label={`选中列 ${colIndexToLetter(cIdx)} ${col.title}`}
+                      onClick={e => {
+                        e.stopPropagation();
+                        selectSingle(cIdx, safeRow);
+                      }}
+                    >
                       <span className="sessivra-sheet-col-letter">{colIndexToLetter(cIdx)}</span>
                       <span>{col.title}</span>
-                    </>
+                    </button>
                   )}
                 </th>
               ))}

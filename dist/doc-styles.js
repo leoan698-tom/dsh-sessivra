@@ -49,6 +49,7 @@ export const docPaneStyles = `
 .sessivra-doc-tab{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
 .sessivra-doc-tab:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f2328)}
 .sessivra-doc-tab[data-active=true]{background:var(--dsw-alias-bg-layer-1,#fff);border-color:var(--dsw-alias-border-l2,#e5e7eb);color:var(--dsw-alias-label-primary,#1f2328);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sessivra-doc-tab-trigger{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer}
 .sessivra-doc-tab-close{border:0;background:transparent;color:inherit;opacity:.6;cursor:pointer;padding:0 2px;font-size:12px;line-height:1}
 .sessivra-doc-tab-close:hover{opacity:1}
 .sessivra-doc-inspector-tabs{display:flex;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-1,#fff);flex:none}
@@ -149,6 +150,7 @@ export const docPaneStyles = `
 .sessivra-sheet-corner,.sessivra-sheet-col-head,.sessivra-sheet-row-head{background:var(--dsw-alias-bg-layer-2,#f3f4f6);color:var(--dsw-alias-label-secondary,#4b5563);font-weight:600;border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);user-select:none}
 .sessivra-sheet-corner{width:38px;min-width:38px;text-align:center;position:sticky;top:0;left:0;z-index:3}
 .sessivra-sheet-col-head{position:sticky;top:0;z-index:2;padding:5px 8px;text-align:left;cursor:pointer}
+.sessivra-sheet-col-btn{display:inline-flex;align-items:center;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
 .sessivra-sheet-col-head[data-selected=true]{background:rgba(59,130,246,.12);color:var(--dsw-alias-label-primary,#1f2328)}
 .sessivra-sheet-col-letter{font-size:10px;font-weight:500;opacity:.65;margin-right:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .sessivra-sheet-row-head{width:38px;min-width:38px;text-align:center;position:sticky;left:0;z-index:1;padding:4px;font-size:11px;cursor:pointer}
