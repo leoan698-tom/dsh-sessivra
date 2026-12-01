@@ -31,6 +31,7 @@ export const docUpdateInput = z
     title: title.optional(),
     content: content.optional(),
     summary: z.string().max(300).optional(),
+    rowRemap: z.array(z.number().int().min(0).max(SHEET_MAX_ROWS)).max(SHEET_MAX_ROWS).optional(),
 })
     .strict();
 export const docAddCommentInput = z

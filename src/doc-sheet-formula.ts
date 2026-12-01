@@ -977,3 +977,136 @@ export function applySheetPatch(sheet: SheetData, patch: SheetPatch): SheetData 
     ...(sheet.frozenRows ? { frozenRows: sheet.frozenRows } : {}),
   };
 }
+
+export function isBlankSheetRow(sheet: SheetData, rowIndex: number): boolean {
+  const row = sheet.rows[rowIndex];
+  if (!row) return true;
+  return sheet.columns.every(col => (row.cells[col.id] ?? '').trim() === '');
+}
+
+const SUMMARY_LABEL_RE = /^(合计|总计|小计|汇总|均值|平均|total|subtotal|sum|average)($|[\s:：（(])/i;
+const SUMMARY_FORMULA_RE = /^=\s*(SUM|AVERAGE|AVG|COUNT|MIN|MAX)\s*\(\s*\$?[A-Za-z]{1,3}\$?\d+\s*:/i;
+
+export function isSummarySheetRow(sheet: SheetData, rowIndex: number): boolean {
+  const row = sheet.rows[rowIndex];
+  if (!row) return false;
+  const firstColId = sheet.columns[0]?.id ?? '';
+  const firstRaw = (row.cells[firstColId] ?? '').trim();
+  if (firstRaw && !firstRaw.startsWith('=') && SUMMARY_LABEL_RE.test(firstRaw)) {
+    return true;
+  }
+  if (!firstRaw) {
+    return sheet.columns.some(col => SUMMARY_FORMULA_RE.test((row.cells[col.id] ?? '').trim()));
+  }
+  return false;
+}
+
+export function remapFormulaRowRefs(raw: string, oldToNewRow: ReadonlyMap<number, number>): string {
+  if (!raw.trim().startsWith('=')) return raw;
+  return raw.replace(
+    /("(?:[^"]|"")*")|(\$?[A-Za-z]{1,3}\$?[1-9]\d*\s*:\s*\$?[A-Za-z]{1,3}\$?[1-9]\d*)|(\$?[A-Za-z]{1,3})(\$?)([1-9]\d*)(?![A-Za-z0-9_(])/g,
+    (
+      match,
+      quoted: string | undefined,
+      rangeRef: string | undefined,
+      colPart: string | undefined,
+      rowDollar: string | undefined,
+      rowDigits: string | undefined,
+    ) => {
+      if (quoted || rangeRef || !colPart || !rowDigits || rowDollar) return match;
+      const oldRow = Number.parseInt(rowDigits, 10) - 1;
+      const mapped = oldToNewRow.get(oldRow);
+      return mapped !== undefined ? `${colPart}${mapped + 1}` : match;
+    },
+  );
+}
+
+export function sortSheetRows(
+  sheet: SheetData,
+  colIndex: number,
+  dir: 'asc' | 'desc',
+): { sheet: SheetData; oldToNewRow: number[] } {
+  const rowCount = sheet.rows.length;
+  const identity = sheet.rows.map((_, i) => i);
+  if (rowCount < 2 || !sheet.columns[colIndex]) {
+    return { sheet, oldToNewRow: identity };
+  }
+
+  const evaluated = evaluateSheet(sheet);
+  const newOrder: number[] = [];
+
+  const sortSegment = (segment: number[]) => {
+    if (segment.length <= 1) {
+      newOrder.push(...segment);
+      return;
+    }
+    const dataIndices: number[] = [];
+    const blankIndices: number[] = [];
+    for (const rIdx of segment) {
+      if (isBlankSheetRow(sheet, rIdx)) blankIndices.push(rIdx);
+      else dataIndices.push(rIdx);
+    }
+
+    dataIndices.sort((a, b) => {
+      const aCell = evaluated.get(colIndex, a);
+      const bCell = evaluated.get(colIndex, b);
+      const aEmpty = aCell.raw.trim() === '' && aCell.display === '';
+      const bEmpty = bCell.raw.trim() === '' && bCell.display === '';
+      if (aEmpty && bEmpty) return a - b;
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+
+      const aNum = typeof aCell.value === 'number' && Number.isFinite(aCell.value);
+      const bNum = typeof bCell.value === 'number' && Number.isFinite(bCell.value);
+      let cmp = 0;
+      if (aNum && bNum) {
+        cmp = (aCell.value as number) - (bCell.value as number);
+      } else if (aNum !== bNum) {
+        cmp = aNum ? -1 : 1;
+      } else {
+        cmp = String(aCell.display).localeCompare(String(bCell.display), 'zh-CN', { numeric: true });
+      }
+      if (cmp !== 0) return dir === 'asc' ? cmp : -cmp;
+      return a - b;
+    });
+
+    newOrder.push(...dataIndices, ...blankIndices);
+  };
+
+  let segment: number[] = [];
+  for (let r = 0; r < rowCount; r++) {
+    if (isSummarySheetRow(sheet, r)) {
+      if (segment.length > 0) {
+        sortSegment(segment);
+        segment = [];
+      }
+      newOrder.push(r);
+    } else {
+      segment.push(r);
+    }
+  }
+  if (segment.length > 0) sortSegment(segment);
+
+  const oldToNewRow = new Array<number>(rowCount);
+  newOrder.forEach((oldIdx, newIdx) => {
+    oldToNewRow[oldIdx] = newIdx;
+  });
+  const rowMap = new Map<number, number>(oldToNewRow.map((newIdx, oldIdx) => [oldIdx, newIdx]));
+
+  const remappedRows: SheetRow[] = newOrder.map(oldIdx => {
+    const src = sheet.rows[oldIdx];
+    const cells: Record<string, string> = {};
+    for (const [k, v] of Object.entries(src.cells)) {
+      cells[k] = remapFormulaRowRefs(v, rowMap);
+    }
+    return { id: src.id, cells };
+  });
+
+  return {
+    sheet: {
+      ...sheet,
+      rows: remappedRows,
+    },
+    oldToNewRow,
+  };
+}

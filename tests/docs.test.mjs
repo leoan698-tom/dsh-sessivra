@@ -18,6 +18,7 @@ import {
 import { renderMermaidSvg } from '../dist/doc-diagram.js';
 import { createDocStore } from '../dist/doc-store.js';
 import { DocPane } from '../dist/doc-pane.js';
+import { dismissAllDocTooltips } from '../dist/doc-icons.js';
 import {
   applySheetPatch,
   createDefaultSheet,
@@ -29,6 +30,7 @@ import {
   serializeSheetContent,
   sheetToCsv,
   sheetToMarkdownTable,
+  sortSheetRows,
 } from '../dist/doc-sheet-formula.js';
 
 test('markdown block parser round-trips headings, tables, checklists, quotes and code', () => {
@@ -1044,6 +1046,310 @@ test('DocPane renders interactive Sheet UI, computed formulas, cell comments, mi
     });
     assert.equal(container.querySelector('[data-sessivra-sheet-editor="true"]'), null);
     assert.match(container.textContent ?? '', /测算口径/);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    store.dispose();
+    Object.assign(globalThis, previous);
+    dom.window.close();
+  }
+});
+
+test('sortSheetRows pins summary/blank rows, remaps row formulas, and preserves comment anchors + tab scoping', async () => {
+  // 1. Sort keeps summary row pinned & blank rows at bottom in both directions
+  const sheet = {
+    version: 1,
+    columns: [
+      { id: 'c1', title: '项目' },
+      { id: 'c2', title: '数量', align: 'right', format: 'number' },
+      { id: 'c3', title: '单价', align: 'right', format: 'currency' },
+      { id: 'c4', title: '小计', align: 'right', format: 'currency' },
+      { id: 'c5', title: '列 E' },
+    ],
+    rows: [
+      { id: 'r1', cells: { c1: '模块 A', c2: '5', c3: '150', c4: '=B1*C1' } },
+      { id: 'r2', cells: { c1: '模块 B', c2: '3', c3: '200', c4: '=B2*C2' } },
+      { id: 'r3', cells: { c1: '合计', c2: '=SUM(B1:B2)', c4: '=SUM(D1:D2)' } },
+      { id: 'r4', cells: {} },
+    ],
+  };
+
+  const asc = sortSheetRows(sheet, 1, 'asc');
+  assert.deepEqual(
+    asc.sheet.rows.map(r => r.cells.c1 ?? ''),
+    ['模块 B', '模块 A', '合计', ''],
+  );
+  assert.equal(asc.sheet.rows[0].cells.c4, '=B1*C1');
+  assert.equal(asc.sheet.rows[1].cells.c4, '=B2*C2');
+  assert.equal(asc.sheet.rows[2].cells.c2, '=SUM(B1:B2)');
+  assert.equal(asc.sheet.rows[2].cells.c4, '=SUM(D1:D2)');
+  assert.deepEqual(asc.oldToNewRow, [1, 0, 2, 3]);
+  const evAsc = evaluateSheet(asc.sheet);
+  assert.equal(evAsc.get(3, 0).display, '¥600.00');
+  assert.equal(evAsc.get(3, 1).display, '¥750.00');
+  assert.equal(evAsc.get(3, 2).display, '¥1,350.00');
+
+  const desc = sortSheetRows(asc.sheet, 1, 'desc');
+  assert.deepEqual(
+    desc.sheet.rows.map(r => r.cells.c1 ?? ''),
+    ['模块 A', '模块 B', '合计', ''],
+  );
+
+  // 2. Server manageTab backfills legacy comments without tabId onto first tab, and update remaps cell anchors on sort
+  const env = await host();
+  try {
+    const { agent } = await env.create('sess-tab-scope', env.root);
+    const docsRpc = (method, args = {}) =>
+      env.ctx.typertGateway.invoke({ namespace: 'sessivraDocs', method, args, peer: env.peer });
+
+    const created = await docsRpc('create', {
+      input: {
+        sessionId: agent.id,
+        title: '带批注旧文档',
+        kind: 'doc',
+        content: '# 方案\n\n正文内容',
+      },
+    });
+    const commented = await docsRpc('addComment', {
+      input: { docId: created.id, quote: '方案', body: '旧正文批注（无 tabId）', sendToAi: false },
+    });
+    assert.equal(commented.comment.tabId, undefined);
+
+    const addedTab = await docsRpc('manageTab', {
+      input: {
+        docId: created.id,
+        action: 'add',
+        title: '测算表',
+        kind: 'sheet',
+        content: serializeSheetContent(sheet),
+      },
+    });
+    const primaryTabId = addedTab.doc.tabs[0].id;
+    const sheetTabId = addedTab.tabId;
+    assert.equal(addedTab.doc.comments[0].tabId, primaryTabId, 'manageTab backfilled tabId onto legacy comment');
+
+    const sheetCommentRes = await docsRpc('addComment', {
+      input: {
+        docId: created.id,
+        tabId: sheetTabId,
+        quote: 'B1 (数量): 5',
+        anchor: { type: 'cell', ref: 'B1' },
+        body: '模块 A 数量确认',
+        sendToAi: false,
+      },
+    });
+    const updatedAfterSort = await docsRpc('update', {
+      input: {
+        docId: created.id,
+        expectedRevision: sheetCommentRes.doc.revision,
+        tabId: sheetTabId,
+        content: serializeSheetContent(asc.sheet),
+        rowRemap: asc.oldToNewRow,
+        summary: '按列 B 升序排序',
+      },
+    });
+    const movedCellComment = updatedAfterSort.comments.find(c => c.id === sheetCommentRes.comment.id);
+    assert.equal(movedCellComment?.anchor?.ref, 'B2');
+    assert.equal(movedCellComment?.quote, 'B2 (数量): 5');
+  } finally {
+    await env.close();
+  }
+});
+
+test('DocPane scopes legacy comments out of secondary sheet tabs, targets adjacent col in =IF, and dismisses tooltips cleanly', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', {
+    url: 'http://localhost/',
+  });
+  const keys = ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Event', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const starterSheet = {
+    version: 1,
+    columns: [
+      { id: 'c1', title: '项目' },
+      { id: 'c2', title: '数量', format: 'number' },
+      { id: 'c3', title: '单价', format: 'currency' },
+      { id: 'c4', title: '小计', format: 'currency' },
+      { id: 'c5', title: '列 E' },
+    ],
+    rows: [
+      { id: 'r1', cells: { c1: '模块 A', c2: '5', c3: '150', c4: '=B1*C1' } },
+      { id: 'r2', cells: { c1: '模块 B', c2: '3', c3: '200', c4: '=B2*C2' } },
+      { id: 'r3', cells: { c1: '合计', c2: '=SUM(B1:B2)', c4: '=SUM(D1:D2)' } },
+    ],
+  };
+
+  const docObj = {
+    id: 'doc-mixed-isolation',
+    sessionId: 'sess-iso',
+    workspace: null,
+    title: '混排隔离文档',
+    kind: 'doc',
+    content: '# 正文',
+    tabs: [
+      { id: 'tab-doc-1', title: '正文', kind: 'doc', content: '# 正文' },
+      { id: 'tab-sheet-2', title: '成本表', kind: 'sheet', content: serializeSheetContent(starterSheet) },
+    ],
+    revision: 1,
+    createdBy: 'assistant',
+    lastEditedBy: 'assistant',
+    createdAt: 1000,
+    updatedAt: 1000,
+    comments: [
+      {
+        id: 'cmt-legacy-doc',
+        quote: '正文标题',
+        occurrence: 0,
+        author: 'user',
+        body: '遗留无 tabId 的正文批注',
+        createdAt: 1000,
+        updatedAt: 1000,
+        status: 'open',
+        replies: [],
+      },
+      {
+        id: 'cmt-sheet-cell',
+        tabId: 'tab-sheet-2',
+        quote: 'B1 (数量): 5',
+        occurrence: 0,
+        anchor: { type: 'cell', ref: 'B1' },
+        author: 'user',
+        body: '成本表单元格批注',
+        createdAt: 1001,
+        updatedAt: 1001,
+        status: 'open',
+        replies: [],
+      },
+    ],
+    suggestions: [],
+    history: [],
+  };
+
+  const api = {
+    async list() {
+      return {
+        ok: true,
+        value: {
+          docs: [
+            {
+              id: docObj.id,
+              sessionId: docObj.sessionId,
+              workspace: null,
+              title: docObj.title,
+              kind: 'doc',
+              revision: docObj.revision,
+              createdBy: 'assistant',
+              lastEditedBy: 'assistant',
+              createdAt: docObj.createdAt,
+              updatedAt: docObj.updatedAt,
+              openComments: 2,
+              pendingForAi: 0,
+              pendingSuggestions: 0,
+              tabCount: 2,
+            },
+          ],
+        },
+      };
+    },
+    async get() {
+      return { ok: true, value: structuredClone(docObj) };
+    },
+    async create() { return { ok: false, error: { message: 'unused' } }; },
+    async update({ content, tabId }) {
+      docObj.revision += 1;
+      if (content !== undefined && tabId) {
+        const target = docObj.tabs.find(t => t.id === tabId);
+        if (target) target.content = content;
+      }
+      return { ok: true, value: structuredClone(docObj) };
+    },
+    async patchSheet() { return { ok: false, error: { message: 'unused' } }; },
+    async deleteDoc() { return { ok: false, error: { message: 'unused' } }; },
+    async manageTab() { return { ok: false, error: { message: 'unused' } }; },
+    async addSuggestion() { return { ok: false, error: { message: 'unused' } }; },
+    async decideSuggestion() { return { ok: false, error: { message: 'unused' } }; },
+    async restoreVersion() { return { ok: false, error: { message: 'unused' } }; },
+    async addComment() { return { ok: false, error: { message: 'unused' } }; },
+    async replyComment() { return { ok: false, error: { message: 'unused' } }; },
+    async setCommentStatus() { return { ok: false, error: { message: 'unused' } }; },
+    async deleteComment() { return { ok: false, error: { message: 'unused' } }; },
+    async listWorkspaceFiles() { return { ok: true, value: { workspace: null, files: [] } }; },
+    async importWorkspaceFile() { return { ok: false, error: { message: 'unused' } }; },
+    async saveWorkspaceFile() { return { ok: false, error: { message: 'unused' } }; },
+  };
+
+  const store = createDocStore(api, { pollMs: 0 });
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('app'));
+  const StubMenu = ({ anchor }) => React.createElement(React.Fragment, null, anchor);
+
+  try {
+    await act(async () => {
+      store.setSession('sess-iso');
+      await store.refresh('sess-iso', { autoOpen: false });
+      store.setOpen(true);
+      root.render(
+        React.createElement(DocPane, {
+          store,
+          Menu: StubMenu,
+          style: { width: '900px', height: '700px' },
+          sendToSession: async () => true,
+        }),
+      );
+    });
+    await new Promise(resolve => setTimeout(resolve, 40));
+    const container = dom.window.document.getElementById('app');
+
+    // Programmatic focus does NOT open DocTooltip bubble
+    const switcher = container.querySelector('#sessivra-doc-switcher');
+    assert.ok(switcher);
+    await act(async () => {
+      switcher.dispatchEvent(new dom.window.FocusEvent('focus', { bubbles: true }));
+    });
+    await new Promise(resolve => setTimeout(resolve, 140));
+    assert.equal(dom.window.document.body.querySelector('[data-sessivra-tooltip="true"]'), null, 'non-keyboard focus does not leave sticky tooltip');
+
+    // Hover opens tooltip and dismissAllDocTooltips clears it immediately
+    await act(async () => {
+      switcher.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true }));
+    });
+    await new Promise(resolve => setTimeout(resolve, 140));
+    assert.ok(dom.window.document.body.querySelector('[data-sessivra-tooltip="true"]'));
+    await act(async () => {
+      dismissAllDocTooltips();
+    });
+    assert.equal(dom.window.document.body.querySelector('[data-sessivra-tooltip="true"]'), null);
+
+    // Switch to sheet tab: legacy doc comment is NOT shown, only cmt-sheet-cell is shown
+    const sheetTabBtn = container.querySelector('#sessivra-tab-select-tab-sheet-2');
+    await act(async () => {
+      sheetTabBtn.click();
+    });
+    assert.doesNotMatch(container.textContent ?? '', /遗留无 tabId 的正文批注/);
+    assert.match(container.textContent ?? '', /成本表单元格批注/);
+
+    // Select Column E and click IF helper: inserts =IF(D1>0,"是","否") -> evaluates to 是
+    const colEBtn = container.querySelector('#sessivra-sheet-col-E');
+    assert.ok(colEBtn);
+    await act(async () => {
+      colEBtn.click();
+    });
+    const ifBtn = container.querySelector('#sessivra-sheet-fn-if');
+    await act(async () => {
+      ifBtn.click();
+    });
+    assert.equal(container.querySelector('#sessivra-sheet-fx-input')?.value, '=IF(D1>0,"是","否")');
+    assert.equal(container.querySelector('[data-cell-ref="E1"]')?.textContent, '是');
   } finally {
     await act(async () => {
       root.unmount();

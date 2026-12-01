@@ -155,6 +155,7 @@ let SessivraDocsRemote = (() => {
                 title: input.title,
                 content: input.content,
                 summary: input.summary,
+                rowRemap: input.rowRemap,
             });
         }
         patchSheet(raw) {

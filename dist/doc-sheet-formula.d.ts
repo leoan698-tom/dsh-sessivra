@@ -118,3 +118,10 @@ export declare function sheetToCsv(sheet: SheetData, evaluated?: EvaluatedSheet)
 export declare function sheetToMarkdownTable(sheet: SheetData, evaluated?: EvaluatedSheet): string;
 export declare function evaluateSheet(sheet: SheetData): EvaluatedSheet;
 export declare function applySheetPatch(sheet: SheetData, patch: SheetPatch): SheetData;
+export declare function isBlankSheetRow(sheet: SheetData, rowIndex: number): boolean;
+export declare function isSummarySheetRow(sheet: SheetData, rowIndex: number): boolean;
+export declare function remapFormulaRowRefs(raw: string, oldToNewRow: ReadonlyMap<number, number>): string;
+export declare function sortSheetRows(sheet: SheetData, colIndex: number, dir: 'asc' | 'desc'): {
+    sheet: SheetData;
+    oldToNewRow: number[];
+};

@@ -26,6 +26,8 @@ import {
   applySheetPatch,
   createStarterSheet,
   evaluateSheet,
+  formatCellRef,
+  parseCellRef,
   parseCsvToSheet,
   parseSheetContent,
   serializeSheetContent,
@@ -283,9 +285,10 @@ export class DocsService {
       const effectiveKind: DocKind = tabs?.[0]?.kind ?? rootKind;
       const ts = this.now();
       const id = `doc-${randomUUID().slice(0, 12)}`;
+      const defaultTabId = tabs?.[0]?.id;
       const comments: DocComment[] = (input.comments ?? []).slice(0, DOC_MAX_COMMENTS).map(entry => ({
         id: `cmt-${randomUUID().slice(0, 10)}`,
-        ...(entry.tabId ? { tabId: entry.tabId } : {}),
+        ...(entry.tabId ? { tabId: entry.tabId } : defaultTabId ? { tabId: defaultTabId } : {}),
         quote: entry.quote.slice(0, DOC_QUOTE_MAX),
         occurrence: Math.max(0, entry.occurrence ?? 0),
         ...(entry.anchor ? { anchor: entry.anchor } : {}),
@@ -330,6 +333,7 @@ export class DocsService {
     content?: string;
     edits?: DocTextEdit[];
     summary?: string;
+    rowRemap?: number[];
   }): Promise<DocRecord> {
     return this.serialize(async () => {
       const next = this.state();
@@ -354,7 +358,34 @@ export class DocsService {
         nextContent = applyTextEdits(currentContent, input.edits);
       }
 
-      const changed = title !== existing.title || nextContent !== currentContent;
+      let commentRemapped = false;
+      if (input.rowRemap?.length) {
+        const primaryTabId = doc.tabs?.[0]?.id;
+        const targetTabId = doc.tabs?.length ? (input.tabId ?? primaryTabId) : undefined;
+        doc.comments = doc.comments.map(comment => {
+          if (targetTabId && (comment.tabId ?? primaryTabId) !== targetTabId) return comment;
+          const ref = comment.anchor?.ref;
+          if (!ref) return comment;
+          const coord = parseCellRef(ref);
+          if (!coord) return comment;
+          const newRow = input.rowRemap![coord.row];
+          if (newRow === undefined || newRow === coord.row) return comment;
+          const oldRef = formatCellRef(coord.col, coord.row);
+          const newRef = formatCellRef(coord.col, newRow);
+          commentRemapped = true;
+          const nextQuote =
+            comment.quote.startsWith(`${oldRef} `) || comment.quote.startsWith(`${oldRef}:`)
+              ? `${newRef}${comment.quote.slice(oldRef.length)}`
+              : comment.quote;
+          return {
+            ...comment,
+            quote: nextQuote,
+            anchor: { ...comment.anchor!, ref: newRef },
+          };
+        });
+      }
+
+      const changed = title !== existing.title || nextContent !== currentContent || commentRemapped;
       const history = changed ? pushHistory(existing, input.summary ?? (input.author === 'assistant' ? 'AI 更新文档' : '编辑文档')) : existing.history ?? [];
 
       const ts = this.now();
@@ -438,14 +469,19 @@ export class DocsService {
       const doc = cloneDoc(existing);
       if (!doc.tabs?.length) {
         const rootKind = doc.kind ?? 'doc';
+        const firstTabId = `tab-${randomUUID().slice(0, 8)}`;
         doc.tabs = [
           {
-            id: `tab-${randomUUID().slice(0, 8)}`,
+            id: firstTabId,
             title: rootKind === 'sheet' ? '表格 1' : '正文',
             ...(rootKind !== 'doc' ? { kind: rootKind } : {}),
             content: doc.content,
           },
         ];
+        doc.comments = doc.comments.map(c => (c.tabId ? c : { ...c, tabId: firstTabId }));
+        if (doc.suggestions?.length) {
+          doc.suggestions = doc.suggestions.map(s => (s.tabId ? s : { ...s, tabId: firstTabId }));
+        }
       }
       const history = pushHistory(existing, `页签操作：${input.action}`);
       let activeTabId: string | undefined;

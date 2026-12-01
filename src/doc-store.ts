@@ -317,7 +317,7 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
         return undefined;
       }
     },
-    async saveDoc(updates: { title?: string; content?: string; tabId?: string; summary?: string }) {
+    async saveDoc(updates: { title?: string; content?: string; tabId?: string; summary?: string; rowRemap?: number[] }) {
       const current = state.activeDoc;
       if (!current) return undefined;
       patch({ saving: true, error: undefined });
@@ -330,6 +330,7 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
             ...(updates.title !== undefined ? { title: updates.title } : {}),
             ...(updates.content !== undefined ? { content: updates.content } : {}),
             ...(updates.summary ? { summary: updates.summary } : {}),
+            ...(updates.rowRemap?.length ? { rowRemap: updates.rowRemap } : {}),
           }),
         );
         patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });

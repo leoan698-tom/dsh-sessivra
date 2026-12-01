@@ -76,6 +76,7 @@ export declare class DocsService {
         content?: string;
         edits?: DocTextEdit[];
         summary?: string;
+        rowRemap?: number[];
     }): Promise<DocRecord>;
     patchSheet(input: {
         docId: string;

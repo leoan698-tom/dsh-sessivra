@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DocIcons, DocTooltip } from './doc-icons.js';
-import { SHEET_MAX_COLS, SHEET_MAX_ROWS, cellInAnchor, colIndexToLetter, evaluateSheet, formatCellRef, parseSheetContent, serializeSheetContent, } from './doc-sheet-formula.js';
+import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip, focusIfWindowActive } from './doc-icons.js';
+import { SHEET_MAX_COLS, SHEET_MAX_ROWS, cellInAnchor, colIndexToLetter, evaluateSheet, formatCellRef, parseSheetContent, serializeSheetContent, sortSheetRows, } from './doc-sheet-formula.js';
 export const SHEET_AI_PRESETS = [
     {
         id: 'formulas',
@@ -82,8 +82,8 @@ export function DocSheetEditor({ content, readOnly = false, comments, onSelectCo
         const ref = formatCellRef(col, row);
         return openComments.find(c => cellInAnchor(col, row, c.anchor?.ref) || c.quote.startsWith(`${ref}:`) || c.quote.startsWith(`${ref} `));
     };
-    const commitSheet = (next) => {
-        onChangeContent(serializeSheetContent(next));
+    const commitSheet = (next, meta) => {
+        onChangeContent(serializeSheetContent(next), meta);
     };
     const updateCellRaw = (col, row, value) => {
         if (readOnly || !sheet.columns[col] || !sheet.rows[row])
@@ -208,20 +208,13 @@ export function DocSheetEditor({ content, readOnly = false, comments, onSelectCo
     const sortByActiveColumn = (dir) => {
         if (readOnly || sheet.rows.length < 2)
             return;
-        const indexed = sheet.rows.map((row, idx) => ({ row, evalCell: evaluated.get(safeCol, idx) }));
-        indexed.sort((a, b) => {
-            const av = a.evalCell.value;
-            const bv = b.evalCell.value;
-            let cmp = 0;
-            if (typeof av === 'number' && typeof bv === 'number') {
-                cmp = av - bv;
-            }
-            else {
-                cmp = String(a.evalCell.display).localeCompare(String(b.evalCell.display), 'zh-CN');
-            }
-            return dir === 'asc' ? cmp : -cmp;
+        const { sheet: sorted, oldToNewRow } = sortSheetRows(sheet, safeCol, dir);
+        const nextRow = oldToNewRow[safeRow] ?? safeRow;
+        selectSingle(safeCol, nextRow);
+        commitSheet(sorted, {
+            rowRemap: oldToNewRow,
+            summary: `按列 ${colIndexToLetter(safeCol)} ${dir === 'asc' ? '升序' : '降序'}排序`,
         });
-        commitSheet({ ...sheet, rows: indexed.map(item => item.row) });
     };
     const buildQuoteSummary = () => {
         if (sheet.rows.length === 0)
@@ -237,11 +230,43 @@ export function DocSheetEditor({ content, readOnly = false, comments, onSelectCo
         if (readOnly || sheet.rows.length === 0)
             return;
         const colLetter = colIndexToLetter(safeCol);
-        const snippet = fn === 'IF'
-            ? `=IF(${colLetter}1>0,"是","否")`
-            : safeRow > 0
-                ? `=${fn}(${colLetter}1:${colLetter}${safeRow})`
-                : `=${fn}(${colLetter}1:${colLetter}${sheet.rows.length})`;
+        let snippet = '';
+        if (fn === 'IF') {
+            let refCol = -1;
+            for (let c = safeCol - 1; c >= 0; c--) {
+                if (typeof evaluated.get(c, safeRow).value === 'number') {
+                    refCol = c;
+                    break;
+                }
+            }
+            if (refCol === -1) {
+                for (let c = safeCol + 1; c < sheet.columns.length; c++) {
+                    if (typeof evaluated.get(c, safeRow).value === 'number') {
+                        refCol = c;
+                        break;
+                    }
+                }
+            }
+            if (refCol === -1) {
+                for (let c = safeCol - 1; c >= 0; c--) {
+                    if (typeof evaluated.get(c, 0).value === 'number') {
+                        refCol = c;
+                        break;
+                    }
+                }
+            }
+            if (refCol === -1) {
+                refCol = safeCol > 0 ? safeCol - 1 : 0;
+            }
+            const refCell = formatCellRef(refCol, safeRow);
+            snippet = `=IF(${refCell}>0,"是","否")`;
+        }
+        else {
+            snippet =
+                safeRow > 0
+                    ? `=${fn}(${colLetter}1:${colLetter}${safeRow})`
+                    : `=${fn}(${colLetter}1:${colLetter}${sheet.rows.length})`;
+        }
         setFormulaDraft(snippet);
         updateCellRaw(safeCol, safeRow, snippet);
     };
@@ -283,17 +308,17 @@ export function DocSheetEditor({ content, readOnly = false, comments, onSelectCo
                             if (e.key === 'Enter') {
                                 e.preventDefault();
                                 updateCellRaw(safeCol, safeRow, formulaDraft);
-                                wrapRef.current?.focus();
+                                focusIfWindowActive(wrapRef.current);
                             }
                             else if (e.key === 'Escape') {
                                 setFormulaDraft(activeRaw);
                             }
-                        } }), !readOnly && (_jsxs("div", { className: "sessivra-sheet-col-controls", children: [_jsx(DocTooltip, { label: "\u63D2\u5165 SUM \u6C42\u548C\u516C\u5F0F", side: "top", children: _jsx("button", { id: "sessivra-sheet-fn-sum", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 SUM \u6C42\u548C\u516C\u5F0F", onClick: () => insertFormulaHelper('SUM'), children: _jsx(DocIcons.sigmaSum, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u63D2\u5165 AVERAGE \u5747\u503C\u516C\u5F0F", side: "top", children: _jsx("button", { id: "sessivra-sheet-fn-avg", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 AVERAGE \u5747\u503C\u516C\u5F0F", onClick: () => insertFormulaHelper('AVERAGE'), children: _jsx(DocIcons.avgBar, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u63D2\u5165 IF \u6761\u4EF6\u516C\u5F0F", side: "top", children: _jsx("button", { id: "sessivra-sheet-fn-if", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 IF \u6761\u4EF6\u516C\u5F0F", onClick: () => insertFormulaHelper('IF'), children: _jsx(DocIcons.branchIf, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u5F53\u524D\u5217\u6570\u503C\u683C\u5F0F", side: "top", children: _jsxs("select", { id: "sessivra-sheet-col-format", className: "sessivra-sheet-select", "aria-label": "\u5F53\u524D\u5217\u683C\u5F0F", value: activeColObj?.format ?? 'text', onChange: e => mutateColumn(safeCol, { format: e.target.value }), children: [_jsx("option", { value: "text", children: "\u5E38\u89C4/\u6587\u672C" }), _jsx("option", { value: "number", children: "\u6570\u503C" }), _jsx("option", { value: "currency", children: "\u91D1\u989D \u00A5" }), _jsx("option", { value: "percent", children: "\u767E\u5206\u6BD4 %" })] }) }), _jsx(DocTooltip, { label: "\u5F53\u524D\u5217\u5BF9\u9F50\u65B9\u5F0F", side: "top", children: _jsxs("select", { id: "sessivra-sheet-col-align", className: "sessivra-sheet-select", "aria-label": "\u5F53\u524D\u5217\u5BF9\u9F50", value: activeColObj?.align ?? 'left', onChange: e => mutateColumn(safeCol, { align: e.target.value }), children: [_jsx("option", { value: "left", children: "\u5DE6\u5BF9\u9F50" }), _jsx("option", { value: "center", children: "\u5C45\u4E2D" }), _jsx("option", { value: "right", children: "\u53F3\u5BF9\u9F50" })] }) }), _jsx(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u5347\u5E8F\u6392\u5E8F", side: "top", children: _jsx("button", { id: "sessivra-sheet-sort-asc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u5347\u5E8F", onClick: () => sortByActiveColumn('asc'), children: _jsx(DocIcons.sortAsc, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u964D\u5E8F\u6392\u5E8F", side: "top", children: _jsx("button", { id: "sessivra-sheet-sort-desc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u964D\u5E8F", onClick: () => sortByActiveColumn('desc'), children: _jsx(DocIcons.sortDesc, { size: 14 }) }) })] }))] }), _jsx("div", { ref: wrapRef, className: "sessivra-sheet-grid-wrap", tabIndex: 0, children: _jsxs("table", { className: "sessivra-sheet-grid", role: "grid", "aria-label": "\u534F\u4F5C\u8868\u683C\u7F51\u683C", children: [_jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { className: "sessivra-sheet-corner", "aria-label": "\u884C\u53F7", children: "#" }), sheet.columns.map((col, cIdx) => (_jsx("th", { className: "sessivra-sheet-col-head", "data-selected": cIdx >= range.startCol && cIdx <= range.endCol, style: col.width ? { width: col.width, minWidth: col.width } : { minWidth: 112 }, onClick: () => selectSingle(cIdx, safeRow), onDoubleClick: () => {
+                        } }), !readOnly && (_jsxs("div", { className: "sessivra-sheet-col-controls", children: [_jsx(DocTooltip, { label: "\u63D2\u5165 SUM \u6C42\u548C\u516C\u5F0F", side: "top", children: _jsx("button", { id: "sessivra-sheet-fn-sum", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 SUM \u6C42\u548C\u516C\u5F0F", onClick: () => insertFormulaHelper('SUM'), children: _jsx(DocIcons.sigmaSum, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u63D2\u5165 AVERAGE \u5747\u503C\u516C\u5F0F", side: "top", children: _jsx("button", { id: "sessivra-sheet-fn-avg", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 AVERAGE \u5747\u503C\u516C\u5F0F", onClick: () => insertFormulaHelper('AVERAGE'), children: _jsx(DocIcons.avgBar, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u63D2\u5165 IF \u6761\u4EF6\u516C\u5F0F", side: "top", children: _jsx("button", { id: "sessivra-sheet-fn-if", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 IF \u6761\u4EF6\u516C\u5F0F", onClick: () => insertFormulaHelper('IF'), children: _jsx(DocIcons.branchIf, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u5F53\u524D\u5217\u6570\u503C\u683C\u5F0F", side: "top", children: _jsxs("select", { id: "sessivra-sheet-col-format", className: "sessivra-sheet-select", "aria-label": "\u5F53\u524D\u5217\u683C\u5F0F", value: activeColObj?.format ?? 'text', onChange: e => mutateColumn(safeCol, { format: e.target.value }), children: [_jsx("option", { value: "text", children: "\u5E38\u89C4/\u6587\u672C" }), _jsx("option", { value: "number", children: "\u6570\u503C" }), _jsx("option", { value: "currency", children: "\u91D1\u989D \u00A5" }), _jsx("option", { value: "percent", children: "\u767E\u5206\u6BD4 %" })] }) }), _jsx(DocTooltip, { label: "\u5F53\u524D\u5217\u5BF9\u9F50\u65B9\u5F0F", side: "top", children: _jsxs("select", { id: "sessivra-sheet-col-align", className: "sessivra-sheet-select", "aria-label": "\u5F53\u524D\u5217\u5BF9\u9F50", value: activeColObj?.align ?? 'left', onChange: e => mutateColumn(safeCol, { align: e.target.value }), children: [_jsx("option", { value: "left", children: "\u5DE6\u5BF9\u9F50" }), _jsx("option", { value: "center", children: "\u5C45\u4E2D" }), _jsx("option", { value: "right", children: "\u53F3\u5BF9\u9F50" })] }) }), _jsx(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u5347\u5E8F\u6392\u5E8F", side: "top", children: _jsx("button", { id: "sessivra-sheet-sort-asc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u5347\u5E8F", onClick: () => sortByActiveColumn('asc'), children: _jsx(DocIcons.sortAsc, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u964D\u5E8F\u6392\u5E8F", side: "top", children: _jsx("button", { id: "sessivra-sheet-sort-desc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u964D\u5E8F", onClick: () => sortByActiveColumn('desc'), children: _jsx(DocIcons.sortDesc, { size: 14 }) }) })] }))] }), _jsx("div", { ref: wrapRef, className: "sessivra-sheet-grid-wrap", tabIndex: 0, children: _jsxs("table", { className: "sessivra-sheet-grid", role: "grid", "aria-label": "\u534F\u4F5C\u8868\u683C\u7F51\u683C", children: [_jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { className: "sessivra-sheet-corner", "aria-label": "\u884C\u53F7", children: "#" }), sheet.columns.map((col, cIdx) => (_jsx("th", { className: "sessivra-sheet-col-head", "data-selected": cIdx >= range.startCol && cIdx <= range.endCol, style: col.width ? { width: col.width, minWidth: col.width } : { minWidth: 112 }, onClick: () => selectSingle(cIdx, 0), onDoubleClick: () => {
                                             if (readOnly)
                                                 return;
                                             setRenamingColId(col.id);
                                             setColDraft(col.title);
-                                        }, title: "\u70B9\u51FB\u9009\u4E2D\u5217\uFF0C\u53CC\u51FB\u91CD\u547D\u540D\u5217\u6807\u9898", children: renamingColId === col.id ? (_jsx("input", { className: "sessivra-doc-edit-input", style: { height: 22, padding: '1px 4px', fontSize: 12 }, autoFocus: true, "aria-label": `重命名列 ${colIndexToLetter(cIdx)}`, value: colDraft, onChange: e => setColDraft(e.target.value), onBlur: () => {
+                                        }, title: "\u70B9\u51FB\u9009\u4E2D\u5217\uFF0C\u53CC\u51FB\u91CD\u547D\u540D\u5217\u6807\u9898", children: renamingColId === col.id ? (_jsx("input", { className: "sessivra-doc-edit-input", style: { height: 22, padding: '1px 4px', fontSize: 12 }, autoFocus: canStealDomFocus(), "aria-label": `重命名列 ${colIndexToLetter(cIdx)}`, value: colDraft, onChange: e => setColDraft(e.target.value), onBlur: () => {
                                                 setRenamingColId(null);
                                                 mutateColumn(cIdx, { title: colDraft });
                                             }, onKeyDown: e => {
@@ -306,7 +331,7 @@ export function DocSheetEditor({ content, readOnly = false, comments, onSelectCo
                                                 }
                                             } })) : (_jsxs("button", { id: `sessivra-sheet-col-${colIndexToLetter(cIdx)}`, type: "button", className: "sessivra-sheet-col-btn", "aria-label": `选中列 ${colIndexToLetter(cIdx)} ${col.title}`, onClick: e => {
                                                 e.stopPropagation();
-                                                selectSingle(cIdx, safeRow);
+                                                selectSingle(cIdx, 0);
                                             }, children: [_jsx("span", { className: "sessivra-sheet-col-letter", children: colIndexToLetter(cIdx) }), _jsx("span", { children: col.title })] })) }, col.id)))] }) }), _jsx("tbody", { children: sheet.rows.length === 0 ? (_jsx("tr", { children: _jsx("td", { colSpan: sheet.columns.length + 1, style: { padding: 18, textAlign: 'center', color: 'var(--dsw-alias-label-secondary,#6b7280)' }, children: "\u6682\u65E0\u6570\u636E\u884C\uFF0C\u70B9\u51FB\u4E0B\u65B9\u300C+ \u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u586B\u5199\u3002" }) })) : (sheet.rows.map((row, rIdx) => (_jsxs("tr", { children: [_jsx("th", { className: "sessivra-sheet-row-head", "data-selected": rIdx >= range.startRow && rIdx <= range.endRow, onClick: () => selectSingle(safeCol, rIdx), children: rIdx + 1 }), sheet.columns.map((col, cIdx) => {
                                         const cellRef = formatCellRef(cIdx, rIdx);
                                         const isEditing = editingCell?.col === cIdx && editingCell?.row === rIdx;
@@ -329,31 +354,34 @@ export function DocSheetEditor({ content, readOnly = false, comments, onSelectCo
                                                 }
                                                 if (matchingComment)
                                                     onSelectComment(matchingComment.id);
-                                                wrapRef.current?.focus();
+                                                focusIfWindowActive(wrapRef.current);
                                             }, onDoubleClick: () => startCellEdit(cIdx, rIdx), title: evalCell.isFormula
                                                 ? `${cellRef}: ${evalCell.raw} → ${evalCell.display}`
-                                                : `${cellRef}: ${evalCell.display}`, children: isEditing ? (_jsx("input", { className: "sessivra-sheet-cell-input", "aria-label": `编辑单元格 ${cellRef}`, autoFocus: true, value: cellDraft, onChange: e => {
+                                                : `${cellRef}: ${evalCell.display}`, children: isEditing ? (_jsx("input", { className: "sessivra-sheet-cell-input", "aria-label": `编辑单元格 ${cellRef}`, autoFocus: canStealDomFocus(), value: cellDraft, onChange: e => {
                                                     setCellDraft(e.target.value);
                                                     setFormulaDraft(e.target.value);
                                                 }, onBlur: () => finishCellEdit(), onKeyDown: e => {
                                                     if (e.key === 'Enter') {
                                                         e.preventDefault();
                                                         finishCellEdit('down');
-                                                        wrapRef.current?.focus();
+                                                        focusIfWindowActive(wrapRef.current);
                                                     }
                                                     else if (e.key === 'Tab') {
                                                         e.preventDefault();
                                                         finishCellEdit('right');
-                                                        wrapRef.current?.focus();
+                                                        focusIfWindowActive(wrapRef.current);
                                                     }
                                                     else if (e.key === 'Escape') {
                                                         e.preventDefault();
                                                         setEditingCell(null);
                                                         setFormulaDraft(activeRaw);
-                                                        wrapRef.current?.focus();
+                                                        focusIfWindowActive(wrapRef.current);
                                                     }
                                                 } })) : (_jsx("div", { className: "sessivra-sheet-cell-view", "data-align": col.align ?? 'left', "data-error": Boolean(evalCell.error), children: evalCell.display })) }, col.id));
-                                    })] }, row.id)))) })] }) }), _jsxs("div", { className: "sessivra-sheet-actions", children: [_jsx("div", { className: "sessivra-sheet-actions-group", children: !readOnly && (_jsxs(_Fragment, { children: [_jsx(DocTooltip, { label: "\u6DFB\u52A0\u884C", side: "top", children: _jsx("button", { id: "sessivra-sheet-add-row", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6DFB\u52A0\u884C", onClick: addRow, children: _jsx(DocIcons.addRow, { size: 15 }) }) }), _jsx(DocTooltip, { label: "\u6DFB\u52A0\u5217", side: "top", children: _jsx("button", { id: "sessivra-sheet-add-col", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6DFB\u52A0\u5217", onClick: addColumn, children: _jsx(DocIcons.addCol, { size: 15 }) }) }), _jsx(DocTooltip, { label: "\u5220\u9664\u5F53\u524D\u884C", side: "top", children: _jsx("button", { id: "sessivra-sheet-del-row", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5220\u9664\u5F53\u524D\u884C", disabled: sheet.rows.length === 0, onClick: deleteActiveRow, children: _jsx(DocIcons.delRow, { size: 15 }) }) }), _jsx(DocTooltip, { label: "\u5220\u9664\u5F53\u524D\u5217", side: "top", children: _jsx("button", { id: "sessivra-sheet-del-col", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5220\u9664\u5F53\u524D\u5217", disabled: sheet.columns.length <= 1, onClick: deleteActiveColumn, children: _jsx(DocIcons.delCol, { size: 15 }) }) })] })) }), _jsxs("div", { className: "sessivra-sheet-actions-group", "data-sessivra-sheet-ai": "true", children: [_jsx(DocTooltip, { label: `批注单元格 ${selectionRef}`, side: "top", children: _jsxs("button", { id: "sessivra-sheet-comment-cell", type: "button", className: "sessivra-doc-icon-pill", "aria-label": `批注单元格 (${selectionRef})`, onClick: () => onRequestComment(selectionRef, buildQuoteSummary()), children: [_jsx(DocIcons.comment, { size: 14 }), _jsx("span", { className: "sessivra-sheet-btn-ref", children: selectionRef })] }) }), _jsxs("div", { style: { position: 'relative' }, children: [_jsx(DocTooltip, { label: "AI \u8868\u683C\u52A9\u624B\uFF08\u516C\u5F0F\u3001\u6E05\u6D17\u3001\u6C47\u603B\uFF09", side: "top", disabled: aiMenuOpen, children: _jsxs("button", { id: "sessivra-sheet-ai-assistant", type: "button", className: "sessivra-doc-icon-pill", "data-sessivra-sheet-ai-btn": "true", "aria-label": "AI \u8868\u683C\u52A9\u624B", "aria-haspopup": "menu", "aria-expanded": aiMenuOpen, onClick: () => setAiMenuOpen(prev => !prev), children: [_jsx(DocIcons.magicPen, { size: 14 }), _jsx(DocIcons.chevronDown, { size: 11 })] }) }), aiMenuOpen && (_jsxs("div", { className: "sessivra-doc-ai-menu", style: { left: 'auto', right: 0, top: 'auto', bottom: 32 }, role: "menu", children: [SHEET_AI_PRESETS.map(preset => (_jsx("button", { type: "button", role: "menuitem", className: "sessivra-doc-ai-menu-item", onClick: () => {
+                                    })] }, row.id)))) })] }) }), _jsxs("div", { className: "sessivra-sheet-actions", children: [_jsx("div", { className: "sessivra-sheet-actions-group", children: !readOnly && (_jsxs(_Fragment, { children: [_jsx(DocTooltip, { label: "\u6DFB\u52A0\u884C", side: "top", children: _jsx("button", { id: "sessivra-sheet-add-row", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6DFB\u52A0\u884C", onClick: addRow, children: _jsx(DocIcons.addRow, { size: 15 }) }) }), _jsx(DocTooltip, { label: "\u6DFB\u52A0\u5217", side: "top", children: _jsx("button", { id: "sessivra-sheet-add-col", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6DFB\u52A0\u5217", onClick: addColumn, children: _jsx(DocIcons.addCol, { size: 15 }) }) }), _jsx(DocTooltip, { label: "\u5220\u9664\u5F53\u524D\u884C", side: "top", children: _jsx("button", { id: "sessivra-sheet-del-row", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5220\u9664\u5F53\u524D\u884C", disabled: sheet.rows.length === 0, onClick: deleteActiveRow, children: _jsx(DocIcons.delRow, { size: 15 }) }) }), _jsx(DocTooltip, { label: "\u5220\u9664\u5F53\u524D\u5217", side: "top", children: _jsx("button", { id: "sessivra-sheet-del-col", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5220\u9664\u5F53\u524D\u5217", disabled: sheet.columns.length <= 1, onClick: deleteActiveColumn, children: _jsx(DocIcons.delCol, { size: 15 }) }) })] })) }), _jsxs("div", { className: "sessivra-sheet-actions-group", "data-sessivra-sheet-ai": "true", children: [_jsx(DocTooltip, { label: `批注单元格 ${selectionRef}`, side: "top", children: _jsxs("button", { id: "sessivra-sheet-comment-cell", type: "button", className: "sessivra-doc-icon-pill", "aria-label": `批注单元格 (${selectionRef})`, onClick: () => onRequestComment(selectionRef, buildQuoteSummary()), children: [_jsx(DocIcons.comment, { size: 14 }), _jsx("span", { className: "sessivra-sheet-btn-ref", children: selectionRef })] }) }), _jsxs("div", { style: { position: 'relative' }, children: [_jsx(DocTooltip, { label: "AI \u8868\u683C\u52A9\u624B\uFF08\u516C\u5F0F\u3001\u6E05\u6D17\u3001\u6C47\u603B\uFF09", side: "top", disabled: aiMenuOpen, children: _jsxs("button", { id: "sessivra-sheet-ai-assistant", type: "button", className: "sessivra-doc-icon-pill", "data-sessivra-sheet-ai-btn": "true", "aria-label": "AI \u8868\u683C\u52A9\u624B", "aria-haspopup": "menu", "aria-expanded": aiMenuOpen, onClick: () => {
+                                                dismissAllDocTooltips();
+                                                setAiMenuOpen(prev => !prev);
+                                            }, children: [_jsx(DocIcons.magicPen, { size: 14 }), _jsx(DocIcons.chevronDown, { size: 11 })] }) }), aiMenuOpen && (_jsxs("div", { className: "sessivra-doc-ai-menu", style: { left: 'auto', right: 0, top: 'auto', bottom: 32 }, role: "menu", children: [SHEET_AI_PRESETS.map(preset => (_jsx("button", { type: "button", role: "menuitem", className: "sessivra-doc-ai-menu-item", onClick: () => {
                                                     setAiMenuOpen(false);
                                                     onRequestAskAi(selectionRef, buildQuoteSummary(), preset.instruction);
                                                 }, children: _jsx("span", { children: preset.label }) }, preset.id))), _jsx("div", { className: "sessivra-doc-ai-menu-sep", role: "separator" }), _jsx("button", { type: "button", role: "menuitem", className: "sessivra-doc-ai-menu-item", onClick: () => {

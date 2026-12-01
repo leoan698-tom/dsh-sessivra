@@ -8,7 +8,7 @@ import {
   type DocBlock,
 } from './doc-markdown.js';
 import { renderMermaidSvg } from './doc-diagram.js';
-import { DocIcons, DocTooltip } from './doc-icons.js';
+import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip } from './doc-icons.js';
 import type { DocEditorMode } from './doc-store.js';
 
 export interface QuickRewritePreset {
@@ -407,6 +407,7 @@ export function RichDocEditor({
                   aria-expanded={aiMenuIndex === index}
                   onClick={event => {
                     event.stopPropagation();
+                    dismissAllDocTooltips();
                     setAiMenuIndex(prev => (prev === index ? null : index));
                   }}
                 >
@@ -531,7 +532,7 @@ export function RichDocEditor({
               {isEditing ? (
                 <input
                   className={`sessivra-doc-edit-input ${cls}`}
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
                   onBlur={() => finishEditBlock(index, block)}
@@ -562,7 +563,7 @@ export function RichDocEditor({
               {isEditing ? (
                 <textarea
                   className="sessivra-doc-edit-input"
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   rows={Math.max(2, draft.split('\n').length)}
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
@@ -593,7 +594,7 @@ export function RichDocEditor({
               {isEditing ? (
                 <textarea
                   className="sessivra-doc-edit-input"
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   rows={Math.max(2, draft.split('\n').length)}
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
@@ -624,7 +625,7 @@ export function RichDocEditor({
                 <textarea
                   className="sessivra-doc-edit-input"
                   style={{ fontFamily: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', fontSize: 12.5 }}
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   rows={Math.max(4, draft.split('\n').length)}
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
@@ -705,7 +706,7 @@ export function RichDocEditor({
               {isEditing ? (
                 <textarea
                   className="sessivra-doc-edit-input"
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   rows={Math.max(2, draft.split('\n').length)}
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
@@ -758,7 +759,7 @@ export function RichDocEditor({
                           {active ? (
                             <input
                               className="sessivra-doc-edit-input"
-                              autoFocus
+                              autoFocus={canStealDomFocus()}
                               value={draft}
                               onChange={e => setDraft(e.target.value)}
                               onBlur={() => finishEditCell(index, -1, colIdx)}
@@ -781,12 +782,17 @@ export function RichDocEditor({
                       {block.headers.map((_, colIdx) => {
                         const cell = row[colIdx] ?? '';
                         const active = editingCell?.block === index && editingCell.row === rowIdx && editingCell.col === colIdx;
+                        const isEmptyCell = !active && !cell.trim();
                         return (
-                          <td key={colIdx} onClick={() => startEditCell(index, rowIdx, colIdx, cell)}>
+                          <td
+                            key={colIdx}
+                            data-empty={isEmptyCell || undefined}
+                            onClick={() => startEditCell(index, rowIdx, colIdx, cell)}
+                          >
                             {active ? (
                               <textarea
                                 className="sessivra-doc-edit-input"
-                                autoFocus
+                                autoFocus={canStealDomFocus()}
                                 rows={Math.max(2, Math.ceil(draft.length / 24))}
                                 value={draft}
                                 onChange={e => setDraft(e.target.value)}
@@ -796,6 +802,8 @@ export function RichDocEditor({
                                   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') finishEditCell(index, rowIdx, colIdx);
                                 }}
                               />
+                            ) : isEmptyCell ? (
+                              <span className="sessivra-doc-cell-spacer" aria-hidden="true" />
                             ) : (
                               renderInlineMarkdown(cell, comments, selectedCommentId, onSelectComment)
                             )}

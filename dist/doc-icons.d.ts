@@ -6,6 +6,9 @@ export interface DocTooltipProps {
     disabled?: boolean;
     children: React.ReactElement<Record<string, unknown>>;
 }
+export declare function canStealDomFocus(): boolean;
+export declare function focusIfWindowActive(el: HTMLElement | null | undefined): void;
+export declare function dismissAllDocTooltips(): void;
 export declare function DocTooltip({ label, side, delayMs, disabled, children, }: DocTooltipProps): React.ReactElement<Record<string, unknown>, string | React.JSXElementConstructor<any>>;
 export interface IconProps {
     size?: number;

@@ -11,7 +11,10 @@ export interface DocSheetEditorProps {
     readOnly?: boolean;
     comments: readonly DocComment[];
     onSelectComment(commentId: string): void;
-    onChangeContent(nextContent: string): void;
+    onChangeContent(nextContent: string, meta?: {
+        rowRemap?: number[];
+        summary?: string;
+    }): void;
     onRequestComment(anchorRef: string, quoteSummary: string): void;
     onRequestAskAi(anchorRef: string, quoteSummary: string, instruction?: string): void;
 }

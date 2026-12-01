@@ -7,8 +7,10 @@ export const docPaneStyles = `
 .sessivra-doc-switcher{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
 .sessivra-doc-switcher:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
 .sessivra-doc-switcher-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sessivra-doc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 9px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.sessivra-doc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
 .sessivra-doc-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+.sessivra-doc-btn-primary{background:var(--dsw-focus-ring-color,#2563eb);border-color:var(--dsw-focus-ring-color,#2563eb);color:#fff;font-weight:600}
+.sessivra-doc-btn-primary:hover:not(:disabled){background:#1d4ed8;border-color:#1d4ed8}
 .sessivra-doc-btn:disabled,.sessivra-doc-icon-btn:disabled,.sessivra-doc-icon-pill:disabled{opacity:.4;cursor:not-allowed}
 .sessivra-doc-btn[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.12));border-color:var(--dsw-focus-ring-color,#3b82f6)}
 .sessivra-doc-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);cursor:pointer;position:relative;flex:none}
@@ -91,6 +93,9 @@ export const docPaneStyles = `
 .sessivra-doc-table-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px}
 .sessivra-doc-table{width:100%;border-collapse:collapse;font-size:13px}
 .sessivra-doc-table th,.sessivra-doc-table td{border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);padding:8px 10px;text-align:left;vertical-align:top;min-width:88px}
+.sessivra-doc-table td{height:36px}
+.sessivra-doc-cell-spacer{display:inline-block;min-height:20px;width:100%;vertical-align:middle}
+.sessivra-doc-block[data-editable=true] .sessivra-doc-table td[data-empty=true]:hover .sessivra-doc-cell-spacer::after{content:'点击填写';color:var(--dsw-alias-label-secondary,#9ca3af);font-size:11.5px;opacity:.75}
 .sessivra-doc-table th:last-child,.sessivra-doc-table td:last-child{border-right:0}
 .sessivra-doc-table tr:last-child td{border-bottom:0}
 .sessivra-doc-table th{background:var(--dsw-alias-bg-layer-2,#f8fafc);font-weight:600}

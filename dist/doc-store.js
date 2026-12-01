@@ -277,6 +277,7 @@ export function createDocStore(api, options) {
                     ...(updates.title !== undefined ? { title: updates.title } : {}),
                     ...(updates.content !== undefined ? { content: updates.content } : {}),
                     ...(updates.summary ? { summary: updates.summary } : {}),
+                    ...(updates.rowRemap?.length ? { rowRemap: updates.rowRemap } : {}),
                 }));
                 patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });
                 if (state.sessionId)

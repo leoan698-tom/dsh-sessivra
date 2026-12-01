@@ -29,6 +29,7 @@ export declare const docUpdateInput: z.ZodObject<{
     title: z.ZodOptional<z.ZodString>;
     content: z.ZodOptional<z.ZodString>;
     summary: z.ZodOptional<z.ZodString>;
+    rowRemap: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
 }, z.core.$strict>;
 export declare const docAddCommentInput: z.ZodObject<{
     docId: z.ZodString;

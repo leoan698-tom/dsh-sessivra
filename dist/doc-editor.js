@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import React, { useEffect, useMemo, useState } from 'react';
 import { isSafeImageSrc, parseMarkdownBlocks, serializeMarkdownBlocks, splitHighlightSegments, } from './doc-markdown.js';
 import { renderMermaidSvg } from './doc-diagram.js';
-import { DocIcons, DocTooltip } from './doc-icons.js';
+import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip } from './doc-icons.js';
 export const QUICK_REWRITE_PRESETS = [
     { id: 'shorter', label: '更精简', instruction: '请精简这段内容，去掉冗余表述并保留核心要点，直接用 doc_update 替换原段落。' },
     { id: 'grammar', label: '修正拼写与语法', instruction: '请修正这段内容中的错别字、语法与标点问题，保持原意不变，直接用 doc_update 替换原段落。' },
@@ -268,6 +268,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
                                         }, children: _jsx(DocIcons.close, { size: 14 }) }) })] }))] }, sug.id))) })) : null;
             const aiGutter = block.type !== 'hr' && textForAi && (onQuickRewrite || onCustomAskBlock) ? (_jsxs("div", { className: "sessivra-doc-ai-gutter", "data-sessivra-ai-gutter": "true", contentEditable: false, children: [_jsx(DocTooltip, { label: "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5", side: "right", disabled: aiMenuIndex === index, children: _jsx("button", { id: `sessivra-ai-handle-${index}`, type: "button", className: "sessivra-doc-ai-handle", "aria-label": "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5", "aria-haspopup": "menu", "aria-expanded": aiMenuIndex === index, onClick: event => {
                                 event.stopPropagation();
+                                dismissAllDocTooltips();
                                 setAiMenuIndex(prev => (prev === index ? null : index));
                             }, children: _jsx(DocIcons.magicPen, { size: 14 }) }) }), aiMenuIndex === index && (_jsxs("div", { className: "sessivra-doc-ai-menu", role: "menu", "aria-label": "AI \u5FEB\u6377\u6539\u5199\u83DC\u5355", children: [QUICK_REWRITE_PRESETS.map(preset => (_jsx("button", { type: "button", role: "menuitem", className: "sessivra-doc-ai-menu-item", onClick: event => {
                                     event.stopPropagation();
@@ -287,7 +288,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
             }
             if (block.type === 'heading') {
                 const cls = `sessivra-doc-h${block.level}`;
-                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("input", { className: `sessivra-doc-edit-input ${cls}`, autoFocus: true, value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
+                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("input", { className: `sessivra-doc-edit-input ${cls}`, autoFocus: canStealDomFocus(), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
                                 if (e.key === 'Enter') {
                                     e.preventDefault();
                                     finishEditBlock(index, block);
@@ -298,7 +299,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
                             } })) : (_jsx("div", { className: cls, onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) })), inlineSuggestions] }, index));
             }
             if (block.type === 'paragraph') {
-                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: true, rows: Math.max(2, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
+                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: canStealDomFocus(), rows: Math.max(2, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
                                 if (e.key === 'Escape')
                                     setEditingIndex(null);
                                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -308,7 +309,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
                             } })) : (_jsx("p", { className: "sessivra-doc-p", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) })), inlineSuggestions] }, index));
             }
             if (block.type === 'blockquote') {
-                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: true, rows: Math.max(2, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
+                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: canStealDomFocus(), rows: Math.max(2, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
                                 if (e.key === 'Escape')
                                     setEditingIndex(null);
                             } })) : (_jsx("blockquote", { className: "sessivra-doc-quote", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) })), inlineSuggestions] }, index));
@@ -317,7 +318,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
                 const isMermaid = block.language.toLowerCase() === 'mermaid';
                 const diagram = isMermaid ? renderMermaidSvg(block.code) : null;
                 const showSource = Boolean(sourceCodeBlocks[index]);
-                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", style: { fontFamily: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', fontSize: 12.5 }, autoFocus: true, rows: Math.max(4, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
+                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", style: { fontFamily: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', fontSize: 12.5 }, autoFocus: canStealDomFocus(), rows: Math.max(4, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
                                 if (e.key === 'Escape')
                                     setEditingIndex(null);
                             } })) : diagram && !showSource ? (_jsxs("div", { className: "sessivra-doc-diagram", "data-sessivra-diagram": "mermaid", children: [_jsxs("div", { className: "sessivra-doc-diagram-head", children: [_jsx("span", { children: diagram.kind === 'sequence' ? '时序图预览' : '流程图预览' }), _jsxs("span", { style: { display: 'inline-flex', gap: 4 }, children: [_jsx(DocTooltip, { label: "\u67E5\u770B Mermaid \u6E90\u7801", side: "top", children: _jsx("button", { id: `sessivra-diagram-src-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u67E5\u770B\u6E90\u7801", onClick: () => setSourceCodeBlocks(prev => ({ ...prev, [index]: true })), children: _jsx(DocIcons.codeEye, { size: 13 }) }) }), editable && (_jsx(DocTooltip, { label: "\u7F16\u8F91 Mermaid \u56FE\u8868", side: "top", children: _jsx("button", { id: `sessivra-diagram-edit-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u7F16\u8F91\u56FE\u8868", onClick: () => startEditBlock(index, block.code), children: _jsx(DocIcons.edit, { size: 13 }) }) }))] })] }), _jsx("div", { className: "sessivra-doc-diagram-canvas", dangerouslySetInnerHTML: { __html: diagram.svg } })] })) : (_jsxs("div", { children: [diagram && (_jsx("div", { style: { display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }, children: _jsx(DocTooltip, { label: "\u8FD4\u56DE\u56FE\u5F62\u9884\u89C8", side: "top", children: _jsx("button", { id: `sessivra-diagram-preview-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u9884\u89C8\u56FE\u5F62", onClick: () => setSourceCodeBlocks(prev => ({ ...prev, [index]: false })), children: _jsx(DocIcons.flowchart, { size: 13 }) }) }) })), _jsx("pre", { className: "sessivra-doc-code", onClick: () => startEditBlock(index, block.code), children: _jsx("code", { children: block.code }) })] }))] }, index));
@@ -328,7 +329,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
                     .map(item => (item.checked !== undefined ? `[${item.checked ? 'x' : ' '}] ${item.text}` : item.text))
                     .join('\n');
                 const Tag = block.ordered ? 'ol' : 'ul';
-                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: true, rows: Math.max(2, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
+                return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, isEditing ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: canStealDomFocus(), rows: Math.max(2, draft.split('\n').length), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditBlock(index, block), onKeyDown: e => {
                                 if (e.key === 'Escape')
                                     setEditingIndex(null);
                             } })) : (_jsx(Tag, { className: "sessivra-doc-list", "data-checklist": isChecklist, children: block.items.map((item, itemIdx) => (_jsx("li", { onClick: () => startEditBlock(index, listText), children: item.checked !== undefined ? (_jsxs("span", { className: "sessivra-doc-check-row", children: [_jsx("input", { type: "checkbox", checked: item.checked, onClick: e => e.stopPropagation(), onChange: () => toggleChecklistItem(index, itemIdx) }), _jsx("span", { style: { textDecoration: item.checked ? 'line-through' : 'none', opacity: item.checked ? 0.65 : 1 }, children: renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment) })] })) : (renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment)) }, itemIdx))) })), inlineSuggestions] }, index));
@@ -336,7 +337,7 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
             // Table block
             return (_jsxs("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [aiGutter, toolbar, _jsxs("div", { className: "sessivra-doc-table-wrap", children: [_jsxs("table", { className: "sessivra-doc-table", children: [_jsx("thead", { children: _jsx("tr", { children: block.headers.map((header, colIdx) => {
                                                 const active = editingCell?.block === index && editingCell.row === -1 && editingCell.col === colIdx;
-                                                return (_jsx("th", { onClick: () => startEditCell(index, -1, colIdx, header), children: active ? (_jsx("input", { className: "sessivra-doc-edit-input", autoFocus: true, value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditCell(index, -1, colIdx), onKeyDown: e => {
+                                                return (_jsx("th", { onClick: () => startEditCell(index, -1, colIdx, header), children: active ? (_jsx("input", { className: "sessivra-doc-edit-input", autoFocus: canStealDomFocus(), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditCell(index, -1, colIdx), onKeyDown: e => {
                                                             if (e.key === 'Enter')
                                                                 finishEditCell(index, -1, colIdx);
                                                             if (e.key === 'Escape')
@@ -345,12 +346,13 @@ export function RichDocEditor({ content, mode, comments, suggestions = [], selec
                                             }) }) }), _jsx("tbody", { children: block.rows.map((row, rowIdx) => (_jsx("tr", { children: block.headers.map((_, colIdx) => {
                                                 const cell = row[colIdx] ?? '';
                                                 const active = editingCell?.block === index && editingCell.row === rowIdx && editingCell.col === colIdx;
-                                                return (_jsx("td", { onClick: () => startEditCell(index, rowIdx, colIdx, cell), children: active ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: true, rows: Math.max(2, Math.ceil(draft.length / 24)), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditCell(index, rowIdx, colIdx), onKeyDown: e => {
+                                                const isEmptyCell = !active && !cell.trim();
+                                                return (_jsx("td", { "data-empty": isEmptyCell || undefined, onClick: () => startEditCell(index, rowIdx, colIdx, cell), children: active ? (_jsx("textarea", { className: "sessivra-doc-edit-input", autoFocus: canStealDomFocus(), rows: Math.max(2, Math.ceil(draft.length / 24)), value: draft, onChange: e => setDraft(e.target.value), onBlur: () => finishEditCell(index, rowIdx, colIdx), onKeyDown: e => {
                                                             if (e.key === 'Escape')
                                                                 setEditingCell(null);
                                                             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter')
                                                                 finishEditCell(index, rowIdx, colIdx);
-                                                        } })) : (renderInlineMarkdown(cell, comments, selectedCommentId, onSelectComment)) }, colIdx));
+                                                        } })) : isEmptyCell ? (_jsx("span", { className: "sessivra-doc-cell-spacer", "aria-hidden": "true" })) : (renderInlineMarkdown(cell, comments, selectedCommentId, onSelectComment)) }, colIdx));
                                             }) }, rowIdx))) })] }), editable && (_jsxs("div", { className: "sessivra-doc-table-controls", children: [_jsx(DocTooltip, { label: "\u63D2\u5165\u4E00\u884C", side: "top", children: _jsx("button", { id: `sessivra-tbl-add-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u884C", onClick: () => mutateTable(index, 'addRow'), children: _jsx(DocIcons.addRow, { size: 13 }) }) }), _jsx(DocTooltip, { label: "\u63D2\u5165\u4E00\u5217", side: "top", children: _jsx("button", { id: `sessivra-tbl-add-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u5217", onClick: () => mutateTable(index, 'addCol'), children: _jsx(DocIcons.addCol, { size: 13 }) }) }), block.rows.length > 1 && (_jsx(DocTooltip, { label: "\u5220\u9664\u672B\u884C", side: "top", children: _jsx("button", { id: `sessivra-tbl-del-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u884C", onClick: () => mutateTable(index, 'delRow'), children: _jsx(DocIcons.delRow, { size: 13 }) }) })), block.headers.length > 1 && (_jsx(DocTooltip, { label: "\u5220\u9664\u672B\u5217", side: "top", children: _jsx("button", { id: `sessivra-tbl-del-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u5217", onClick: () => mutateTable(index, 'delCol'), children: _jsx(DocIcons.delCol, { size: 13 }) }) }))] }))] }), inlineSuggestions] }, index));
         }) }));
 }

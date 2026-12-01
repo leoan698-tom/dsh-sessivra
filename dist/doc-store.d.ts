@@ -198,6 +198,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
         content?: string;
         tabId?: string;
         summary?: string;
+        rowRemap?: number[];
     }): Promise<{
         id: string;
         sessionId: string;

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { DocIcons, DocTooltip } from './doc-icons.js';
+import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip, focusIfWindowActive } from './doc-icons.js';
 import type { DocComment } from './doc-schema.js';
 import {
   SHEET_MAX_COLS,
@@ -10,6 +10,7 @@ import {
   formatCellRef,
   parseSheetContent,
   serializeSheetContent,
+  sortSheetRows,
   type SheetCellAlign,
   type SheetCellFormat,
   type SheetData,
@@ -49,7 +50,7 @@ export interface DocSheetEditorProps {
   readOnly?: boolean;
   comments: readonly DocComment[];
   onSelectComment(commentId: string): void;
-  onChangeContent(nextContent: string): void;
+  onChangeContent(nextContent: string, meta?: { rowRemap?: number[]; summary?: string }): void;
   onRequestComment(anchorRef: string, quoteSummary: string): void;
   onRequestAskAi(anchorRef: string, quoteSummary: string, instruction?: string): void;
 }
@@ -130,8 +131,8 @@ export function DocSheetEditor({
     );
   };
 
-  const commitSheet = (next: SheetData) => {
-    onChangeContent(serializeSheetContent(next));
+  const commitSheet = (next: SheetData, meta?: { rowRemap?: number[]; summary?: string }) => {
+    onChangeContent(serializeSheetContent(next), meta);
   };
 
   const updateCellRaw = (col: number, row: number, value: string) => {
@@ -249,19 +250,13 @@ export function DocSheetEditor({
 
   const sortByActiveColumn = (dir: 'asc' | 'desc') => {
     if (readOnly || sheet.rows.length < 2) return;
-    const indexed = sheet.rows.map((row, idx) => ({ row, evalCell: evaluated.get(safeCol, idx) }));
-    indexed.sort((a, b) => {
-      const av = a.evalCell.value;
-      const bv = b.evalCell.value;
-      let cmp = 0;
-      if (typeof av === 'number' && typeof bv === 'number') {
-        cmp = av - bv;
-      } else {
-        cmp = String(a.evalCell.display).localeCompare(String(b.evalCell.display), 'zh-CN');
-      }
-      return dir === 'asc' ? cmp : -cmp;
+    const { sheet: sorted, oldToNewRow } = sortSheetRows(sheet, safeCol, dir);
+    const nextRow = oldToNewRow[safeRow] ?? safeRow;
+    selectSingle(safeCol, nextRow);
+    commitSheet(sorted, {
+      rowRemap: oldToNewRow,
+      summary: `按列 ${colIndexToLetter(safeCol)} ${dir === 'asc' ? '升序' : '降序'}排序`,
     });
-    commitSheet({ ...sheet, rows: indexed.map(item => item.row) });
   };
 
   const buildQuoteSummary = (): string => {
@@ -277,12 +272,42 @@ export function DocSheetEditor({
   const insertFormulaHelper = (fn: 'SUM' | 'AVERAGE' | 'IF') => {
     if (readOnly || sheet.rows.length === 0) return;
     const colLetter = colIndexToLetter(safeCol);
-    const snippet =
-      fn === 'IF'
-        ? `=IF(${colLetter}1>0,"是","否")`
-        : safeRow > 0
+    let snippet = '';
+    if (fn === 'IF') {
+      let refCol = -1;
+      for (let c = safeCol - 1; c >= 0; c--) {
+        if (typeof evaluated.get(c, safeRow).value === 'number') {
+          refCol = c;
+          break;
+        }
+      }
+      if (refCol === -1) {
+        for (let c = safeCol + 1; c < sheet.columns.length; c++) {
+          if (typeof evaluated.get(c, safeRow).value === 'number') {
+            refCol = c;
+            break;
+          }
+        }
+      }
+      if (refCol === -1) {
+        for (let c = safeCol - 1; c >= 0; c--) {
+          if (typeof evaluated.get(c, 0).value === 'number') {
+            refCol = c;
+            break;
+          }
+        }
+      }
+      if (refCol === -1) {
+        refCol = safeCol > 0 ? safeCol - 1 : 0;
+      }
+      const refCell = formatCellRef(refCol, safeRow);
+      snippet = `=IF(${refCell}>0,"是","否")`;
+    } else {
+      snippet =
+        safeRow > 0
           ? `=${fn}(${colLetter}1:${colLetter}${safeRow})`
           : `=${fn}(${colLetter}1:${colLetter}${sheet.rows.length})`;
+    }
     setFormulaDraft(snippet);
     updateCellRaw(safeCol, safeRow, snippet);
   };
@@ -341,7 +366,7 @@ export function DocSheetEditor({
             if (e.key === 'Enter') {
               e.preventDefault();
               updateCellRaw(safeCol, safeRow, formulaDraft);
-              wrapRef.current?.focus();
+              focusIfWindowActive(wrapRef.current);
             } else if (e.key === 'Escape') {
               setFormulaDraft(activeRaw);
             }
@@ -419,7 +444,7 @@ export function DocSheetEditor({
                   className="sessivra-sheet-col-head"
                   data-selected={cIdx >= range.startCol && cIdx <= range.endCol}
                   style={col.width ? { width: col.width, minWidth: col.width } : { minWidth: 112 }}
-                  onClick={() => selectSingle(cIdx, safeRow)}
+                  onClick={() => selectSingle(cIdx, 0)}
                   onDoubleClick={() => {
                     if (readOnly) return;
                     setRenamingColId(col.id);
@@ -431,7 +456,7 @@ export function DocSheetEditor({
                     <input
                       className="sessivra-doc-edit-input"
                       style={{ height: 22, padding: '1px 4px', fontSize: 12 }}
-                      autoFocus
+                      autoFocus={canStealDomFocus()}
                       aria-label={`重命名列 ${colIndexToLetter(cIdx)}`}
                       value={colDraft}
                       onChange={e => setColDraft(e.target.value)}
@@ -456,7 +481,7 @@ export function DocSheetEditor({
                       aria-label={`选中列 ${colIndexToLetter(cIdx)} ${col.title}`}
                       onClick={e => {
                         e.stopPropagation();
-                        selectSingle(cIdx, safeRow);
+                        selectSingle(cIdx, 0);
                       }}
                     >
                       <span className="sessivra-sheet-col-letter">{colIndexToLetter(cIdx)}</span>
@@ -514,7 +539,7 @@ export function DocSheetEditor({
                             selectSingle(cIdx, rIdx);
                           }
                           if (matchingComment) onSelectComment(matchingComment.id);
-                          wrapRef.current?.focus();
+                          focusIfWindowActive(wrapRef.current);
                         }}
                         onDoubleClick={() => startCellEdit(cIdx, rIdx)}
                         title={
@@ -527,7 +552,7 @@ export function DocSheetEditor({
                           <input
                             className="sessivra-sheet-cell-input"
                             aria-label={`编辑单元格 ${cellRef}`}
-                            autoFocus
+                            autoFocus={canStealDomFocus()}
                             value={cellDraft}
                             onChange={e => {
                               setCellDraft(e.target.value);
@@ -538,16 +563,16 @@ export function DocSheetEditor({
                               if (e.key === 'Enter') {
                                 e.preventDefault();
                                 finishCellEdit('down');
-                                wrapRef.current?.focus();
+                                focusIfWindowActive(wrapRef.current);
                               } else if (e.key === 'Tab') {
                                 e.preventDefault();
                                 finishCellEdit('right');
-                                wrapRef.current?.focus();
+                                focusIfWindowActive(wrapRef.current);
                               } else if (e.key === 'Escape') {
                                 e.preventDefault();
                                 setEditingCell(null);
                                 setFormulaDraft(activeRaw);
-                                wrapRef.current?.focus();
+                                focusIfWindowActive(wrapRef.current);
                               }
                             }}
                           />
@@ -637,7 +662,10 @@ export function DocSheetEditor({
                 aria-label="AI 表格助手"
                 aria-haspopup="menu"
                 aria-expanded={aiMenuOpen}
-                onClick={() => setAiMenuOpen(prev => !prev)}
+                onClick={() => {
+                  dismissAllDocTooltips();
+                  setAiMenuOpen(prev => !prev);
+                }}
               >
                 <DocIcons.magicPen size={14} />
                 <DocIcons.chevronDown size={11} />

@@ -25,7 +25,7 @@ import {
 } from './doc-sheet-formula.js';
 import type { DocEditorMode, DocStore } from './doc-store.js';
 import { RichDocEditor } from './doc-editor.js';
-import { DocIcons, DocTooltip } from './doc-icons.js';
+import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip } from './doc-icons.js';
 import { DocSheetEditor } from './doc-sheet-editor.js';
 import { docPaneStyles } from './doc-styles.js';
 
@@ -429,6 +429,15 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
   }, []);
 
+  useEffect(() => {
+    if (!snap.notice || snap.error) return;
+    const timer = setTimeout(() => {
+      store.clearNotice();
+    }, 3500);
+    (timer as unknown as { unref?: () => void }).unref?.();
+    return () => clearTimeout(timer);
+  }, [snap.notice, snap.error, store]);
+
   const scheduleSave = (nextTitle: string, nextContent: string) => {
     dirtyRef.current = true;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -447,8 +456,23 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     scheduleSave(value, localContent);
   };
 
-  const handleContentChange = (value: string) => {
+  const handleContentChange = (value: string, options?: { rowRemap?: number[]; summary?: string }) => {
     setLocalContent(value);
+    if (options?.rowRemap?.length) {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = undefined;
+      }
+      dirtyRef.current = false;
+      void store.saveDoc({
+        title: localTitle.trim() || '未命名文档',
+        content: value,
+        ...(activeTab ? { tabId: activeTab.id } : {}),
+        rowRemap: options.rowRemap,
+        ...(options.summary ? { summary: options.summary } : {}),
+      });
+      return;
+    }
     scheduleSave(localTitle, value);
   };
 
@@ -458,9 +482,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     handleContentChange(next);
   };
 
+  const primaryTabId = doc?.tabs?.[0]?.id;
   const tabComments = useMemo(
-    () => (doc?.comments ?? []).filter(c => !activeTab || !c.tabId || c.tabId === activeTab.id),
-    [doc?.comments, activeTab],
+    () => (doc?.comments ?? []).filter(c => !activeTab || (c.tabId ?? primaryTabId) === activeTab.id),
+    [doc?.comments, activeTab, primaryTabId],
   );
   const openComments = useMemo(() => tabComments.filter(c => c.status === 'open'), [tabComments]);
   const visibleComments = useMemo(
@@ -469,8 +494,8 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   );
 
   const tabSuggestions = useMemo(
-    () => (doc?.suggestions ?? []).filter(s => !activeTab || !s.tabId || s.tabId === activeTab.id),
-    [doc?.suggestions, activeTab],
+    () => (doc?.suggestions ?? []).filter(s => !activeTab || (s.tabId ?? primaryTabId) === activeTab.id),
+    [doc?.suggestions, activeTab, primaryTabId],
   );
   const pendingSuggestions = useMemo(
     () => tabSuggestions.filter(s => s.status === 'pending'),
@@ -600,6 +625,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   };
 
   const openWorkspaceDialog = async (kind: 'import' | 'save') => {
+    dismissAllDocTooltips();
     setWorkspaceModal(kind);
     if (kind === 'save') {
       const defaultExt = activeKind === 'sheet' ? '.csv' : '.md';
@@ -742,7 +768,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           <Menu
             open={docMenuOpen}
             portal
-            autoFocus
+            autoFocus={canStealDomFocus()}
             align="start"
             onClose={() => setDocMenuOpen(false)}
             anchor={
@@ -752,7 +778,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   type="button"
                   className="sessivra-doc-switcher"
                   aria-label="切换协作文档"
-                  onClick={() => setDocMenuOpen(!docMenuOpen)}
+                  onClick={() => {
+                    dismissAllDocTooltips();
+                    setDocMenuOpen(!docMenuOpen);
+                  }}
                 >
                   {doc ? (
                     activeKind === 'sheet' ? (
@@ -802,7 +831,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               <Menu
                 open={modeMenuOpen}
                 portal
-                autoFocus
+                autoFocus={canStealDomFocus()}
                 align="end"
                 onClose={() => setModeMenuOpen(false)}
                 anchor={
@@ -817,7 +846,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                       className="sessivra-doc-icon-pill"
                       data-active={activeKind === 'doc' && snap.mode === 'suggest'}
                       aria-label="切换编辑模式"
-                      onClick={() => setModeMenuOpen(!modeMenuOpen)}
+                      onClick={() => {
+                        dismissAllDocTooltips();
+                        setModeMenuOpen(!modeMenuOpen);
+                      }}
                     >
                       {snap.mode === 'suggest' && activeKind === 'doc' ? (
                         <DocIcons.modeSuggest size={14} />
@@ -825,8 +857,6 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                         <DocIcons.modeReview size={14} />
                       ) : snap.mode === 'source' ? (
                         <DocIcons.modeSource size={14} />
-                      ) : activeKind === 'sheet' ? (
-                        <DocIcons.sheet size={14} />
                       ) : (
                         <DocIcons.modeRich size={14} />
                       )}
@@ -848,7 +878,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               <Menu
                 open={exportMenuOpen}
                 portal
-                autoFocus
+                autoFocus={canStealDomFocus()}
                 align="end"
                 onClose={() => setExportMenuOpen(false)}
                 anchor={
@@ -858,7 +888,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                       type="button"
                       className="sessivra-doc-icon-pill"
                       aria-label="导出或保存文档"
-                      onClick={() => setExportMenuOpen(!exportMenuOpen)}
+                      onClick={() => {
+                        dismissAllDocTooltips();
+                        setExportMenuOpen(!exportMenuOpen);
+                      }}
                     >
                       <DocIcons.exportFile size={14} />
                       <DocIcons.chevronDown size={11} />
@@ -982,7 +1015,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   key={tab.id}
                   className="sessivra-doc-edit-input"
                   style={{ width: 120, height: 24, padding: '2px 6px', fontSize: 12 }}
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   value={renamingTabTitle}
                   onChange={e => setRenamingTabTitle(e.target.value)}
                   onBlur={() => {
@@ -1070,7 +1103,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 aria-label="新页签名称"
                 placeholder="页签名称，回车确认"
                 style={{ width: 130, height: 24, padding: '2px 6px', fontSize: 12 }}
-                autoFocus
+                autoFocus={canStealDomFocus()}
                 value={newTabTitle}
                 onChange={e => setNewTabTitle(e.target.value)}
                 onKeyDown={e => {
@@ -1408,7 +1441,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 <textarea
                   id="sessivra-composer-input"
                   className="sessivra-doc-edit-input"
-                  autoFocus
+                  autoFocus={canStealDomFocus()}
                   rows={3}
                   placeholder={composer.kind === 'comment' ? '写下批注或希望 AI 修改的内容…' : '告诉 AI 你想怎么修改或追问什么…'}
                   value={composer.text}
@@ -1513,6 +1546,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     className="sessivra-doc-tool-btn"
                     aria-label="插入图片"
                     onClick={() => {
+                      dismissAllDocTooltips();
                       setImageError('');
                       setImageModal(true);
                     }}
@@ -1528,6 +1562,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     className="sessivra-doc-tool-btn"
                     aria-label="添加批注"
                     onClick={() => {
+                      dismissAllDocTooltips();
                       const selected = window.getSelection?.()?.toString().trim() ?? '';
                       setComposer({ kind: 'comment', quote: selected.slice(0, 600), text: '', sendToAi: true });
                     }}
@@ -1542,6 +1577,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     className="sessivra-doc-tool-btn"
                     aria-label="问 AI"
                     onClick={() => {
+                      dismissAllDocTooltips();
                       const selected = window.getSelection?.()?.toString().trim() ?? '';
                       setComposer({ kind: 'ask', quote: selected.slice(0, 600), text: '', sendToAi: true });
                     }}
@@ -1730,15 +1766,24 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               onChange={e => setImageAlt(e.target.value)}
             />
             {imageError && <div style={{ fontSize: 12, color: '#b91c1c' }}>{imageError}</div>}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <DocTooltip label="取消" side="top">
-                <button id="sessivra-img-modal-cancel" type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setImageModal(false)}>
-                  <DocIcons.close size={14} />
+                <button id="sessivra-img-modal-cancel" type="button" className="sessivra-doc-btn" aria-label="取消" onClick={() => setImageModal(false)}>
+                  <DocIcons.close size={13} />
+                  <span>取消</span>
                 </button>
               </DocTooltip>
               <DocTooltip label="确认插入图片" side="top">
-                <button id="sessivra-img-modal-confirm" type="button" className="sessivra-doc-icon-btn" aria-label="插入图片" disabled={!imageUrl.trim()} onClick={confirmInsertImage}>
-                  <DocIcons.check size={15} />
+                <button
+                  id="sessivra-img-modal-confirm"
+                  type="button"
+                  className="sessivra-doc-btn sessivra-doc-btn-primary"
+                  aria-label="插入图片"
+                  disabled={!imageUrl.trim()}
+                  onClick={confirmInsertImage}
+                >
+                  <DocIcons.check size={13} />
+                  <span>插入图片</span>
                 </button>
               </DocTooltip>
             </div>
@@ -1797,22 +1842,24 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 ))}
               </div>
             )}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <DocTooltip label="取消" side="top">
-                <button id="sessivra-ws-modal-cancel" type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setWorkspaceModal(null)}>
-                  <DocIcons.close size={14} />
+                <button id="sessivra-ws-modal-cancel" type="button" className="sessivra-doc-btn" aria-label="取消" onClick={() => setWorkspaceModal(null)}>
+                  <DocIcons.close size={13} />
+                  <span>取消</span>
                 </button>
               </DocTooltip>
               <DocTooltip label={workspaceModal === 'import' ? '从工作区导入' : '保存到工作区'} side="top">
                 <button
                   id="sessivra-ws-modal-confirm"
                   type="button"
-                  className="sessivra-doc-icon-btn"
+                  className="sessivra-doc-btn sessivra-doc-btn-primary"
                   aria-label={workspaceModal === 'import' ? '导入' : '保存'}
                   disabled={!workspacePathInput.trim() || !snap.workspace}
                   onClick={() => void confirmWorkspaceDialog()}
                 >
-                  {workspaceModal === 'import' ? <DocIcons.importFolder size={15} /> : <DocIcons.saveDisk size={15} />}
+                  {workspaceModal === 'import' ? <DocIcons.importFolder size={14} /> : <DocIcons.saveDisk size={14} />}
+                  <span>{workspaceModal === 'import' ? '导入' : '保存'}</span>
                 </button>
               </DocTooltip>
             </div>

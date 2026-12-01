@@ -15,6 +15,33 @@ export interface DocTooltipProps {
   children: React.ReactElement<Record<string, unknown>>;
 }
 
+const activeTooltipHiders = new Set<() => void>();
+
+export function canStealDomFocus(): boolean {
+  if (typeof document === 'undefined') return false;
+  return typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+}
+
+export function focusIfWindowActive(el: HTMLElement | null | undefined): void {
+  if (el && canStealDomFocus()) {
+    el.focus({ preventScroll: true });
+  }
+}
+
+export function dismissAllDocTooltips(): void {
+  for (const hide of activeTooltipHiders) {
+    hide();
+  }
+}
+
+function isFocusVisibleTarget(el: HTMLElement): boolean {
+  try {
+    return typeof el.matches === 'function' && el.matches(':focus-visible');
+  } catch {
+    return false;
+  }
+}
+
 function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
   if (!ref) return;
   if (typeof ref === 'function') {
@@ -53,6 +80,13 @@ export function DocTooltip({
   }, [delayMs, disabled, label]);
 
   useEffect(() => {
+    activeTooltipHiders.add(hide);
+    return () => {
+      activeTooltipHiders.delete(hide);
+    };
+  }, [hide]);
+
+  useEffect(() => {
     if (disabled) hide();
   }, [disabled, hide]);
 
@@ -63,13 +97,20 @@ export function DocTooltip({
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
     const onScroll = () => hide();
+    const onPointerOrBlur = () => hide();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') hide();
     };
     window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('pointerdown', onPointerOrBlur, true);
+    window.addEventListener('mousedown', onPointerOrBlur, true);
+    window.addEventListener('blur', onPointerOrBlur);
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('pointerdown', onPointerOrBlur, true);
+      window.removeEventListener('mousedown', onPointerOrBlur, true);
+      window.removeEventListener('blur', onPointerOrBlur);
       window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [open, hide]);
@@ -163,6 +204,9 @@ export function DocTooltip({
       (childProps.onFocus as React.FocusEventHandler | undefined)?.(e);
       if (pointerDownRef.current) {
         pointerDownRef.current = false;
+        return;
+      }
+      if (!canStealDomFocus() || !isFocusVisibleTarget(e.currentTarget)) {
         return;
       }
       show();
