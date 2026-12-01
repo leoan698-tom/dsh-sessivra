@@ -114,9 +114,10 @@ const statusArgs = {
     codex: ['login', 'status'],
     grok: ['--no-auto-update', 'agent', '--no-leader', 'stdio'],
 };
-const initialize = JSON.stringify({
+const acpInitialize = JSON.stringify({
     jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: 1, clientCapabilities: {} },
-}) + '\n' + JSON.stringify({
+}) + '\n';
+const grokInitialize = acpInitialize + JSON.stringify({
     jsonrpc: '2.0', id: 2, method: 'authenticate', params: { methodId: 'cached_token', _meta: { headless: true } },
 }) + '\n';
 function parseJson(line) {
@@ -334,7 +335,7 @@ function agyProbe(executablePath, parentSignal) {
         child.once('error', () => finish('unknown'));
         signal.addEventListener('abort', () => finish('unknown'), { once: true });
     });
-    child.stdin.write(initialize);
+    child.stdin.write(acpInitialize);
     return result.finally(() => { terminateCliProcess(child); reader.close(); });
 }
 export async function isExecutableFile(path) {
@@ -671,7 +672,7 @@ export class LocalCli {
         }
         const [version, status, codexExtra] = await Promise.all([
             probe(['--version']),
-            probe(statusArgs[provider], provider === 'grok' ? initialize : undefined),
+            probe(statusArgs[provider], provider === 'grok' ? grokInitialize : undefined),
             provider === 'codex' ? codexCapabilitiesProbe(path, this.lifetime.signal).catch(() => null) : Promise.resolve(null),
         ]);
         result.version = version?.exitCode === 0 ? version.stdout.text.match(/\b\d+\.\d+\.\d+(?:-[\w.-]+)?\b/)?.[0] ?? null : null;
