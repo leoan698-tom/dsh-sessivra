@@ -10,12 +10,34 @@ const record = (value) => value && typeof value === 'object' && !Array.isArray(v
 const rows = (value) => Array.isArray(value) ? value.map(record) : [];
 const text = (value) => typeof value === 'string' ? value : '';
 export const wireSpawnHook = { spawn };
+function createGracefulTerminator(child, reader) {
+    let killed = false;
+    let killTimer;
+    const force = () => {
+        clearTimeout(killTimer);
+        killTimer = undefined;
+        if (killed)
+            return;
+        killed = true;
+        if (child.exitCode === null && child.signalCode === null)
+            terminateCliProcess(child);
+        reader.close();
+        child.stdin?.destroy();
+        child.stdout?.destroy();
+    };
+    const arm = () => {
+        killTimer = setTimeout(force, 200);
+        killTimer.unref?.();
+    };
+    return { force, arm, get armed() { return Boolean(killTimer); } };
+}
 function rpc(executable, args, cwd, signal, event, interactive, onBeforeClose) {
     signal.throwIfAborted();
     const child = wireSpawnHook.spawn(normalize(executable), args, {
         cwd, windowsHide: true, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'ignore'],
     });
     const reader = createInterface({ input: child.stdout, crlfDelay: Infinity });
+    const term = createGracefulTerminator(child, reader);
     let nextId = 0;
     let closed = false;
     const exited = new Promise(resolve => child.once('close', () => resolve()));
@@ -24,30 +46,34 @@ function rpc(executable, args, cwd, signal, event, interactive, onBeforeClose) {
         if (!closed && !child.stdin.destroyed)
             child.stdin.write(JSON.stringify(message) + '\n');
     };
-    const close = (aborted = false) => {
-        if (closed)
-            return;
-        if (aborted) {
-            try {
-                onBeforeClose?.(send);
+    const close = (aborted = false, immediate = false) => {
+        if (!closed) {
+            if (aborted) {
+                try {
+                    onBeforeClose?.(send);
+                }
+                catch { /* Best-effort graceful cancel before kill. */ }
+                if (!child.stdin.destroyed)
+                    child.stdin.end();
             }
-            catch { /* Best-effort graceful cancel before kill. */ }
+            closed = true;
+            for (const request of pending.values())
+                request.reject(new Error('CLI 连接已结束。'));
+            pending.clear();
+            signal.removeEventListener('abort', onAbort);
+            if (aborted && !immediate && child.exitCode === null && child.signalCode === null) {
+                term.arm();
+                return;
+            }
         }
-        closed = true;
-        if (child.exitCode === null && child.signalCode === null)
-            terminateCliProcess(child);
-        reader.close();
-        child.stdin.destroy();
-        child.stdout.destroy();
-        for (const request of pending.values())
-            request.reject(new Error('CLI 连接已结束。'));
-        pending.clear();
-        signal.removeEventListener('abort', onAbort);
+        if (immediate || !term.armed)
+            term.force();
     };
-    const onAbort = () => close(true);
-    child.on('error', () => close(false));
-    child.on('close', () => close(false));
-    child.stdin.on('error', () => close(false));
+    const onAbort = () => close(true, false);
+    child.on('error', () => close(false, true));
+    child.on('close', () => close(false, true));
+    child.stdin.on('error', () => { if (!closed)
+        close(false, true); });
     signal.addEventListener('abort', onAbort, { once: true });
     reader.on('line', line => {
         let msg;
@@ -688,9 +714,9 @@ async function claude(exe, cwd, previous, prompt, bridge, signal, options = {}) 
         const child = wireSpawnHook.spawn(normalize(exe), args, {
             cwd, windowsHide: true, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'ignore'],
         });
-        child.stdin.on('error', () => { });
         const exited = new Promise(resolve => child.once('close', () => resolve()));
         const reader = createInterface({ input: child.stdout, crlfDelay: Infinity });
+        const term = createGracefulTerminator(child, reader);
         let closed = false;
         let wrote = false;
         let sessionId = previous;
@@ -713,24 +739,29 @@ async function claude(exe, cwd, previous, prompt, bridge, signal, options = {}) 
             if (!closed && !child.stdin.destroyed)
                 child.stdin.write(JSON.stringify(message) + '\n');
         };
-        const close = (aborted = false) => {
-            if (closed)
-                return;
-            if (aborted) {
-                send({ type: 'control_request', request_id: 'sessivra-interrupt', request: { subtype: 'interrupt' } });
+        const close = (aborted = false, immediate = false) => {
+            if (!closed) {
+                if (aborted) {
+                    send({ type: 'control_request', request_id: 'sessivra-interrupt', request: { subtype: 'interrupt' } });
+                    if (!child.stdin.destroyed)
+                        child.stdin.end();
+                }
+                closed = true;
+                signal.removeEventListener('abort', onAbort);
+                if (aborted && !immediate && child.exitCode === null && child.signalCode === null) {
+                    term.arm();
+                    return;
+                }
             }
-            closed = true;
-            if (child.exitCode === null && child.signalCode === null)
-                terminateCliProcess(child);
-            reader.close();
-            child.stdin.destroy();
-            child.stdout.destroy();
-            signal.removeEventListener('abort', onAbort);
+            if (immediate || !term.armed)
+                term.force();
         };
         const onAbort = () => {
-            close(true);
+            close(true, false);
             finish(new Error('Claude 回合已停止或超时。'));
         };
+        child.stdin.on('error', () => { if (!closed)
+            close(false, true); });
         const remember = async (id) => {
             if (!id || (previous && id !== previous)) {
                 failure = 'Claude 会话身份无法确认。';
@@ -852,8 +883,8 @@ async function claude(exe, cwd, previous, prompt, bridge, signal, options = {}) 
                 }
             }).catch(error => { failure = error instanceof Error ? error.message : 'Claude 连接失败。'; finish(new Error(failure)); });
         });
-        child.on('error', () => finish(new Error('Claude 连接失败。')));
-        child.on('close', () => { if (!settled)
+        child.on('error', () => { close(false, true); finish(new Error('Claude 连接失败。')); });
+        child.on('close', () => { close(false, true); if (!settled)
             finish(new Error(failure || 'Claude 连接已结束。')); });
         signal.addEventListener('abort', onAbort, { once: true });
         try {
