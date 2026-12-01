@@ -528,7 +528,7 @@ test('DocStore auto-opens on assistant doc creation and DocPane renders comments
     assert.match(repliesSent[0].prompt, /cmt-1/);
 
     // 4. Verify Mermaid diagram rendered inline
-    const diagram = container.querySelector('[data-sessivra-diagram="mermaid"] svg');
+    const diagram = container.querySelector('[data-sessivra-diagram="mermaid"] .sessivra-doc-diagram-canvas svg');
     assert.ok(diagram, 'mermaid flowchart rendered as inline SVG');
     assert.match(diagram.textContent ?? '', /Ctrl\+C 笔记/);
 
@@ -589,6 +589,26 @@ test('DocStore auto-opens on assistant doc creation and DocPane renders comments
       restoreBtn.click();
     });
     assert.match(container.textContent ?? '', /微信、飞书等聊天软件默认不记录/);
+
+    // 8. Verify icon buttons render SVG icons and hover tooltips without Share UI
+    const toolbarBtns = [...container.querySelectorAll('.sessivra-doc-toolbar button')];
+    assert.ok(toolbarBtns.length >= 9);
+    assert.ok(toolbarBtns.every(btn => btn.querySelector('svg')), 'all bottom toolbar buttons render SVG icons');
+    assert.ok(container.querySelectorAll('.sessivra-doc-topbar button svg').length >= 6, 'topbar buttons render SVG icons');
+
+    const mermaidToolBtn = container.querySelector('#sessivra-tool-mermaid');
+    assert.ok(mermaidToolBtn);
+    await act(async () => {
+      mermaidToolBtn.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true }));
+    });
+    await new Promise(resolve => setTimeout(resolve, 140));
+    const tooltipEl = dom.window.document.body.querySelector('[data-sessivra-tooltip="true"]');
+    assert.ok(tooltipEl, 'hovering icon button renders tooltip in document.body');
+    assert.match(tooltipEl.textContent ?? '', /Mermaid 流程图/);
+    await act(async () => {
+      mermaidToolBtn.dispatchEvent(new dom.window.MouseEvent('mouseout', { bubbles: true }));
+    });
+    assert.equal(dom.window.document.body.querySelector('[data-sessivra-tooltip="true"]'), null, 'mouseleave dismisses tooltip');
 
     // Switch to second tab
     const secondTab = tabBar.querySelector('[data-doc-tab-id="tab-arch"]');

@@ -8,6 +8,7 @@ import {
   type DocBlock,
 } from './doc-markdown.js';
 import { renderMermaidSvg } from './doc-diagram.js';
+import { DocIcons, DocTooltip } from './doc-icons.js';
 import type { DocEditorMode } from './doc-store.js';
 
 export interface QuickRewritePreset {
@@ -359,26 +360,34 @@ export function RichDocEditor({
                 </div>
                 {onDecideSuggestion && (
                   <div className="sessivra-doc-sug-actions">
-                    <button
-                      type="button"
-                      className="sessivra-doc-btn sessivra-doc-btn-accept"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onDecideSuggestion(sug.id, 'accept');
-                      }}
-                    >
-                      ✓ 接受
-                    </button>
-                    <button
-                      type="button"
-                      className="sessivra-doc-btn sessivra-doc-btn-reject"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onDecideSuggestion(sug.id, 'reject');
-                      }}
-                    >
-                      × 拒绝
-                    </button>
+                    <DocTooltip label="接受此修改建议" side="top">
+                      <button
+                        id={`sessivra-sug-inline-accept-${sug.id}`}
+                        type="button"
+                        className="sessivra-doc-icon-btn sessivra-doc-btn-accept"
+                        aria-label="接受修订建议"
+                        onClick={e => {
+                          e.stopPropagation();
+                          onDecideSuggestion(sug.id, 'accept');
+                        }}
+                      >
+                        <DocIcons.check size={14} />
+                      </button>
+                    </DocTooltip>
+                    <DocTooltip label="拒绝此修改建议" side="top">
+                      <button
+                        id={`sessivra-sug-inline-reject-${sug.id}`}
+                        type="button"
+                        className="sessivra-doc-icon-btn sessivra-doc-btn-reject"
+                        aria-label="拒绝修订建议"
+                        onClick={e => {
+                          e.stopPropagation();
+                          onDecideSuggestion(sug.id, 'reject');
+                        }}
+                      >
+                        <DocIcons.close size={14} />
+                      </button>
+                    </DocTooltip>
                   </div>
                 )}
               </div>
@@ -388,24 +397,22 @@ export function RichDocEditor({
         const aiGutter =
           block.type !== 'hr' && textForAi && (onQuickRewrite || onCustomAskBlock) ? (
             <div className="sessivra-doc-ai-gutter" data-sessivra-ai-gutter="true" contentEditable={false}>
-              <button
-                type="button"
-                className="sessivra-doc-ai-handle"
-                title="AI 快捷改写本段"
-                aria-label="AI 快捷改写本段"
-                aria-haspopup="menu"
-                aria-expanded={aiMenuIndex === index}
-                onClick={event => {
-                  event.stopPropagation();
-                  setAiMenuIndex(prev => (prev === index ? null : index));
-                }}
-              >
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M11.2 2.3a1.4 1.4 0 0 1 2 2L6 11.5l-3 .7.7-3 7.5-6.9Z" />
-                  <path d="M9.6 3.9 11.6 5.9" />
-                  <path d="M3 3.5h2M4 2.5v2" />
-                </svg>
-              </button>
+              <DocTooltip label="AI 快捷改写本段" side="right" disabled={aiMenuIndex === index}>
+                <button
+                  id={`sessivra-ai-handle-${index}`}
+                  type="button"
+                  className="sessivra-doc-ai-handle"
+                  aria-label="AI 快捷改写本段"
+                  aria-haspopup="menu"
+                  aria-expanded={aiMenuIndex === index}
+                  onClick={event => {
+                    event.stopPropagation();
+                    setAiMenuIndex(prev => (prev === index ? null : index));
+                  }}
+                >
+                  <DocIcons.magicPen size={14} />
+                </button>
+              </DocTooltip>
               {aiMenuIndex === index && (
                 <div className="sessivra-doc-ai-menu" role="menu" aria-label="AI 快捷改写菜单">
                   {QUICK_REWRITE_PRESETS.map(preset => (
@@ -446,15 +453,21 @@ export function RichDocEditor({
           ) : null;
         const toolbar = editable ? (
           <div className="sessivra-doc-block-actions" contentEditable={false}>
-            <button type="button" className="sessivra-doc-block-btn" title="上移块" aria-label="上移块" onClick={() => moveBlock(index, -1)}>
-              ↑
-            </button>
-            <button type="button" className="sessivra-doc-block-btn" title="下移块" aria-label="下移块" onClick={() => moveBlock(index, 1)}>
-              ↓
-            </button>
-            <button type="button" className="sessivra-doc-block-btn" title="删除块" aria-label="删除块" onClick={() => removeBlock(index)}>
-              ×
-            </button>
+            <DocTooltip label="上移本段" side="top">
+              <button id={`sessivra-block-up-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="上移块" onClick={() => moveBlock(index, -1)}>
+                <DocIcons.arrowUp size={12} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="下移本段" side="top">
+              <button id={`sessivra-block-down-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="下移块" onClick={() => moveBlock(index, 1)}>
+                <DocIcons.arrowDown size={12} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="删除本段" side="top">
+              <button id={`sessivra-block-del-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除块" onClick={() => removeBlock(index)}>
+                <DocIcons.trash size={12} />
+              </button>
+            </DocTooltip>
           </div>
         ) : null;
 
@@ -477,12 +490,16 @@ export function RichDocEditor({
                     onChange={e => setDraft(e.target.value)}
                   />
                   <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                    <button type="button" className="sessivra-doc-btn" onClick={() => setEditingIndex(null)}>
-                      取消
-                    </button>
-                    <button type="button" className="sessivra-doc-btn" onClick={() => finishEditBlock(index, block)}>
-                      保存图片
-                    </button>
+                    <DocTooltip label="取消编辑图片" side="top">
+                      <button type="button" className="sessivra-doc-icon-btn" aria-label="取消编辑图片" onClick={() => setEditingIndex(null)}>
+                        <DocIcons.close size={14} />
+                      </button>
+                    </DocTooltip>
+                    <DocTooltip label="保存图片" side="top">
+                      <button type="button" className="sessivra-doc-icon-btn" aria-label="保存图片" onClick={() => finishEditBlock(index, block)}>
+                        <DocIcons.check size={14} />
+                      </button>
+                    </DocTooltip>
                   </div>
                 </div>
               ) : (
@@ -620,24 +637,30 @@ export function RichDocEditor({
                 <div className="sessivra-doc-diagram" data-sessivra-diagram="mermaid">
                   <div className="sessivra-doc-diagram-head">
                     <span>{diagram.kind === 'sequence' ? '时序图预览' : '流程图预览'}</span>
-                    <span style={{ display: 'inline-flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        className="sessivra-doc-block-btn"
-                        style={{ width: 'auto', padding: '0 6px' }}
-                        onClick={() => setSourceCodeBlocks(prev => ({ ...prev, [index]: true }))}
-                      >
-                        查看源码
-                      </button>
-                      {editable && (
+                    <span style={{ display: 'inline-flex', gap: 4 }}>
+                      <DocTooltip label="查看 Mermaid 源码" side="top">
                         <button
+                          id={`sessivra-diagram-src-${index}`}
                           type="button"
                           className="sessivra-doc-block-btn"
-                          style={{ width: 'auto', padding: '0 6px' }}
-                          onClick={() => startEditBlock(index, block.code)}
+                          aria-label="查看源码"
+                          onClick={() => setSourceCodeBlocks(prev => ({ ...prev, [index]: true }))}
                         >
-                          编辑图表
+                          <DocIcons.codeEye size={13} />
                         </button>
+                      </DocTooltip>
+                      {editable && (
+                        <DocTooltip label="编辑 Mermaid 图表" side="top">
+                          <button
+                            id={`sessivra-diagram-edit-${index}`}
+                            type="button"
+                            className="sessivra-doc-block-btn"
+                            aria-label="编辑图表"
+                            onClick={() => startEditBlock(index, block.code)}
+                          >
+                            <DocIcons.edit size={13} />
+                          </button>
+                        </DocTooltip>
                       )}
                     </span>
                   </div>
@@ -647,14 +670,17 @@ export function RichDocEditor({
                 <div>
                   {diagram && (
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
-                      <button
-                        type="button"
-                        className="sessivra-doc-block-btn"
-                        style={{ width: 'auto', padding: '0 6px' }}
-                        onClick={() => setSourceCodeBlocks(prev => ({ ...prev, [index]: false }))}
-                      >
-                        预览图形
-                      </button>
+                      <DocTooltip label="返回图形预览" side="top">
+                        <button
+                          id={`sessivra-diagram-preview-${index}`}
+                          type="button"
+                          className="sessivra-doc-block-btn"
+                          aria-label="预览图形"
+                          onClick={() => setSourceCodeBlocks(prev => ({ ...prev, [index]: false }))}
+                        >
+                          <DocIcons.flowchart size={13} />
+                        </button>
+                      </DocTooltip>
                     </div>
                   )}
                   <pre className="sessivra-doc-code" onClick={() => startEditBlock(index, block.code)}>
@@ -782,21 +808,29 @@ export function RichDocEditor({
               </table>
               {editable && (
                 <div className="sessivra-doc-table-controls">
-                  <button type="button" className="sessivra-doc-block-btn" style={{ width: 'auto', padding: '0 6px' }} onClick={() => mutateTable(index, 'addRow')}>
-                    + 行
-                  </button>
-                  <button type="button" className="sessivra-doc-block-btn" style={{ width: 'auto', padding: '0 6px' }} onClick={() => mutateTable(index, 'addCol')}>
-                    + 列
-                  </button>
-                  {block.rows.length > 1 && (
-                    <button type="button" className="sessivra-doc-block-btn" style={{ width: 'auto', padding: '0 6px' }} onClick={() => mutateTable(index, 'delRow')}>
-                      - 末行
+                  <DocTooltip label="插入一行" side="top">
+                    <button id={`sessivra-tbl-add-row-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="插入一行" onClick={() => mutateTable(index, 'addRow')}>
+                      <DocIcons.addRow size={13} />
                     </button>
+                  </DocTooltip>
+                  <DocTooltip label="插入一列" side="top">
+                    <button id={`sessivra-tbl-add-col-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="插入一列" onClick={() => mutateTable(index, 'addCol')}>
+                      <DocIcons.addCol size={13} />
+                    </button>
+                  </DocTooltip>
+                  {block.rows.length > 1 && (
+                    <DocTooltip label="删除末行" side="top">
+                      <button id={`sessivra-tbl-del-row-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除末行" onClick={() => mutateTable(index, 'delRow')}>
+                        <DocIcons.delRow size={13} />
+                      </button>
+                    </DocTooltip>
                   )}
                   {block.headers.length > 1 && (
-                    <button type="button" className="sessivra-doc-block-btn" style={{ width: 'auto', padding: '0 6px' }} onClick={() => mutateTable(index, 'delCol')}>
-                      - 末列
-                    </button>
+                    <DocTooltip label="删除末列" side="top">
+                      <button id={`sessivra-tbl-del-col-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除末列" onClick={() => mutateTable(index, 'delCol')}>
+                        <DocIcons.delCol size={13} />
+                      </button>
+                    </DocTooltip>
                   )}
                 </div>
               )}

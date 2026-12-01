@@ -1,0 +1,60 @@
+import React from 'react';
+export interface DocTooltipProps {
+    label: string;
+    side?: 'top' | 'bottom' | 'left' | 'right';
+    delayMs?: number;
+    disabled?: boolean;
+    children: React.ReactElement<Record<string, unknown>>;
+}
+export declare function DocTooltip({ label, side, delayMs, disabled, children, }: DocTooltipProps): React.ReactElement<Record<string, unknown>, string | React.JSXElementConstructor<any>>;
+export interface IconProps {
+    size?: number;
+}
+export declare const DocIcons: {
+    doc: ({ size }: IconProps) => React.JSX.Element;
+    sheet: ({ size }: IconProps) => React.JSX.Element;
+    outline: ({ size }: IconProps) => React.JSX.Element;
+    chevronDown: ({ size }: IconProps) => React.JSX.Element;
+    modeRich: ({ size }: IconProps) => React.JSX.Element;
+    modeSuggest: ({ size }: IconProps) => React.JSX.Element;
+    modeReview: ({ size }: IconProps) => React.JSX.Element;
+    modeSource: ({ size }: IconProps) => React.JSX.Element;
+    exportFile: ({ size }: IconProps) => React.JSX.Element;
+    history: ({ size }: IconProps) => React.JSX.Element;
+    review: ({ size }: IconProps) => React.JSX.Element;
+    expand: ({ size }: IconProps) => React.JSX.Element;
+    compress: ({ size }: IconProps) => React.JSX.Element;
+    close: ({ size }: IconProps) => React.JSX.Element;
+    plus: ({ size }: IconProps) => React.JSX.Element;
+    tabPlus: ({ size }: IconProps) => React.JSX.Element;
+    importFolder: ({ size }: IconProps) => React.JSX.Element;
+    saveDisk: ({ size }: IconProps) => React.JSX.Element;
+    heading: ({ size }: IconProps) => React.JSX.Element;
+    table: ({ size }: IconProps) => React.JSX.Element;
+    bulletList: ({ size }: IconProps) => React.JSX.Element;
+    checkList: ({ size }: IconProps) => React.JSX.Element;
+    codeBlock: ({ size }: IconProps) => React.JSX.Element;
+    flowchart: ({ size }: IconProps) => React.JSX.Element;
+    image: ({ size }: IconProps) => React.JSX.Element;
+    comment: ({ size }: IconProps) => React.JSX.Element;
+    magicPen: ({ size }: IconProps) => React.JSX.Element;
+    arrowUp: ({ size }: IconProps) => React.JSX.Element;
+    arrowDown: ({ size }: IconProps) => React.JSX.Element;
+    trash: ({ size }: IconProps) => React.JSX.Element;
+    check: ({ size }: IconProps) => React.JSX.Element;
+    reopen: ({ size }: IconProps) => React.JSX.Element;
+    sendUp: ({ size }: IconProps) => React.JSX.Element;
+    codeEye: ({ size }: IconProps) => React.JSX.Element;
+    edit: ({ size }: IconProps) => React.JSX.Element;
+    diffCompare: ({ size }: IconProps) => React.JSX.Element;
+    restore: ({ size }: IconProps) => React.JSX.Element;
+    sigmaSum: ({ size }: IconProps) => React.JSX.Element;
+    avgBar: ({ size }: IconProps) => React.JSX.Element;
+    branchIf: ({ size }: IconProps) => React.JSX.Element;
+    sortAsc: ({ size }: IconProps) => React.JSX.Element;
+    sortDesc: ({ size }: IconProps) => React.JSX.Element;
+    addRow: ({ size }: IconProps) => React.JSX.Element;
+    addCol: ({ size }: IconProps) => React.JSX.Element;
+    delRow: ({ size }: IconProps) => React.JSX.Element;
+    delCol: ({ size }: IconProps) => React.JSX.Element;
+};

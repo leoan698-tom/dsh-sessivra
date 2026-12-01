@@ -25,6 +25,7 @@ import {
 } from './doc-sheet-formula.js';
 import type { DocEditorMode, DocStore } from './doc-store.js';
 import { RichDocEditor } from './doc-editor.js';
+import { DocIcons, DocTooltip } from './doc-icons.js';
 import { DocSheetEditor } from './doc-sheet-editor.js';
 import { docPaneStyles } from './doc-styles.js';
 
@@ -108,30 +109,34 @@ function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, on
           <span className="sessivra-doc-card-time">{formatTime(comment.createdAt)}</span>
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-          <button
-            type="button"
-            className="sessivra-doc-block-btn"
-            title={comment.status === 'resolved' ? '重新打开批注' : '标记已解决'}
-            aria-label={comment.status === 'resolved' ? '重新打开批注' : '标记已解决'}
-            onClick={e => {
-              e.stopPropagation();
-              onToggleResolve();
-            }}
-          >
-            ✓
-          </button>
-          <button
-            type="button"
-            className="sessivra-doc-block-btn"
-            title="删除批注"
-            aria-label="删除批注"
-            onClick={e => {
-              e.stopPropagation();
-              onDelete();
-            }}
-          >
-            ×
-          </button>
+          <DocTooltip label={comment.status === 'resolved' ? '重新打开批注' : '标记已解决'} side="top">
+            <button
+              id={`sessivra-cmt-resolve-${comment.id}`}
+              type="button"
+              className="sessivra-doc-block-btn"
+              aria-label={comment.status === 'resolved' ? '重新打开批注' : '标记已解决'}
+              onClick={e => {
+                e.stopPropagation();
+                onToggleResolve();
+              }}
+            >
+              {comment.status === 'resolved' ? <DocIcons.reopen size={13} /> : <DocIcons.check size={13} />}
+            </button>
+          </DocTooltip>
+          <DocTooltip label="删除批注" side="top">
+            <button
+              id={`sessivra-cmt-del-${comment.id}`}
+              type="button"
+              className="sessivra-doc-block-btn"
+              aria-label="删除批注"
+              onClick={e => {
+                e.stopPropagation();
+                onDelete();
+              }}
+            >
+              <DocIcons.trash size={13} />
+            </button>
+          </DocTooltip>
         </span>
       </div>
 
@@ -181,16 +186,18 @@ function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, on
               <input type="checkbox" checked={sendToAi} onChange={e => setSendToAi(e.target.checked)} />
               <span>发送给 AI</span>
             </label>
-            <button
-              type="button"
-              className="sessivra-doc-send-btn"
-              title="发送回复"
-              aria-label="发送回复"
-              disabled={!replyText.trim() || submitting}
-              onClick={() => void submit()}
-            >
-              ↑
-            </button>
+            <DocTooltip label={sendToAi ? '发送回复给 AI' : '保存回复'} side="top">
+              <button
+                id={`sessivra-cmt-send-${comment.id}`}
+                type="button"
+                className="sessivra-doc-send-btn"
+                aria-label="发送回复"
+                disabled={!replyText.trim() || submitting}
+                onClick={() => void submit()}
+              >
+                <DocIcons.sendUp size={13} />
+              </button>
+            </DocTooltip>
           </div>
         </div>
       )}
@@ -240,22 +247,28 @@ function SuggestionCard({
       </div>
       {suggestion.status === 'pending' && (
         <div className="sessivra-doc-sug-actions">
-          <button
-            type="button"
-            className="sessivra-doc-btn sessivra-doc-btn-accept"
-            aria-label="接受修订建议"
-            onClick={() => onDecide('accept')}
-          >
-            ✓ 接受
-          </button>
-          <button
-            type="button"
-            className="sessivra-doc-btn sessivra-doc-btn-reject"
-            aria-label="拒绝修订建议"
-            onClick={() => onDecide('reject')}
-          >
-            × 拒绝
-          </button>
+          <DocTooltip label="接受修订建议" side="top">
+            <button
+              id={`sessivra-sug-accept-${suggestion.id}`}
+              type="button"
+              className="sessivra-doc-icon-btn sessivra-doc-btn-accept"
+              aria-label="接受修订建议"
+              onClick={() => onDecide('accept')}
+            >
+              <DocIcons.check size={14} />
+            </button>
+          </DocTooltip>
+          <DocTooltip label="拒绝修订建议" side="top">
+            <button
+              id={`sessivra-sug-reject-${suggestion.id}`}
+              type="button"
+              className="sessivra-doc-icon-btn sessivra-doc-btn-reject"
+              aria-label="拒绝修订建议"
+              onClick={() => onDecide('reject')}
+            >
+              <DocIcons.close size={14} />
+            </button>
+          </DocTooltip>
         </div>
       )}
     </article>
@@ -299,9 +312,11 @@ function HistoryCard({
           <span>v{snapshot.revision}</span>
           <span className="sessivra-doc-card-time">{formatTime(snapshot.createdAt)}</span>
         </span>
-        <span style={{ fontSize: 11, color: 'var(--dsw-alias-label-secondary,#6b7280)' }}>
-          {expanded ? '收起 ▴' : '对比 ▾'}
-        </span>
+        <DocTooltip label={expanded ? '收起版本差异' : '对比此版本与当前版本'} side="left">
+          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--dsw-alias-label-secondary,#6b7280)' }}>
+            <DocIcons.diffCompare size={14} />
+          </span>
+        </DocTooltip>
       </div>
       <div style={{ fontSize: 12, color: 'var(--dsw-alias-label-secondary,#4b5563)' }}>
         {snapshot.summary || snapshot.title}
@@ -316,14 +331,17 @@ function HistoryCard({
             ))}
           </div>
           <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              className="sessivra-doc-btn"
-              aria-label={`恢复到版本 v${snapshot.revision}`}
-              onClick={onRestore}
-            >
-              恢复此版本
-            </button>
+            <DocTooltip label={`恢复到版本 v${snapshot.revision}`} side="left">
+              <button
+                id={`sessivra-history-restore-v${snapshot.revision}`}
+                type="button"
+                className="sessivra-doc-icon-btn"
+                aria-label={`恢复到版本 v${snapshot.revision}`}
+                onClick={onRestore}
+              >
+                <DocIcons.restore size={14} />
+              </button>
+            </DocTooltip>
           </div>
         </>
       )}
@@ -698,19 +716,19 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       <header className="sessivra-doc-topbar">
         <div className="sessivra-doc-topbar-left">
           {doc && activeKind === 'doc' && (
-            <button
-              type="button"
-              className="sessivra-doc-icon-btn"
-              data-sessivra-outline-toggle="true"
-              title={showOutline ? '收起目录大纲' : '展开目录大纲'}
-              aria-label={showOutline ? '收起目录大纲' : '展开目录大纲'}
-              aria-pressed={showOutline}
-              onClick={() => setShowOutline(prev => !prev)}
-            >
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                <path d="M2.5 4h11M2.5 8h8M2.5 12h9.5" />
-              </svg>
-            </button>
+            <DocTooltip label={showOutline ? '收起目录大纲' : '展开目录大纲'} side="bottom">
+              <button
+                id="sessivra-doc-outline-toggle"
+                type="button"
+                className="sessivra-doc-icon-btn"
+                data-sessivra-outline-toggle="true"
+                data-active={showOutline}
+                aria-label={showOutline ? '收起目录大纲' : '展开目录大纲'}
+                onClick={() => setShowOutline(prev => !prev)}
+              >
+                <DocIcons.outline size={15} />
+              </button>
+            </DocTooltip>
           )}
           <Menu
             open={docMenuOpen}
@@ -719,17 +737,29 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
             align="start"
             onClose={() => setDocMenuOpen(false)}
             anchor={
-              <button
-                type="button"
-                className="sessivra-doc-switcher"
-                aria-label="切换协作文档"
-                onClick={() => setDocMenuOpen(!docMenuOpen)}
-              >
-                <span className="sessivra-doc-switcher-title">
-                  {doc ? `${activeKind === 'sheet' ? '⊞ ' : ''}${doc.title}` : '协作文档 / 表格'}
-                </span>
-                <span aria-hidden="true">▾</span>
-              </button>
+              <DocTooltip label="切换、新建或导入协作文档" side="bottom" disabled={docMenuOpen}>
+                <button
+                  id="sessivra-doc-switcher"
+                  type="button"
+                  className="sessivra-doc-switcher"
+                  aria-label="切换协作文档"
+                  onClick={() => setDocMenuOpen(!docMenuOpen)}
+                >
+                  {doc ? (
+                    activeKind === 'sheet' ? (
+                      <DocIcons.sheet size={14} />
+                    ) : (
+                      <DocIcons.doc size={14} />
+                    )
+                  ) : (
+                    <DocIcons.doc size={14} />
+                  )}
+                  <span className="sessivra-doc-switcher-title">
+                    {doc ? doc.title : '协作文档'}
+                  </span>
+                  <DocIcons.chevronDown size={11} />
+                </button>
+              </DocTooltip>
             }
             items={docMenuItems}
             onSelect={selected => {
@@ -767,21 +797,38 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 align="end"
                 onClose={() => setModeMenuOpen(false)}
                 anchor={
-                  <button
-                    type="button"
-                    className="sessivra-doc-btn"
-                    data-active={activeKind === 'doc' && snap.mode === 'suggest'}
-                    aria-label="切换编辑模式"
-                    onClick={() => setModeMenuOpen(!modeMenuOpen)}
+                  <DocTooltip
+                    label={`切换编辑模式（当前：${activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : modeLabels[snap.mode])}）`}
+                    side="bottom"
+                    disabled={modeMenuOpen}
                   >
-                    <span>{activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : modeLabels[snap.mode])}</span>
-                    <span aria-hidden="true">▾</span>
-                  </button>
+                    <button
+                      id="sessivra-doc-mode-btn"
+                      type="button"
+                      className="sessivra-doc-icon-pill"
+                      data-active={activeKind === 'doc' && snap.mode === 'suggest'}
+                      aria-label="切换编辑模式"
+                      onClick={() => setModeMenuOpen(!modeMenuOpen)}
+                    >
+                      {snap.mode === 'suggest' && activeKind === 'doc' ? (
+                        <DocIcons.modeSuggest size={14} />
+                      ) : snap.mode === 'review' ? (
+                        <DocIcons.modeReview size={14} />
+                      ) : snap.mode === 'source' ? (
+                        <DocIcons.modeSource size={14} />
+                      ) : activeKind === 'sheet' ? (
+                        <DocIcons.sheet size={14} />
+                      ) : (
+                        <DocIcons.modeRich size={14} />
+                      )}
+                      <DocIcons.chevronDown size={11} />
+                    </button>
+                  </DocTooltip>
                 }
                 items={(Object.keys(activeModeLabels) as DocEditorMode[]).map(m => ({
                   id: m,
                   label: activeModeLabels[m]!,
-                  icon: m === snap.mode ? <span>✓</span> : <span />,
+                  icon: m === snap.mode ? <DocIcons.check size={13} /> : <span />,
                 }))}
                 onSelect={id => {
                   setModeMenuOpen(false);
@@ -796,14 +843,18 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 align="end"
                 onClose={() => setExportMenuOpen(false)}
                 anchor={
-                  <button
-                    type="button"
-                    className="sessivra-doc-btn"
-                    aria-label="导出或保存文档"
-                    onClick={() => setExportMenuOpen(!exportMenuOpen)}
-                  >
-                    导出 ▾
-                  </button>
+                  <DocTooltip label="导出或保存到工作区" side="bottom" disabled={exportMenuOpen}>
+                    <button
+                      id="sessivra-doc-export-btn"
+                      type="button"
+                      className="sessivra-doc-icon-pill"
+                      aria-label="导出或保存文档"
+                      onClick={() => setExportMenuOpen(!exportMenuOpen)}
+                    >
+                      <DocIcons.exportFile size={14} />
+                      <DocIcons.chevronDown size={11} />
+                    </button>
+                  </DocTooltip>
                 }
                 items={exportItems}
                 onSelect={id => {
@@ -844,59 +895,69 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 }}
               />
 
-              <button
-                type="button"
-                className="sessivra-doc-btn"
-                data-active={snap.showComments && snap.rightPanel === 'history'}
-                aria-label="查看版本历史"
-                onClick={() => {
-                  if (snap.showComments && snap.rightPanel === 'history') {
-                    store.setShowComments(false);
-                  } else {
-                    store.setRightPanel('history');
-                  }
-                }}
-              >
-                历史
-              </button>
+              <DocTooltip label="查看版本历史" side="bottom">
+                <button
+                  id="sessivra-doc-history-btn"
+                  type="button"
+                  className="sessivra-doc-icon-btn"
+                  data-active={snap.showComments && snap.rightPanel === 'history'}
+                  aria-label="查看版本历史"
+                  onClick={() => {
+                    if (snap.showComments && snap.rightPanel === 'history') {
+                      store.setShowComments(false);
+                    } else {
+                      store.setRightPanel('history');
+                    }
+                  }}
+                >
+                  <DocIcons.history size={15} />
+                </button>
+              </DocTooltip>
 
-              <button
-                type="button"
-                className="sessivra-doc-btn"
-                data-active={snap.showComments && snap.rightPanel !== 'history'}
-                aria-label="切换批注与修订栏"
-                onClick={() => {
-                  if (snap.showComments && snap.rightPanel !== 'history') {
-                    store.setShowComments(false);
-                  } else {
-                    store.setRightPanel(pendingSuggestions.length > 0 && openComments.length === 0 ? 'suggestions' : 'comments');
-                  }
-                }}
-              >
-                <span>审阅</span>
-                {totalPendingBadge > 0 && <span className="sessivra-doc-badge">{totalPendingBadge}</span>}
-              </button>
+              <DocTooltip label="批注与修订审阅栏" side="bottom">
+                <button
+                  id="sessivra-doc-review-btn"
+                  type="button"
+                  className="sessivra-doc-icon-pill"
+                  data-active={snap.showComments && snap.rightPanel !== 'history'}
+                  aria-label="切换批注与修订栏"
+                  onClick={() => {
+                    if (snap.showComments && snap.rightPanel !== 'history') {
+                      store.setShowComments(false);
+                    } else {
+                      store.setRightPanel(pendingSuggestions.length > 0 && openComments.length === 0 ? 'suggestions' : 'comments');
+                    }
+                  }}
+                >
+                  <DocIcons.review size={14} />
+                  {totalPendingBadge > 0 && <span className="sessivra-doc-badge">{totalPendingBadge}</span>}
+                </button>
+              </DocTooltip>
             </>
           )}
 
-          <button
-            type="button"
-            className="sessivra-doc-icon-btn"
-            title={snap.fullscreen ? '还原分屏' : '全屏展开'}
-            aria-label={snap.fullscreen ? '还原分屏' : '全屏展开'}
-            onClick={() => store.setFullscreen(!snap.fullscreen)}
-          >
-            {snap.fullscreen ? '⤡' : '⤢'}
-          </button>
-          <button
-            type="button"
-            className="sessivra-doc-icon-btn"
-            title="关闭文档面板"
-            aria-label="关闭文档面板"
-            onClick={() => store.setOpen(false)}
-          >
-            ×
-          </button>
+          <DocTooltip label={snap.fullscreen ? '还原分屏' : '全屏展开'} side="bottom">
+            <button
+              id="sessivra-doc-fullscreen-btn"
+              type="button"
+              className="sessivra-doc-icon-btn"
+              aria-label={snap.fullscreen ? '还原分屏' : '全屏展开'}
+              onClick={() => store.setFullscreen(!snap.fullscreen)}
+            >
+              {snap.fullscreen ? <DocIcons.compress size={15} /> : <DocIcons.expand size={15} />}
+            </button>
+          </DocTooltip>
+          <DocTooltip label="关闭文档面板" side="bottom">
+            <button
+              id="sessivra-doc-close-btn"
+              type="button"
+              className="sessivra-doc-icon-btn"
+              aria-label="关闭文档面板"
+              onClick={() => store.setOpen(false)}
+            >
+              <DocIcons.close size={15} />
+            </button>
+          </DocTooltip>
         </div>
       </header>
 
@@ -947,19 +1008,27 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 }}
                 title="点击切换，双击重命名"
               >
-                <span>{`${tabKind === 'sheet' ? '⊞ ' : ''}${tab.title}`}</span>
+                <DocTooltip label="双击重命名或切换页签" side="bottom">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    {tabKind === 'sheet' ? <DocIcons.sheet size={13} /> : <DocIcons.doc size={13} />}
+                    <span>{tab.title}</span>
+                  </span>
+                </DocTooltip>
                 {(doc.tabs?.length ?? 0) > 1 && (
-                  <button
-                    type="button"
-                    className="sessivra-doc-tab-close"
-                    aria-label={`删除页签 ${tab.title}`}
-                    onClick={e => {
-                      e.stopPropagation();
-                      void store.removeTab(tab.id);
-                    }}
-                  >
-                    ×
-                  </button>
+                  <DocTooltip label={`删除页签 ${tab.title}`} side="bottom">
+                    <button
+                      id={`sessivra-tab-close-${tab.id}`}
+                      type="button"
+                      className="sessivra-doc-tab-close"
+                      aria-label={`删除页签 ${tab.title}`}
+                      onClick={e => {
+                        e.stopPropagation();
+                        void store.removeTab(tab.id);
+                      }}
+                    >
+                      <DocIcons.close size={11} />
+                    </button>
+                  </DocTooltip>
                 )}
               </div>
             );
@@ -967,6 +1036,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           {addingTab ? (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <select
+                id="sessivra-new-tab-kind"
                 className="sessivra-sheet-select"
                 aria-label="新页签类型"
                 style={{ height: 24 }}
@@ -977,6 +1047,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 <option value="sheet">表格</option>
               </select>
               <input
+                id="sessivra-new-tab-name"
                 className="sessivra-doc-edit-input"
                 aria-label="新页签名称"
                 placeholder="页签名称，回车确认"
@@ -992,26 +1063,34 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   }
                 }}
               />
-              <button type="button" className="sessivra-doc-btn" style={{ height: 24, padding: '0 6px' }} onClick={confirmAddTab}>
-                添加
-              </button>
-              <button type="button" className="sessivra-doc-icon-btn" style={{ width: 22, height: 22 }} aria-label="取消新增页签" onClick={() => setAddingTab(false)}>
-                ×
-              </button>
+              <DocTooltip label="确认添加页签" side="bottom">
+                <button id="sessivra-new-tab-confirm" type="button" className="sessivra-doc-icon-btn" style={{ width: 22, height: 22 }} aria-label="确认添加页签" onClick={confirmAddTab}>
+                  <DocIcons.check size={13} />
+                </button>
+              </DocTooltip>
+              <DocTooltip label="取消新增页签" side="bottom">
+                <button id="sessivra-new-tab-cancel" type="button" className="sessivra-doc-icon-btn" style={{ width: 22, height: 22 }} aria-label="取消新增页签" onClick={() => setAddingTab(false)}>
+                  <DocIcons.close size={13} />
+                </button>
+              </DocTooltip>
             </span>
           ) : (
-            <button
-              type="button"
-              className="sessivra-doc-tab"
-              aria-label="新增页签"
-              onClick={() => {
-                setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
-                setAddingTab(true);
-                setNewTabTitle('');
-              }}
-            >
-              + 页签
-            </button>
+            <DocTooltip label="添加文档或表格页签" side="bottom">
+              <button
+                id="sessivra-doc-add-tab"
+                type="button"
+                className="sessivra-doc-icon-btn"
+                style={{ width: 26, height: 24 }}
+                aria-label="新增页签"
+                onClick={() => {
+                  setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
+                  setAddingTab(true);
+                  setNewTabTitle('');
+                }}
+              >
+                <DocIcons.tabPlus size={14} />
+              </button>
+            </DocTooltip>
           )}
         </div>
       )}
@@ -1020,15 +1099,19 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       {(snap.error || snap.notice) && (
         <div className="sessivra-doc-banner" data-tone={snap.error ? 'error' : 'info'} role="status">
           <span>{snap.error ?? snap.notice}</span>
-          <span style={{ display: 'inline-flex', gap: 6 }}>
+          <span style={{ display: 'inline-flex', gap: 4 }}>
             {snap.error && (
-              <button type="button" className="sessivra-doc-btn" onClick={() => void store.refresh(snap.sessionId, { autoOpen: false })}>
-                刷新最新
-              </button>
+              <DocTooltip label="刷新最新版本" side="bottom">
+                <button id="sessivra-doc-refresh-btn" type="button" className="sessivra-doc-icon-btn" aria-label="刷新最新" onClick={() => void store.refresh(snap.sessionId, { autoOpen: false })}>
+                  <DocIcons.restore size={13} />
+                </button>
+              </DocTooltip>
             )}
-            <button type="button" className="sessivra-doc-icon-btn" aria-label="关闭提示" onClick={() => store.clearNotice()}>
-              ×
-            </button>
+            <DocTooltip label="关闭提示" side="bottom">
+              <button id="sessivra-doc-dismiss-banner" type="button" className="sessivra-doc-icon-btn" aria-label="关闭提示" onClick={() => store.clearNotice()}>
+                <DocIcons.close size={13} />
+              </button>
+            </DocTooltip>
           </span>
         </div>
       )}
@@ -1042,24 +1125,40 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           <div style={{ fontSize: 12.5, maxWidth: 300 }}>
             你可以直接让左侧 AI 帮你起草方案文档或测算表格，或者手动新建 / 从工作区导入 .md、.csv 文件。
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <button
-              type="button"
-              className="sessivra-doc-btn"
-              onClick={() => void store.createDoc('未命名方案文档', '## 方案概述\n\n在这里撰写内容…', 'doc')}
-            >
-              + 新建文档
-            </button>
-            <button
-              type="button"
-              className="sessivra-doc-btn"
-              onClick={() => void store.createDoc('未命名协作表格', '', 'sheet')}
-            >
-              + 新建表格
-            </button>
-            <button type="button" className="sessivra-doc-btn" onClick={() => void openWorkspaceDialog('import')}>
-              从工作区导入 (.md / .csv)
-            </button>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <DocTooltip label="新建协作文档" side="bottom">
+              <button
+                id="sessivra-empty-new-doc"
+                type="button"
+                className="sessivra-doc-empty-btn"
+                aria-label="新建协作文档"
+                onClick={() => void store.createDoc('未命名方案文档', '## 方案概述\n\n在这里撰写内容…', 'doc')}
+              >
+                <DocIcons.doc size={18} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="新建协作表格" side="bottom">
+              <button
+                id="sessivra-empty-new-sheet"
+                type="button"
+                className="sessivra-doc-empty-btn"
+                aria-label="新建协作表格"
+                onClick={() => void store.createDoc('未命名协作表格', '', 'sheet')}
+              >
+                <DocIcons.sheet size={18} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="从工作区导入 (.md / .csv)" side="bottom">
+              <button
+                id="sessivra-empty-import"
+                type="button"
+                className="sessivra-doc-empty-btn"
+                aria-label="从工作区导入 (.md / .csv)"
+                onClick={() => void openWorkspaceDialog('import')}
+              >
+                <DocIcons.importFolder size={18} />
+              </button>
+            </DocTooltip>
           </div>
         </div>
       ) : (
@@ -1068,15 +1167,18 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
             <nav className="sessivra-doc-outline" data-sessivra-doc-outline="true" aria-label="文档目录大纲">
               <div className="sessivra-doc-outline-head">
                 <span>目录大纲</span>
-                <button
-                  type="button"
-                  className="sessivra-doc-icon-btn"
-                  style={{ width: 22, height: 22 }}
-                  aria-label="收起目录大纲"
-                  onClick={() => setShowOutline(false)}
-                >
-                  ×
-                </button>
+                <DocTooltip label="收起目录大纲" side="bottom">
+                  <button
+                    id="sessivra-outline-close"
+                    type="button"
+                    className="sessivra-doc-icon-btn"
+                    style={{ width: 22, height: 22 }}
+                    aria-label="收起目录大纲"
+                    onClick={() => setShowOutline(false)}
+                  >
+                    <DocIcons.close size={13} />
+                  </button>
+                </DocTooltip>
               </div>
               <div className="sessivra-doc-outline-list">
                 {outline.length === 0 ? (
@@ -1105,6 +1207,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           <div ref={scrollRef} className="sessivra-doc-scroll" onMouseUp={handleMouseUpInDoc}>
             <div className="sessivra-doc-page" style={activeKind === 'sheet' ? { maxWidth: 1080 } : undefined}>
               <input
+                id="sessivra-doc-title-input"
                 className="sessivra-doc-title-input"
                 aria-label="文档标题"
                 value={localTitle}
@@ -1120,18 +1223,21 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 {doc.sourcePath && <span>工作区：{doc.sourcePath}</span>}
                 {snap.saving && <span>保存中…</span>}
                 {!(doc.tabs && doc.tabs.length > 0) && (
-                  <button
-                    type="button"
-                    className="sessivra-doc-block-btn"
-                    style={{ width: 'auto', padding: '0 6px', fontSize: 11 }}
-                    onClick={() => {
-                      setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
-                      setAddingTab(true);
-                      setNewTabTitle('');
-                    }}
-                  >
-                    + 添加页签
-                  </button>
+                  <DocTooltip label="添加文档或表格页签" side="bottom">
+                    <button
+                      id="sessivra-meta-add-tab"
+                      type="button"
+                      className="sessivra-doc-block-btn"
+                      aria-label="添加页签"
+                      onClick={() => {
+                        setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
+                        setAddingTab(true);
+                        setNewTabTitle('');
+                      }}
+                    >
+                      <DocIcons.tabPlus size={13} />
+                    </button>
+                  </DocTooltip>
                 )}
               </div>
 
@@ -1230,26 +1336,34 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 style={{ top: selectionBar.top, left: selectionBar.left }}
                 onMouseDown={e => e.preventDefault()}
               >
-                <button
-                  type="button"
-                  className="sessivra-doc-tool-btn"
-                  onClick={() => {
-                    setComposer({ kind: 'comment', quote: selectionBar.quote, text: '', sendToAi: true });
-                    setSelectionBar(null);
-                  }}
-                >
-                  💬 批注
-                </button>
-                <button
-                  type="button"
-                  className="sessivra-doc-tool-btn"
-                  onClick={() => {
-                    setComposer({ kind: 'ask', quote: selectionBar.quote, text: '', sendToAi: true });
-                    setSelectionBar(null);
-                  }}
-                >
-                  ✨ 问 AI
-                </button>
+                <DocTooltip label="针对选中内容添加批注" side="top">
+                  <button
+                    id="sessivra-sel-comment"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="批注选中内容"
+                    onClick={() => {
+                      setComposer({ kind: 'comment', quote: selectionBar.quote, text: '', sendToAi: true });
+                      setSelectionBar(null);
+                    }}
+                  >
+                    <DocIcons.comment size={14} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="针对选中内容问 AI" side="top">
+                  <button
+                    id="sessivra-sel-ask-ai"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="针对选中内容问 AI"
+                    onClick={() => {
+                      setComposer({ kind: 'ask', quote: selectionBar.quote, text: '', sendToAi: true });
+                      setSelectionBar(null);
+                    }}
+                  >
+                    <DocIcons.magicPen size={14} />
+                  </button>
+                </DocTooltip>
               </div>
             )}
 
@@ -1266,12 +1380,15 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                         ? `针对 ${composer.anchor.ref} 问 AI`
                         : '针对选中内容问 AI'}
                   </strong>
-                  <button type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setComposer(null)}>
-                    ×
-                  </button>
+                  <DocTooltip label="关闭批注输入框" side="left">
+                    <button id="sessivra-composer-close" type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setComposer(null)}>
+                      <DocIcons.close size={14} />
+                    </button>
+                  </DocTooltip>
                 </div>
                 {composer.quote && <div className="sessivra-doc-card-quote">“{composer.quote}”</div>}
                 <textarea
+                  id="sessivra-composer-input"
                   className="sessivra-doc-edit-input"
                   autoFocus
                   rows={3}
@@ -1291,6 +1408,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   {composer.kind === 'comment' ? (
                     <label className="sessivra-doc-send-toggle">
                       <input
+                        id="sessivra-composer-send-ai"
                         type="checkbox"
                         checked={composer.sendToAi}
                         onChange={e => setComposer({ ...composer, sendToAi: e.target.checked })}
@@ -1302,14 +1420,25 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                       将直接发送到当前左侧会话
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className="sessivra-doc-btn"
-                    disabled={!composer.text.trim()}
-                    onClick={() => void submitComposer()}
+                  <DocTooltip
+                    label={composer.kind === 'comment' ? (composer.sendToAi ? '保存批注并发送给 AI' : '仅保存批注') : '发送给 AI'}
+                    side="top"
                   >
-                    {composer.kind === 'comment' ? (composer.sendToAi ? '批注并发送 ↑' : '仅保存批注') : '发送给 AI ↑'}
-                  </button>
+                    <button
+                      id="sessivra-composer-submit"
+                      type="button"
+                      className="sessivra-doc-icon-btn"
+                      aria-label={composer.kind === 'comment' ? (composer.sendToAi ? '批注并发送' : '仅保存批注') : '发送给 AI'}
+                      disabled={!composer.text.trim()}
+                      onClick={() => void submitComposer()}
+                    >
+                      {composer.kind === 'comment' && !composer.sendToAi ? (
+                        <DocIcons.check size={15} />
+                      ) : (
+                        <DocIcons.sendUp size={15} />
+                      )}
+                    </button>
+                  </DocTooltip>
                 </div>
               </div>
             )}
@@ -1317,68 +1446,91 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
             {/* Bottom Floating Toolbar (Doc mode only) */}
             {activeKind === 'doc' && (
               <div className="sessivra-doc-toolbar" role="toolbar" aria-label="文档快捷工具栏">
-              <button type="button" className="sessivra-doc-tool-btn" title="插入二级标题" onClick={() => insertSnippet('## 新章节标题')}>
-                T<sub>T</sub>
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-tool-btn"
-                title="插入表格"
-                onClick={() => insertSnippet('| 项目 | 说明 | 备注 |\n| --- | --- | --- |\n| 示例 | 内容 | — |')}
-              >
-                表格
-              </button>
-              <button type="button" className="sessivra-doc-tool-btn" title="插入列表" onClick={() => insertSnippet('- 要点一\n- 要点二')}>
-                列表
-              </button>
-              <button type="button" className="sessivra-doc-tool-btn" title="插入待办清单" onClick={() => insertSnippet('- [ ] 待办事项一\n- [ ] 待办事项二')}>
-                待办
-              </button>
-              <button type="button" className="sessivra-doc-tool-btn" title="插入代码块" onClick={() => insertSnippet('```\n// 代码内容\n```')}>
-                代码
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-tool-btn"
-                title="插入 Mermaid 流程图"
-                onClick={() => insertSnippet('```mermaid\nflowchart LR\n  A[输入内容] -->|过滤| B[整理归档]\n  B --> C[知识库]\n```')}
-              >
-                流程图
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-tool-btn"
-                title="插入图片"
-                onClick={() => {
-                  setImageError('');
-                  setImageModal(true);
-                }}
-              >
-                图片
-              </button>
-              <span className="sessivra-doc-tool-sep" aria-hidden="true" />
-              <button
-                type="button"
-                className="sessivra-doc-tool-btn"
-                title="添加批注"
-                onClick={() => {
-                  const selected = window.getSelection?.()?.toString().trim() ?? '';
-                  setComposer({ kind: 'comment', quote: selected.slice(0, 600), text: '', sendToAi: true });
-                }}
-              >
-                💬 批注
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-tool-btn"
-                title="针对文档向 AI 提问或提出修改"
-                onClick={() => {
-                  const selected = window.getSelection?.()?.toString().trim() ?? '';
-                  setComposer({ kind: 'ask', quote: selected.slice(0, 600), text: '', sendToAi: true });
-                }}
-              >
-                ✨ 问 AI
-              </button>
+                <DocTooltip label="插入二级标题" side="top">
+                  <button id="sessivra-tool-heading" type="button" className="sessivra-doc-tool-btn" aria-label="插入二级标题" onClick={() => insertSnippet('## 新章节标题')}>
+                    <DocIcons.heading size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="插入表格" side="top">
+                  <button
+                    id="sessivra-tool-table"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="插入表格"
+                    onClick={() => insertSnippet('| 项目 | 说明 | 备注 |\n| --- | --- | --- |\n| 示例 | 内容 | — |')}
+                  >
+                    <DocIcons.table size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="插入要点列表" side="top">
+                  <button id="sessivra-tool-list" type="button" className="sessivra-doc-tool-btn" aria-label="插入列表" onClick={() => insertSnippet('- 要点一\n- 要点二')}>
+                    <DocIcons.bulletList size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="插入待办清单" side="top">
+                  <button id="sessivra-tool-todo" type="button" className="sessivra-doc-tool-btn" aria-label="插入待办清单" onClick={() => insertSnippet('- [ ] 待办事项一\n- [ ] 待办事项二')}>
+                    <DocIcons.checkList size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="插入代码块" side="top">
+                  <button id="sessivra-tool-code" type="button" className="sessivra-doc-tool-btn" aria-label="插入代码块" onClick={() => insertSnippet('```\n// 代码内容\n```')}>
+                    <DocIcons.codeBlock size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="插入 Mermaid 流程图" side="top">
+                  <button
+                    id="sessivra-tool-mermaid"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="插入 Mermaid 流程图"
+                    onClick={() => insertSnippet('```mermaid\nflowchart LR\n  A[输入内容] -->|过滤| B[整理归档]\n  B --> C[知识库]\n```')}
+                  >
+                    <DocIcons.flowchart size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="插入图片" side="top">
+                  <button
+                    id="sessivra-tool-image"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="插入图片"
+                    onClick={() => {
+                      setImageError('');
+                      setImageModal(true);
+                    }}
+                  >
+                    <DocIcons.image size={15} />
+                  </button>
+                </DocTooltip>
+                <span className="sessivra-doc-tool-sep" aria-hidden="true" />
+                <DocTooltip label="添加批注" side="top">
+                  <button
+                    id="sessivra-tool-comment"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="添加批注"
+                    onClick={() => {
+                      const selected = window.getSelection?.()?.toString().trim() ?? '';
+                      setComposer({ kind: 'comment', quote: selected.slice(0, 600), text: '', sendToAi: true });
+                    }}
+                  >
+                    <DocIcons.comment size={15} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="针对文档向 AI 提问或提出修改" side="top">
+                  <button
+                    id="sessivra-tool-ask-ai"
+                    type="button"
+                    className="sessivra-doc-tool-btn"
+                    aria-label="问 AI"
+                    onClick={() => {
+                      const selected = window.getSelection?.()?.toString().trim() ?? '';
+                      setComposer({ kind: 'ask', quote: selected.slice(0, 600), text: '', sendToAi: true });
+                    }}
+                  >
+                    <DocIcons.magicPen size={15} />
+                  </button>
+                </DocTooltip>
               </div>
             )}
           </div>
@@ -1387,38 +1539,50 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           {snap.showComments && (
             <section className="sessivra-doc-comments" aria-label="文档审阅与历史栏">
               <div className="sessivra-doc-inspector-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={snap.rightPanel === 'comments'}
-                  className="sessivra-doc-inspector-tab"
-                  data-active={snap.rightPanel === 'comments'}
-                  onClick={() => store.setRightPanel('comments')}
-                >
-                  <span>批注</span>
-                  {openComments.length > 0 && <span className="sessivra-doc-badge">{openComments.length}</span>}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={snap.rightPanel === 'suggestions'}
-                  className="sessivra-doc-inspector-tab"
-                  data-active={snap.rightPanel === 'suggestions'}
-                  onClick={() => store.setRightPanel('suggestions')}
-                >
-                  <span>修订</span>
-                  {pendingSuggestions.length > 0 && <span className="sessivra-doc-badge">{pendingSuggestions.length}</span>}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={snap.rightPanel === 'history'}
-                  className="sessivra-doc-inspector-tab"
-                  data-active={snap.rightPanel === 'history'}
-                  onClick={() => store.setRightPanel('history')}
-                >
-                  <span>历史</span>
-                </button>
+                <DocTooltip label={`批注列表（${openComments.length} 条未解决）`} side="bottom">
+                  <button
+                    id="sessivra-tab-comments"
+                    type="button"
+                    role="tab"
+                    aria-selected={snap.rightPanel === 'comments'}
+                    aria-label="批注"
+                    className="sessivra-doc-inspector-tab"
+                    data-active={snap.rightPanel === 'comments'}
+                    onClick={() => store.setRightPanel('comments')}
+                  >
+                    <DocIcons.comment size={14} />
+                    {openComments.length > 0 && <span className="sessivra-doc-badge">{openComments.length}</span>}
+                  </button>
+                </DocTooltip>
+                <DocTooltip label={`修订建议（${pendingSuggestions.length} 条待审）`} side="bottom">
+                  <button
+                    id="sessivra-tab-suggestions"
+                    type="button"
+                    role="tab"
+                    aria-selected={snap.rightPanel === 'suggestions'}
+                    aria-label="修订"
+                    className="sessivra-doc-inspector-tab"
+                    data-active={snap.rightPanel === 'suggestions'}
+                    onClick={() => store.setRightPanel('suggestions')}
+                  >
+                    <DocIcons.modeSuggest size={14} />
+                    {pendingSuggestions.length > 0 && <span className="sessivra-doc-badge">{pendingSuggestions.length}</span>}
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="版本历史与对比" side="bottom">
+                  <button
+                    id="sessivra-tab-history"
+                    type="button"
+                    role="tab"
+                    aria-selected={snap.rightPanel === 'history'}
+                    aria-label="历史"
+                    className="sessivra-doc-inspector-tab"
+                    data-active={snap.rightPanel === 'history'}
+                    onClick={() => store.setRightPanel('history')}
+                  >
+                    <DocIcons.history size={14} />
+                  </button>
+                </DocTooltip>
               </div>
 
               {snap.rightPanel === 'comments' && (
@@ -1524,9 +1688,11 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           <div className="sessivra-doc-modal" onClick={e => e.stopPropagation()} role="dialog" aria-label="插入图片">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong style={{ fontSize: 13.5 }}>插入图片</strong>
-              <button type="button" className="sessivra-doc-icon-btn" aria-label="关闭弹窗" onClick={() => setImageModal(false)}>
-                ×
-              </button>
+              <DocTooltip label="关闭弹窗" side="left">
+                <button id="sessivra-img-modal-close" type="button" className="sessivra-doc-icon-btn" aria-label="关闭弹窗" onClick={() => setImageModal(false)}>
+                  <DocIcons.close size={14} />
+                </button>
+              </DocTooltip>
             </div>
             <input
               type="file"
@@ -1552,13 +1718,17 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               onChange={e => setImageAlt(e.target.value)}
             />
             {imageError && <div style={{ fontSize: 12, color: '#b91c1c' }}>{imageError}</div>}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="button" className="sessivra-doc-btn" onClick={() => setImageModal(false)}>
-                取消
-              </button>
-              <button type="button" className="sessivra-doc-btn" disabled={!imageUrl.trim()} onClick={confirmInsertImage}>
-                插入图片
-              </button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+              <DocTooltip label="取消" side="top">
+                <button id="sessivra-img-modal-cancel" type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setImageModal(false)}>
+                  <DocIcons.close size={14} />
+                </button>
+              </DocTooltip>
+              <DocTooltip label="确认插入图片" side="top">
+                <button id="sessivra-img-modal-confirm" type="button" className="sessivra-doc-icon-btn" aria-label="插入图片" disabled={!imageUrl.trim()} onClick={confirmInsertImage}>
+                  <DocIcons.check size={15} />
+                </button>
+              </DocTooltip>
             </div>
           </div>
         </div>
@@ -1576,14 +1746,17 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     ? '保存表格到工作区 (.csv / .md)'
                     : '保存到工作区 Markdown 文件'}
               </strong>
-              <button type="button" className="sessivra-doc-icon-btn" aria-label="关闭弹窗" onClick={() => setWorkspaceModal(null)}>
-                ×
-              </button>
+              <DocTooltip label="关闭弹窗" side="left">
+                <button id="sessivra-ws-modal-close" type="button" className="sessivra-doc-icon-btn" aria-label="关闭弹窗" onClick={() => setWorkspaceModal(null)}>
+                  <DocIcons.close size={14} />
+                </button>
+              </DocTooltip>
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--dsw-alias-label-secondary,#6b7280)' }}>
               工作区：{snap.workspace ?? '未检测到工作区目录'}
             </div>
             <input
+              id="sessivra-ws-path-input"
               className="sessivra-doc-edit-input"
               placeholder={
                 workspaceModal === 'import'
@@ -1612,18 +1785,24 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 ))}
               </div>
             )}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="button" className="sessivra-doc-btn" onClick={() => setWorkspaceModal(null)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-btn"
-                disabled={!workspacePathInput.trim() || !snap.workspace}
-                onClick={() => void confirmWorkspaceDialog()}
-              >
-                {workspaceModal === 'import' ? '导入' : '保存'}
-              </button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+              <DocTooltip label="取消" side="top">
+                <button id="sessivra-ws-modal-cancel" type="button" className="sessivra-doc-icon-btn" aria-label="取消" onClick={() => setWorkspaceModal(null)}>
+                  <DocIcons.close size={14} />
+                </button>
+              </DocTooltip>
+              <DocTooltip label={workspaceModal === 'import' ? '从工作区导入' : '保存到工作区'} side="top">
+                <button
+                  id="sessivra-ws-modal-confirm"
+                  type="button"
+                  className="sessivra-doc-icon-btn"
+                  aria-label={workspaceModal === 'import' ? '导入' : '保存'}
+                  disabled={!workspacePathInput.trim() || !snap.workspace}
+                  onClick={() => void confirmWorkspaceDialog()}
+                >
+                  {workspaceModal === 'import' ? <DocIcons.importFolder size={15} /> : <DocIcons.saveDisk size={15} />}
+                </button>
+              </DocTooltip>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { DocIcons, DocTooltip } from './doc-icons.js';
 import type { DocComment } from './doc-schema.js';
 import {
   SHEET_MAX_COLS,
@@ -324,6 +325,7 @@ export function DocSheetEditor({
           fx
         </span>
         <input
+          id="sessivra-sheet-fx-input"
           className="sessivra-sheet-formula-input"
           aria-label="公式与单元格编辑栏"
           placeholder={readOnly ? '只读模式' : '输入数值、文本或 =SUM(B1:B2) 公式'}
@@ -347,42 +349,58 @@ export function DocSheetEditor({
         />
         {!readOnly && (
           <div className="sessivra-sheet-col-controls">
-            <button type="button" className="sessivra-doc-btn" title="插入 SUM 求和公式" onClick={() => insertFormulaHelper('SUM')}>
-              =SUM
-            </button>
-            <button type="button" className="sessivra-doc-btn" title="插入 AVERAGE 均值公式" onClick={() => insertFormulaHelper('AVERAGE')}>
-              =AVG
-            </button>
-            <button type="button" className="sessivra-doc-btn" title="插入 IF 条件公式" onClick={() => insertFormulaHelper('IF')}>
-              =IF
-            </button>
-            <select
-              className="sessivra-sheet-select"
-              aria-label="当前列格式"
-              value={activeColObj?.format ?? 'text'}
-              onChange={e => mutateColumn(safeCol, { format: e.target.value as SheetCellFormat })}
-            >
-              <option value="text">常规/文本</option>
-              <option value="number">数值</option>
-              <option value="currency">金额 ¥</option>
-              <option value="percent">百分比 %</option>
-            </select>
-            <select
-              className="sessivra-sheet-select"
-              aria-label="当前列对齐"
-              value={activeColObj?.align ?? 'left'}
-              onChange={e => mutateColumn(safeCol, { align: e.target.value as SheetCellAlign })}
-            >
-              <option value="left">左对齐</option>
-              <option value="center">居中</option>
-              <option value="right">右对齐</option>
-            </select>
-            <button type="button" className="sessivra-doc-btn" title="按当前列升序" aria-label="按当前列升序" onClick={() => sortByActiveColumn('asc')}>
-              ↑
-            </button>
-            <button type="button" className="sessivra-doc-btn" title="按当前列降序" aria-label="按当前列降序" onClick={() => sortByActiveColumn('desc')}>
-              ↓
-            </button>
+            <DocTooltip label="插入 SUM 求和公式" side="top">
+              <button id="sessivra-sheet-fn-sum" type="button" className="sessivra-doc-icon-btn" aria-label="插入 SUM 求和公式" onClick={() => insertFormulaHelper('SUM')}>
+                <DocIcons.sigmaSum size={14} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="插入 AVERAGE 均值公式" side="top">
+              <button id="sessivra-sheet-fn-avg" type="button" className="sessivra-doc-icon-btn" aria-label="插入 AVERAGE 均值公式" onClick={() => insertFormulaHelper('AVERAGE')}>
+                <DocIcons.avgBar size={14} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="插入 IF 条件公式" side="top">
+              <button id="sessivra-sheet-fn-if" type="button" className="sessivra-doc-icon-btn" aria-label="插入 IF 条件公式" onClick={() => insertFormulaHelper('IF')}>
+                <DocIcons.branchIf size={14} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="当前列数值格式" side="top">
+              <select
+                id="sessivra-sheet-col-format"
+                className="sessivra-sheet-select"
+                aria-label="当前列格式"
+                value={activeColObj?.format ?? 'text'}
+                onChange={e => mutateColumn(safeCol, { format: e.target.value as SheetCellFormat })}
+              >
+                <option value="text">常规/文本</option>
+                <option value="number">数值</option>
+                <option value="currency">金额 ¥</option>
+                <option value="percent">百分比 %</option>
+              </select>
+            </DocTooltip>
+            <DocTooltip label="当前列对齐方式" side="top">
+              <select
+                id="sessivra-sheet-col-align"
+                className="sessivra-sheet-select"
+                aria-label="当前列对齐"
+                value={activeColObj?.align ?? 'left'}
+                onChange={e => mutateColumn(safeCol, { align: e.target.value as SheetCellAlign })}
+              >
+                <option value="left">左对齐</option>
+                <option value="center">居中</option>
+                <option value="right">右对齐</option>
+              </select>
+            </DocTooltip>
+            <DocTooltip label="按当前列升序排序" side="top">
+              <button id="sessivra-sheet-sort-asc" type="button" className="sessivra-doc-icon-btn" aria-label="按当前列升序" onClick={() => sortByActiveColumn('asc')}>
+                <DocIcons.sortAsc size={14} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="按当前列降序排序" side="top">
+              <button id="sessivra-sheet-sort-desc" type="button" className="sessivra-doc-icon-btn" aria-label="按当前列降序" onClick={() => sortByActiveColumn('desc')}>
+                <DocIcons.sortDesc size={14} />
+              </button>
+            </DocTooltip>
           </div>
         )}
       </div>
@@ -548,67 +566,74 @@ export function DocSheetEditor({
         <div className="sessivra-sheet-actions-group">
           {!readOnly && (
             <>
-              <button type="button" className="sessivra-doc-btn" onClick={addRow}>
-                + 添加行
-              </button>
-              <button type="button" className="sessivra-doc-btn" onClick={addColumn}>
-                + 添加列
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-btn"
-                disabled={sheet.rows.length === 0}
-                onClick={deleteActiveRow}
-              >
-                删除当前行
-              </button>
-              <button
-                type="button"
-                className="sessivra-doc-btn"
-                disabled={sheet.columns.length <= 1}
-                onClick={deleteActiveColumn}
-              >
-                删除当前列
-              </button>
+              <DocTooltip label="添加行" side="top">
+                <button id="sessivra-sheet-add-row" type="button" className="sessivra-doc-icon-btn" aria-label="添加行" onClick={addRow}>
+                  <DocIcons.addRow size={15} />
+                </button>
+              </DocTooltip>
+              <DocTooltip label="添加列" side="top">
+                <button id="sessivra-sheet-add-col" type="button" className="sessivra-doc-icon-btn" aria-label="添加列" onClick={addColumn}>
+                  <DocIcons.addCol size={15} />
+                </button>
+              </DocTooltip>
+              <DocTooltip label="删除当前行" side="top">
+                <button
+                  id="sessivra-sheet-del-row"
+                  type="button"
+                  className="sessivra-doc-icon-btn"
+                  aria-label="删除当前行"
+                  disabled={sheet.rows.length === 0}
+                  onClick={deleteActiveRow}
+                >
+                  <DocIcons.delRow size={15} />
+                </button>
+              </DocTooltip>
+              <DocTooltip label="删除当前列" side="top">
+                <button
+                  id="sessivra-sheet-del-col"
+                  type="button"
+                  className="sessivra-doc-icon-btn"
+                  aria-label="删除当前列"
+                  disabled={sheet.columns.length <= 1}
+                  onClick={deleteActiveColumn}
+                >
+                  <DocIcons.delCol size={15} />
+                </button>
+              </DocTooltip>
             </>
           )}
         </div>
 
         <div className="sessivra-sheet-actions-group" data-sessivra-sheet-ai="true">
-          <button
-            type="button"
-            className="sessivra-doc-btn"
-            onClick={() => onRequestComment(selectionRef, buildQuoteSummary())}
-          >
-            💬 批注单元格 ({selectionRef})
-          </button>
+          <DocTooltip label={`批注单元格 ${selectionRef}`} side="top">
+            <button
+              id="sessivra-sheet-comment-cell"
+              type="button"
+              className="sessivra-doc-icon-pill"
+              aria-label={`批注单元格 (${selectionRef})`}
+              onClick={() => onRequestComment(selectionRef, buildQuoteSummary())}
+            >
+              <DocIcons.comment size={14} />
+              <span className="sessivra-sheet-btn-ref">{selectionRef}</span>
+            </button>
+          </DocTooltip>
 
           <div style={{ position: 'relative' }}>
-            <button
-              type="button"
-              className="sessivra-doc-btn"
-              data-sessivra-sheet-ai-btn="true"
-              aria-haspopup="menu"
-              aria-expanded={aiMenuOpen}
-              onClick={() => setAiMenuOpen(prev => !prev)}
-            >
-              <svg
-                aria-hidden="true"
-                width="13"
-                height="13"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <DocTooltip label="AI 表格助手（公式、清洗、汇总）" side="top" disabled={aiMenuOpen}>
+              <button
+                id="sessivra-sheet-ai-assistant"
+                type="button"
+                className="sessivra-doc-icon-pill"
+                data-sessivra-sheet-ai-btn="true"
+                aria-label="AI 表格助手"
+                aria-haspopup="menu"
+                aria-expanded={aiMenuOpen}
+                onClick={() => setAiMenuOpen(prev => !prev)}
               >
-                <path d="M11.2 2.3a1.4 1.4 0 0 1 2 2L6 11.5l-3 .7.7-3 7.5-6.9Z" />
-                <path d="M9.6 3.9 11.6 5.9" />
-                <path d="M3 3.5h2M4 2.5v2" />
-              </svg>
-              <span>AI 表格助手 ▾</span>
-            </button>
+                <DocIcons.magicPen size={14} />
+                <DocIcons.chevronDown size={11} />
+              </button>
+            </DocTooltip>
             {aiMenuOpen && (
               <div className="sessivra-doc-ai-menu" style={{ left: 'auto', right: 0, top: 'auto', bottom: 32 }} role="menu">
                 {SHEET_AI_PRESETS.map(preset => (
