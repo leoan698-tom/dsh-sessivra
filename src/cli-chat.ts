@@ -435,9 +435,17 @@ class CliChatAdapter extends LlmAdapter {
           return;
         }
 
-        if (previous?.originalCwd && previous.originalCwd !== cwd) {
+        const originalCwd = previous?.originalCwd;
+        const resolvedOriginalCwd = originalCwd
+          ? await externalWorkspace(originalCwd).catch(() => originalCwd)
+          : undefined;
+        const resolvedPreviousCwd = previous
+          ? await externalWorkspace(previous.cwd).catch(() => previous.cwd)
+          : undefined;
+
+        if (originalCwd && resolvedOriginalCwd !== cwd) {
           const choice = await askChoice(
-            `原会话工作目录不可用（${previous.originalCwd}），当前使用目录为 ${cwd}。请选择继续方式：`,
+            `原会话工作目录不可用（${originalCwd}），当前使用目录为 ${cwd}。请选择继续方式：`,
             [
               { label: '在当前目录新建外部会话继续', description: '不修改原外部会话的工作目录' },
               { label: '切回 DSH 模型处理', description: '改用 DSH 原生模型继续当前历史' },
@@ -456,10 +464,10 @@ class CliChatAdapter extends LlmAdapter {
             return;
           }
           if (choice !== '在当前目录新建外部会话继续') {
-            throw new Error(`原会话目录（${previous.originalCwd}）不可用，未静默切换目录。请在问答卡选择另开新外部会话，或输入 @DeepSeek 切回原生模型。`);
+            throw new Error(`原会话目录（${originalCwd}）不可用，未静默切换目录。请在问答卡选择另开新外部会话，或输入 @DeepSeek 切回原生模型。`);
           }
           resumeId = undefined;
-        } else if (previous && previous.cwd !== cwd) {
+        } else if (resolvedPreviousCwd && resolvedPreviousCwd !== cwd) {
           throw new Error('CLI 会话的工作目录已变更，请在新 DSH 会话中继续。');
         }
 
