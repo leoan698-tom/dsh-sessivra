@@ -40,6 +40,15 @@ export type LocalCliStatus = {
   loginRunning: boolean;
   launchFailed: boolean;
   authUnverified?: boolean;
+  rateLimitedUntil?: number;
+  rateLimitReason?: string;
+};
+export type CliChatProviderStatus = {
+  provider: CliProvider;
+  auth: Auth;
+  loginRunning: boolean;
+  rateLimitedUntil?: number;
+  rateLimitReason?: string;
 };
 export type LocalCliDetail = {
   provider: CliProvider;
@@ -417,6 +426,7 @@ export class LocalCli {
   private scan?: Promise<void>;
   private logins = new Map<CliProvider, ChildProcess>();
   private failures = new Set<CliProvider>();
+  private rateLimits = new Map<CliProvider, { until: number; reason: string; recordedAt: number }>();
   private saving: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
   private closed = false;
@@ -468,6 +478,41 @@ export class LocalCli {
 
   chatProviders(): CliProvider[] {
     return (['claude', 'codex', 'grok', 'agy'] as const).filter(provider => Boolean(this.effectiveConfig(provider)));
+  }
+
+  markRateLimited(provider: CliProvider, reason: string, cooldownMs = 5 * 60_000) {
+    const duration = Math.max(1000, Math.min(30 * 60_000, cooldownMs));
+    const now = Date.now();
+    this.rateLimits.set(provider, { until: now + duration, reason: reason.slice(0, 180), recordedAt: now });
+    this.notify();
+  }
+
+  clearRateLimit(provider: CliProvider) {
+    if (this.rateLimits.delete(provider)) this.notify();
+  }
+
+  rateLimitFor(provider: CliProvider): { until: number; remainingMs: number; reason: string } | null {
+    const entry = this.rateLimits.get(provider);
+    if (!entry) return null;
+    const remainingMs = entry.until - Date.now();
+    if (remainingMs <= 0) {
+      this.rateLimits.delete(provider);
+      return null;
+    }
+    return { until: entry.until, remainingMs, reason: entry.reason };
+  }
+
+  chatProviderStatuses(): CliChatProviderStatus[] {
+    return this.chatProviders().map(provider => {
+      const row = this.cached.find(entry => entry.provider === provider);
+      const limit = this.rateLimitFor(provider);
+      return {
+        provider,
+        auth: row?.auth ?? 'unknown',
+        loginRunning: this.logins.has(provider),
+        ...(limit ? { rateLimitedUntil: limit.until, rateLimitReason: limit.reason } : {}),
+      };
+    });
   }
 
   knownSignedOut(provider: CliProvider): boolean {
@@ -596,16 +641,20 @@ export class LocalCli {
         .then(rows => this.commit(rows)).finally(() => { this.scan = undefined; });
       await this.scan;
     }
-    return this.cached.map(row => ({
-      provider: row.provider,
-      installed: row.installed,
-      version: row.version,
-      auth: row.auth,
-      dispatchConfigured: row.dispatchConfigured,
-      loginRunning: this.logins.has(row.provider),
-      launchFailed: this.failures.has(row.provider),
-      ...(row.authUnverified ? { authUnverified: true } : {}),
-    }));
+    return this.cached.map(row => {
+      const limit = this.rateLimitFor(row.provider);
+      return {
+        provider: row.provider,
+        installed: row.installed,
+        version: row.version,
+        auth: row.auth,
+        dispatchConfigured: row.dispatchConfigured,
+        loginRunning: this.logins.has(row.provider),
+        launchFailed: this.failures.has(row.provider),
+        ...(row.authUnverified ? { authUnverified: true } : {}),
+        ...(limit ? { rateLimitedUntil: limit.until, rateLimitReason: limit.reason } : {}),
+      };
+    });
   }
 
   private async persist() {

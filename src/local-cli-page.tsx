@@ -153,18 +153,21 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
     {failed && <p role="alert">本机检测失败，请重新检测。</p>}
     {rows && <ul className="st-cli-list" aria-live="polite">{rows.map(row => {
       const detail = details[row.provider];
+      const rateLimited = Boolean(row.rateLimitedUntil && row.rateLimitedUntil > Date.now());
       const label = !row.installed ? '未安装' : row.loginRunning ? '等待授权' :
-        row.auth === 'signed-in' ? row.authUnverified ? '上次检测已登录' : '已登录' :
-          row.auth === 'signed-out' ? '未登录' : '登录状态待确认';
+        rateLimited ? '限流冷却中' :
+          row.auth === 'signed-in' ? row.authUnverified ? '上次检测已登录' : '已登录' :
+            row.auth === 'signed-out' ? '未登录' : '登录状态待确认';
       const dispatchNote = detail?.lockedByPatch ? '配置文件已启用' : row.dispatchConfigured ? '已在桌面启用' : '尚未启用桌面调用';
       const methodNote = row.auth === 'signed-in' && detail?.authMethod ? `登录方式：${detail.authMethod}` : undefined;
+      const limitNote = rateLimited && row.rateLimitReason ? `暂不可用：${row.rateLimitReason}` : undefined;
       return <li key={row.provider}>
         <div className="st-cli-row">
           <div>
             <strong>{names[row.provider]}</strong>
-            {row.installed && <small>{[row.version, dispatchNote, methodNote].filter(Boolean).join(' · ')}</small>}
+            {row.installed && <small>{[row.version, dispatchNote, methodNote, limitNote].filter(Boolean).join(' · ')}</small>}
           </div>
-          <span className="st-cli-state" data-ready={row.auth === 'signed-in'}>{label}</span>
+          <span className="st-cli-state" data-ready={row.auth === 'signed-in' && !rateLimited}>{label}</span>
           {row.installed && api.configureCli && !detail?.lockedByPatch && <label className="st-cli-toggle">
             <input type="checkbox" aria-label={names[row.provider] + ' 在桌面启用'}
               checked={detail ? detail.enabled : row.dispatchConfigured}

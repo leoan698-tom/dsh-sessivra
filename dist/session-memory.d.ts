@@ -15,6 +15,7 @@ declare module '@deepseek-ai/dsh-llm' {
 }
 export declare function installSessionMemory(ctx: Context): Promise<{
     projectFor: (id: string) => import("@deepseek-ai/dsh-workspace/types").WorkspaceId | undefined;
+    activeFor: (id: string, includeDisabled?: boolean) => MemoryEntry[];
     read(id: string, turns: number[]): Promise<MemoryView>;
     save(id: string, input: MemoryEdit): Promise<MemoryRecord>;
     saveEntry: (id: string, input: MemoryEntryEdit, useFirst?: boolean) => Promise<{

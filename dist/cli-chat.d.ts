@@ -5,6 +5,7 @@ import { type CliChatProvider } from './cli-mention.js';
 import { type CliCommandCandidate, type CliSessionSettings } from './cli-commands.js';
 import { type CliMcpMount } from './cli-chat-wire.js';
 import { type CliCapabilities, type LocalCli } from './local-cli.js';
+import type { MemoryEntry } from './session-memory-contract.js';
 export declare const cliProviderId = "sessivra-cli";
 declare const entry: z.ZodObject<{
     id: z.ZodString;
@@ -13,6 +14,8 @@ declare const entry: z.ZodObject<{
     sourceFile: z.ZodOptional<z.ZodString>;
     sourceUpdatedAt: z.ZodOptional<z.ZodNumber>;
     lastSelfWriteAt: z.ZodOptional<z.ZodNumber>;
+    lastSyncedSeq: z.ZodOptional<z.ZodNumber>;
+    lastMemorySignature: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export type CliSessionBinding = z.infer<typeof entry>;
 export interface CliSessionStateView {
@@ -45,6 +48,7 @@ export interface CliChatController {
     }): Promise<CliSessionStateView>;
     setMcpProvider(mcp: CliMcpProvider): void;
     setTaskSnapshot(reader: (agent: Agent) => string): void;
+    setMemoryReader(reader: (sessionId: string) => MemoryEntry[]): void;
 }
 export declare function installCliChat(ctx: Context, localCli: LocalCli, chatOptions?: {
     maxAutoRoundtrips?: number;

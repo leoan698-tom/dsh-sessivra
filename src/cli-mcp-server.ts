@@ -16,6 +16,8 @@ export const MCP_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   'session_message_status',
   'session_message_ack',
   'session_progress',
+  'session_history_read',
+  'session_memory_list',
   'session_create_child',
   'session_task_create_child',
   'session_task_assign',

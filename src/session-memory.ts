@@ -229,6 +229,12 @@ export async function installSessionMemory(ctx: Context) {
 
   return {
     projectFor: (id: string) => workspaceFor(id)?.id,
+    activeFor: (id: string, includeDisabled = false): MemoryEntry[] => {
+      const live = ctx.agents.get(id as SessionId)?.session.header;
+      if (live && !eligible(live)) return [];
+      const entries = applicable(id).map(row => row.entry);
+      return includeDisabled ? entries : entries.filter(entry => entry.enabled);
+    },
     async read(id: string, turns: number[]): Promise<MemoryView> {
       const { events } = await checkedView(id, turns.length > 0);
       const record = bucket(id);

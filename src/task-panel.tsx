@@ -10,7 +10,7 @@ import type { PanelCommand, PanelQuery } from './panel-contract.js';
 import type { MessageOrigin, ResolvedMessage } from './message-history.js';
 
 type RemoteApi = {
-  [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliSessionConfig' | 'setCliSessionConfig']: (
+  [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliChatStatuses' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliSessionConfig' | 'setCliSessionConfig']: (
     ...args: Parameters<SessivraPanel[K]>
   ) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;
 };

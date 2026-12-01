@@ -6,12 +6,13 @@ import type {} from '@deepseek-ai/dsh-workspace';
 import type { ChildRecipient, ChildTransport, Root } from './core.js';
 import { workspace } from './core.js';
 import type { TreeSessionProjections } from './collaboration.js';
+import { liveRootAgents } from './session-ownership.js';
 
 /** Use native child ownership and preserve plugin attribution on hosts that
  * export the queue and steer adapters. */
 export function childTransport(ctx: Context): ChildTransport {
   const liveParent = (parent: Root) => ctx.agents.get(parent.id as Agent['id']) === parent &&
-    ctx.agents.roots().includes(parent as Agent) && parent.session.header.origin !== 'subagent';
+    liveRootAgents(ctx.agents).includes(parent as Agent) && parent.session.header.origin !== 'subagent';
   const inspect: ChildTransport['inspect'] = async (parent, childId, signal) => {
     if (!liveParent(parent)) throw new Error('CHILD_PARENT_NOT_LIVE');
     const query = ctx.get('sessionQuery');

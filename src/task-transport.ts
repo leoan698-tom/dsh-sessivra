@@ -13,7 +13,7 @@ declare module '@deepseek-ai/dsh-llm' {
   }
 }
 
-import { managedBySuperagent, requireSessivraSession } from './session-ownership.js';
+import { liveRootAgents, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
 
 export class TaskTransport {
   private children;
@@ -51,7 +51,7 @@ export class TaskTransport {
   }
   async bind(owner: Agent, target: string) {
     this.caller(owner);
-    if (!this.ctx.agents.roots().includes(owner) || owner.session.header.origin === 'subagent') throw new Error('TASK_COORDINATOR_MUST_BE_CONVERSATION');
+    if (!liveRootAgents(this.ctx.agents).includes(owner) || owner.session.header.origin === 'subagent') throw new Error('TASK_COORDINATOR_MUST_BE_CONVERSATION');
     const assignee = await this.address(target), coordinator = await this.address(owner.id);
     if (managedBySuperagent(assignee) || managedBySuperagent(coordinator)) throw new Error('SUPERAGENT_OWNS_SESSION');
     if (target === owner.id) throw new Error('TASK_SELF_ASSIGNMENT');
@@ -126,7 +126,7 @@ export class TaskTransport {
       target = this.live(event.target);
     }
     await this.validate(task);
-    if (!target || this.live(event.target) !== target || !this.ctx.agents.roots().includes(target)) throw new Error('TASK_TARGET_CHANGED');
+    if (!target || this.live(event.target) !== target || !liveRootAgents(this.ctx.agents).includes(target)) throw new Error('TASK_TARGET_CHANGED');
     // Task events never cancel a running tool. Notifications and answers enter
     // at the next step, including an answer that unblocks the current task.
     try { if (event.kind === 'start') target.followup(input); else target.steer(input); }

@@ -1,9 +1,10 @@
 import { workspace } from './core.js';
+import { liveRootAgents } from './session-ownership.js';
 /** Use native child ownership and preserve plugin attribution on hosts that
  * export the queue and steer adapters. */
 export function childTransport(ctx) {
     const liveParent = (parent) => ctx.agents.get(parent.id) === parent &&
-        ctx.agents.roots().includes(parent) && parent.session.header.origin !== 'subagent';
+        liveRootAgents(ctx.agents).includes(parent) && parent.session.header.origin !== 'subagent';
     const inspect = async (parent, childId, signal) => {
         if (!liveParent(parent))
             throw new Error('CHILD_PARENT_NOT_LIVE');

@@ -41,6 +41,15 @@ export type LocalCliStatus = {
     loginRunning: boolean;
     launchFailed: boolean;
     authUnverified?: boolean;
+    rateLimitedUntil?: number;
+    rateLimitReason?: string;
+};
+export type CliChatProviderStatus = {
+    provider: CliProvider;
+    auth: Auth;
+    loginRunning: boolean;
+    rateLimitedUntil?: number;
+    rateLimitReason?: string;
 };
 export type LocalCliDetail = {
     provider: CliProvider;
@@ -139,6 +148,7 @@ export declare class LocalCli {
     private scan?;
     private logins;
     private failures;
+    private rateLimits;
     private saving;
     private listeners;
     private closed;
@@ -149,6 +159,14 @@ export declare class LocalCli {
     private notify;
     effectiveConfig(provider: CliProvider): EffectiveCliConfig | undefined;
     chatProviders(): CliProvider[];
+    markRateLimited(provider: CliProvider, reason: string, cooldownMs?: number): void;
+    clearRateLimit(provider: CliProvider): void;
+    rateLimitFor(provider: CliProvider): {
+        until: number;
+        remainingMs: number;
+        reason: string;
+    } | null;
+    chatProviderStatuses(): CliChatProviderStatus[];
     knownSignedOut(provider: CliProvider): boolean;
     capabilitiesFor(provider: CliProvider): CliCapabilities;
     recordCapabilities(provider: CliProvider, update: Partial<CliCapabilities>): void;

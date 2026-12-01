@@ -6,8 +6,10 @@ import { z } from 'zod';
 import { cliChatNames, cliPrompt } from './cli-mention.js';
 import { candidatesForCli, resolveCliSlashCommand } from './cli-commands.js';
 import { cliChatTurn } from './cli-chat-wire.js';
+import { buildHandoffDeltaBlock, collectDeltaEntries, detectRateLimitError, formatMemoryBlock, memorySignature } from './cli-context.js';
 import { externalWorkspace } from './external-cli.js';
 import { cliLoginCommands } from './local-cli.js';
+import { liveRootAgents } from './session-ownership.js';
 import { persistWithContentionRetry } from './storage-write.js';
 const routes = ['claude', 'codex', 'grok', 'agy'];
 export const cliProviderId = 'sessivra-cli';
@@ -26,6 +28,8 @@ const entry = z.object({
     sourceFile: z.string().optional(),
     sourceUpdatedAt: z.number().optional(),
     lastSelfWriteAt: z.number().optional(),
+    lastSyncedSeq: z.number().int().min(-1).optional(),
+    lastMemorySignature: z.string().max(4000).optional(),
 });
 const sessionSettingsSchema = z.object({
     subModel: z.string().min(1).max(160).optional(),
@@ -131,15 +135,19 @@ class CliChatAdapter extends LlmAdapter {
     ctx;
     localCli;
     getMcp;
+    getMemory;
+    onTurnSucceeded;
     activeSteers;
     take;
     state;
     update;
-    constructor(ctx, localCli, getMcp, activeSteers, take, state, update) {
+    constructor(ctx, localCli, getMcp, getMemory, onTurnSucceeded, activeSteers, take, state, update) {
         super();
         this.ctx = ctx;
         this.localCli = localCli;
         this.getMcp = getMcp;
+        this.getMemory = getMemory;
+        this.onTurnSucceeded = onTurnSucceeded;
         this.activeSteers = activeSteers;
         this.take = take;
         this.state = state;
@@ -199,7 +207,7 @@ class CliChatAdapter extends LlmAdapter {
             return;
         }
         const { agent } = route;
-        let prompt = route.prompt;
+        const prompt = route.prompt;
         const turn = new AbortController();
         const signal = AbortSignal.any([turn.signal, options.signal ?? turn.signal]);
         let textBuffer = '';
@@ -240,7 +248,13 @@ class CliChatAdapter extends LlmAdapter {
                         throw new Error('请在 @自动选择 后输入任务。');
                     if (!baseline)
                         throw new Error('没有可用于推荐的 DSH 模型。');
-                    const choices = routes.filter(candidate => Boolean(this.localCli.effectiveConfig(candidate)));
+                    const choices = routes.filter(candidate => Boolean(this.localCli.effectiveConfig(candidate))
+                        && !this.localCli.knownSignedOut(candidate)
+                        && !this.localCli.rateLimitFor(candidate));
+                    if (!choices.length) {
+                        write('当前可用的本机 CLI 均未登录或处于限流冷却中，建议暂由 DSH 原生模型处理。');
+                        return;
+                    }
                     const suggestion = await recommend(this.ctx, baseline, prompt, choices, signal);
                     signal.throwIfAborted();
                     if (suggestion.provider === 'stay') {
@@ -281,246 +295,380 @@ class CliChatAdapter extends LlmAdapter {
             }
             if (route.error)
                 throw new Error(route.error);
-            const cli = this.localCli.effectiveConfig(provider);
-            if (!cli)
-                throw new Error('该 CLI 尚未启用或配置。请在「任务中心 → 本机 CLI」启用后重试。');
-            if (this.localCli.knownSignedOut(provider)) {
-                write(`尚未登录 **${cliChatNames[provider]}**。请前往「任务中心 → 本机 CLI」点击「授权登录」，或在本机终端运行 \`${cliLoginCommands[provider]}\` 完成后再发消息。`);
-                return;
-            }
-            const key = JSON.stringify([agent.session.id, provider]);
-            const currentSettings = {
-                ...ownGet(this.state().settings, agent.session.id),
-                ...ownGet(this.state().settings, key),
-            };
-            const caps = this.localCli.capabilitiesFor(provider);
-            // Slash command routing (v2 Stage 3)
-            let codexAction;
-            if (prompt.trim().startsWith('/')) {
-                const slash = resolveCliSlashCommand(provider, prompt, caps, currentSettings);
-                if (slash.kind === 'unsupported') {
-                    write(slash.message);
+            const isSlashPrompt = prompt.trim().startsWith('/');
+            const runProviderTurn = async (activeProvider, turnPrompt, handoff) => {
+                const cli = this.localCli.effectiveConfig(activeProvider);
+                if (!cli)
+                    throw new Error('该 CLI 尚未启用或配置。请在「任务中心 → 本机 CLI」启用后重试。');
+                if (this.localCli.knownSignedOut(activeProvider)) {
+                    write(`尚未登录 **${cliChatNames[activeProvider]}**。请前往「任务中心 → 本机 CLI」点击「授权登录」，或在本机终端运行 \`${cliLoginCommands[activeProvider]}\` 完成后再发消息。`);
                     return;
                 }
-                if (slash.kind === 'local-action') {
-                    if (slash.action === 'clear') {
+                const key = JSON.stringify([agent.session.id, activeProvider]);
+                const currentSettings = {
+                    ...ownGet(this.state().settings, agent.session.id),
+                    ...ownGet(this.state().settings, key),
+                };
+                const caps = this.localCli.capabilitiesFor(activeProvider);
+                // Slash command routing (v2 Stage 3)
+                let codexAction;
+                let effectivePrompt = turnPrompt;
+                let slashHandled = false;
+                if (!handoff && effectivePrompt.trim().startsWith('/')) {
+                    const slash = resolveCliSlashCommand(activeProvider, effectivePrompt, caps, currentSettings);
+                    if (slash.kind === 'unsupported') {
+                        write(slash.message);
+                        return;
+                    }
+                    if (slash.kind === 'local-action') {
+                        if (slash.action === 'clear') {
+                            await this.update(s => {
+                                const nextSessions = { ...s.sessions };
+                                delete nextSessions[key];
+                                return { ...s, sessions: nextSessions };
+                            });
+                        }
+                        else if (slash.action === 'set-model') {
+                            await this.update(s => ({
+                                ...s,
+                                settings: { ...s.settings, [key]: { ...ownGet(s.settings, key), subModel: slash.value } },
+                            }));
+                        }
+                        else if (slash.action === 'set-effort') {
+                            await this.update(s => ({
+                                ...s,
+                                settings: { ...s.settings, [key]: { ...ownGet(s.settings, key), effort: slash.value } },
+                            }));
+                        }
+                        else if (slash.action === 'set-mode') {
+                            await this.update(s => ({
+                                ...s,
+                                settings: { ...s.settings, [key]: { ...ownGet(s.settings, key), mode: slash.value } },
+                            }));
+                        }
+                        write(slash.reply);
+                        return;
+                    }
+                    if (slash.kind === 'codex-compact') {
+                        codexAction = { kind: 'compact' };
+                        slashHandled = true;
+                    }
+                    else if (slash.kind === 'codex-review') {
+                        codexAction = { kind: 'review', ...(slash.instructions ? { instructions: slash.instructions } : {}) };
+                        slashHandled = true;
+                    }
+                    else if (slash.kind === 'codex-skill') {
+                        codexAction = { kind: 'skill', name: slash.skillName };
+                        effectivePrompt = slash.prompt;
+                        slashHandled = true;
+                    }
+                    else if (slash.kind === 'prompt-passthrough') {
+                        effectivePrompt = slash.prompt;
+                        slashHandled = true;
+                    }
+                }
+                const { images, fileNotes } = await extractAttachments(this.ctx, route.imageBlocks, route.fileBlocks, signal);
+                if (fileNotes.length) {
+                    effectivePrompt = [effectivePrompt, ...fileNotes].filter(Boolean).join('\n\n');
+                }
+                if (!effectivePrompt && !images.length && !codexAction) {
+                    throw new Error('请在 @ 选择后输入要发送的消息。');
+                }
+                const executionSignal = AbortSignal.any([signal, AbortSignal.timeout(cli.timeoutSeconds * 1000)]);
+                const cwd = await externalWorkspace(agent.session.header.cwd);
+                const previous = this.state().sessions[key];
+                let resumeId = previous?.id;
+                if (codexAction?.kind === 'compact' && !resumeId) {
+                    write('当前还没有已建立的 Codex 线程可供压缩。');
+                    return;
+                }
+                if (previous?.originalCwd && previous.originalCwd !== cwd) {
+                    const choice = await askChoice(`原会话工作目录不可用（${previous.originalCwd}），当前使用目录为 ${cwd}。请选择继续方式：`, [
+                        { label: '在当前目录新建外部会话继续', description: '不修改原外部会话的工作目录' },
+                        { label: '切回 DSH 模型处理', description: '改用 DSH 原生模型继续当前历史' },
+                    ]);
+                    if (choice === '切回 DSH 模型处理') {
+                        const baseline = this.state().baseline[agent.session.id];
+                        const model = modelOf(agent);
+                        if (baseline && model)
+                            model.select(baseline);
                         await this.update(s => {
-                            const nextSessions = { ...s.sessions };
-                            delete nextSessions[key];
-                            return { ...s, sessions: nextSessions };
+                            const nextBound = { ...s.boundProvider };
+                            delete nextBound[agent.session.id];
+                            return { ...s, boundProvider: nextBound };
                         });
+                        write('原工作目录不可用，已切回 DSH 原生模型。请再次发送消息继续。');
+                        return;
                     }
-                    else if (slash.action === 'set-model') {
-                        await this.update(s => ({
-                            ...s,
-                            settings: { ...s.settings, [key]: { ...ownGet(s.settings, key), subModel: slash.value } },
-                        }));
+                    if (choice !== '在当前目录新建外部会话继续') {
+                        throw new Error(`原会话目录（${previous.originalCwd}）不可用，未静默切换目录。请在问答卡选择另开新外部会话，或输入 @DeepSeek 切回原生模型。`);
                     }
-                    else if (slash.action === 'set-effort') {
-                        await this.update(s => ({
-                            ...s,
-                            settings: { ...s.settings, [key]: { ...ownGet(s.settings, key), effort: slash.value } },
-                        }));
-                    }
-                    else if (slash.action === 'set-mode') {
-                        await this.update(s => ({
-                            ...s,
-                            settings: { ...s.settings, [key]: { ...ownGet(s.settings, key), mode: slash.value } },
-                        }));
-                    }
-                    write(slash.reply);
-                    return;
-                }
-                if (slash.kind === 'codex-compact') {
-                    codexAction = { kind: 'compact' };
-                }
-                else if (slash.kind === 'codex-review') {
-                    codexAction = { kind: 'review', ...(slash.instructions ? { instructions: slash.instructions } : {}) };
-                }
-                else if (slash.kind === 'codex-skill') {
-                    codexAction = { kind: 'skill', name: slash.skillName };
-                    prompt = slash.prompt;
-                }
-                else if (slash.kind === 'prompt-passthrough') {
-                    prompt = slash.prompt;
-                }
-            }
-            const { images, fileNotes } = await extractAttachments(this.ctx, route.imageBlocks, route.fileBlocks, signal);
-            if (fileNotes.length) {
-                prompt = [prompt, ...fileNotes].filter(Boolean).join('\n\n');
-            }
-            if (!prompt && !images.length && !codexAction) {
-                throw new Error('请在 @ 选择后输入要发送的消息。');
-            }
-            const executionSignal = AbortSignal.any([signal, AbortSignal.timeout(cli.timeoutSeconds * 1000)]);
-            const cwd = await externalWorkspace(agent.session.header.cwd);
-            const previous = this.state().sessions[key];
-            let resumeId = previous?.id;
-            if (codexAction?.kind === 'compact' && !resumeId) {
-                write('当前还没有已建立的 Codex 线程可供压缩。');
-                return;
-            }
-            if (previous?.originalCwd && previous.originalCwd !== cwd) {
-                const choice = await askChoice(`原会话工作目录不可用（${previous.originalCwd}），当前使用目录为 ${cwd}。请选择继续方式：`, [
-                    { label: '在当前目录新建外部会话继续', description: '不修改原外部会话的工作目录' },
-                    { label: '切回 DSH 模型处理', description: '改用 DSH 原生模型继续当前历史' },
-                ]);
-                if (choice === '切回 DSH 模型处理') {
-                    const baseline = this.state().baseline[agent.session.id];
-                    const model = modelOf(agent);
-                    if (baseline && model)
-                        model.select(baseline);
-                    await this.update(s => {
-                        const nextBound = { ...s.boundProvider };
-                        delete nextBound[agent.session.id];
-                        return { ...s, boundProvider: nextBound };
-                    });
-                    write('原工作目录不可用，已切回 DSH 原生模型。请再次发送消息继续。');
-                    return;
-                }
-                if (choice !== '在当前目录新建外部会话继续') {
-                    throw new Error(`原会话目录（${previous.originalCwd}）不可用，未静默切换目录。请在问答卡选择另开新外部会话，或输入 @DeepSeek 切回原生模型。`);
-                }
-                resumeId = undefined;
-            }
-            else if (previous && previous.cwd !== cwd) {
-                throw new Error('CLI 会话的工作目录已变更，请在新 DSH 会话中继续。');
-            }
-            if (resumeId && previous && await hasConcurrentExternalWrite(previous, cli.concurrentWriteSeconds ?? 5)) {
-                const choice = await askChoice(`检测到该 ${cliChatNames[provider]} 会话近期正被其他进程写入，请选择：`, [
-                    { label: '另开新会话', description: '创建新的外部 CLI 会话，避免与原进程并发冲突' },
-                    { label: '仍然继续', description: '继续向原外部会话发送本轮消息' },
-                ]);
-                if (choice === '另开新会话') {
                     resumeId = undefined;
-                    write('> 检测到外部并发写入，已在当前会话另开新的外部 CLI 会话。\n\n');
                 }
-                else if (choice !== '仍然继续') {
-                    throw new Error('检测到原外部 CLI 会话正在被其他进程写入，本轮已暂停以避免并发冲突。');
+                else if (previous && previous.cwd !== cwd) {
+                    throw new Error('CLI 会话的工作目录已变更，请在新 DSH 会话中继续。');
                 }
-            }
-            const mcpHub = this.getMcp();
-            const attachedMcp = mcpHub ? await mcpHub.attach(agent, provider) : undefined;
-            mcpHub?.onTurnStart(agent.session.id);
-            const unattendedRejections = [];
-            try {
-                const effectiveEffort = currentSettings.effort ?? (typeof options.reasoningEffort === 'string' ? options.reasoningEffort : undefined);
-                const approvalTimeoutMs = (cli.approvalTimeoutSeconds ?? 300) * 1000;
-                await cliChatTurn[provider](cli.executable, cwd, resumeId, prompt || '请查看附带图片。', {
-                    session: async (id) => {
-                        await this.update(state => ({
+                if (resumeId && previous && await hasConcurrentExternalWrite(previous, cli.concurrentWriteSeconds ?? 5)) {
+                    const choice = await askChoice(`检测到该 ${cliChatNames[activeProvider]} 会话近期正被其他进程写入，请选择：`, [
+                        { label: '另开新会话', description: '创建新的外部 CLI 会话，避免与原进程并发冲突' },
+                        { label: '仍然继续', description: '继续向原外部会话发送本轮消息' },
+                    ]);
+                    if (choice === '另开新会话') {
+                        resumeId = undefined;
+                        write('> 检测到外部并发写入，已在当前会话另开新的外部 CLI 会话。\n\n');
+                    }
+                    else if (choice !== '仍然继续') {
+                        throw new Error('检测到原外部 CLI 会话正在被其他进程写入，本轮已暂停以避免并发冲突。');
+                    }
+                }
+                // Context ledger delta + active session/project memory injection.
+                const eventsSnapshot = agent.session.snapshotEvents();
+                const maxSeenSeq = eventsSnapshot.length ? Number(eventsSnapshot[eventsSnapshot.length - 1].seq) : -1;
+                const watermark = resumeId ? (previous?.lastSyncedSeq ?? -1) : -1;
+                const activeMemories = this.getMemory()?.(agent.session.id) ?? [];
+                const currentMemorySig = memorySignature(activeMemories);
+                const previousMemorySig = resumeId ? (previous?.lastMemorySignature ?? '') : '';
+                if (!slashHandled && !isSlashPrompt && codexAction?.kind !== 'compact') {
+                    const prefixBlocks = [];
+                    if (currentMemorySig && currentMemorySig !== previousMemorySig) {
+                        const memBlock = formatMemoryBlock(activeMemories);
+                        if (memBlock)
+                            prefixBlocks.push(memBlock);
+                    }
+                    else if (!currentMemorySig && previousMemorySig) {
+                        prefixBlocks.push('[Session/Project Memory Notice: previously active user-confirmed memory entries have been cleared.]\n---');
+                    }
+                    const delta = collectDeltaEntries(eventsSnapshot, {
+                        targetProvider: activeProvider,
+                        watermark,
+                        excludeUserMessageIds: new Set(route.userMessageIds ?? []),
+                    });
+                    if (delta.entries.length) {
+                        const handoffDelta = await buildHandoffDeltaBlock(this.ctx, delta.entries, delta.changedFiles, {
+                            baseline: this.state().baseline[agent.session.id],
+                            signal: executionSignal,
+                        });
+                        if (handoffDelta.block)
+                            prefixBlocks.push(handoffDelta.block);
+                    }
+                    if (handoff?.partialText.trim()) {
+                        prefixBlocks.push(`[Partial Output Already Produced by ${cliChatNames[handoff.from]} Before Rate Limit (continue from here without repeating completed work)]\n`
+                            + `${handoff.partialText.trim().slice(0, 4000)}\n---`);
+                    }
+                    if (prefixBlocks.length) {
+                        effectivePrompt = [...prefixBlocks, effectivePrompt].filter(Boolean).join('\n\n');
+                    }
+                }
+                const mcpHub = this.getMcp();
+                const attachedMcp = mcpHub ? await mcpHub.attach(agent, activeProvider) : undefined;
+                mcpHub?.onTurnStart(agent.session.id);
+                let turnReleased = false;
+                const releaseTurn = () => {
+                    if (turnReleased)
+                        return;
+                    turnReleased = true;
+                    this.activeSteers.delete(agent.session.id);
+                    mcpHub?.onTurnEnd(agent.session.id);
+                    attachedMcp?.release();
+                };
+                const unattendedRejections = [];
+                let turnPartialText = '';
+                const writeTurn = (chunk) => {
+                    if (!chunk)
+                        return;
+                    turnPartialText += chunk;
+                    write(chunk);
+                };
+                try {
+                    const effectiveEffort = currentSettings.effort ?? (typeof options.reasoningEffort === 'string' ? options.reasoningEffort : undefined);
+                    const approvalTimeoutMs = (cli.approvalTimeoutSeconds ?? 300) * 1000;
+                    await cliChatTurn[activeProvider](cli.executable, cwd, resumeId, effectivePrompt || '请查看附带图片。', {
+                        session: async (id) => {
+                            await this.update(state => {
+                                const existing = state.sessions[key];
+                                const sameSession = existing?.id === id;
+                                return {
+                                    ...state,
+                                    boundProvider: { ...state.boundProvider, [agent.session.id]: activeProvider },
+                                    sessions: {
+                                        ...state.sessions,
+                                        [key]: {
+                                            id,
+                                            cwd,
+                                            ...(resumeId && previous?.sourceFile ? { sourceFile: previous.sourceFile } : {}),
+                                            ...(sameSession && existing.lastSyncedSeq !== undefined ? { lastSyncedSeq: existing.lastSyncedSeq } : {}),
+                                            ...(sameSession && existing.lastMemorySignature !== undefined ? { lastMemorySignature: existing.lastMemorySignature } : {}),
+                                            lastSelfWriteAt: Date.now(),
+                                        },
+                                    },
+                                };
+                            });
+                        },
+                        write: writeTurn,
+                        reasoning: writeReasoning,
+                        approve: async (toolName, reason, meta) => {
+                            // Single approval point: Sessivra's own MCP tools enforce consent inside DSH Host.
+                            if (attachedMcp && meta?.mcpServer === attachedMcp.mount.name)
+                                return true;
+                            // Unattended policy (Stage 5): auto-approve only if directApproval; otherwise reject & record.
+                            if (route.unattended) {
+                                if (cli.dispatchApproval === 'direct') {
+                                    writeTurn(`\n\n> ${toolName} · 无人值守（direct 已放行）\n\n`);
+                                    return true;
+                                }
+                                unattendedRejections.push(`${toolName}: ${reason.split('\n')[0] ?? ''}`);
+                                writeTurn(`\n\n> ${toolName} · 无人可批准（已自动拒绝）\n\n`);
+                                return false;
+                            }
+                            if (cli.dispatchApproval === 'direct' && !this.ctx.get('approval')) {
+                                writeTurn(`\n\n> ${toolName} · 已按直接派发规则放行\n\n`);
+                                return true;
+                            }
+                            const approval = this.ctx.get('approval');
+                            if (!approval) {
+                                writeTurn(`\n\n> ${toolName} · 未授权（无审批服务）\n\n`);
+                                return false;
+                            }
+                            let timedOut = false;
+                            const timeoutCtrl = new AbortController();
+                            const timer = setTimeout(() => { timedOut = true; timeoutCtrl.abort(); }, approvalTimeoutMs);
+                            const combined = AbortSignal.any([executionSignal, timeoutCtrl.signal]);
+                            try {
+                                const outcome = await approval.request({ agent, signal: combined, toolName, reason });
+                                if (timedOut) {
+                                    writeTurn(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
+                                    return false;
+                                }
+                                const allowed = outcome === 'allowed-once';
+                                writeTurn(`\n\n> ${toolName} · ${allowed ? '已允许一次' : '未授权'}\n\n`);
+                                return allowed;
+                            }
+                            catch {
+                                if (timedOut)
+                                    writeTurn(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
+                                return false;
+                            }
+                            finally {
+                                clearTimeout(timer);
+                            }
+                        },
+                        ask: async (questions) => {
+                            if (route.unattended) {
+                                writeTurn('\n\n> 无人值守运行中，已自动取消提问请求。\n\n');
+                                return {};
+                            }
+                            const service = this.ctx.userQuestions;
+                            if (!service || !questions.length)
+                                return {};
+                            const result = await service.ask({ agent, signal: executionSignal, questions });
+                            const answers = Object.fromEntries(result.answers.map(answer => [
+                                answer.id, [...answer.selected, ...(answer.custom ? [answer.custom] : [])],
+                            ]));
+                            for (const question of questions) {
+                                const answer = answers[question.id]?.join(' / ');
+                                if (answer)
+                                    writeTurn(`\n\n> ${question.question}\n> 已回答：${answer}\n\n`);
+                            }
+                            return answers;
+                        },
+                    }, executionSignal, {
+                        subModel: currentSettings.subModel,
+                        mode: currentSettings.mode,
+                        effort: effectiveEffort,
+                        images,
+                        codexAction,
+                        mcp: attachedMcp?.mount,
+                        onSteerReady: steer => {
+                            if (steer)
+                                this.activeSteers.set(agent.session.id, steer);
+                            else
+                                this.activeSteers.delete(agent.session.id);
+                        },
+                        onCapabilities: updateCaps => {
+                            this.localCli.recordCapabilities(activeProvider, updateCaps);
+                        },
+                    });
+                    if (unattendedRejections.length) {
+                        writeTurn('\n\n**无人值守被拒绝的审批请求**\n' + unattendedRejections.map(item => `- ${item}`).join('\n') + '\n');
+                    }
+                    this.localCli.clearRateLimit(activeProvider);
+                    await this.update(state => {
+                        const cur = state.sessions[key];
+                        if (!cur)
+                            return state;
+                        return {
                             ...state,
-                            boundProvider: { ...state.boundProvider, [agent.session.id]: provider },
                             sessions: {
                                 ...state.sessions,
                                 [key]: {
-                                    id,
-                                    cwd,
-                                    ...(resumeId && previous?.sourceFile ? { sourceFile: previous.sourceFile } : {}),
+                                    ...cur,
                                     lastSelfWriteAt: Date.now(),
+                                    lastSyncedSeq: Math.max(cur.lastSyncedSeq ?? -1, maxSeenSeq),
+                                    lastMemorySignature: currentMemorySig,
                                 },
                             },
-                        }));
-                    },
-                    write,
-                    reasoning: writeReasoning,
-                    approve: async (toolName, reason, meta) => {
-                        // Single approval point: Sessivra's own MCP tools enforce consent inside DSH Host.
-                        if (attachedMcp && meta?.mcpServer === attachedMcp.mount.name)
-                            return true;
-                        // Unattended policy (Stage 5): auto-approve only if directApproval; otherwise reject & record.
-                        if (route.unattended) {
-                            if (cli.dispatchApproval === 'direct') {
-                                write(`\n\n> ${toolName} · 无人值守（direct 已放行）\n\n`);
-                                return true;
-                            }
-                            unattendedRejections.push(`${toolName}: ${reason.split('\n')[0] ?? ''}`);
-                            write(`\n\n> ${toolName} · 无人可批准（已自动拒绝）\n\n`);
-                            return false;
-                        }
-                        if (cli.dispatchApproval === 'direct' && !this.ctx.get('approval')) {
-                            write(`\n\n> ${toolName} · 已按直接派发规则放行\n\n`);
-                            return true;
-                        }
-                        const approval = this.ctx.get('approval');
-                        if (!approval) {
-                            write(`\n\n> ${toolName} · 未授权（无审批服务）\n\n`);
-                            return false;
-                        }
-                        let timedOut = false;
-                        const timeoutCtrl = new AbortController();
-                        const timer = setTimeout(() => { timedOut = true; timeoutCtrl.abort(); }, approvalTimeoutMs);
-                        const combined = AbortSignal.any([executionSignal, timeoutCtrl.signal]);
-                        try {
-                            const outcome = await approval.request({ agent, signal: combined, toolName, reason });
-                            if (timedOut) {
-                                write(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
-                                return false;
-                            }
-                            const allowed = outcome === 'allowed-once';
-                            write(`\n\n> ${toolName} · ${allowed ? '已允许一次' : '未授权'}\n\n`);
-                            return allowed;
-                        }
-                        catch {
-                            if (timedOut)
-                                write(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
-                            return false;
-                        }
-                        finally {
-                            clearTimeout(timer);
-                        }
-                    },
-                    ask: async (questions) => {
-                        if (route.unattended) {
-                            write('\n\n> 无人值守运行中，已自动取消提问请求。\n\n');
-                            return {};
-                        }
-                        const service = this.ctx.userQuestions;
-                        if (!service || !questions.length)
-                            return {};
-                        const result = await service.ask({ agent, signal: executionSignal, questions });
-                        const answers = Object.fromEntries(result.answers.map(answer => [
-                            answer.id, [...answer.selected, ...(answer.custom ? [answer.custom] : [])],
-                        ]));
-                        for (const question of questions) {
-                            const answer = answers[question.id]?.join(' / ');
-                            if (answer)
-                                write(`\n\n> ${question.question}\n> 已回答：${answer}\n\n`);
-                        }
-                        return answers;
-                    },
-                }, executionSignal, {
-                    subModel: currentSettings.subModel,
-                    mode: currentSettings.mode,
-                    effort: effectiveEffort,
-                    images,
-                    codexAction,
-                    mcp: attachedMcp?.mount,
-                    onSteerReady: steer => {
-                        if (steer)
-                            this.activeSteers.set(agent.session.id, steer);
-                        else
-                            this.activeSteers.delete(agent.session.id);
-                    },
-                    onCapabilities: updateCaps => {
-                        this.localCli.recordCapabilities(provider, updateCaps);
-                    },
-                });
-                if (unattendedRejections.length) {
-                    write('\n\n**无人值守被拒绝的审批请求**\n' + unattendedRejections.map(item => `- ${item}`).join('\n') + '\n');
+                        };
+                    });
+                    this.onTurnSucceeded(agent.session.id, activeProvider);
                 }
-                await this.update(state => {
-                    const cur = state.sessions[key];
-                    if (!cur)
-                        return state;
-                    return { ...state, sessions: { ...state.sessions, [key]: { ...cur, lastSelfWriteAt: Date.now() } } };
-                });
-            }
-            finally {
-                this.activeSteers.delete(agent.session.id);
-                mcpHub?.onTurnEnd(agent.session.id);
-                attachedMcp?.release();
-            }
+                catch (error) {
+                    const message = error instanceof Error ? error.message : 'CLI 连接失败。';
+                    const rateLimit = detectRateLimitError(message);
+                    if (!rateLimit.isRateLimit || signal.aborted) {
+                        throw error;
+                    }
+                    this.localCli.markRateLimited(activeProvider, rateLimit.reason, rateLimit.retryAfterMs);
+                    const minutes = Math.max(1, Math.round(rateLimit.retryAfterMs / 60_000));
+                    write(`\n\n> **${cliChatNames[activeProvider]}** 触发限流/额度限制（${rateLimit.reason}），已标记为暂不可用（约 ${minutes} 分钟冷却），上方已产出内容已保留。\n\n`);
+                    const alternatives = routes.filter(candidate => candidate !== activeProvider
+                        && Boolean(this.localCli.effectiveConfig(candidate))
+                        && !this.localCli.knownSignedOut(candidate)
+                        && !this.localCli.rateLimitFor(candidate));
+                    const baseline = this.state().baseline[agent.session.id];
+                    if (!handoff && !route.unattended && this.ctx.userQuestions) {
+                        const handoffOptions = [
+                            ...alternatives.map(alt => ({
+                                label: `交给 ${cliChatNames[alt]} 接续`,
+                                description: '自动同步当前会话增量上下文与本轮请求，立即接续执行',
+                            })),
+                            ...(baseline ? [{ label: '切回 DeepSeek', description: '切回 DSH 原生模型继续处理当前会话' }] : []),
+                            { label: '暂不切换', description: '保留已产出内容，稍后手动 @ 切换' },
+                        ];
+                        if (handoffOptions.length > 1) {
+                            const picked = await askChoice(`${cliChatNames[activeProvider]} 触发限流/额度限制，是否立即交给其他对象接续？`, handoffOptions).catch(() => undefined);
+                            const nextCli = alternatives.find(alt => picked === `交给 ${cliChatNames[alt]} 接续`);
+                            if (nextCli) {
+                                const model = modelOf(agent);
+                                model?.select({ provider: cliProviderId, model: nextCli });
+                                await this.update(s => ({ ...s, boundProvider: { ...s.boundProvider, [agent.session.id]: nextCli } }));
+                                write(`\n\n---\n\n已交接给 **${cliChatNames[nextCli]}** 接续执行：\n\n`);
+                                // Release current MCP turn before starting the handoff CLI turn.
+                                releaseTurn();
+                                await runProviderTurn(nextCli, turnPrompt, { from: activeProvider, partialText: turnPartialText });
+                                return;
+                            }
+                            if (picked === '切回 DeepSeek' && baseline) {
+                                const model = modelOf(agent);
+                                model?.select(baseline);
+                                await this.update(s => {
+                                    const nextBound = { ...s.boundProvider };
+                                    delete nextBound[agent.session.id];
+                                    return { ...s, boundProvider: nextBound };
+                                });
+                                write('已切回 **DeepSeek**。直接发送消息即可继续，当前对话已保留在会话日志中。');
+                                return;
+                            }
+                        }
+                    }
+                    const suggestions = [...alternatives.map(alt => `@${cliChatNames[alt]}`), '@DeepSeek'];
+                    write(`可使用 ${suggestions.join('、')} 接续当前任务，换手时会自动同步本会话增量上下文。`);
+                    return;
+                }
+                finally {
+                    releaseTurn();
+                }
+            };
+            await runProviderTurn(provider, prompt);
         })().catch(error => { failure = error instanceof Error ? error.message : 'CLI 连接失败。'; })
             .finally(() => { finished = true; wake?.(); });
         let reasoningStarted = false;
@@ -624,6 +772,8 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
     };
     let mcpProvider;
     let taskSnapshot;
+    let memoryReader;
+    const pendingWatermarkSync = new Map();
     const autoRoundtrips = new Map();
     const resetRoundtripsFor = (sessionId) => {
         autoRoundtrips.delete(sessionId);
@@ -662,7 +812,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         return boundRouteFor(sessionId) ?? null;
     };
     const requests = new Map();
-    const adapter = new CliChatAdapter(ctx, localCli, () => mcpProvider, activeSteers, id => {
+    const adapter = new CliChatAdapter(ctx, localCli, () => mcpProvider, () => memoryReader, (sessionId, provider) => { pendingWatermarkSync.set(sessionId, provider); }, activeSteers, id => {
         const request = requests.get(id);
         requests.delete(id);
         return request;
@@ -691,8 +841,24 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         restoreCommands = () => { commands.execute = origExecute; };
         cmdCtx.effect(() => () => { restoreCommands?.(); restoreCommands = undefined; });
     });
-    // Forward mid-turn steer inputs into active CLI processes when supported.
+    // Forward mid-turn steer inputs into active CLI processes when supported,
+    // and advance the session watermark once a completed CLI reply is committed.
     ctx.on('session/event', (session, event) => {
+        if (event.type === 'assistant/message') {
+            const provider = pendingWatermarkSync.get(session.id);
+            if (provider) {
+                pendingWatermarkSync.delete(session.id);
+                const key = JSON.stringify([session.id, provider]);
+                const seq = Number(event.seq);
+                void update(s => {
+                    const cur = s.sessions[key];
+                    if (!cur || (cur.lastSyncedSeq ?? -1) >= seq)
+                        return s;
+                    return { ...s, sessions: { ...s.sessions, [key]: { ...cur, lastSyncedSeq: seq } } };
+                });
+            }
+            return;
+        }
         if (event.type !== 'agent/inbox/spliced')
             return;
         if (event.data.target !== 'next-step' || !event.data.inserted?.length)
@@ -720,7 +886,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
     ctx.on('agent/inbox/claimed', ({ agent, message }) => {
         const model = modelOf(agent);
         const current = model?.current();
-        if (!model || !current || !ctx.agents.roots().includes(agent) || agent.session.header.origin === 'subagent')
+        if (!model || !current || !liveRootAgents(ctx.agents).includes(agent) || agent.session.header.origin === 'subagent')
             return;
         const srcKind = message.source.kind;
         if (srcKind !== 'user') {
@@ -769,7 +935,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         const decision = await next();
         if (decision.kind === 'reject')
             return decision;
-        if (ctx.agents.roots().includes(agent) && agent.session.header.origin !== 'subagent') {
+        if (liveRootAgents(ctx.agents).includes(agent) && agent.session.header.origin !== 'subagent') {
             const admitted = decision.messages;
             const human = admitted.filter(message => message.source.kind === 'user');
             const scheduled = admitted.filter(message => message.source.kind.includes('schedule'));
@@ -811,6 +977,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                     target: input.targets[0],
                     imageBlocks,
                     fileBlocks,
+                    userMessageIds: unsteered.map(m => m.id),
                     error: input.targets.length > 1 ? '一条消息只能选择一个聊天对象。' : undefined,
                 });
             }
@@ -875,6 +1042,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                     previousModel: beforeAuto.get(agent),
                     imageBlocks: input.imageBlocks,
                     fileBlocks: input.fileBlocks,
+                    userMessageIds: input.userMessageIds,
                     alreadySteered: input.alreadySteered,
                     unattended: input.unattended,
                     loopPaused: input.loopPaused,
@@ -913,6 +1081,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
             previousModel: current,
             imageBlocks: input.imageBlocks,
             fileBlocks: input.fileBlocks,
+            userMessageIds: input.userMessageIds,
             alreadySteered: input.alreadySteered,
             unattended: input.unattended,
             loopPaused: input.loopPaused,
@@ -922,6 +1091,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
     ctx.on('agent/disposed', ({ agent }) => {
         requests.delete(agent.session.id);
         activeSteers.delete(agent.session.id);
+        pendingWatermarkSync.delete(agent.session.id);
         resetRoundtripsFor(agent.session.id);
     });
     const sessionConfigView = (dshSessionId) => {
@@ -947,6 +1117,9 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         setTaskSnapshot(reader) {
             taskSnapshot = reader;
         },
+        setMemoryReader(reader) {
+            memoryReader = reader;
+        },
         async setPreferredProvider(dshSessionId, provider) {
             await update(s => ({
                 ...s,
@@ -964,12 +1137,38 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         },
         async bindSession(dshSessionId, provider, binding) {
             const key = JSON.stringify([dshSessionId, provider]);
+            const live = ctx.agents.list().find(a => a.id === dshSessionId);
+            let initialSyncedSeq = binding.lastSyncedSeq;
+            if (initialSyncedSeq === undefined) {
+                if (live) {
+                    const events = live.session.snapshotEvents();
+                    if (events.length)
+                        initialSyncedSeq = Number(events[events.length - 1].seq);
+                }
+                else {
+                    const query = ctx.get('sessionQuery');
+                    if (query) {
+                        const observed = await query.observeSession(dshSessionId, { projectionMode: 'none' }).catch(() => null);
+                        if (observed) {
+                            try {
+                                initialSyncedSeq = Number(observed.cursor);
+                            }
+                            finally {
+                                observed[Symbol.dispose]();
+                            }
+                        }
+                    }
+                }
+            }
+            const nextBinding = {
+                ...binding,
+                ...(initialSyncedSeq !== undefined ? { lastSyncedSeq: initialSyncedSeq } : {}),
+            };
             await update(s => ({
                 ...s,
                 boundProvider: { ...s.boundProvider, [dshSessionId]: provider },
-                sessions: { ...s.sessions, [key]: binding },
+                sessions: { ...s.sessions, [key]: nextBinding },
             }));
-            const live = ctx.agents.list().find(a => a.id === dshSessionId);
             const model = live && modelOf(live);
             const current = model?.current();
             if (live && model && current && localCli.effectiveConfig(provider)) {

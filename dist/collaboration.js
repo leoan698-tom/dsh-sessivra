@@ -35,6 +35,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { createHash, randomUUID } from 'node:crypto';
 import { isImportedSession } from './import-contract.js';
+import { liveRootAgents } from './session-ownership.js';
 /** Display discovery is broader than navigation and messaging capabilities. */
 let Collaboration = (() => {
     let _classSuper = TypertRemoteService;
@@ -209,7 +210,7 @@ let Collaboration = (() => {
         }
         createChild(parent, input, signal, managed, rememberSelection = true) {
             const work = this.tail.then(async () => {
-                if (this.ctx.agents.get(parent.id) !== parent || !this.ctx.agents.roots().includes(parent) || parent.session.header.origin === 'subagent' || (parent.session.header.delegationDepth ?? 0) > 0)
+                if (this.ctx.agents.get(parent.id) !== parent || !liveRootAgents(this.ctx.agents).includes(parent) || parent.session.header.origin === 'subagent' || (parent.session.header.delegationDepth ?? 0) > 0)
                     throw new Error('PARENT_NOT_ACTIVE_CONVERSATION');
                 signal.throwIfAborted();
                 const requestKey = input.requestId && createHash('sha256').update(JSON.stringify([parent.id, input.requestId])).digest('hex');

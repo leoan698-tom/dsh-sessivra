@@ -515,7 +515,7 @@ async function acp(
       const toolTitle = text(tool.title);
       const toolName = text(tool.name || tool.toolName);
       const mcpServerField = text(params.mcpServer || tool.mcpServer);
-      const exactMcpPrefix = options.mcp ? new RegExp(`^(?:mcp__${options.mcp.name}__|${options.mcp.name}[/:])session_(?:message_(?:directory|selected_target|send|reply|status|ack)|task_(?:create_child|assign|get|list|update|report|question|escalate|merge_questions|decide|review|control|reconcile)|progress|create_child)$`) : null;
+      const exactMcpPrefix = options.mcp ? new RegExp(`^(?:(?:mcp__)?${options.mcp.name}(?:__|[/:]))session_(?:message_(?:directory|selected_target|send|reply|status|ack)|task_(?:create_child|assign|get|list|update|report|question|escalate|merge_questions|decide|review|control|reconcile)|progress|history_read|memory_list|create_child)$`) : null;
       const isSessivraMcp = Boolean(options.mcp && (
         mcpServerField === options.mcp.name ||
         (exactMcpPrefix && exactMcpPrefix.test(toolName))

@@ -72,6 +72,7 @@ export declare class SessivraPanel extends TypertRemoteService {
     cliStatus(): Promise<LocalCliStatus[]>;
     refreshCliStatus(): Promise<LocalCliStatus[]>;
     cliChatProviders(): ("claude" | "codex" | "grok" | "agy")[];
+    cliChatStatuses(): import("./local-cli.js").CliChatProviderStatus[];
     cliDetails(): import("./local-cli.js").LocalCliDetail[];
     configureCli(input: z.input<typeof cliPreferenceInput>): Promise<import("./local-cli.js").LocalCliDetail[]>;
     enableInstalledClis(): Promise<import("./local-cli.js").LocalCliDetail[]>;

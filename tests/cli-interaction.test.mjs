@@ -15,7 +15,7 @@ import Commands from '@deepseek-ai/dsh-commands';
 import { host } from './fixture.mjs';
 import { until } from './support/tasks-host.mjs';
 import * as Plugin from '../dist/index.js';
-import { cliMarker } from '../dist/cli-mention.js';
+import { cliMarker, createCliMentionSource } from '../dist/cli-mention.js';
 import { wireSpawnHook } from '../dist/cli-chat-wire.js';
 import { CliMcpHub, MCP_ALLOWED_TOOLS } from '../dist/cli-mcp-server.js';
 
@@ -1282,4 +1282,279 @@ rl.on('line', line => {
 
   const agyCfg = await panelInvoke(h, 'cliSessionConfig', { sessionId: agySec.id });
   assert.ok(agyCfg.capabilities.models.some(m => m.id === 'claude-sonnet-4-6'));
+});
+
+test('Same-session context ledger syncs incremental deltas, compresses large handoffs, and injects session memory', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+  t.after(() => h.close());
+
+  let compressionCalls = 0;
+  h.adapter.script = async function* (options) {
+    let response = 'Agreed: use RS256 JWT tokens in src/auth.ts.';
+    if (options.system?.includes('Compress the following DSH conversation handoff delta')) {
+      compressionCalls += 1;
+      response = '## 目标\n完成 JWT 鉴权\n## 已决定\n使用 RS256\n## 已完成\n完成长篇背景讨论\n## 待办\n按结论落地实现\n## 涉及文件\n- src/auth.ts';
+    }
+    yield { type: 'block-start', index: 0, blockType: 'text' };
+    yield { type: 'text-delta', index: 0, text: response };
+    yield { type: 'block-end', index: 0, block: { type: 'text', text: response } };
+    yield { type: 'finish', reason: 'stop' };
+  };
+
+  const capturedPromptsFile = join(h.root, 'ledger-prompts.jsonl');
+  await writeFile(join(h.root, 'app-server'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const tid = 'codex-ledger-thread';
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: {} });
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') send({ id: msg.id, result: { thread: { id: tid } } });
+  if (msg.method === 'turn/start') {
+    const promptText = (msg.params.input || []).filter(i => i.type === 'text').map(i => i.text).join('\\n');
+    fs.appendFileSync(${JSON.stringify(capturedPromptsFile)}, JSON.stringify({ provider: 'codex', prompt: promptText }) + '\\n');
+    send({ id: msg.id, result: { turn: { id: 'turn-c' } } });
+    send({ method: 'item/completed', params: { threadId: tid, item: { type: 'fileChange', id: 'fc-1', changes: [{ path: 'src/auth.ts', diff: '--- a/src/auth.ts\\n+++ b/src/auth.ts\\n+export const alg = "RS256";' }] } } });
+    send({ method: 'item/agentMessage/delta', params: { threadId: tid, itemId: 'm1', delta: 'CODEX_IMPLEMENTED_RS256' } });
+    send({ method: 'turn/completed', params: { threadId: tid, turn: { status: 'completed' } } });
+  }
+});
+`);
+
+  await writeFile(join(h.root, 'agent'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const sid = 'grok-ledger-session';
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: sid } });
+  if (msg.method === 'session/prompt') {
+    const promptText = (msg.params.prompt || []).filter(i => i.type === 'text').map(i => i.text).join('\\n');
+    fs.appendFileSync(${JSON.stringify(capturedPromptsFile)}, JSON.stringify({ provider: 'grok', prompt: promptText }) + '\\n');
+    send({ method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'GROK_REVIEW_VALIDATE_AUD_CLAIM' } } } });
+    send({ id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`);
+
+  const readCaptured = async () => (await readFile(capturedPromptsFile, 'utf8')).trim().split(/\r?\n/).map(line => JSON.parse(line));
+
+  const { agent } = await h.create('ledger-handoff');
+  // Turn 1: Native DeepSeek discussion + active session memory.
+  await userTurn(agent, 'Design auth API using JWT');
+  await panelInvoke(h, 'saveSessionMemory', {
+    sessionId: agent.id,
+    input: { revision: 0, text: 'Production region is ap-southeast-1.' },
+  });
+
+  // Turn 2: Switch to Codex -> should receive active memory + DeepSeek Turn 1 delta.
+  const codex1 = await userTurn(agent, cliMarker('codex') + ' Implement token verifier');
+  assert.match(codex1, /CODEX_IMPLEMENTED_RS256/);
+  let prompts = await readCaptured();
+  assert.equal(prompts.length, 1);
+  assert.equal(prompts[0].provider, 'codex');
+  assert.match(prompts[0].prompt, /Production region is ap-southeast-1\./);
+  assert.match(prompts[0].prompt, /Agreed: use RS256 JWT tokens in src\/auth\.ts\./);
+  assert.match(prompts[0].prompt, /Implement token verifier/);
+
+  // Turn 3: Sticky Codex -> watermark advanced & memory unchanged -> NO repeated delta or memory.
+  await userTurn(agent, 'Add unit tests');
+  prompts = await readCaptured();
+  assert.equal(prompts.length, 2);
+  assert.equal(prompts[1].prompt, 'Add unit tests');
+
+  // Turn 4: Switch to Grok -> should receive memory + DeepSeek & Codex delta + changed file src/auth.ts.
+  const grok1 = await userTurn(agent, cliMarker('grok') + ' Review Codex changes');
+  assert.match(grok1, /GROK_REVIEW_VALIDATE_AUD_CLAIM/);
+  prompts = await readCaptured();
+  assert.equal(prompts.length, 3);
+  assert.equal(prompts[2].provider, 'grok');
+  assert.match(prompts[2].prompt, /Production region is ap-southeast-1\./);
+  assert.match(prompts[2].prompt, /CODEX_IMPLEMENTED_RS256/);
+  assert.match(prompts[2].prompt, /src\/auth\.ts/);
+
+  // Turn 5: Switch back to Codex -> should receive ONLY incremental delta from Grok Turn 4, NOT Turn 1!
+  await userTurn(agent, cliMarker('codex') + ' Apply Grok feedback');
+  prompts = await readCaptured();
+  assert.equal(prompts.length, 4);
+  assert.equal(prompts[3].provider, 'codex');
+  assert.match(prompts[3].prompt, /GROK_REVIEW_VALIDATE_AUD_CLAIM/);
+  assert.doesNotMatch(prompts[3].prompt, /Agreed: use RS256 JWT tokens/);
+  assert.doesNotMatch(prompts[3].prompt, /Production region is ap-southeast-1\./);
+
+  // Test MCP read-only tools: session_history_read & session_memory_list via CliMcpHub.
+  const hub = new CliMcpHub(h.ctx);
+  t.after(() => hub.close());
+  const attached = await hub.attach(agent, 'codex');
+  t.after(() => attached.release());
+  const callMcp = (requests) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [stdioScriptPath], {
+      env: { ...process.env, ...attached.mount.env },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const out = [];
+    let buf = '';
+    child.stdout.on('data', chunk => {
+      buf += chunk.toString('utf8');
+      for (;;) {
+        const nl = buf.indexOf('\n');
+        if (nl === -1) break;
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (line) out.push(JSON.parse(line));
+      }
+      if (out.length >= requests.length) child.stdin.end();
+    });
+    child.on('error', reject);
+    child.on('close', () => resolve(out));
+    for (const req of requests) child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...req }) + '\n');
+  });
+
+  hub.onTurnStart(agent.id);
+  const mcpResults = await callMcp([
+    { id: 1, method: 'tools/list' },
+    { id: 2, method: 'tools/call', params: { name: 'session_history_read', arguments: { query: 'RS256', limit: 5 } } },
+    { id: 3, method: 'tools/call', params: { name: 'session_memory_list', arguments: { query: 'ap-southeast-1' } } },
+  ]);
+  hub.onTurnEnd(agent.id);
+
+  const toolNames = mcpResults[0].result.tools.map(t => t.name);
+  assert.ok(toolNames.includes('session_history_read'));
+  assert.ok(toolNames.includes('session_memory_list'));
+
+  const historyPayload = JSON.parse(mcpResults[1].result.content[0].text);
+  assert.equal(historyPayload.sessionId, agent.id);
+  assert.ok(historyPayload.entries.some(e => e.actor === 'DeepSeek' && e.text.includes('RS256')));
+  assert.ok(historyPayload.entries.some(e => e.actor === 'Codex' && e.text.includes('CODEX_IMPLEMENTED_RS256')));
+
+  const memoryPayload = JSON.parse(mcpResults[2].result.content[0].text);
+  assert.equal(memoryPayload.sessionId, agent.id);
+  assert.equal(memoryPayload.entries.length, 1);
+  assert.match(memoryPayload.entries[0].text, /Production region is ap-southeast-1\./);
+
+  // Test large delta auto-compression via baseline model.
+  const { agent: bigSession } = await h.create('ledger-compression');
+  await userTurn(bigSession, 'Large context seed: ' + 'detail-line '.repeat(650));
+  await userTurn(bigSession, cliMarker('codex') + ' Continue from summary');
+  assert.equal(compressionCalls, 1);
+  prompts = await readCaptured();
+  const compressedPrompt = prompts.at(-1).prompt;
+  assert.match(compressedPrompt, /已自动压成交接简报/);
+  assert.match(compressedPrompt, /使用 RS256/);
+});
+
+test('Rate-limit detection updates @ mention status, preserves partial output, and supports one-click handoff', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+  t.after(() => h.close());
+
+  const askedChoices = [];
+  h.ctx.provide('userQuestions');
+  h.ctx.set('userQuestions', {
+    ask: async req => {
+      askedChoices.push(req.questions);
+      return {
+        answers: req.questions.map(q => ({ id: q.id, selected: ['交给 Grok Build 接续'] })),
+      };
+    },
+  });
+
+  // Codex streams partial progress, then fails with 429 rate limit.
+  await writeFile(join(h.root, 'app-server'), `
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const tid = 'codex-rl-thread';
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: {} });
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') send({ id: msg.id, result: { thread: { id: tid } } });
+  if (msg.method === 'turn/start') {
+    send({ method: 'item/agentMessage/delta', params: { threadId: tid, itemId: 'm1', delta: 'PARTIAL_STEP_1_DONE.' } });
+    send({ id: msg.id, error: { code: 429, message: 'HTTP 429 Too Many Requests: rate limit exceeded, retry after 120s' } });
+  }
+});
+`);
+
+  const grokReceivedFile = join(h.root, 'grok-handoff-prompt.txt');
+  await writeFile(join(h.root, 'agent'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const sid = 'grok-handoff-session';
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: sid } });
+  if (msg.method === 'session/prompt') {
+    const promptText = (msg.params.prompt || []).filter(i => i.type === 'text').map(i => i.text).join('\\n');
+    fs.writeFileSync(${JSON.stringify(grokReceivedFile)}, promptText, 'utf8');
+    send({ method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'GROK_CONTINUED_STEP_2' } } } });
+    send({ id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`);
+
+  const { agent } = await h.create('rate-limit-handoff');
+  const reply = await userTurn(agent, cliMarker('codex') + ' Complete migration script');
+  assert.match(reply, /PARTIAL_STEP_1_DONE\./);
+  assert.match(reply, /触发限流\/额度限制/);
+  assert.match(reply, /已交接给 \*\*Grok Build\*\* 接续执行/);
+  assert.match(reply, /GROK_CONTINUED_STEP_2/);
+  assert.equal(askedChoices.length, 1);
+
+  // Grok received Codex's partial output so it continues without repeating finished work.
+  const grokPrompt = await readFile(grokReceivedFile, 'utf8');
+  assert.match(grokPrompt, /PARTIAL_STEP_1_DONE\./);
+  assert.match(grokPrompt, /Complete migration script/);
+
+  // cliChatStatuses and @ mention source reflect Codex's rate-limit cooldown immediately.
+  const statuses = await panelInvoke(h, 'cliChatStatuses');
+  const codexStatus = statuses.find(s => s.provider === 'codex');
+  assert.ok(codexStatus?.rateLimitedUntil && codexStatus.rateLimitedUntil > Date.now());
+
+  const mentionSource = createCliMentionSource(() => panelInvoke(h, 'cliChatStatuses'));
+  const candidates = await mentionSource.candidates({}, { query: '', quoted: false, signal: new AbortController().signal });
+  const codexRow = candidates.find(c => c.value === 'codex');
+  const grokRow = candidates.find(c => c.value === 'grok');
+  assert.match(codexRow?.description ?? '', /限流冷却中.*暂不可用/);
+  assert.doesNotMatch(grokRow?.description ?? '', /限流冷却中/);
+
+  // @auto skips rate-limited Codex when recommending routes.
+  let seenAvailableRoutes = '';
+  h.adapter.script = async function* (options) {
+    seenAvailableRoutes = options.system ?? '';
+    const response = '{"provider":"grok","reason":"Codex 限流中，建议由 Grok 处理"}';
+    yield { type: 'block-start', index: 0, blockType: 'text' };
+    yield { type: 'text-delta', index: 0, text: response };
+    yield { type: 'block-end', index: 0, block: { type: 'text', text: response } };
+    yield { type: 'finish', reason: 'stop' };
+  };
+  const { agent: autoAgent } = await h.create('auto-skips-limited');
+  await userTurn(autoAgent, cliMarker('auto') + ' Investigate slow query');
+  assert.match(seenAvailableRoutes, /Available routes: grok/);
+  assert.doesNotMatch(seenAvailableRoutes, /Available routes:.*codex/);
 });

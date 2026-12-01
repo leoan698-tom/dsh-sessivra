@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { recipientMentions } from './recipient-mention.js';
+import { liveRootAgents } from './session-ownership.js';
 /** Exact ids from Host-prepared context metadata, never from snapshot prose. */
 export function latestSessionReferences(agent) {
     const messages = agent.session.deriveMessages();
@@ -33,7 +34,7 @@ export class ReferenceTargets {
         if (target && !cited.references.some(ref => ref.target === target))
             throw new Error('TARGET_NOT_REFERENCED');
         const tree = await this.collaboration.tree();
-        const root = this.ctx.agents.roots().includes(agent) && agent.session.header.origin !== 'subagent';
+        const root = liveRootAgents(this.ctx.agents).includes(agent) && agent.session.header.origin !== 'subagent';
         const candidates = cited.references.map(ref => {
             const row = tree.find(session => session.id === ref.target);
             const canMessage = root && Boolean(row && (!row.subagent || row.parentId === agent.id && row.canMessage));

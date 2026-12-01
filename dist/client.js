@@ -35,7 +35,7 @@ __export(client_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(client_exports);
-var import_react22 = __toESM(require("react"), 1);
+var import_react24 = __toESM(require("react"), 1);
 
 // src/memory-library.tsx
 var import_react = __toESM(require("react"), 1);
@@ -15248,16 +15248,18 @@ function LocalCliPage({ api }) {
     failed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { role: "alert", children: "\u672C\u673A\u68C0\u6D4B\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u68C0\u6D4B\u3002" }),
     rows && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "st-cli-list", "aria-live": "polite", children: rows.map((row) => {
       const detail = details[row.provider];
-      const label = !row.installed ? "\u672A\u5B89\u88C5" : row.loginRunning ? "\u7B49\u5F85\u6388\u6743" : row.auth === "signed-in" ? row.authUnverified ? "\u4E0A\u6B21\u68C0\u6D4B\u5DF2\u767B\u5F55" : "\u5DF2\u767B\u5F55" : row.auth === "signed-out" ? "\u672A\u767B\u5F55" : "\u767B\u5F55\u72B6\u6001\u5F85\u786E\u8BA4";
+      const rateLimited = Boolean(row.rateLimitedUntil && row.rateLimitedUntil > Date.now());
+      const label = !row.installed ? "\u672A\u5B89\u88C5" : row.loginRunning ? "\u7B49\u5F85\u6388\u6743" : rateLimited ? "\u9650\u6D41\u51B7\u5374\u4E2D" : row.auth === "signed-in" ? row.authUnverified ? "\u4E0A\u6B21\u68C0\u6D4B\u5DF2\u767B\u5F55" : "\u5DF2\u767B\u5F55" : row.auth === "signed-out" ? "\u672A\u767B\u5F55" : "\u767B\u5F55\u72B6\u6001\u5F85\u786E\u8BA4";
       const dispatchNote = detail?.lockedByPatch ? "\u914D\u7F6E\u6587\u4EF6\u5DF2\u542F\u7528" : row.dispatchConfigured ? "\u5DF2\u5728\u684C\u9762\u542F\u7528" : "\u5C1A\u672A\u542F\u7528\u684C\u9762\u8C03\u7528";
       const methodNote = row.auth === "signed-in" && detail?.authMethod ? `\u767B\u5F55\u65B9\u5F0F\uFF1A${detail.authMethod}` : void 0;
+      const limitNote = rateLimited && row.rateLimitReason ? `\u6682\u4E0D\u53EF\u7528\uFF1A${row.rateLimitReason}` : void 0;
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: names[row.provider] }),
-            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, dispatchNote, methodNote].filter(Boolean).join(" \xB7 ") })
+            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, dispatchNote, methodNote, limitNote].filter(Boolean).join(" \xB7 ") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-cli-state", "data-ready": row.auth === "signed-in", children: label }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-cli-state", "data-ready": row.auth === "signed-in" && !rateLimited, children: label }),
           row.installed && api.configureCli && !detail?.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-cli-toggle", children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
               "input",
@@ -17263,7 +17265,19 @@ var cliUserText = {
     };
   }
 };
-function createCliMentionSource(load) {
+function describeProvider(status, now) {
+  if (!status) return "\u5728\u5F53\u524D\u4F1A\u8BDD\u4E2D\u804A\u5929";
+  if (status.rateLimitedUntil && status.rateLimitedUntil > now) {
+    const secs = Math.max(1, Math.ceil((status.rateLimitedUntil - now) / 1e3));
+    const wait = secs >= 60 ? `\u7EA6 ${Math.ceil(secs / 60)} \u5206\u949F\u540E\u91CD\u8BD5` : `\u7EA6 ${secs} \u79D2\u540E\u91CD\u8BD5`;
+    return `\u9650\u6D41\u51B7\u5374\u4E2D\uFF08${wait}\uFF09\xB7 \u6682\u4E0D\u53EF\u7528`;
+  }
+  if (status.loginRunning) return "\u7B49\u5F85\u6388\u6743\u767B\u5F55";
+  if (status.auth === "signed-out") return "\u672A\u767B\u5F55 \xB7 \u8BF7\u5148\u6388\u6743";
+  if (status.auth === "signed-in") return "\u5DF2\u767B\u5F55 \xB7 \u5728\u5F53\u524D\u4F1A\u8BDD\u4E2D\u804A\u5929";
+  return "\u5728\u5F53\u524D\u4F1A\u8BDD\u4E2D\u804A\u5929";
+}
+function createCliMentionSource(load, now = Date.now) {
   const source2 = "sessivra-cli";
   return {
     name: source2,
@@ -17272,15 +17286,29 @@ function createCliMentionSource(load) {
     showGroupTitle: false,
     async candidates(_session, { query, quoted, signal }) {
       if (quoted || signal.aborted) return [];
-      const providers = await load().catch(() => []);
-      if (!providers.length || signal.aborted) return [];
+      const raw = await load().catch(() => []);
+      if (!raw.length || signal.aborted) return [];
+      const statusMap = /* @__PURE__ */ new Map();
+      const providers = [];
+      for (const item of raw) {
+        if (typeof item === "string") {
+          if (!statusMap.has(item)) {
+            providers.push(item);
+            statusMap.set(item, { provider: item });
+          }
+        } else if (!statusMap.has(item.provider)) {
+          providers.push(item.provider);
+          statusMap.set(item.provider, item);
+        }
+      }
       const targets2 = ["auto", ...providers, "deepseek"];
       const search = query.trim().toLowerCase();
+      const timestamp = now();
       return targets2.filter((target2) => cliChatNames[target2].toLowerCase().includes(search)).map((target2) => ({
         name: cliChatNames[target2],
         value: target2,
         section: "\u804A\u5929\u5BF9\u8C61",
-        description: target2 === "auto" ? "\u6309\u4EFB\u52A1\u63A8\u8350\uFF0C\u786E\u8BA4\u540E\u5207\u6362" : target2 === "deepseek" ? "\u5207\u56DE DSH \u6A21\u578B" : "\u5728\u5F53\u524D\u4F1A\u8BDD\u4E2D\u804A\u5929"
+        description: target2 === "auto" ? "\u6309\u4EFB\u52A1\u63A8\u8350\uFF0C\u786E\u8BA4\u540E\u5207\u6362" : target2 === "deepseek" ? "\u5207\u56DE DSH \u6A21\u578B" : describeProvider(statusMap.get(target2), timestamp)
       }));
     },
     onPick({ candidate }) {
@@ -18485,9 +18513,17 @@ var DOC_MAX_TABS = 16;
 var DOC_MAX_SUGGESTIONS = 100;
 var DOC_MAX_HISTORY = 30;
 var docAuthorSchema = external_exports.enum(["user", "assistant"]);
+var docKindSchema = external_exports.enum(["doc", "sheet", "board"]);
+var docCommentAnchorSchema = external_exports.object({
+  type: external_exports.enum(["text", "cell", "range", "node", "edge", "point"]),
+  ref: external_exports.string().min(1).max(160).optional(),
+  x: external_exports.number().optional(),
+  y: external_exports.number().optional()
+}).strict();
 var docTabSchema = external_exports.object({
   id: external_exports.string().min(1).max(160),
   title: external_exports.string().min(1).max(120),
+  kind: docKindSchema.optional(),
   content: external_exports.string().max(DOC_CONTENT_MAX)
 }).strict();
 var docSuggestionSchema = external_exports.object({
@@ -18505,6 +18541,7 @@ var docSuggestionSchema = external_exports.object({
 var docVersionSnapshotSchema = external_exports.object({
   revision: external_exports.number().int().positive(),
   title: external_exports.string().min(1).max(DOC_TITLE_MAX),
+  kind: docKindSchema.optional(),
   content: external_exports.string().max(DOC_CONTENT_MAX),
   tabs: external_exports.array(docTabSchema).max(DOC_MAX_TABS).optional(),
   author: docAuthorSchema,
@@ -18523,6 +18560,7 @@ var docCommentSchema = external_exports.object({
   tabId: external_exports.string().min(1).max(160).optional(),
   quote: external_exports.string().min(1).max(DOC_QUOTE_MAX),
   occurrence: external_exports.number().int().min(0).default(0),
+  anchor: docCommentAnchorSchema.optional(),
   author: docAuthorSchema,
   body: external_exports.string().min(1).max(DOC_COMMENT_MAX),
   createdAt: external_exports.number().int(),
@@ -18536,6 +18574,7 @@ var docRecordSchema = external_exports.object({
   sessionId: external_exports.string().min(1).max(160),
   workspace: external_exports.string().nullable(),
   title: external_exports.string().min(1).max(DOC_TITLE_MAX),
+  kind: docKindSchema.optional(),
   content: external_exports.string().max(DOC_CONTENT_MAX),
   tabs: external_exports.array(docTabSchema).max(DOC_MAX_TABS).optional(),
   revision: external_exports.number().int().positive(),
@@ -18548,6 +18587,14 @@ var docRecordSchema = external_exports.object({
   suggestions: external_exports.array(docSuggestionSchema).max(DOC_MAX_SUGGESTIONS).optional(),
   history: external_exports.array(docVersionSnapshotSchema).max(DOC_MAX_HISTORY).optional()
 }).strict();
+function resolveDocKind(doc, tabId) {
+  if (!doc) return "doc";
+  if (doc.tabs?.length) {
+    const tab = tabId ? doc.tabs.find((t) => t.id === tabId) ?? doc.tabs[0] : doc.tabs[0];
+    return tab?.kind ?? doc.kind ?? "doc";
+  }
+  return doc.kind ?? "doc";
+}
 var docStateSchema = external_exports.object({
   docs: external_exports.record(external_exports.string(), docRecordSchema)
 }).strict();
@@ -18560,6 +18607,872 @@ var docDomainSpec = defineDomain({
     initial: { docs: {} }
   }
 });
+
+// src/doc-sheet-formula.ts
+var SHEET_MAX_COLS = 50;
+var SHEET_MAX_ROWS = 500;
+var SHEET_CELL_MAX = 4e3;
+var sheetCellAlignSchema = external_exports.enum(["left", "center", "right"]);
+var sheetCellFormatSchema = external_exports.enum(["text", "number", "percent", "currency"]);
+var sheetColumnSchema = external_exports.object({
+  id: external_exports.string().min(1).max(64),
+  title: external_exports.string().min(1).max(120),
+  width: external_exports.number().int().min(60).max(600).optional(),
+  align: sheetCellAlignSchema.optional(),
+  format: sheetCellFormatSchema.optional()
+}).strict();
+var sheetRowSchema = external_exports.object({
+  id: external_exports.string().min(1).max(64),
+  cells: external_exports.record(external_exports.string().min(1).max(64), external_exports.string().max(SHEET_CELL_MAX))
+}).strict();
+var sheetDataSchema = external_exports.object({
+  version: external_exports.literal(1),
+  columns: external_exports.array(sheetColumnSchema).min(1).max(SHEET_MAX_COLS),
+  rows: external_exports.array(sheetRowSchema).max(SHEET_MAX_ROWS),
+  frozenRows: external_exports.number().int().min(0).max(10).optional()
+}).strict();
+function colIndexToLetter(index) {
+  if (!Number.isInteger(index) || index < 0) return "A";
+  let n = index;
+  let out = "";
+  do {
+    out = String.fromCharCode(65 + n % 26) + out;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return out;
+}
+function letterToColIndex(letters) {
+  const clean = letters.trim().toUpperCase();
+  if (!/^[A-Z]{1,3}$/.test(clean)) return -1;
+  let value = 0;
+  for (let i = 0; i < clean.length; i++) {
+    value = value * 26 + (clean.charCodeAt(i) - 64);
+  }
+  return value - 1;
+}
+function formatCellRef(col, row) {
+  return `${colIndexToLetter(col)}${row + 1}`;
+}
+function parseCellRef(ref) {
+  const match = ref.trim().match(/^\$?([A-Za-z]{1,3})\$?([1-9]\d*)$/);
+  if (!match) return null;
+  const col = letterToColIndex(match[1]);
+  const row = Number.parseInt(match[2], 10) - 1;
+  if (col < 0 || row < 0 || col >= SHEET_MAX_COLS || row >= SHEET_MAX_ROWS) return null;
+  return { col, row };
+}
+function parseRangeRef(ref) {
+  const trimmed = ref.trim();
+  const parts = trimmed.split(":");
+  if (parts.length === 1) {
+    const single = parseCellRef(parts[0]);
+    if (!single) return null;
+    return { startCol: single.col, startRow: single.row, endCol: single.col, endRow: single.row };
+  }
+  if (parts.length !== 2) return null;
+  const a = parseCellRef(parts[0]);
+  const b = parseCellRef(parts[1]);
+  if (!a || !b) return null;
+  return {
+    startCol: Math.min(a.col, b.col),
+    startRow: Math.min(a.row, b.row),
+    endCol: Math.max(a.col, b.col),
+    endRow: Math.max(a.row, b.row)
+  };
+}
+function cellInAnchor(col, row, anchorRef) {
+  if (!anchorRef) return false;
+  const range = parseRangeRef(anchorRef);
+  if (!range) return false;
+  return col >= range.startCol && col <= range.endCol && row >= range.startRow && row <= range.endRow;
+}
+function createDefaultSheet(init) {
+  const rawCols = init?.columns?.length ? init.columns.slice(0, SHEET_MAX_COLS) : ["\u5217 A", "\u5217 B", "\u5217 C"];
+  const columns = rawCols.map((title2, idx) => ({
+    id: `col-${idx + 1}`,
+    title: title2.trim().slice(0, 120) || `\u5217 ${colIndexToLetter(idx)}`
+  }));
+  const rawRows = (init?.rows ?? []).slice(0, SHEET_MAX_ROWS);
+  const rows = rawRows.map((rowValues, rIdx) => {
+    const cells = {};
+    for (let cIdx = 0; cIdx < columns.length && cIdx < rowValues.length; cIdx++) {
+      const val = String(rowValues[cIdx] ?? "").slice(0, SHEET_CELL_MAX);
+      if (val !== "") cells[columns[cIdx].id] = val;
+    }
+    return { id: `row-${rIdx + 1}`, cells };
+  });
+  return { version: 1, columns, rows };
+}
+function createStarterSheet() {
+  return {
+    version: 1,
+    columns: [
+      { id: "col-1", title: "\u9879\u76EE" },
+      { id: "col-2", title: "\u6570\u91CF", align: "right", format: "number" },
+      { id: "col-3", title: "\u5355\u4EF7", align: "right", format: "currency" },
+      { id: "col-4", title: "\u5C0F\u8BA1", align: "right", format: "currency" }
+    ],
+    rows: [
+      { id: "row-1", cells: { "col-1": "\u6A21\u5757 A", "col-2": "2", "col-3": "150", "col-4": "=B1*C1" } },
+      { id: "row-2", cells: { "col-1": "\u6A21\u5757 B", "col-2": "3", "col-3": "200", "col-4": "=B2*C2" } },
+      { id: "row-3", cells: { "col-1": "\u5408\u8BA1", "col-2": "=SUM(B1:B2)", "col-4": "=SUM(D1:D2)" } }
+    ]
+  };
+}
+function serializeSheetContent(sheet) {
+  const cleanCols = sheet.columns.slice(0, SHEET_MAX_COLS).map((col, idx) => ({
+    id: col.id.trim().slice(0, 64) || `col-${idx + 1}`,
+    title: col.title.trim().slice(0, 120) || `\u5217 ${colIndexToLetter(idx)}`,
+    ...col.width !== void 0 ? { width: Math.max(60, Math.min(600, Math.round(col.width))) } : {},
+    ...col.align ? { align: col.align } : {},
+    ...col.format ? { format: col.format } : {}
+  }));
+  const validColIds = new Set(cleanCols.map((c) => c.id));
+  const cleanRows = sheet.rows.slice(0, SHEET_MAX_ROWS).map((row, rIdx) => {
+    const cells = {};
+    for (const [colId, val] of Object.entries(row.cells)) {
+      if (validColIds.has(colId) && val !== "") {
+        cells[colId] = String(val).slice(0, SHEET_CELL_MAX);
+      }
+    }
+    return {
+      id: row.id.trim().slice(0, 64) || `row-${rIdx + 1}`,
+      cells
+    };
+  });
+  const normalized = {
+    version: 1,
+    columns: cleanCols.length ? cleanCols : createDefaultSheet().columns,
+    rows: cleanRows,
+    ...sheet.frozenRows !== void 0 && sheet.frozenRows > 0 ? { frozenRows: Math.min(10, Math.round(sheet.frozenRows)) } : {}
+  };
+  return JSON.stringify(normalized, null, 2);
+}
+function splitDelimitedRows(text2, delimiter) {
+  const input = text2.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (input[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+    if (ch === '"' && cell === "") {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r") {
+      if (input[i + 1] === "\n") i += 1;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else if (ch === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  while (rows.length > 0 && rows[rows.length - 1].every((v) => v.trim() === "")) {
+    rows.pop();
+  }
+  return rows;
+}
+function parseCsvToSheet(text2) {
+  const firstLine = text2.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
+  const tabCount = (firstLine.match(/\t/g) ?? []).length;
+  const commaCount = (firstLine.match(/,/g) ?? []).length;
+  const delimiter = tabCount > commaCount ? "	" : ",";
+  const matrix = splitDelimitedRows(text2, delimiter);
+  if (matrix.length === 0) return createDefaultSheet();
+  const maxCols = Math.min(
+    SHEET_MAX_COLS,
+    Math.max(1, ...matrix.map((row) => row.length))
+  );
+  const headerRow = matrix[0] ?? [];
+  const columns = Array.from({ length: maxCols }, (_, idx) => {
+    const rawTitle = (headerRow[idx] ?? "").trim();
+    return rawTitle || `\u5217 ${colIndexToLetter(idx)}`;
+  });
+  const rows = matrix.slice(1, 1 + SHEET_MAX_ROWS).map(
+    (row) => Array.from({ length: maxCols }, (_, idx) => (row[idx] ?? "").trim())
+  );
+  return createDefaultSheet({ columns, rows });
+}
+function splitMdRow(line) {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const out = [];
+  let cur = "";
+  let esc2 = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (esc2) {
+      cur += ch;
+      esc2 = false;
+      continue;
+    }
+    if (ch === "\\") {
+      esc2 = true;
+      continue;
+    }
+    if (ch === "|") {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+function parseMarkdownTableToSheet(markdown) {
+  const lines3 = markdown.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
+  const tableLines = lines3.filter((l) => l.includes("|"));
+  if (tableLines.length < 2) return null;
+  const sepIndex = tableLines.findIndex((line, idx) => {
+    if (idx === 0) return false;
+    const cells = splitMdRow(line);
+    return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c.replace(/\s+/g, "")));
+  });
+  if (sepIndex < 1) return null;
+  const headers = splitMdRow(tableLines[sepIndex - 1]);
+  if (headers.length === 0) return null;
+  const rows = [];
+  for (let i = sepIndex + 1; i < tableLines.length; i++) {
+    const row = splitMdRow(tableLines[i]);
+    if (row.length === 0) continue;
+    rows.push(row);
+  }
+  return createDefaultSheet({ columns: headers, rows });
+}
+function parseSheetContent(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return createStarterSheet();
+  try {
+    const parsed = sheetDataSchema.safeParse(JSON.parse(trimmed));
+    if (parsed.success) return parsed.data;
+  } catch {
+  }
+  if (trimmed.includes("|")) {
+    const md = parseMarkdownTableToSheet(trimmed);
+    if (md) return md;
+  }
+  return parseCsvToSheet(trimmed);
+}
+function escapeCsvField(value) {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+function sheetToCsv(sheet, evaluated) {
+  const lines3 = [];
+  lines3.push(sheet.columns.map((col) => escapeCsvField(col.title)).join(","));
+  for (let r = 0; r < sheet.rows.length; r++) {
+    const row = sheet.rows[r];
+    const line = sheet.columns.map((col, c) => {
+      const display = evaluated ? evaluated.get(c, r).display : row.cells[col.id] ?? "";
+      return escapeCsvField(display);
+    }).join(",");
+    lines3.push(line);
+  }
+  return lines3.join("\n");
+}
+function escapeMdCell(value) {
+  return value.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
+}
+function sheetToMarkdownTable(sheet, evaluated) {
+  const headers = sheet.columns.map((c) => escapeMdCell(c.title) || " ");
+  const sep = sheet.columns.map(
+    (c) => c.align === "right" ? "---:" : c.align === "center" ? ":---:" : "---"
+  );
+  const rows = sheet.rows.map(
+    (row, r) => sheet.columns.map((col, c) => {
+      const display = evaluated ? evaluated.get(c, r).display : row.cells[col.id] ?? "";
+      return escapeMdCell(display);
+    }).join(" | ")
+  );
+  return [`| ${headers.join(" | ")} |`, `| ${sep.join(" | ")} |`, ...rows.map((r) => `| ${r} |`)].join("\n");
+}
+var FormulaEvalError = class extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+  code;
+};
+function tokenizeFormula(expr) {
+  const tokens = [];
+  let i = 0;
+  while (i < expr.length) {
+    const ch = expr[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === "(") {
+      tokens.push({ type: "lparen" });
+      i += 1;
+      continue;
+    }
+    if (ch === ")") {
+      tokens.push({ type: "rparen" });
+      i += 1;
+      continue;
+    }
+    if (ch === ",") {
+      tokens.push({ type: "comma" });
+      i += 1;
+      continue;
+    }
+    if (ch === ":") {
+      tokens.push({ type: "colon" });
+      i += 1;
+      continue;
+    }
+    if (ch === "%") {
+      tokens.push({ type: "percent" });
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      let s = "";
+      i += 1;
+      let closed = false;
+      while (i < expr.length) {
+        if (expr[i] === '"') {
+          if (expr[i + 1] === '"') {
+            s += '"';
+            i += 2;
+            continue;
+          }
+          i += 1;
+          closed = true;
+          break;
+        }
+        s += expr[i++];
+      }
+      if (!closed) throw new FormulaEvalError("#ERROR!");
+      tokens.push({ type: "string", value: s });
+      continue;
+    }
+    if (/[0-9.]/.test(ch)) {
+      const slice = expr.slice(i);
+      const match = slice.match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/);
+      if (!match) throw new FormulaEvalError("#ERROR!");
+      const num = Number(match[0]);
+      if (!Number.isFinite(num)) throw new FormulaEvalError("#VALUE!");
+      tokens.push({ type: "number", value: num });
+      i += match[0].length;
+      continue;
+    }
+    const twoChar = expr.slice(i, i + 2);
+    if (twoChar === "<=" || twoChar === ">=" || twoChar === "<>" || twoChar === "!=" || twoChar === "==") {
+      tokens.push({ type: "op", value: twoChar });
+      i += 2;
+      continue;
+    }
+    if ("+-*/=<>&".includes(ch)) {
+      tokens.push({ type: "op", value: ch });
+      i += 1;
+      continue;
+    }
+    if (/[$A-Za-z_]/.test(ch)) {
+      const slice = expr.slice(i);
+      const match = slice.match(/^[$A-Za-z_][$A-Za-z0-9_.]*/);
+      if (!match) throw new FormulaEvalError("#ERROR!");
+      tokens.push({ type: "ident", value: match[0] });
+      i += match[0].length;
+      continue;
+    }
+    throw new FormulaEvalError("#ERROR!");
+  }
+  return tokens;
+}
+function toNumberStrict(val) {
+  if (typeof val === "number") return val;
+  if (typeof val === "boolean") return val ? 1 : 0;
+  const trimmed = val.trim();
+  if (trimmed === "") return 0;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n)) throw new FormulaEvalError("#VALUE!");
+  return n;
+}
+function toNumberOptional(val) {
+  if (typeof val === "number") return Number.isFinite(val) ? val : null;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (trimmed === "") return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+function toBool(val) {
+  if (typeof val === "boolean") return val;
+  if (typeof val === "number") return val !== 0;
+  const trimmed = val.trim().toUpperCase();
+  if (trimmed === "" || trimmed === "FALSE" || trimmed === "0") return false;
+  return true;
+}
+function formatNumberDisplay(num, format) {
+  if (!Number.isFinite(num)) return "#NUM!";
+  const clean = Math.abs(num) < 1e-12 ? 0 : Number(num.toPrecision(12));
+  switch (format) {
+    case "currency":
+      return `\xA5${clean.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    case "percent":
+      return `${Number((clean * 100).toFixed(2))}%`;
+    case "number":
+    default:
+      return String(clean);
+  }
+}
+function formatCellDisplay(value, format) {
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  if (typeof value === "number") return formatNumberDisplay(value, format);
+  return value;
+}
+function evaluateSheet(sheet) {
+  const rowCount = sheet.rows.length;
+  const colCount = sheet.columns.length;
+  const memo = /* @__PURE__ */ new Map();
+  const visiting = /* @__PURE__ */ new Set();
+  const evalCell = (col, row) => {
+    if (col < 0 || col >= colCount || row < 0 || row >= rowCount) {
+      throw new FormulaEvalError("#REF!");
+    }
+    const key = `${col},${row}`;
+    const cached2 = memo.get(key);
+    if (cached2) return cached2;
+    if (visiting.has(key)) throw new FormulaEvalError("#CYCLE!");
+    const column = sheet.columns[col];
+    const raw = sheet.rows[row]?.cells[column.id] ?? "";
+    if (raw.startsWith("'=")) {
+      const res = { raw, value: raw.slice(1), display: raw.slice(1), isFormula: false };
+      memo.set(key, res);
+      return res;
+    }
+    if (!raw.startsWith("=")) {
+      const trimmed = raw.trim();
+      if (trimmed !== "" && /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) {
+        const num = Number(trimmed);
+        if (Number.isFinite(num)) {
+          const res2 = {
+            raw,
+            value: num,
+            display: column.format && column.format !== "text" ? formatNumberDisplay(num, column.format) : raw,
+            isFormula: false
+          };
+          memo.set(key, res2);
+          return res2;
+        }
+      }
+      const res = { raw, value: raw, display: raw, isFormula: false };
+      memo.set(key, res);
+      return res;
+    }
+    visiting.add(key);
+    try {
+      const tokens = tokenizeFormula(raw.slice(1));
+      if (tokens.length === 0) throw new FormulaEvalError("#ERROR!");
+      let pos = 0;
+      const peek = () => tokens[pos];
+      const next = () => tokens[pos++];
+      const evalRange = (startRef, endRef) => {
+        const a = parseCellRef(startRef);
+        const b = parseCellRef(endRef);
+        if (!a || !b) throw new FormulaEvalError("#REF!");
+        const c1 = Math.min(a.col, b.col);
+        const c2 = Math.max(a.col, b.col);
+        const r1 = Math.min(a.row, b.row);
+        const r2 = Math.max(a.row, b.row);
+        if (c2 >= colCount || r2 >= rowCount) throw new FormulaEvalError("#REF!");
+        const items = [];
+        for (let r = r1; r <= r2; r++) {
+          for (let c = c1; c <= c2; c++) {
+            const cell2 = evalCell(c, r);
+            if (cell2.error) throw new FormulaEvalError(cell2.error);
+            items.push(cell2.value);
+          }
+        }
+        return items;
+      };
+      const callFunction = (name, argFlatten) => {
+        const fn = name.toUpperCase();
+        const groups = argFlatten();
+        const flat = groups.flat();
+        switch (fn) {
+          case "SUM": {
+            let sum = 0;
+            for (const v of flat) {
+              const n = toNumberOptional(v);
+              if (n !== null) sum += n;
+            }
+            return sum;
+          }
+          case "AVERAGE":
+          case "AVG": {
+            let sum = 0;
+            let count = 0;
+            for (const v of flat) {
+              const n = toNumberOptional(v);
+              if (n !== null) {
+                sum += n;
+                count += 1;
+              }
+            }
+            if (count === 0) throw new FormulaEvalError("#DIV/0!");
+            return sum / count;
+          }
+          case "COUNT": {
+            let count = 0;
+            for (const v of flat) {
+              if (toNumberOptional(v) !== null) count += 1;
+            }
+            return count;
+          }
+          case "COUNTA": {
+            let count = 0;
+            for (const v of flat) {
+              if (typeof v === "number" || typeof v === "boolean" || v.trim() !== "") count += 1;
+            }
+            return count;
+          }
+          case "MIN": {
+            const nums = flat.map(toNumberOptional).filter((n) => n !== null);
+            return nums.length ? Math.min(...nums) : 0;
+          }
+          case "MAX": {
+            const nums = flat.map(toNumberOptional).filter((n) => n !== null);
+            return nums.length ? Math.max(...nums) : 0;
+          }
+          case "ROUND": {
+            if (groups.length < 1 || groups.length > 2) throw new FormulaEvalError("#VALUE!");
+            const val = toNumberStrict(groups[0][0] ?? 0);
+            const digits = groups[1] ? Math.trunc(toNumberStrict(groups[1][0] ?? 0)) : 0;
+            const factor = Math.pow(10, Math.max(-10, Math.min(10, digits)));
+            return Math.round(val * factor) / factor;
+          }
+          case "ABS": {
+            if (groups.length !== 1) throw new FormulaEvalError("#VALUE!");
+            return Math.abs(toNumberStrict(groups[0][0] ?? 0));
+          }
+          case "CONCAT": {
+            return flat.map((v) => typeof v === "boolean" ? v ? "TRUE" : "FALSE" : String(v)).join("");
+          }
+          default:
+            throw new FormulaEvalError("#NAME?");
+        }
+      };
+      const parseArgList = () => {
+        const args = [];
+        if (peek()?.type === "rparen") return args;
+        while (true) {
+          const cur = peek();
+          const after = tokens[pos + 1];
+          const third = tokens[pos + 2];
+          if (cur?.type === "ident" && after?.type === "colon" && third?.type === "ident") {
+            next();
+            next();
+            next();
+            args.push(evalRange(cur.value, third.value));
+          } else {
+            args.push([parseCompare()]);
+          }
+          if (peek()?.type === "comma") {
+            next();
+            continue;
+          }
+          break;
+        }
+        return args;
+      };
+      const parsePrimary = () => {
+        const tok = peek();
+        if (!tok) throw new FormulaEvalError("#ERROR!");
+        if (tok.type === "number" || tok.type === "string") {
+          next();
+          return tok.value;
+        }
+        if (tok.type === "lparen") {
+          next();
+          const val = parseCompare();
+          if (next()?.type !== "rparen") throw new FormulaEvalError("#ERROR!");
+          return val;
+        }
+        if (tok.type === "ident") {
+          next();
+          const upper = tok.value.toUpperCase();
+          if (peek()?.type === "lparen") {
+            next();
+            if (upper === "IF") {
+              const cond = parseCompare();
+              let whenTrue = true;
+              let whenFalse = false;
+              if (peek()?.type === "comma") {
+                next();
+                whenTrue = parseCompare();
+              }
+              if (peek()?.type === "comma") {
+                next();
+                whenFalse = parseCompare();
+              }
+              if (next()?.type !== "rparen") throw new FormulaEvalError("#ERROR!");
+              return toBool(cond) ? whenTrue : whenFalse;
+            }
+            const value = callFunction(tok.value, parseArgList);
+            if (next()?.type !== "rparen") throw new FormulaEvalError("#ERROR!");
+            return value;
+          }
+          if (upper === "TRUE") return true;
+          if (upper === "FALSE") return false;
+          const ref = parseCellRef(tok.value);
+          if (!ref) throw new FormulaEvalError("#NAME?");
+          const target2 = evalCell(ref.col, ref.row);
+          if (target2.error) throw new FormulaEvalError(target2.error);
+          return target2.value;
+        }
+        throw new FormulaEvalError("#ERROR!");
+      };
+      const parsePostfix = () => {
+        let val = parsePrimary();
+        while (peek()?.type === "percent") {
+          next();
+          val = toNumberStrict(val) / 100;
+        }
+        return val;
+      };
+      const parseUnary = () => {
+        const tok = peek();
+        if (tok?.type === "op" && (tok.value === "+" || tok.value === "-")) {
+          next();
+          const num = toNumberStrict(parseUnary());
+          return tok.value === "-" ? -num : num;
+        }
+        return parsePostfix();
+      };
+      const parseMulDiv = () => {
+        let left = parseUnary();
+        while (peek()?.type === "op" && peek().value.match(/^[*/]$/)) {
+          const op = next().value;
+          const right = parseUnary();
+          const a = toNumberStrict(left);
+          const b = toNumberStrict(right);
+          if (op === "/") {
+            if (b === 0) throw new FormulaEvalError("#DIV/0!");
+            left = a / b;
+          } else {
+            left = a * b;
+          }
+        }
+        return left;
+      };
+      const parseAddSub = () => {
+        let left = parseMulDiv();
+        while (peek()?.type === "op" && (peek().value === "+" || peek().value === "-")) {
+          const op = next().value;
+          const right = parseMulDiv();
+          const a = toNumberStrict(left);
+          const b = toNumberStrict(right);
+          left = op === "+" ? a + b : a - b;
+        }
+        return left;
+      };
+      const parseConcat = () => {
+        let left = parseAddSub();
+        while (peek()?.type === "op" && peek().value === "&") {
+          next();
+          const right = parseAddSub();
+          left = `${typeof left === "boolean" ? left ? "TRUE" : "FALSE" : left}${typeof right === "boolean" ? right ? "TRUE" : "FALSE" : right}`;
+        }
+        return left;
+      };
+      const parseCompare = () => {
+        let left = parseConcat();
+        const cmpOps = /* @__PURE__ */ new Set(["=", "==", "<>", "!=", "<", "<=", ">", ">="]);
+        while (peek()?.type === "op" && cmpOps.has(peek().value)) {
+          const op = next().value;
+          const right = parseConcat();
+          const aNum = toNumberOptional(left);
+          const bNum = toNumberOptional(right);
+          const bothNumeric = aNum !== null && bNum !== null;
+          const l = bothNumeric ? aNum : String(left);
+          const r = bothNumeric ? bNum : String(right);
+          if (op === "=" || op === "==") left = l === r;
+          else if (op === "<>" || op === "!=") left = l !== r;
+          else if (op === "<") left = l < r;
+          else if (op === "<=") left = l <= r;
+          else if (op === ">") left = l > r;
+          else left = l >= r;
+        }
+        return left;
+      };
+      const result2 = parseCompare();
+      if (pos !== tokens.length) throw new FormulaEvalError("#ERROR!");
+      const cell = {
+        raw,
+        value: result2,
+        display: formatCellDisplay(result2, column.format),
+        isFormula: true
+      };
+      memo.set(key, cell);
+      return cell;
+    } catch (error51) {
+      const code = error51 instanceof FormulaEvalError ? error51.code : "#ERROR!";
+      const cell = { raw, value: code, display: code, isFormula: true, error: code };
+      memo.set(key, cell);
+      return cell;
+    } finally {
+      visiting.delete(key);
+    }
+  };
+  const cells = {};
+  for (let r = 0; r < rowCount; r++) {
+    for (let c = 0; c < colCount; c++) {
+      cells[`${c},${r}`] = evalCell(c, r);
+    }
+  }
+  return {
+    cells,
+    get(col, row) {
+      return cells[`${col},${row}`] ?? {
+        raw: "",
+        value: "",
+        display: "",
+        isFormula: false
+      };
+    }
+  };
+}
+function isBlankSheetRow(sheet, rowIndex) {
+  const row = sheet.rows[rowIndex];
+  if (!row) return true;
+  return sheet.columns.every((col) => (row.cells[col.id] ?? "").trim() === "");
+}
+var SUMMARY_LABEL_RE = /^(合计|总计|小计|汇总|均值|平均|total|subtotal|sum|average)($|[\s:：（(])/i;
+var SUMMARY_FORMULA_RE = /^=\s*(SUM|AVERAGE|AVG|COUNT|MIN|MAX)\s*\(\s*\$?[A-Za-z]{1,3}\$?\d+\s*:/i;
+function isSummarySheetRow(sheet, rowIndex) {
+  const row = sheet.rows[rowIndex];
+  if (!row) return false;
+  const firstColId = sheet.columns[0]?.id ?? "";
+  const firstRaw = (row.cells[firstColId] ?? "").trim();
+  if (firstRaw && !firstRaw.startsWith("=") && SUMMARY_LABEL_RE.test(firstRaw)) {
+    return true;
+  }
+  if (!firstRaw) {
+    return sheet.columns.some((col) => SUMMARY_FORMULA_RE.test((row.cells[col.id] ?? "").trim()));
+  }
+  return false;
+}
+function remapFormulaRowRefs(raw, oldToNewRow) {
+  if (!raw.trim().startsWith("=")) return raw;
+  return raw.replace(
+    /("(?:[^"]|"")*")|(\$?[A-Za-z]{1,3}\$?[1-9]\d*\s*:\s*\$?[A-Za-z]{1,3}\$?[1-9]\d*)|(\$?[A-Za-z]{1,3})(\$?)([1-9]\d*)(?![A-Za-z0-9_(])/g,
+    (match, quoted, rangeRef, colPart, rowDollar, rowDigits) => {
+      if (quoted || rangeRef || !colPart || !rowDigits || rowDollar) return match;
+      const oldRow = Number.parseInt(rowDigits, 10) - 1;
+      const mapped = oldToNewRow.get(oldRow);
+      return mapped !== void 0 ? `${colPart}${mapped + 1}` : match;
+    }
+  );
+}
+function sortSheetRows(sheet, colIndex, dir) {
+  const rowCount = sheet.rows.length;
+  const identity = sheet.rows.map((_, i) => i);
+  if (rowCount < 2 || !sheet.columns[colIndex]) {
+    return { sheet, oldToNewRow: identity };
+  }
+  const evaluated = evaluateSheet(sheet);
+  const newOrder = [];
+  const sortSegment = (segment2) => {
+    if (segment2.length <= 1) {
+      newOrder.push(...segment2);
+      return;
+    }
+    const dataIndices = [];
+    const blankIndices = [];
+    for (const rIdx of segment2) {
+      if (isBlankSheetRow(sheet, rIdx)) blankIndices.push(rIdx);
+      else dataIndices.push(rIdx);
+    }
+    dataIndices.sort((a, b) => {
+      const aCell = evaluated.get(colIndex, a);
+      const bCell = evaluated.get(colIndex, b);
+      const aEmpty = aCell.raw.trim() === "" && aCell.display === "";
+      const bEmpty = bCell.raw.trim() === "" && bCell.display === "";
+      if (aEmpty && bEmpty) return a - b;
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+      const aNum = typeof aCell.value === "number" && Number.isFinite(aCell.value);
+      const bNum = typeof bCell.value === "number" && Number.isFinite(bCell.value);
+      let cmp = 0;
+      if (aNum && bNum) {
+        cmp = aCell.value - bCell.value;
+      } else if (aNum !== bNum) {
+        cmp = aNum ? -1 : 1;
+      } else {
+        cmp = String(aCell.display).localeCompare(String(bCell.display), "zh-CN", { numeric: true });
+      }
+      if (cmp !== 0) return dir === "asc" ? cmp : -cmp;
+      return a - b;
+    });
+    newOrder.push(...dataIndices, ...blankIndices);
+  };
+  let segment = [];
+  for (let r = 0; r < rowCount; r++) {
+    if (isSummarySheetRow(sheet, r)) {
+      if (segment.length > 0) {
+        sortSegment(segment);
+        segment = [];
+      }
+      newOrder.push(r);
+    } else {
+      segment.push(r);
+    }
+  }
+  if (segment.length > 0) sortSegment(segment);
+  const oldToNewRow = new Array(rowCount);
+  newOrder.forEach((oldIdx, newIdx) => {
+    oldToNewRow[oldIdx] = newIdx;
+  });
+  const rowMap = new Map(oldToNewRow.map((newIdx, oldIdx) => [oldIdx, newIdx]));
+  const remappedRows = newOrder.map((oldIdx) => {
+    const src = sheet.rows[oldIdx];
+    const cells = {};
+    for (const [k, v] of Object.entries(src.cells)) {
+      cells[k] = remapFormulaRowRefs(v, rowMap);
+    }
+    return { id: src.id, cells };
+  });
+  return {
+    sheet: {
+      ...sheet,
+      rows: remappedRows
+    },
+    oldToNewRow
+  };
+}
 
 // src/doc-contract.ts
 var id = external_exports.string().trim().min(1).max(160);
@@ -18576,8 +19489,9 @@ var docListQuery = external_exports.object({
 var docCreateInput = external_exports.object({
   sessionId: id,
   title,
+  kind: docKindSchema.optional(),
   content: content2.default(""),
-  tabs: external_exports.array(external_exports.object({ title: tabTitle, content: content2 }).strict()).max(16).optional()
+  tabs: external_exports.array(external_exports.object({ title: tabTitle, kind: docKindSchema.optional(), content: content2 }).strict()).max(16).optional()
 }).strict();
 var docUpdateInput = external_exports.object({
   docId: id,
@@ -18585,13 +19499,15 @@ var docUpdateInput = external_exports.object({
   tabId: id.optional(),
   title: title.optional(),
   content: content2.optional(),
-  summary: external_exports.string().max(300).optional()
+  summary: external_exports.string().max(300).optional(),
+  rowRemap: external_exports.array(external_exports.number().int().min(0).max(SHEET_MAX_ROWS)).max(SHEET_MAX_ROWS).optional()
 }).strict();
 var docAddCommentInput = external_exports.object({
   docId: id,
   tabId: id.optional(),
   quote,
   occurrence: external_exports.number().int().min(0).optional(),
+  anchor: docCommentAnchorSchema.optional(),
   body,
   sendToAi: external_exports.boolean().optional()
 }).strict();
@@ -18628,10 +19544,36 @@ var docRestoreVersionInput = external_exports.object({
   revision: external_exports.number().int().positive()
 }).strict();
 var docManageTabInput = external_exports.discriminatedUnion("action", [
-  external_exports.object({ docId: id, action: external_exports.literal("add"), title: tabTitle, content: content2.optional() }).strict(),
+  external_exports.object({ docId: id, action: external_exports.literal("add"), title: tabTitle, kind: docKindSchema.optional(), content: content2.optional() }).strict(),
   external_exports.object({ docId: id, action: external_exports.literal("rename"), tabId: id, title: tabTitle }).strict(),
   external_exports.object({ docId: id, action: external_exports.literal("remove"), tabId: id }).strict()
 ]);
+var docSheetPatchInput = external_exports.object({
+  docId: id,
+  expectedRevision: external_exports.number().int().positive(),
+  tabId: id.optional(),
+  title: title.optional(),
+  summary: external_exports.string().max(300).optional(),
+  upsertColumns: external_exports.array(
+    external_exports.object({
+      id: external_exports.string().min(1).max(64).optional(),
+      index: external_exports.number().int().min(0).max(SHEET_MAX_COLS - 1).optional(),
+      title: tabTitle,
+      width: external_exports.number().int().min(60).max(600).optional(),
+      align: sheetCellAlignSchema.optional(),
+      format: sheetCellFormatSchema.optional()
+    }).strict()
+  ).max(SHEET_MAX_COLS).optional(),
+  deleteColumnIds: external_exports.array(external_exports.string().min(1).max(64)).max(SHEET_MAX_COLS).optional(),
+  setCells: external_exports.array(
+    external_exports.object({
+      ref: external_exports.string().trim().min(2).max(16),
+      value: external_exports.string().max(SHEET_CELL_MAX)
+    }).strict()
+  ).max(SHEET_MAX_ROWS).optional(),
+  appendRows: external_exports.array(external_exports.array(external_exports.string().max(SHEET_CELL_MAX)).max(SHEET_MAX_COLS)).max(200).optional(),
+  deleteRowIndices: external_exports.array(external_exports.number().int().min(1).max(SHEET_MAX_ROWS)).max(200).optional()
+}).strict();
 var docImportWorkspaceInput = external_exports.object({
   sessionId: id,
   relativePath: relPath
@@ -18773,11 +19715,12 @@ var endpoints = [
 ];
 var descriptors = [
   ...[
-    { method: "list", parameters: [parameter("query", docListQuery.optional())] },
+    { method: "list", parameters: [parameter("query", docListQuery)] },
     { method: "get", parameters: [parameter("docId", external_exports.string().min(1).max(160))] },
     { method: "create", parameters: [parameter("input", docCreateInput)] },
     { method: "update", parameters: [parameter("input", docUpdateInput)] },
-    { method: "remove", parameters: [parameter("docId", external_exports.string().min(1).max(160))] },
+    { method: "patchSheet", parameters: [parameter("input", docSheetPatchInput)] },
+    { method: "deleteDoc", parameters: [parameter("docId", external_exports.string().min(1).max(160))] },
     { method: "manageTab", parameters: [parameter("input", docManageTabInput)] },
     { method: "addSuggestion", parameters: [parameter("input", docAddSuggestionInput)] },
     { method: "decideSuggestion", parameters: [parameter("input", docDecideSuggestionInput)] },
@@ -18807,6 +19750,7 @@ var descriptors = [
     { method: "cliStatus", parameters: [] },
     { method: "refreshCliStatus", parameters: [] },
     { method: "cliChatProviders", parameters: [] },
+    { method: "cliChatStatuses", parameters: [] },
     { method: "cliDetails", parameters: [] },
     { method: "configureCli", parameters: [parameter("input", cliPreferenceInput)] },
     { method: "enableInstalledClis", parameters: [] },
@@ -20056,7 +21000,7 @@ function ParentUnavailableComposer({ store, openSession, matched, Button: Button
 }
 
 // src/session-views.tsx
-var import_react18 = require("react");
+var import_react20 = require("react");
 var import_react_dom4 = require("react-dom");
 
 // src/split-layout.ts
@@ -20209,7 +21153,7 @@ function CompactHeaders({ host, Menu: Menu2, labelFor, close, headerViews, curre
 }
 
 // src/doc-pane.tsx
-var import_react17 = require("react");
+var import_react19 = require("react");
 
 // src/doc-diagram.ts
 function escapeXml(value) {
@@ -20847,19 +21791,351 @@ ${body2}
 </html>`;
 }
 function buildAiFeedbackPrompt(input) {
-  const lines3 = [`[\u534F\u4F5C\u6587\u6863\u53CD\u9988 \xB7 docId: ${input.docId}]`, `\u6587\u6863\uFF1A\u300A${input.title}\u300B`];
+  const label = input.kind === "sheet" ? "\u8868\u683C" : input.kind === "board" ? "\u767D\u677F" : "\u6587\u6863";
+  const lines3 = [`[\u534F\u4F5C${label}\u53CD\u9988 \xB7 docId: ${input.docId}]`, `${label}\uFF1A\u300A${input.title}\u300B`];
+  if (input.tabId) lines3.push(`\u9875\u7B7E ID\uFF1A${input.tabId}`);
+  if (input.anchorRef) lines3.push(`\u5B9A\u4F4D\u5750\u6807\uFF1A${input.anchorRef}`);
   if (input.quote) lines3.push(`\u9009\u4E2D\u5185\u5BB9\uFF1A\u201C${input.quote}\u201D`);
   if (input.commentId) lines3.push(`\u6279\u6CE8 ID\uFF1A${input.commentId}`);
   lines3.push(`\u6211\u7684\u610F\u89C1\uFF1A${input.userMessage.trim()}`);
-  lines3.push(
-    input.commentId ? "\u8BF7\u6839\u636E\u6211\u7684\u610F\u89C1\u4F7F\u7528 doc_update \u4FEE\u6539\u6587\u6863\uFF08\u5982\u6709\u9700\u8981\uFF09\uFF0C\u5E76\u7528 doc_reply_comment \u5728\u8BE5\u6279\u6CE8\u4E0B\u56DE\u590D\u786E\u8BA4\u3002" : "\u8BF7\u7ED3\u5408\u8BE5\u534F\u4F5C\u6587\u6863\u56DE\u7B54\u6216\u76F4\u63A5\u7528 doc_update \u66F4\u65B0\u6587\u6863\u3002"
-  );
+  if (input.kind === "sheet") {
+    lines3.push(
+      input.commentId ? "\u8BF7\u6839\u636E\u6211\u7684\u610F\u89C1\u4F7F\u7528 doc_sheet_patch \u4FEE\u6539\u8868\u683C\uFF08\u5982\u6709\u9700\u8981\uFF09\uFF0C\u5E76\u7528 doc_reply_comment \u5728\u8BE5\u6279\u6CE8\u4E0B\u56DE\u590D\u786E\u8BA4\u3002" : "\u8BF7\u7ED3\u5408\u8BE5\u534F\u4F5C\u8868\u683C\u56DE\u7B54\u6216\u76F4\u63A5\u4F7F\u7528 doc_sheet_patch \u66F4\u65B0\u5355\u5143\u683C/\u516C\u5F0F/\u884C\u5217\u3002"
+    );
+  } else {
+    lines3.push(
+      input.commentId ? "\u8BF7\u6839\u636E\u6211\u7684\u610F\u89C1\u4F7F\u7528 doc_update \u4FEE\u6539\u6587\u6863\uFF08\u5982\u6709\u9700\u8981\uFF09\uFF0C\u5E76\u7528 doc_reply_comment \u5728\u8BE5\u6279\u6CE8\u4E0B\u56DE\u590D\u786E\u8BA4\u3002" : "\u8BF7\u7ED3\u5408\u8BE5\u534F\u4F5C\u6587\u6863\u56DE\u7B54\u6216\u76F4\u63A5\u7528 doc_update \u66F4\u65B0\u6587\u6863\u3002"
+    );
+  }
   return lines3.join("\n");
 }
 
 // src/doc-editor.tsx
-var import_react16 = __toESM(require("react"), 1);
+var import_react17 = __toESM(require("react"), 1);
+
+// src/doc-icons.tsx
+var import_react16 = require("react");
 var import_jsx_runtime17 = require("react/jsx-runtime");
+var activeTooltipHiders = /* @__PURE__ */ new Set();
+function canStealDomFocus() {
+  if (typeof document === "undefined") return false;
+  return typeof document.hasFocus === "function" ? document.hasFocus() : true;
+}
+function focusIfWindowActive(el) {
+  if (el && canStealDomFocus()) {
+    el.focus({ preventScroll: true });
+  }
+}
+function dismissAllDocTooltips() {
+  for (const hide of activeTooltipHiders) {
+    hide();
+  }
+}
+function isFocusVisibleTarget(el) {
+  try {
+    return typeof el.matches === "function" && el.matches(":focus-visible");
+  } catch {
+    return false;
+  }
+}
+function assignRef(ref, value) {
+  if (!ref) return;
+  if (typeof ref === "function") {
+    ref(value);
+  } else if (typeof ref === "object") {
+    ref.current = value;
+  }
+}
+function DocTooltip({
+  label,
+  side = "top",
+  delayMs = 100,
+  disabled = false,
+  children
+}) {
+  const anchorRef = (0, import_react16.useRef)(null);
+  const timerRef = (0, import_react16.useRef)(void 0);
+  const pointerDownRef = (0, import_react16.useRef)(false);
+  const [open, setOpen] = (0, import_react16.useState)(false);
+  const hide = (0, import_react16.useCallback)(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = void 0;
+    }
+    setOpen(false);
+  }, []);
+  const show = (0, import_react16.useCallback)(() => {
+    if (disabled || !label) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setOpen(true);
+    }, delayMs);
+  }, [delayMs, disabled, label]);
+  (0, import_react16.useEffect)(() => {
+    activeTooltipHiders.add(hide);
+    return () => {
+      activeTooltipHiders.delete(hide);
+    };
+  }, [hide]);
+  (0, import_react16.useEffect)(() => {
+    if (disabled) hide();
+  }, [disabled, hide]);
+  (0, import_react16.useEffect)(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
+  (0, import_react16.useEffect)(() => {
+    if (!open || typeof window === "undefined") return;
+    const onScroll = () => hide();
+    const onPointerOrBlur = () => hide();
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") hide();
+    };
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("pointerdown", onPointerOrBlur, true);
+    window.addEventListener("mousedown", onPointerOrBlur, true);
+    window.addEventListener("blur", onPointerOrBlur);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("pointerdown", onPointerOrBlur, true);
+      window.removeEventListener("mousedown", onPointerOrBlur, true);
+      window.removeEventListener("blur", onPointerOrBlur);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [open, hide]);
+  (0, import_react16.useLayoutEffect)(() => {
+    if (!open || disabled || !label || typeof document === "undefined" || !document.body || !anchorRef.current) {
+      return;
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "sessivra-doc-tooltip";
+    bubble.setAttribute("data-sessivra-tooltip", "true");
+    bubble.setAttribute("role", "tooltip");
+    bubble.textContent = label;
+    bubble.style.left = "-9999px";
+    bubble.style.top = "-9999px";
+    document.body.appendChild(bubble);
+    const rect = anchorRef.current.getBoundingClientRect();
+    const bw = bubble.offsetWidth || 80;
+    const bh = bubble.offsetHeight || 26;
+    const gap = 8;
+    const margin = 8;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    let actualSide = side;
+    if (side === "top" && rect.top - bh - gap < margin && rect.bottom + bh + gap <= vh - margin) {
+      actualSide = "bottom";
+    } else if (side === "bottom" && rect.bottom + bh + gap > vh - margin && rect.top - bh - gap >= margin) {
+      actualSide = "top";
+    } else if (side === "left" && rect.left - bw - gap < margin && rect.right + bw + gap <= vw - margin) {
+      actualSide = "right";
+    } else if (side === "right" && rect.right + bw + gap > vw - margin && rect.left - bw - gap >= margin) {
+      actualSide = "left";
+    }
+    let left = 0;
+    let top = 0;
+    if (actualSide === "top") {
+      left = rect.left + rect.width / 2 - bw / 2;
+      top = rect.top - bh - gap;
+    } else if (actualSide === "bottom") {
+      left = rect.left + rect.width / 2 - bw / 2;
+      top = rect.bottom + gap;
+    } else if (actualSide === "left") {
+      left = rect.left - bw - gap;
+      top = rect.top + rect.height / 2 - bh / 2;
+    } else {
+      left = rect.right + gap;
+      top = rect.top + rect.height / 2 - bh / 2;
+    }
+    left = Math.max(margin, Math.min(vw - bw - margin, left));
+    top = Math.max(margin, Math.min(vh - bh - margin, top));
+    bubble.setAttribute("data-side", actualSide);
+    bubble.style.left = `${Math.round(left)}px`;
+    bubble.style.top = `${Math.round(top)}px`;
+    return () => {
+      bubble.remove();
+    };
+  }, [open, disabled, side, label]);
+  const childProps = children.props;
+  const origRef = children.ref;
+  return (0, import_react16.cloneElement)(children, {
+    ref: (node) => {
+      anchorRef.current = node;
+      assignRef(origRef, node);
+    },
+    onMouseEnter: (e) => {
+      childProps.onMouseEnter?.(e);
+      pointerDownRef.current = false;
+      show();
+    },
+    onMouseLeave: (e) => {
+      childProps.onMouseLeave?.(e);
+      hide();
+    },
+    onPointerDown: (e) => {
+      childProps.onPointerDown?.(e);
+      pointerDownRef.current = true;
+      hide();
+    },
+    onClick: (e) => {
+      childProps.onClick?.(e);
+      hide();
+    },
+    onFocus: (e) => {
+      childProps.onFocus?.(e);
+      if (pointerDownRef.current) {
+        pointerDownRef.current = false;
+        return;
+      }
+      if (!canStealDomFocus() || !isFocusVisibleTarget(e.currentTarget)) {
+        return;
+      }
+      show();
+    },
+    onBlur: (e) => {
+      childProps.onBlur?.(e);
+      pointerDownRef.current = false;
+      hide();
+    }
+  });
+}
+var svgBase = (size) => ({
+  "aria-hidden": true,
+  width: size,
+  height: size,
+  viewBox: "0 0 16 16",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.45,
+  strokeLinecap: "round",
+  strokeLinejoin: "round"
+});
+var DocIcons = {
+  doc: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M4 2.5h5.5L12.5 5.5v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M9.5 2.5v3h3M5.5 8.5h5M5.5 11h3.5" })
+  ] }),
+  sheet: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.2", y: "2.5", width: "11.6", height: "11", rx: "1.6" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.2 6h11.6M2.2 9.8h11.6M6.8 6v7.5" })
+  ] }),
+  outline: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "3", cy: "4.2", r: "0.8", fill: "currentColor", stroke: "none" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 4.2h8" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "4.8", cy: "8", r: "0.8", fill: "currentColor", stroke: "none" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M7.2 8h6.3" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "3", cy: "11.8", r: "0.8", fill: "currentColor", stroke: "none" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 11.8h6.5" })
+  ] }),
+  chevronDown: ({ size = 11 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), strokeWidth: "1.6", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M4 6l4 4 4-4" }) }),
+  modeRich: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.8 2.4a1.4 1.4 0 0 1 2 2L5.6 11.6l-2.9.7.7-2.9 7.4-7Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 13.8h10" })
+  ] }),
+  modeSuggest: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.5", y: "2.5", width: "11", height: "11", rx: "1.8" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 6h5M8 4v4M5.5 11h5" })
+  ] }),
+  modeReview: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "8", cy: "8", r: "1.7" })
+  ] }),
+  modeSource: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.2 4.5 2 8l3.2 3.5M10.8 4.5 14 8l-3.2 3.5M9 3.2l-2 9.6" }) }),
+  exportFile: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 10V2.6M5.2 5.3 8 2.5l2.8 2.8M3 10.5v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" }) }),
+  history: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3.2 8a4.9 4.9 0 1 0 1.3-3.4L2.7 6.3M2.5 3.3v3h3M8 5.2V8l2 1.2" }) }),
+  review: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 3h10a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H6.5L3.3 13.7v-2.5H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.6 7l1.6 1.6 3.2-3.2" })
+  ] }),
+  expand: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.5 6.5M2.5 13.5l4-4" }) }),
+  compress: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M13.5 6H10V2.5M2.5 10H6v3.5M10 6l3.5-3.5M6 10l-3.5 3.5" }) }),
+  close: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M4 4l8 8M12 4l-8 8" }) }),
+  plus: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 3.2v9.6M3.2 8h9.6" }) }),
+  tabPlus: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.2 12.5V5a1.4 1.4 0 0 1 1.4-1.4h3l1.4 1.9h4.4A1.4 1.4 0 0 1 13.8 6.9v5.6M8 7.5v3.6M6.2 9.3h3.6" }) }),
+  importFolder: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.2 4.4A1.4 1.4 0 0 1 3.6 3h2.7l1.3 1.7h4.8A1.4 1.4 0 0 1 13.8 6.1v5.8a1.4 1.4 0 0 1-1.4 1.4H3.6a1.4 1.4 0 0 1-1.4-1.4V4.4Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 7v4M6.3 9.3 8 11l1.7-1.7" })
+  ] }),
+  saveDisk: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3.4 2.5h7.3l2.8 2.8v7.3a.9.9 0 0 1-.9.9H3.4a.9.9 0 0 1-.9-.9V3.4a.9.9 0 0 1 .9-.9Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 2.5v3.3h4.4V2.5M5 13.5V9.6h6v3.9" })
+  ] }),
+  heading: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.5 3.6v8.8M2.5 8h5M7.5 3.6v8.8M10.3 8.8a1.55 1.55 0 0 1 3 .4c0 1.2-3 2.3-3 3.2h3.2" }) }),
+  table: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.2", y: "2.8", width: "11.6", height: "10.4", rx: "1.5" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.2 6.3h11.6M2.2 9.7h11.6M6.5 2.8v10.4" })
+  ] }),
+  bulletList: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "3.2", cy: "4.4", r: "0.9", fill: "currentColor", stroke: "none" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "3.2", cy: "8", r: "0.9", fill: "currentColor", stroke: "none" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "3.2", cy: "11.6", r: "0.9", fill: "currentColor", stroke: "none" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M6 4.4h7.5M6 8h7.5M6 11.6h7.5" })
+  ] }),
+  checkList: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.4 4.5l1.3 1.3 2.2-2.2M7.8 4.7h5.7M2.6 9.6h2.8v2.8H2.6zM7.8 11h5.7" }) }),
+  codeBlock: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2", y: "2.5", width: "12", height: "11", rx: "1.8" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M6.2 6 4.2 8l2 2M9.8 6l2 2-2 2" })
+  ] }),
+  flowchart: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2", y: "2.8", width: "4.4", height: "3.6", rx: "0.9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "9.6", y: "9.6", width: "4.4", height: "3.6", rx: "0.9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M6.4 4.6h2.6a1.1 1.1 0 0 1 1.1 1.1v2.2M8.7 6.8l1.4 1.5 1.4-1.5" })
+  ] }),
+  image: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.2", y: "2.8", width: "11.6", height: "10.4", rx: "1.5" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("circle", { cx: "5.6", cy: "6", r: "1" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.7 11.8l3.3-3.2 2.4 2.2 2-1.8 3 2.8" })
+  ] }),
+  comment: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 2.8h10a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H6.4L3.2 13.6V11H3a1 1 0 0 1-1-1V3.8a1 1 0 0 1 1-1Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 5.2v3.4M6.3 6.9h3.4" })
+  ] }),
+  magicPen: ({ size = 15 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M11.2 2.3a1.4 1.4 0 0 1 2 2L6 11.5l-3 .7.7-3 7.5-6.9Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M9.6 3.9 11.6 5.9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 3.5h2M4 2.5v2" })
+  ] }),
+  arrowUp: ({ size = 13 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 12.5v-9M4.5 7 8 3.5 11.5 7" }) }),
+  arrowDown: ({ size = 13 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 3.5v9M4.5 9 8 12.5 11.5 9" }) }),
+  trash: ({ size = 13 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 4.5h10M6 4.5V3a.8.8 0 0 1 .8-.8h2.4a.8.8 0 0 1 .8.8v1.5M4.5 4.5l.6 8a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8" }) }),
+  check: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3.2 8.3l3.1 3.1 6.5-6.6" }) }),
+  reopen: ({ size = 13 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3.5 6.4H6.8V3.1M3.8 6A4.8 4.8 0 1 1 3.4 9.2" }) }),
+  sendUp: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M8 12.5v-9M4.5 7 8 3.5 11.5 7" }) }),
+  codeEye: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" }) }),
+  edit: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.8 2.6a1.4 1.4 0 0 1 2 2L5.5 12l-2.8.6.6-2.8 7.5-7.2Z" }) }),
+  diffCompare: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.2", y: "2.4", width: "11.6", height: "11.2", rx: "1.6" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 6.1h5M8 3.9v4.4M5.5 10.9h5" })
+  ] }),
+  restore: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.4 4.3 2.5 7.2l2.9 2.9M2.8 7.2h6.5a3.7 3.7 0 1 1 0 7.3H6.8" }) }),
+  sigmaSum: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M12.2 3.2H4.2L8.4 8l-4.2 4.8h8" }) }),
+  avgBar: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M4.2 3.8h7.6M5 6.8l6 6M11 6.8l-6 6" }) }),
+  branchIf: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.8 4.4 9.2 7.8 5.8 11.2 2.4 7.8Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M9.2 7.8h4.2M11.6 6l1.8 1.8-1.8 1.8" })
+  ] }),
+  sortAsc: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.5 4.5h3.5M2.5 8h5M2.5 11.5h6.5M12.4 12V4M10.4 6l2-2 2 2" }) }),
+  sortDesc: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M2.5 4.5h3.5M2.5 8h5M2.5 11.5h6.5M12.4 4v8M10.4 10l2 2 2-2" }) }),
+  addRow: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2", y: "3.2", width: "9", height: "4.6", rx: "1" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M12.6 9.5v4M10.6 11.5h4M2 11.5h6.2" })
+  ] }),
+  addCol: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.8", y: "2.2", width: "4.6", height: "9", rx: "1" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M12.2 9.5v4M10.2 11.5h4M10.2 3.5v3.5" })
+  ] }),
+  delRow: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2", y: "3.2", width: "9", height: "4.6", rx: "1" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.4 11.5h4M2 11.5h6.2" })
+  ] }),
+  delCol: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2.8", y: "2.2", width: "4.6", height: "9", rx: "1" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.2 11.5h4M10.2 3.5v3.5" })
+  ] })
+};
+
+// src/doc-editor.tsx
+var import_jsx_runtime18 = require("react/jsx-runtime");
 var QUICK_REWRITE_PRESETS = [
   { id: "shorter", label: "\u66F4\u7CBE\u7B80", instruction: "\u8BF7\u7CBE\u7B80\u8FD9\u6BB5\u5185\u5BB9\uFF0C\u53BB\u6389\u5197\u4F59\u8868\u8FF0\u5E76\u4FDD\u7559\u6838\u5FC3\u8981\u70B9\uFF0C\u76F4\u63A5\u7528 doc_update \u66FF\u6362\u539F\u6BB5\u843D\u3002" },
   { id: "grammar", label: "\u4FEE\u6B63\u62FC\u5199\u4E0E\u8BED\u6CD5", instruction: "\u8BF7\u4FEE\u6B63\u8FD9\u6BB5\u5185\u5BB9\u4E2D\u7684\u9519\u522B\u5B57\u3001\u8BED\u6CD5\u4E0E\u6807\u70B9\u95EE\u9898\uFF0C\u4FDD\u6301\u539F\u610F\u4E0D\u53D8\uFF0C\u76F4\u63A5\u7528 doc_update \u66FF\u6362\u539F\u6BB5\u843D\u3002" },
@@ -20893,31 +22169,31 @@ function renderInlineMarkdown(text2, comments, selectedCommentId, onSelectCommen
       const key = `${keyPrefix}-${idx}`;
       if (!part) return null;
       if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("code", { className: "sessivra-doc-inline-code", children: part.slice(1, -1) }, key);
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("code", { className: "sessivra-doc-inline-code", children: part.slice(1, -1) }, key);
       }
       if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("strong", { children: part.slice(2, -2) }, key);
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: part.slice(2, -2) }, key);
       }
       if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("em", { children: part.slice(1, -1) }, key);
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("em", { children: part.slice(1, -1) }, key);
       }
       if (part.startsWith("~~") && part.endsWith("~~") && part.length > 4) {
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("del", { children: part.slice(2, -2) }, key);
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("del", { children: part.slice(2, -2) }, key);
       }
       const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
       if (link) {
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("a", { href: link[2], target: "_blank", rel: "noreferrer", children: link[1] }, key);
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("a", { href: link[2], target: "_blank", rel: "noreferrer", children: link[1] }, key);
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_react16.default.Fragment, { children: part }, key);
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_react17.default.Fragment, { children: part }, key);
     });
   };
   const segments = splitHighlightSegments(text2, comments);
   return segments.map((segment, index) => {
     if (!segment.commentId) {
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_react16.default.Fragment, { children: renderStyledRun(segment.text, `r-${index}`) }, `seg-${index}`);
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_react17.default.Fragment, { children: renderStyledRun(segment.text, `r-${index}`) }, `seg-${index}`);
     }
     const commentId = segment.commentId;
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       "mark",
       {
         className: "sessivra-doc-mark",
@@ -20946,15 +22222,15 @@ function RichDocEditor({
   onQuickRewrite,
   onCustomAskBlock
 }) {
-  const blocks = (0, import_react16.useMemo)(() => parseMarkdownBlocks(content3), [content3]);
-  const [editingIndex, setEditingIndex] = (0, import_react16.useState)(null);
-  const [editingCell, setEditingCell] = (0, import_react16.useState)(null);
-  const [draft, setDraft] = (0, import_react16.useState)("");
-  const [draftAlt, setDraftAlt] = (0, import_react16.useState)("");
-  const [aiMenuIndex, setAiMenuIndex] = (0, import_react16.useState)(null);
-  const [sourceCodeBlocks, setSourceCodeBlocks] = (0, import_react16.useState)({});
-  const pendingSuggestions = (0, import_react16.useMemo)(() => suggestions.filter((s) => s.status === "pending"), [suggestions]);
-  (0, import_react16.useEffect)(() => {
+  const blocks = (0, import_react17.useMemo)(() => parseMarkdownBlocks(content3), [content3]);
+  const [editingIndex, setEditingIndex] = (0, import_react17.useState)(null);
+  const [editingCell, setEditingCell] = (0, import_react17.useState)(null);
+  const [draft, setDraft] = (0, import_react17.useState)("");
+  const [draftAlt, setDraftAlt] = (0, import_react17.useState)("");
+  const [aiMenuIndex, setAiMenuIndex] = (0, import_react17.useState)(null);
+  const [sourceCodeBlocks, setSourceCodeBlocks] = (0, import_react17.useState)({});
+  const pendingSuggestions = (0, import_react17.useMemo)(() => suggestions.filter((s) => s.status === "pending"), [suggestions]);
+  (0, import_react17.useEffect)(() => {
     if (aiMenuIndex === null) return;
     const dismiss = (event) => {
       const target2 = event.target instanceof Element ? event.target : null;
@@ -20971,7 +22247,7 @@ function RichDocEditor({
     };
   }, [aiMenuIndex]);
   if (mode === "source") {
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       "textarea",
       {
         className: "sessivra-doc-source-area",
@@ -21115,7 +22391,7 @@ function RichDocEditor({
     commitBlocks(nextBlocks);
   };
   if (!blocks.length) {
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       "div",
       {
         className: "sessivra-doc-p",
@@ -21130,72 +22406,73 @@ function RichDocEditor({
       }
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { "data-sessivra-doc-blocks": "true", children: blocks.map((block, index) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { "data-sessivra-doc-blocks": "true", children: blocks.map((block, index) => {
     const isEditing = editable && editingIndex === index;
     const textForAi = blockPlainText(block).trim();
     const blockRaw = serializeMarkdownBlocks([block]);
     const blockSuggestions = pendingSuggestions.filter(
       (sug) => blockRaw.includes(sug.oldText) || textForAi.includes(sug.oldText)
     );
-    const inlineSuggestions = blockSuggestions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { "data-sessivra-inline-suggestions": "true", children: blockSuggestions.map((sug) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-sug-inline", "data-suggestion-inline": sug.id, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)", marginBottom: 4 }, children: [
+    const inlineSuggestions = blockSuggestions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { "data-sessivra-inline-suggestions": "true", children: blockSuggestions.map((sug) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-sug-inline", "data-suggestion-inline": sug.id, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)", marginBottom: 4 }, children: [
         sug.author === "assistant" ? "AI \u4FEE\u8BA2\u5EFA\u8BAE" : "\u6211\u7684\u4FEE\u8BA2\u5EFA\u8BAE",
         sug.reason ? ` \xB7 ${sug.reason}` : ""
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "sessivra-doc-diff-del", children: sug.oldText }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "sessivra-doc-diff-ins", children: sug.newText || "\uFF08\u5220\u9664\uFF09" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-diff-del", children: sug.oldText }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-diff-ins", children: sug.newText || "\uFF08\u5220\u9664\uFF09" }) })
       ] }),
-      onDecideSuggestion && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      onDecideSuggestion && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63A5\u53D7\u6B64\u4FEE\u6539\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "button",
           {
+            id: `sessivra-sug-inline-accept-${sug.id}`,
             type: "button",
-            className: "sessivra-doc-btn sessivra-doc-btn-accept",
+            className: "sessivra-doc-icon-btn sessivra-doc-btn-accept",
+            "aria-label": "\u63A5\u53D7\u4FEE\u8BA2\u5EFA\u8BAE",
             onClick: (e) => {
               e.stopPropagation();
               onDecideSuggestion(sug.id, "accept");
             },
-            children: "\u2713 \u63A5\u53D7"
+            children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.check, { size: 14 })
           }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        ) }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u62D2\u7EDD\u6B64\u4FEE\u6539\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "button",
           {
+            id: `sessivra-sug-inline-reject-${sug.id}`,
             type: "button",
-            className: "sessivra-doc-btn sessivra-doc-btn-reject",
+            className: "sessivra-doc-icon-btn sessivra-doc-btn-reject",
+            "aria-label": "\u62D2\u7EDD\u4FEE\u8BA2\u5EFA\u8BAE",
             onClick: (e) => {
               e.stopPropagation();
               onDecideSuggestion(sug.id, "reject");
             },
-            children: "\xD7 \u62D2\u7EDD"
+            children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.close, { size: 14 })
           }
-        )
+        ) })
       ] })
     ] }, sug.id)) }) : null;
-    const aiGutter = block.type !== "hr" && textForAi && (onQuickRewrite || onCustomAskBlock) ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-ai-gutter", "data-sessivra-ai-gutter": "true", contentEditable: false, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+    const aiGutter = block.type !== "hr" && textForAi && (onQuickRewrite || onCustomAskBlock) ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-ai-gutter", "data-sessivra-ai-gutter": "true", contentEditable: false, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5", side: "right", disabled: aiMenuIndex === index, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
         "button",
         {
+          id: `sessivra-ai-handle-${index}`,
           type: "button",
           className: "sessivra-doc-ai-handle",
-          title: "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5",
           "aria-label": "AI \u5FEB\u6377\u6539\u5199\u672C\u6BB5",
           "aria-haspopup": "menu",
           "aria-expanded": aiMenuIndex === index,
           onClick: (event) => {
             event.stopPropagation();
+            dismissAllDocTooltips();
             setAiMenuIndex((prev) => prev === index ? null : index);
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M11.2 2.3a1.4 1.4 0 0 1 2 2L6 11.5l-3 .7.7-3 7.5-6.9Z" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M9.6 3.9 11.6 5.9" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M3 3.5h2M4 2.5v2" })
-          ] })
+          children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.magicPen, { size: 14 })
         }
-      ),
-      aiMenuIndex === index && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-ai-menu", role: "menu", "aria-label": "AI \u5FEB\u6377\u6539\u5199\u83DC\u5355", children: [
-        QUICK_REWRITE_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      ) }),
+      aiMenuIndex === index && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-ai-menu", role: "menu", "aria-label": "AI \u5FEB\u6377\u6539\u5199\u83DC\u5355", children: [
+        QUICK_REWRITE_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "button",
           {
             type: "button",
@@ -21206,13 +22483,13 @@ function RichDocEditor({
               setAiMenuIndex(null);
               onQuickRewrite?.(textForAi.slice(0, 600), preset.instruction);
             },
-            children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: preset.label })
+            children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: preset.label })
           },
           preset.id
         )),
-        onCustomAskBlock && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-doc-ai-menu-sep", role: "separator" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        onCustomAskBlock && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-ai-menu-sep", role: "separator" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
             "button",
             {
               type: "button",
@@ -21223,22 +22500,22 @@ function RichDocEditor({
                 setAiMenuIndex(null);
                 onCustomAskBlock(textForAi.slice(0, 600));
               },
-              children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: "\u81EA\u5B9A\u4E49\u4FEE\u6539\u8981\u6C42\u2026" })
+              children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u81EA\u5B9A\u4E49\u4FEE\u6539\u8981\u6C42\u2026" })
             }
           )
         ] })
       ] })
     ] }) : null;
-    const toolbar = editable ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block-actions", contentEditable: false, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", title: "\u4E0A\u79FB\u5757", "aria-label": "\u4E0A\u79FB\u5757", onClick: () => moveBlock(index, -1), children: "\u2191" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", title: "\u4E0B\u79FB\u5757", "aria-label": "\u4E0B\u79FB\u5757", onClick: () => moveBlock(index, 1), children: "\u2193" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", title: "\u5220\u9664\u5757", "aria-label": "\u5220\u9664\u5757", onClick: () => removeBlock(index), children: "\xD7" })
+    const toolbar = editable ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block-actions", contentEditable: false, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u4E0A\u79FB\u672C\u6BB5", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-block-up-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u4E0A\u79FB\u5757", onClick: () => moveBlock(index, -1), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.arrowUp, { size: 12 }) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u4E0B\u79FB\u672C\u6BB5", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-block-down-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u4E0B\u79FB\u5757", onClick: () => moveBlock(index, 1), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.arrowDown, { size: 12 }) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672C\u6BB5", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-block-del-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u5757", onClick: () => removeBlock(index), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.trash, { size: 12 }) }) })
     ] }) : null;
     if (block.type === "image") {
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         toolbar,
-        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: 8 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: 8 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
             "input",
             {
               className: "sessivra-doc-edit-input",
@@ -21247,7 +22524,7 @@ function RichDocEditor({
               onChange: (e) => setDraftAlt(e.target.value)
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
             "input",
             {
               className: "sessivra-doc-edit-input",
@@ -21256,33 +22533,33 @@ function RichDocEditor({
               onChange: (e) => setDraft(e.target.value)
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { style: { display: "flex", gap: 6, justifyContent: "flex-end" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => setEditingIndex(null), children: "\u53D6\u6D88" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => finishEditBlock(index, block), children: "\u4FDD\u5B58\u56FE\u7247" })
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", gap: 6, justifyContent: "flex-end" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u53D6\u6D88\u7F16\u8F91\u56FE\u7247", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u53D6\u6D88\u7F16\u8F91\u56FE\u7247", onClick: () => setEditingIndex(null), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.close, { size: 14 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u4FDD\u5B58\u56FE\u7247", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u4FDD\u5B58\u56FE\u7247", onClick: () => finishEditBlock(index, block), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.check, { size: 14 }) }) })
           ] })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("figure", { className: "sessivra-doc-figure", onClick: () => startEditBlock(index, block.src, block.alt), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("img", { src: block.src, alt: block.alt }),
-          block.alt && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("figcaption", { children: block.alt })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("figure", { className: "sessivra-doc-figure", onClick: () => startEditBlock(index, block.src, block.alt), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("img", { src: block.src, alt: block.alt }),
+          block.alt && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("figcaption", { children: block.alt })
         ] }),
         inlineSuggestions
       ] }, index);
     }
     if (block.type === "hr") {
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         toolbar,
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("hr", { style: { border: 0, borderTop: "1px solid var(--dsw-alias-border-l2,#e5e7eb)", margin: "14px 0" } })
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("hr", { style: { border: 0, borderTop: "1px solid var(--dsw-alias-border-l2,#e5e7eb)", margin: "14px 0" } })
       ] }, index);
     }
     if (block.type === "heading") {
       const cls = `sessivra-doc-h${block.level}`;
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         aiGutter,
         toolbar,
-        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "input",
           {
             className: `sessivra-doc-edit-input ${cls}`,
-            autoFocus: true,
+            autoFocus: canStealDomFocus(),
             value: draft,
             onChange: (e) => setDraft(e.target.value),
             onBlur: () => finishEditBlock(index, block),
@@ -21295,19 +22572,19 @@ function RichDocEditor({
               }
             }
           }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: cls, onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
+        ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: cls, onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
         inlineSuggestions
       ] }, index);
     }
     if (block.type === "paragraph") {
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         aiGutter,
         toolbar,
-        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "textarea",
           {
             className: "sessivra-doc-edit-input",
-            autoFocus: true,
+            autoFocus: canStealDomFocus(),
             rows: Math.max(2, draft.split("\n").length),
             value: draft,
             onChange: (e) => setDraft(e.target.value),
@@ -21320,19 +22597,19 @@ function RichDocEditor({
               }
             }
           }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "sessivra-doc-p", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
+        ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "sessivra-doc-p", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
         inlineSuggestions
       ] }, index);
     }
     if (block.type === "blockquote") {
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         aiGutter,
         toolbar,
-        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "textarea",
           {
             className: "sessivra-doc-edit-input",
-            autoFocus: true,
+            autoFocus: canStealDomFocus(),
             rows: Math.max(2, draft.split("\n").length),
             value: draft,
             onChange: (e) => setDraft(e.target.value),
@@ -21341,7 +22618,7 @@ function RichDocEditor({
               if (e.key === "Escape") setEditingIndex(null);
             }
           }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("blockquote", { className: "sessivra-doc-quote", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
+        ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("blockquote", { className: "sessivra-doc-quote", onClick: () => startEditBlock(index, block.text), children: renderInlineMarkdown(block.text, comments, selectedCommentId, onSelectComment) }),
         inlineSuggestions
       ] }, index);
     }
@@ -21349,15 +22626,15 @@ function RichDocEditor({
       const isMermaid = block.language.toLowerCase() === "mermaid";
       const diagram = isMermaid ? renderMermaidSvg(block.code) : null;
       const showSource = Boolean(sourceCodeBlocks[index]);
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         aiGutter,
         toolbar,
-        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "textarea",
           {
             className: "sessivra-doc-edit-input",
             style: { fontFamily: "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace", fontSize: 12.5 },
-            autoFocus: true,
+            autoFocus: canStealDomFocus(),
             rows: Math.max(4, draft.split("\n").length),
             value: draft,
             onChange: (e) => setDraft(e.target.value),
@@ -21366,45 +22643,48 @@ function RichDocEditor({
               if (e.key === "Escape") setEditingIndex(null);
             }
           }
-        ) : diagram && !showSource ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-diagram", "data-sessivra-diagram": "mermaid", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-diagram-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: diagram.kind === "sequence" ? "\u65F6\u5E8F\u56FE\u9884\u89C8" : "\u6D41\u7A0B\u56FE\u9884\u89C8" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { style: { display: "inline-flex", gap: 6 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        ) : diagram && !showSource ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-diagram", "data-sessivra-diagram": "mermaid", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-diagram-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: diagram.kind === "sequence" ? "\u65F6\u5E8F\u56FE\u9884\u89C8" : "\u6D41\u7A0B\u56FE\u9884\u89C8" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { style: { display: "inline-flex", gap: 4 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u67E5\u770B Mermaid \u6E90\u7801", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                 "button",
                 {
+                  id: `sessivra-diagram-src-${index}`,
                   type: "button",
                   className: "sessivra-doc-block-btn",
-                  style: { width: "auto", padding: "0 6px" },
+                  "aria-label": "\u67E5\u770B\u6E90\u7801",
                   onClick: () => setSourceCodeBlocks((prev) => ({ ...prev, [index]: true })),
-                  children: "\u67E5\u770B\u6E90\u7801"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.codeEye, { size: 13 })
                 }
-              ),
-              editable && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+              ) }),
+              editable && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u7F16\u8F91 Mermaid \u56FE\u8868", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                 "button",
                 {
+                  id: `sessivra-diagram-edit-${index}`,
                   type: "button",
                   className: "sessivra-doc-block-btn",
-                  style: { width: "auto", padding: "0 6px" },
+                  "aria-label": "\u7F16\u8F91\u56FE\u8868",
                   onClick: () => startEditBlock(index, block.code),
-                  children: "\u7F16\u8F91\u56FE\u8868"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.edit, { size: 13 })
                 }
-              )
+              ) })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "sessivra-doc-diagram-canvas", dangerouslySetInnerHTML: { __html: diagram.svg } })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
-          diagram && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", marginBottom: 4 }, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-diagram-canvas", dangerouslySetInnerHTML: { __html: diagram.svg } })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { children: [
+          diagram && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", marginBottom: 4 }, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u8FD4\u56DE\u56FE\u5F62\u9884\u89C8", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
             "button",
             {
+              id: `sessivra-diagram-preview-${index}`,
               type: "button",
               className: "sessivra-doc-block-btn",
-              style: { width: "auto", padding: "0 6px" },
+              "aria-label": "\u9884\u89C8\u56FE\u5F62",
               onClick: () => setSourceCodeBlocks((prev) => ({ ...prev, [index]: false })),
-              children: "\u9884\u89C8\u56FE\u5F62"
+              children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.flowchart, { size: 13 })
             }
-          ) }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("pre", { className: "sessivra-doc-code", onClick: () => startEditBlock(index, block.code), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("code", { children: block.code }) })
+          ) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("pre", { className: "sessivra-doc-code", onClick: () => startEditBlock(index, block.code), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("code", { children: block.code }) })
         ] })
       ] }, index);
     }
@@ -21412,14 +22692,14 @@ function RichDocEditor({
       const isChecklist = block.items.some((item) => item.checked !== void 0);
       const listText = block.items.map((item) => item.checked !== void 0 ? `[${item.checked ? "x" : " "}] ${item.text}` : item.text).join("\n");
       const Tag = block.ordered ? "ol" : "ul";
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
         aiGutter,
         toolbar,
-        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        isEditing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "textarea",
           {
             className: "sessivra-doc-edit-input",
-            autoFocus: true,
+            autoFocus: canStealDomFocus(),
             rows: Math.max(2, draft.split("\n").length),
             value: draft,
             onChange: (e) => setDraft(e.target.value),
@@ -21428,8 +22708,8 @@ function RichDocEditor({
               if (e.key === "Escape") setEditingIndex(null);
             }
           }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Tag, { className: "sessivra-doc-list", "data-checklist": isChecklist, children: block.items.map((item, itemIdx) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("li", { onClick: () => startEditBlock(index, listText), children: item.checked !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "sessivra-doc-check-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Tag, { className: "sessivra-doc-list", "data-checklist": isChecklist, children: block.items.map((item, itemIdx) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("li", { onClick: () => startEditBlock(index, listText), children: item.checked !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-check-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
             "input",
             {
               type: "checkbox",
@@ -21438,23 +22718,23 @@ function RichDocEditor({
               onChange: () => toggleChecklistItem(index, itemIdx)
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { style: { textDecoration: item.checked ? "line-through" : "none", opacity: item.checked ? 0.65 : 1 }, children: renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment) })
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { textDecoration: item.checked ? "line-through" : "none", opacity: item.checked ? 0.65 : 1 }, children: renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment) })
         ] }) : renderInlineMarkdown(item.text, comments, selectedCommentId, onSelectComment) }, itemIdx)) }),
         inlineSuggestions
       ] }, index);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-block", "data-doc-block-index": index, "data-editable": editable, children: [
       aiGutter,
       toolbar,
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-table-wrap", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("table", { className: "sessivra-doc-table", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tr", { children: block.headers.map((header, colIdx) => {
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-table-wrap", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("table", { className: "sessivra-doc-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("tr", { children: block.headers.map((header, colIdx) => {
             const active = editingCell?.block === index && editingCell.row === -1 && editingCell.col === colIdx;
-            return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { onClick: () => startEditCell(index, -1, colIdx, header), children: active ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+            return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("th", { onClick: () => startEditCell(index, -1, colIdx, header), children: active ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
               "input",
               {
                 className: "sessivra-doc-edit-input",
-                autoFocus: true,
+                autoFocus: canStealDomFocus(),
                 value: draft,
                 onChange: (e) => setDraft(e.target.value),
                 onBlur: () => finishEditCell(index, -1, colIdx),
@@ -21465,36 +22745,638 @@ function RichDocEditor({
               }
             ) : renderInlineMarkdown(header, comments, selectedCommentId, onSelectComment) }, colIdx);
           }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tbody", { children: block.rows.map((row, rowIdx) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tr", { children: block.headers.map((_, colIdx) => {
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("tbody", { children: block.rows.map((row, rowIdx) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("tr", { children: block.headers.map((_, colIdx) => {
             const cell = row[colIdx] ?? "";
             const active = editingCell?.block === index && editingCell.row === rowIdx && editingCell.col === colIdx;
-            return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { onClick: () => startEditCell(index, rowIdx, colIdx, cell), children: active ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
-              "textarea",
+            const isEmptyCell = !active && !cell.trim();
+            return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              "td",
               {
-                className: "sessivra-doc-edit-input",
-                autoFocus: true,
-                rows: Math.max(2, Math.ceil(draft.length / 24)),
-                value: draft,
-                onChange: (e) => setDraft(e.target.value),
-                onBlur: () => finishEditCell(index, rowIdx, colIdx),
-                onKeyDown: (e) => {
-                  if (e.key === "Escape") setEditingCell(null);
-                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") finishEditCell(index, rowIdx, colIdx);
-                }
-              }
-            ) : renderInlineMarkdown(cell, comments, selectedCommentId, onSelectComment) }, colIdx);
+                "data-empty": isEmptyCell || void 0,
+                onClick: () => startEditCell(index, rowIdx, colIdx, cell),
+                children: active ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "textarea",
+                  {
+                    className: "sessivra-doc-edit-input",
+                    autoFocus: canStealDomFocus(),
+                    rows: Math.max(2, Math.ceil(draft.length / 24)),
+                    value: draft,
+                    onChange: (e) => setDraft(e.target.value),
+                    onBlur: () => finishEditCell(index, rowIdx, colIdx),
+                    onKeyDown: (e) => {
+                      if (e.key === "Escape") setEditingCell(null);
+                      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") finishEditCell(index, rowIdx, colIdx);
+                    }
+                  }
+                ) : isEmptyCell ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-cell-spacer", "aria-hidden": "true" }) : renderInlineMarkdown(cell, comments, selectedCommentId, onSelectComment)
+              },
+              colIdx
+            );
           }) }, rowIdx)) })
         ] }),
-        editable && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "sessivra-doc-table-controls", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "addRow"), children: "+ \u884C" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "addCol"), children: "+ \u5217" }),
-          block.rows.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "delRow"), children: "- \u672B\u884C" }),
-          block.headers.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "sessivra-doc-block-btn", style: { width: "auto", padding: "0 6px" }, onClick: () => mutateTable(index, "delCol"), children: "- \u672B\u5217" })
+        editable && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-table-controls", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E00\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-add-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u884C", onClick: () => mutateTable(index, "addRow"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.addRow, { size: 13 }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E00\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-add-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u5217", onClick: () => mutateTable(index, "addCol"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.addCol, { size: 13 }) }) }),
+          block.rows.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672B\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-del-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u884C", onClick: () => mutateTable(index, "delRow"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.delRow, { size: 13 }) }) }),
+          block.headers.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672B\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-del-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u5217", onClick: () => mutateTable(index, "delCol"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.delCol, { size: 13 }) }) })
         ] })
       ] }),
       inlineSuggestions
     ] }, index);
   }) });
+}
+
+// src/doc-sheet-editor.tsx
+var import_react18 = require("react");
+var import_jsx_runtime19 = require("react/jsx-runtime");
+var SHEET_AI_PRESETS = [
+  {
+    id: "formulas",
+    label: "\u81EA\u52A8\u8865\u5168\u516C\u5F0F",
+    instruction: "\u8BF7\u68C0\u67E5\u5F53\u524D\u9009\u533A\u53CA\u76F8\u5173\u884C\u5217\uFF0C\u4F7F\u7528 doc_sheet_patch \u81EA\u52A8\u8865\u5168\u6C47\u603B\u6216\u8BA1\u7B97\u516C\u5F0F\uFF08\u5982 =SUM\u3001=AVERAGE\u3001=B1*C1 \u7B49\uFF09\u3002"
+  },
+  {
+    id: "clean",
+    label: "\u6E05\u6D17\u89C4\u8303\u5F53\u524D\u5217",
+    instruction: "\u8BF7\u6E05\u6D17\u5E76\u7EDF\u4E00\u5F53\u524D\u5217\u7684\u6570\u636E\u683C\u5F0F\u4E0E\u8868\u8FF0\uFF08\u6570\u5B57\u3001\u5355\u4F4D\u3001\u547D\u540D\u4E00\u81F4\u6027\uFF09\uFF0C\u4F7F\u7528 doc_sheet_patch \u66F4\u65B0\u5355\u5143\u683C\u3002"
+  },
+  {
+    id: "fill",
+    label: "\u6309\u89C4\u5F8B\u8865\u5145\u6570\u636E\u884C",
+    instruction: "\u8BF7\u6839\u636E\u73B0\u6709\u8868\u5934\u548C\u5DF2\u6709\u884C\u7684\u6570\u636E\u7ED3\u6784\uFF0C\u4F7F\u7528 doc_sheet_patch \u8865\u5145\u5408\u7406\u3001\u5B8C\u6574\u7684\u6570\u636E\u884C\u3002"
+  },
+  {
+    id: "analyze",
+    label: "\u6C47\u603B\u5206\u6790\u9009\u4E2D\u533A\u57DF",
+    instruction: "\u8BF7\u7ED3\u5408\u8BE5\u534F\u4F5C\u8868\u683C\u4E0E\u6211\u9009\u4E2D\u7684\u533A\u57DF\u7ED9\u51FA\u5173\u952E\u7ED3\u8BBA\u6216\u5F02\u5E38\u70B9\u8BF4\u660E\uFF1B\u5982\u9700\u8865\u5145\u6C47\u603B\u884C\u8BF7\u4F7F\u7528 doc_sheet_patch\u3002"
+  }
+];
+function DocSheetEditor({
+  content: content3,
+  readOnly = false,
+  comments,
+  onSelectComment,
+  onChangeContent,
+  onRequestComment,
+  onRequestAskAi
+}) {
+  const sheet = (0, import_react18.useMemo)(() => parseSheetContent(content3), [content3]);
+  const evaluated = (0, import_react18.useMemo)(() => evaluateSheet(sheet), [sheet]);
+  const [active, setActive] = (0, import_react18.useState)({ col: 0, row: 0 });
+  const [anchorEnd, setAnchorEnd] = (0, import_react18.useState)({ col: 0, row: 0 });
+  const [editingCell, setEditingCell] = (0, import_react18.useState)(null);
+  const [cellDraft, setCellDraft] = (0, import_react18.useState)("");
+  const [formulaDraft, setFormulaDraft] = (0, import_react18.useState)("");
+  const [renamingColId, setRenamingColId] = (0, import_react18.useState)(null);
+  const [colDraft, setColDraft] = (0, import_react18.useState)("");
+  const [aiMenuOpen, setAiMenuOpen] = (0, import_react18.useState)(false);
+  const wrapRef = (0, import_react18.useRef)(null);
+  const safeCol = Math.max(0, Math.min(sheet.columns.length - 1, active.col));
+  const safeRow = Math.max(0, Math.min(Math.max(0, sheet.rows.length - 1), active.row));
+  const safeEndCol = Math.max(0, Math.min(sheet.columns.length - 1, anchorEnd.col));
+  const safeEndRow = Math.max(0, Math.min(Math.max(0, sheet.rows.length - 1), anchorEnd.row));
+  const range = {
+    startCol: Math.min(safeCol, safeEndCol),
+    endCol: Math.max(safeCol, safeEndCol),
+    startRow: Math.min(safeRow, safeEndRow),
+    endRow: Math.max(safeRow, safeEndRow)
+  };
+  const activeRef = sheet.rows.length > 0 ? formatCellRef(safeCol, safeRow) : `${colIndexToLetter(safeCol)}1`;
+  const selectionRef = sheet.rows.length === 0 ? `${colIndexToLetter(safeCol)}1` : range.startCol === range.endCol && range.startRow === range.endRow ? formatCellRef(range.startCol, range.startRow) : `${formatCellRef(range.startCol, range.startRow)}:${formatCellRef(range.endCol, range.endRow)}`;
+  const activeColObj = sheet.columns[safeCol];
+  const activeRowObj = sheet.rows[safeRow];
+  const activeRaw = activeColObj && activeRowObj ? activeRowObj.cells[activeColObj.id] ?? "" : "";
+  (0, import_react18.useEffect)(() => {
+    setFormulaDraft(activeRaw);
+  }, [activeRef, activeRaw]);
+  (0, import_react18.useEffect)(() => {
+    if (!aiMenuOpen) return;
+    const dismiss = (event) => {
+      const target2 = event.target instanceof Element ? event.target : null;
+      if (!target2?.closest("[data-sessivra-sheet-ai]")) setAiMenuOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") setAiMenuOpen(false);
+    };
+    document.addEventListener("mousedown", dismiss);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", dismiss);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [aiMenuOpen]);
+  const openComments = (0, import_react18.useMemo)(() => comments.filter((c) => c.status === "open"), [comments]);
+  const findCommentForCell = (col, row) => {
+    const ref = formatCellRef(col, row);
+    return openComments.find(
+      (c) => cellInAnchor(col, row, c.anchor?.ref) || c.quote.startsWith(`${ref}:`) || c.quote.startsWith(`${ref} `)
+    );
+  };
+  const commitSheet = (next, meta3) => {
+    onChangeContent(serializeSheetContent(next), meta3);
+  };
+  const updateCellRaw = (col, row, value) => {
+    if (readOnly || !sheet.columns[col] || !sheet.rows[row]) return;
+    const colId = sheet.columns[col].id;
+    const current = sheet.rows[row].cells[colId] ?? "";
+    if (current === value) return;
+    const nextRows = sheet.rows.map((r, rIdx) => {
+      if (rIdx !== row) return r;
+      const cells = { ...r.cells };
+      if (value === "") delete cells[colId];
+      else cells[colId] = value;
+      return { ...r, cells };
+    });
+    commitSheet({ ...sheet, rows: nextRows });
+  };
+  const clearSelection = () => {
+    if (readOnly || sheet.rows.length === 0) return;
+    const targetColIds = new Set(
+      sheet.columns.slice(range.startCol, range.endCol + 1).map((c) => c.id)
+    );
+    const nextRows = sheet.rows.map((r, rIdx) => {
+      if (rIdx < range.startRow || rIdx > range.endRow) return r;
+      const cells = { ...r.cells };
+      for (const colId of targetColIds) delete cells[colId];
+      return { ...r, cells };
+    });
+    commitSheet({ ...sheet, rows: nextRows });
+  };
+  const selectSingle = (col, row) => {
+    const c = Math.max(0, Math.min(sheet.columns.length - 1, col));
+    const r = Math.max(0, Math.min(Math.max(0, sheet.rows.length - 1), row));
+    setActive({ col: c, row: r });
+    setAnchorEnd({ col: c, row: r });
+  };
+  const startCellEdit = (col, row, initialOverride) => {
+    if (readOnly || !sheet.columns[col] || !sheet.rows[row]) return;
+    const raw = initialOverride ?? (sheet.rows[row].cells[sheet.columns[col].id] ?? "");
+    setEditingCell({ col, row });
+    setCellDraft(raw);
+    setFormulaDraft(raw);
+  };
+  const finishCellEdit = (move) => {
+    if (!editingCell) return;
+    const { col, row } = editingCell;
+    setEditingCell(null);
+    updateCellRaw(col, row, cellDraft);
+    if (move === "down") {
+      selectSingle(col, Math.min(Math.max(0, sheet.rows.length - 1), row + 1));
+    } else if (move === "right") {
+      selectSingle(Math.min(sheet.columns.length - 1, col + 1), row);
+    }
+  };
+  const mutateColumn = (colIndex, patch) => {
+    if (readOnly || !sheet.columns[colIndex]) return;
+    const nextCols = sheet.columns.map((c, idx) => {
+      if (idx !== colIndex) return c;
+      return {
+        ...c,
+        ...patch.title !== void 0 ? { title: patch.title.trim() || c.title } : {},
+        ...patch.align !== void 0 ? { align: patch.align } : {},
+        ...patch.format !== void 0 ? { format: patch.format } : {}
+      };
+    });
+    commitSheet({ ...sheet, columns: nextCols });
+  };
+  const addRow = () => {
+    if (readOnly || sheet.rows.length >= SHEET_MAX_ROWS) return;
+    const used = new Set(sheet.rows.map((r) => r.id));
+    let n = sheet.rows.length + 1;
+    while (used.has(`row-${n}`)) n += 1;
+    const nextRows = [...sheet.rows, { id: `row-${n}`, cells: {} }];
+    commitSheet({ ...sheet, rows: nextRows });
+    selectSingle(safeCol, nextRows.length - 1);
+  };
+  const deleteActiveRow = () => {
+    if (readOnly || sheet.rows.length === 0) return;
+    const nextRows = sheet.rows.filter((_, idx) => idx !== safeRow);
+    commitSheet({ ...sheet, rows: nextRows });
+    selectSingle(safeCol, Math.max(0, safeRow - 1));
+  };
+  const addColumn = () => {
+    if (readOnly || sheet.columns.length >= SHEET_MAX_COLS) return;
+    const used = new Set(sheet.columns.map((c) => c.id));
+    let n = sheet.columns.length + 1;
+    while (used.has(`col-${n}`)) n += 1;
+    const nextCols = [
+      ...sheet.columns,
+      { id: `col-${n}`, title: `\u5217 ${colIndexToLetter(sheet.columns.length)}` }
+    ];
+    commitSheet({ ...sheet, columns: nextCols });
+    selectSingle(nextCols.length - 1, safeRow);
+  };
+  const deleteActiveColumn = () => {
+    if (readOnly || sheet.columns.length <= 1 || !activeColObj) return;
+    const removedId = activeColObj.id;
+    const nextCols = sheet.columns.filter((_, idx) => idx !== safeCol);
+    const nextRows = sheet.rows.map((r) => {
+      const cells = { ...r.cells };
+      delete cells[removedId];
+      return { ...r, cells };
+    });
+    commitSheet({ ...sheet, columns: nextCols, rows: nextRows });
+    selectSingle(Math.max(0, safeCol - 1), safeRow);
+  };
+  const sortByActiveColumn = (dir) => {
+    if (readOnly || sheet.rows.length < 2) return;
+    const { sheet: sorted, oldToNewRow } = sortSheetRows(sheet, safeCol, dir);
+    const nextRow = oldToNewRow[safeRow] ?? safeRow;
+    selectSingle(safeCol, nextRow);
+    commitSheet(sorted, {
+      rowRemap: oldToNewRow,
+      summary: `\u6309\u5217 ${colIndexToLetter(safeCol)} ${dir === "asc" ? "\u5347\u5E8F" : "\u964D\u5E8F"}\u6392\u5E8F`
+    });
+  };
+  const buildQuoteSummary = () => {
+    if (sheet.rows.length === 0) return `${selectionRef}: ${activeColObj?.title ?? ""}`;
+    if (range.startCol === range.endCol && range.startRow === range.endRow) {
+      const val = evaluated.get(safeCol, safeRow).display || "\uFF08\u7A7A\uFF09";
+      return `${selectionRef} (${activeColObj?.title ?? ""}): ${val}`.slice(0, 300);
+    }
+    const sample = evaluated.get(range.startCol, range.startRow).display || "\u2026";
+    return `${selectionRef} (${range.endRow - range.startRow + 1}\u884C\xD7${range.endCol - range.startCol + 1}\u5217\uFF0C\u8D77\u59CB=${sample})`.slice(0, 300);
+  };
+  const insertFormulaHelper = (fn) => {
+    if (readOnly || sheet.rows.length === 0) return;
+    const colLetter = colIndexToLetter(safeCol);
+    let snippet = "";
+    if (fn === "IF") {
+      let refCol = -1;
+      for (let c = safeCol - 1; c >= 0; c--) {
+        if (typeof evaluated.get(c, safeRow).value === "number") {
+          refCol = c;
+          break;
+        }
+      }
+      if (refCol === -1) {
+        for (let c = safeCol + 1; c < sheet.columns.length; c++) {
+          if (typeof evaluated.get(c, safeRow).value === "number") {
+            refCol = c;
+            break;
+          }
+        }
+      }
+      if (refCol === -1) {
+        for (let c = safeCol - 1; c >= 0; c--) {
+          if (typeof evaluated.get(c, 0).value === "number") {
+            refCol = c;
+            break;
+          }
+        }
+      }
+      if (refCol === -1) {
+        refCol = safeCol > 0 ? safeCol - 1 : 0;
+      }
+      const refCell = formatCellRef(refCol, safeRow);
+      snippet = `=IF(${refCell}>0,"\u662F","\u5426")`;
+    } else {
+      snippet = safeRow > 0 ? `=${fn}(${colLetter}1:${colLetter}${safeRow})` : `=${fn}(${colLetter}1:${colLetter}${sheet.rows.length})`;
+    }
+    setFormulaDraft(snippet);
+    updateCellRaw(safeCol, safeRow, snippet);
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+    "div",
+    {
+      className: "sessivra-sheet-page",
+      "data-sessivra-sheet-editor": "true",
+      onKeyDown: (e) => {
+        if (editingCell) return;
+        const target2 = e.target;
+        if (target2 && (target2.tagName === "INPUT" || target2.tagName === "SELECT" || target2.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          selectSingle(safeCol, safeRow + 1);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          selectSingle(safeCol, safeRow - 1);
+        } else if (e.key === "ArrowRight" || e.key === "Tab") {
+          e.preventDefault();
+          selectSingle(safeCol + 1, safeRow);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          selectSingle(safeCol - 1, safeRow);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          startCellEdit(safeCol, safeRow);
+        } else if ((e.key === "Delete" || e.key === "Backspace") && !readOnly) {
+          e.preventDefault();
+          clearSelection();
+        }
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-sheet-bar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-sheet-ref-badge", "data-sessivra-sheet-ref": "true", title: "\u5F53\u524D\u9009\u4E2D\u5355\u5143\u683C/\u533A\u57DF", children: selectionRef }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-sheet-fx", "aria-hidden": "true", children: "fx" }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+            "input",
+            {
+              id: "sessivra-sheet-fx-input",
+              className: "sessivra-sheet-formula-input",
+              "aria-label": "\u516C\u5F0F\u4E0E\u5355\u5143\u683C\u7F16\u8F91\u680F",
+              placeholder: readOnly ? "\u53EA\u8BFB\u6A21\u5F0F" : "\u8F93\u5165\u6570\u503C\u3001\u6587\u672C\u6216 =SUM(B1:B2) \u516C\u5F0F",
+              value: formulaDraft,
+              readOnly: readOnly || sheet.rows.length === 0,
+              onChange: (e) => setFormulaDraft(e.target.value),
+              onBlur: () => {
+                if (!readOnly && formulaDraft !== activeRaw) {
+                  updateCellRaw(safeCol, safeRow, formulaDraft);
+                }
+              },
+              onKeyDown: (e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  updateCellRaw(safeCol, safeRow, formulaDraft);
+                  focusIfWindowActive(wrapRef.current);
+                } else if (e.key === "Escape") {
+                  setFormulaDraft(activeRaw);
+                }
+              }
+            }
+          ),
+          !readOnly && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-sheet-col-controls", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u63D2\u5165 SUM \u6C42\u548C\u516C\u5F0F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-fn-sum", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 SUM \u6C42\u548C\u516C\u5F0F", onClick: () => insertFormulaHelper("SUM"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.sigmaSum, { size: 14 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u63D2\u5165 AVERAGE \u5747\u503C\u516C\u5F0F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-fn-avg", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 AVERAGE \u5747\u503C\u516C\u5F0F", onClick: () => insertFormulaHelper("AVERAGE"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.avgBar, { size: 14 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u63D2\u5165 IF \u6761\u4EF6\u516C\u5F0F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-fn-if", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u63D2\u5165 IF \u6761\u4EF6\u516C\u5F0F", onClick: () => insertFormulaHelper("IF"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.branchIf, { size: 14 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u5F53\u524D\u5217\u6570\u503C\u683C\u5F0F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+              "select",
+              {
+                id: "sessivra-sheet-col-format",
+                className: "sessivra-sheet-select",
+                "aria-label": "\u5F53\u524D\u5217\u683C\u5F0F",
+                value: activeColObj?.format ?? "text",
+                onChange: (e) => mutateColumn(safeCol, { format: e.target.value }),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "text", children: "\u5E38\u89C4/\u6587\u672C" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "number", children: "\u6570\u503C" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "currency", children: "\u91D1\u989D \xA5" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "percent", children: "\u767E\u5206\u6BD4 %" })
+                ]
+              }
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u5F53\u524D\u5217\u5BF9\u9F50\u65B9\u5F0F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+              "select",
+              {
+                id: "sessivra-sheet-col-align",
+                className: "sessivra-sheet-select",
+                "aria-label": "\u5F53\u524D\u5217\u5BF9\u9F50",
+                value: activeColObj?.align ?? "left",
+                onChange: (e) => mutateColumn(safeCol, { align: e.target.value }),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "left", children: "\u5DE6\u5BF9\u9F50" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "center", children: "\u5C45\u4E2D" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "right", children: "\u53F3\u5BF9\u9F50" })
+                ]
+              }
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u5347\u5E8F\u6392\u5E8F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-sort-asc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u5347\u5E8F", onClick: () => sortByActiveColumn("asc"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.sortAsc, { size: 14 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u964D\u5E8F\u6392\u5E8F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-sort-desc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u964D\u5E8F", onClick: () => sortByActiveColumn("desc"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.sortDesc, { size: 14 }) }) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { ref: wrapRef, className: "sessivra-sheet-grid-wrap", tabIndex: 0, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("table", { className: "sessivra-sheet-grid", role: "grid", "aria-label": "\u534F\u4F5C\u8868\u683C\u7F51\u683C", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("th", { className: "sessivra-sheet-corner", "aria-label": "\u884C\u53F7", children: "#" }),
+            sheet.columns.map((col, cIdx) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+              "th",
+              {
+                className: "sessivra-sheet-col-head",
+                "data-selected": cIdx >= range.startCol && cIdx <= range.endCol,
+                style: col.width ? { width: col.width, minWidth: col.width } : { minWidth: 112 },
+                onClick: () => selectSingle(cIdx, 0),
+                onDoubleClick: () => {
+                  if (readOnly) return;
+                  setRenamingColId(col.id);
+                  setColDraft(col.title);
+                },
+                title: "\u70B9\u51FB\u9009\u4E2D\u5217\uFF0C\u53CC\u51FB\u91CD\u547D\u540D\u5217\u6807\u9898",
+                children: renamingColId === col.id ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                  "input",
+                  {
+                    className: "sessivra-doc-edit-input",
+                    style: { height: 22, padding: "1px 4px", fontSize: 12 },
+                    autoFocus: canStealDomFocus(),
+                    "aria-label": `\u91CD\u547D\u540D\u5217 ${colIndexToLetter(cIdx)}`,
+                    value: colDraft,
+                    onChange: (e) => setColDraft(e.target.value),
+                    onBlur: () => {
+                      setRenamingColId(null);
+                      mutateColumn(cIdx, { title: colDraft });
+                    },
+                    onKeyDown: (e) => {
+                      if (e.key === "Enter") {
+                        setRenamingColId(null);
+                        mutateColumn(cIdx, { title: colDraft });
+                      } else if (e.key === "Escape") {
+                        setRenamingColId(null);
+                      }
+                    }
+                  }
+                ) : /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                  "button",
+                  {
+                    id: `sessivra-sheet-col-${colIndexToLetter(cIdx)}`,
+                    type: "button",
+                    className: "sessivra-sheet-col-btn",
+                    "aria-label": `\u9009\u4E2D\u5217 ${colIndexToLetter(cIdx)} ${col.title}`,
+                    onClick: (e) => {
+                      e.stopPropagation();
+                      selectSingle(cIdx, 0);
+                    },
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-sheet-col-letter", children: colIndexToLetter(cIdx) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: col.title })
+                    ]
+                  }
+                )
+              },
+              col.id
+            ))
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("tbody", { children: sheet.rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("td", { colSpan: sheet.columns.length + 1, style: { padding: 18, textAlign: "center", color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: "\u6682\u65E0\u6570\u636E\u884C\uFF0C\u70B9\u51FB\u4E0B\u65B9\u300C+ \u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u586B\u5199\u3002" }) }) : sheet.rows.map((row, rIdx) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+              "th",
+              {
+                className: "sessivra-sheet-row-head",
+                "data-selected": rIdx >= range.startRow && rIdx <= range.endRow,
+                onClick: () => selectSingle(safeCol, rIdx),
+                children: rIdx + 1
+              }
+            ),
+            sheet.columns.map((col, cIdx) => {
+              const cellRef = formatCellRef(cIdx, rIdx);
+              const isEditing = editingCell?.col === cIdx && editingCell?.row === rIdx;
+              const isActive = cIdx === safeCol && rIdx === safeRow;
+              const inRange = cIdx >= range.startCol && cIdx <= range.endCol && rIdx >= range.startRow && rIdx <= range.endRow;
+              const evalCell = evaluated.get(cIdx, rIdx);
+              const matchingComment = findCommentForCell(cIdx, rIdx);
+              return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                "td",
+                {
+                  className: "sessivra-sheet-cell",
+                  "data-cell-ref": cellRef,
+                  "data-selected": isActive,
+                  "data-in-range": inRange,
+                  "data-commented": Boolean(matchingComment),
+                  onClick: (e) => {
+                    if (e.shiftKey) {
+                      setAnchorEnd({ col: cIdx, row: rIdx });
+                    } else {
+                      if (editingCell && (editingCell.col !== cIdx || editingCell.row !== rIdx)) {
+                        finishCellEdit();
+                      }
+                      selectSingle(cIdx, rIdx);
+                    }
+                    if (matchingComment) onSelectComment(matchingComment.id);
+                    focusIfWindowActive(wrapRef.current);
+                  },
+                  onDoubleClick: () => startCellEdit(cIdx, rIdx),
+                  title: evalCell.isFormula ? `${cellRef}: ${evalCell.raw} \u2192 ${evalCell.display}` : `${cellRef}: ${evalCell.display}`,
+                  children: isEditing ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                    "input",
+                    {
+                      className: "sessivra-sheet-cell-input",
+                      "aria-label": `\u7F16\u8F91\u5355\u5143\u683C ${cellRef}`,
+                      autoFocus: canStealDomFocus(),
+                      value: cellDraft,
+                      onChange: (e) => {
+                        setCellDraft(e.target.value);
+                        setFormulaDraft(e.target.value);
+                      },
+                      onBlur: () => finishCellEdit(),
+                      onKeyDown: (e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          finishCellEdit("down");
+                          focusIfWindowActive(wrapRef.current);
+                        } else if (e.key === "Tab") {
+                          e.preventDefault();
+                          finishCellEdit("right");
+                          focusIfWindowActive(wrapRef.current);
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setEditingCell(null);
+                          setFormulaDraft(activeRaw);
+                          focusIfWindowActive(wrapRef.current);
+                        }
+                      }
+                    }
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                    "div",
+                    {
+                      className: "sessivra-sheet-cell-view",
+                      "data-align": col.align ?? "left",
+                      "data-error": Boolean(evalCell.error),
+                      children: evalCell.display
+                    }
+                  )
+                },
+                col.id
+              );
+            })
+          ] }, row.id)) })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-sheet-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-sheet-actions-group", children: !readOnly && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u6DFB\u52A0\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-add-row", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6DFB\u52A0\u884C", onClick: addRow, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.addRow, { size: 15 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u6DFB\u52A0\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-add-col", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6DFB\u52A0\u5217", onClick: addColumn, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.addCol, { size: 15 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u5220\u9664\u5F53\u524D\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+              "button",
+              {
+                id: "sessivra-sheet-del-row",
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                "aria-label": "\u5220\u9664\u5F53\u524D\u884C",
+                disabled: sheet.rows.length === 0,
+                onClick: deleteActiveRow,
+                children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.delRow, { size: 15 })
+              }
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u5220\u9664\u5F53\u524D\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+              "button",
+              {
+                id: "sessivra-sheet-del-col",
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                "aria-label": "\u5220\u9664\u5F53\u524D\u5217",
+                disabled: sheet.columns.length <= 1,
+                onClick: deleteActiveColumn,
+                children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.delCol, { size: 15 })
+              }
+            ) })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-sheet-actions-group", "data-sessivra-sheet-ai": "true", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: `\u6279\u6CE8\u5355\u5143\u683C ${selectionRef}`, side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+              "button",
+              {
+                id: "sessivra-sheet-comment-cell",
+                type: "button",
+                className: "sessivra-doc-icon-pill",
+                "aria-label": `\u6279\u6CE8\u5355\u5143\u683C (${selectionRef})`,
+                onClick: () => onRequestComment(selectionRef, buildQuoteSummary()),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.comment, { size: 14 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-sheet-btn-ref", children: selectionRef })
+                ]
+              }
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { style: { position: "relative" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "AI \u8868\u683C\u52A9\u624B\uFF08\u516C\u5F0F\u3001\u6E05\u6D17\u3001\u6C47\u603B\uFF09", side: "top", disabled: aiMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                "button",
+                {
+                  id: "sessivra-sheet-ai-assistant",
+                  type: "button",
+                  className: "sessivra-doc-icon-pill",
+                  "data-sessivra-sheet-ai-btn": "true",
+                  "aria-label": "AI \u8868\u683C\u52A9\u624B",
+                  "aria-haspopup": "menu",
+                  "aria-expanded": aiMenuOpen,
+                  onClick: () => {
+                    dismissAllDocTooltips();
+                    setAiMenuOpen((prev) => !prev);
+                  },
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.magicPen, { size: 14 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.chevronDown, { size: 11 })
+                  ]
+                }
+              ) }),
+              aiMenuOpen && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-doc-ai-menu", style: { left: "auto", right: 0, top: "auto", bottom: 32 }, role: "menu", children: [
+                SHEET_AI_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "menuitem",
+                    className: "sessivra-doc-ai-menu-item",
+                    onClick: () => {
+                      setAiMenuOpen(false);
+                      onRequestAskAi(selectionRef, buildQuoteSummary(), preset.instruction);
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: preset.label })
+                  },
+                  preset.id
+                )),
+                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-doc-ai-menu-sep", role: "separator" }),
+                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "menuitem",
+                    className: "sessivra-doc-ai-menu-item",
+                    onClick: () => {
+                      setAiMenuOpen(false);
+                      onRequestAskAi(selectionRef, buildQuoteSummary());
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: "\u81EA\u5B9A\u4E49\u8981\u6C42\u2026" })
+                  }
+                )
+              ] })
+            ] })
+          ] })
+        ] })
+      ]
+    }
+  );
 }
 
 // src/doc-styles.ts
@@ -21507,11 +23389,21 @@ var docPaneStyles = `
 .sessivra-doc-switcher{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
 .sessivra-doc-switcher:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
 .sessivra-doc-switcher-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sessivra-doc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 9px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.sessivra-doc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
 .sessivra-doc-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+.sessivra-doc-btn-primary{background:var(--dsw-focus-ring-color,#2563eb);border-color:var(--dsw-focus-ring-color,#2563eb);color:#fff;font-weight:600}
+.sessivra-doc-btn-primary:hover:not(:disabled){background:#1d4ed8;border-color:#1d4ed8}
+.sessivra-doc-btn:disabled,.sessivra-doc-icon-btn:disabled,.sessivra-doc-icon-pill:disabled{opacity:.4;cursor:not-allowed}
 .sessivra-doc-btn[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.12));border-color:var(--dsw-focus-ring-color,#3b82f6)}
-.sessivra-doc-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);cursor:pointer;position:relative}
-.sessivra-doc-icon-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);cursor:pointer;position:relative;flex:none}
+.sessivra-doc-icon-btn:hover,.sessivra-doc-icon-btn[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-doc-icon-btn[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.12));color:var(--dsw-focus-ring-color,#2563eb)}
+.sessivra-doc-icon-pill{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:28px;padding:0 7px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none}
+.sessivra-doc-icon-pill:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+.sessivra-doc-icon-pill[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.12));border-color:var(--dsw-focus-ring-color,#3b82f6);color:var(--dsw-focus-ring-color,#2563eb)}
+.sessivra-doc-empty-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:10px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2328);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.sessivra-doc-empty-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(59,130,246,.08));border-color:var(--dsw-focus-ring-color,#3b82f6);color:var(--dsw-focus-ring-color,#2563eb)}
+.sessivra-doc-tooltip{position:fixed;z-index:1200;max-width:min(50vw,calc(100vw - 24px));padding:4px 8px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-tooltip-bg,#1f2328);color:var(--dsw-static-neutral-bluish-00,#fff);font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .sessivra-doc-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#f59e0b;color:#fff;font-size:10px;font-weight:600;line-height:1}
 .sessivra-doc-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px;font-size:12px;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#f9fafb)}
 .sessivra-doc-banner[data-tone=error]{background:rgba(239,68,68,.1);color:#b91c1c}
@@ -21541,6 +23433,7 @@ var docPaneStyles = `
 .sessivra-doc-tab{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
 .sessivra-doc-tab:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f2328)}
 .sessivra-doc-tab[data-active=true]{background:var(--dsw-alias-bg-layer-1,#fff);border-color:var(--dsw-alias-border-l2,#e5e7eb);color:var(--dsw-alias-label-primary,#1f2328);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sessivra-doc-tab-trigger{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer}
 .sessivra-doc-tab-close{border:0;background:transparent;color:inherit;opacity:.6;cursor:pointer;padding:0 2px;font-size:12px;line-height:1}
 .sessivra-doc-tab-close:hover{opacity:1}
 .sessivra-doc-inspector-tabs{display:flex;border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);background:var(--dsw-alias-bg-layer-1,#fff);flex:none}
@@ -21582,6 +23475,9 @@ var docPaneStyles = `
 .sessivra-doc-table-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px}
 .sessivra-doc-table{width:100%;border-collapse:collapse;font-size:13px}
 .sessivra-doc-table th,.sessivra-doc-table td{border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);padding:8px 10px;text-align:left;vertical-align:top;min-width:88px}
+.sessivra-doc-table td{height:36px}
+.sessivra-doc-cell-spacer{display:inline-block;min-height:20px;width:100%;vertical-align:middle}
+.sessivra-doc-block[data-editable=true] .sessivra-doc-table td[data-empty=true]:hover .sessivra-doc-cell-spacer::after{content:'\u70B9\u51FB\u586B\u5199';color:var(--dsw-alias-label-secondary,#9ca3af);font-size:11.5px;opacity:.75}
 .sessivra-doc-table th:last-child,.sessivra-doc-table td:last-child{border-right:0}
 .sessivra-doc-table tr:last-child td{border-bottom:0}
 .sessivra-doc-table th{background:var(--dsw-alias-bg-layer-2,#f8fafc);font-weight:600}
@@ -21613,9 +23509,9 @@ var docPaneStyles = `
 .sessivra-doc-send-toggle{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dsw-alias-label-secondary,#4b5563);cursor:pointer;user-select:none}
 .sessivra-doc-send-btn{width:24px;height:24px;border:0;border-radius:999px;background:var(--dsw-alias-label-primary,#1f2328);color:var(--dsw-alias-bg-layer-1,#fff);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px}
 .sessivra-doc-send-btn:disabled{opacity:.35;cursor:not-allowed}
-.sessivra-doc-toolbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px 8px;border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);box-shadow:0 6px 22px rgba(0,0,0,.12);z-index:5}
-.sessivra-doc-tool-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
-.sessivra-doc-tool-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
+.sessivra-doc-toolbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);overflow-x:auto;display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);box-shadow:0 6px 22px rgba(0,0,0,.12);z-index:5}
+.sessivra-doc-tool-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;flex:none}
+.sessivra-doc-tool-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-focus-ring-color,#2563eb)}
 .sessivra-doc-tool-sep{width:1px;height:16px;background:var(--dsw-alias-border-l2,#e5e7eb);margin:0 3px}
 .sessivra-doc-selection-bar{position:absolute;z-index:6;display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:9px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);box-shadow:0 4px 16px rgba(0,0,0,.14)}
 .sessivra-doc-composer-pop{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 28px));background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:12px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);z-index:7}
@@ -21628,10 +23524,52 @@ var docPaneStyles = `
 .sessivra-doc-header-trigger{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer}
 .sessivra-doc-header-trigger:hover,.sessivra-doc-header-trigger[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f2328)}
 .sessivra-doc-pending-pill{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,.12);color:#2563eb;font-weight:600}
+.sessivra-sheet-page{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sessivra-sheet-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px;background:var(--dsw-alias-bg-layer-2,#f8fafc)}
+.sessivra-sheet-ref-badge{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:26px;padding:0 7px;border-radius:6px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#d1d5db);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:600}
+.sessivra-sheet-fx{font-style:italic;font-weight:700;font-size:12px;color:var(--dsw-alias-label-secondary,#64748b);padding:0 2px}
+.sessivra-sheet-formula-input{flex:1;min-width:140px;height:28px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2,#d1d5db);border-radius:6px;padding:0 8px;background:var(--dsw-alias-bg-layer-1,#fff);color:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;outline:0}
+.sessivra-sheet-formula-input:focus{border-color:var(--dsw-focus-ring-color,#3b82f6)}
+.sessivra-sheet-col-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b7280)}
+.sessivra-sheet-select{height:26px;padding:0 6px;border:1px solid var(--dsw-alias-border-l2,#d1d5db);border-radius:6px;background:var(--dsw-alias-bg-layer-1,#fff);color:inherit;font-size:11.5px}
+.sessivra-sheet-grid-wrap{overflow:auto;max-height:62vh;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:8px;background:var(--dsw-alias-bg-layer-1,#fff)}
+.sessivra-sheet-grid{border-collapse:collapse;width:max-content;min-width:100%;font-size:12.5px;table-layout:fixed}
+.sessivra-sheet-corner,.sessivra-sheet-col-head,.sessivra-sheet-row-head{background:var(--dsw-alias-bg-layer-2,#f3f4f6);color:var(--dsw-alias-label-secondary,#4b5563);font-weight:600;border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);user-select:none}
+.sessivra-sheet-corner{width:38px;min-width:38px;text-align:center;position:sticky;top:0;left:0;z-index:3}
+.sessivra-sheet-col-head{position:sticky;top:0;z-index:2;padding:5px 8px;text-align:left;cursor:pointer}
+.sessivra-sheet-col-btn{display:inline-flex;align-items:center;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.sessivra-sheet-col-head[data-selected=true]{background:rgba(59,130,246,.12);color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-sheet-col-letter{font-size:10px;font-weight:500;opacity:.65;margin-right:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sessivra-sheet-row-head{width:38px;min-width:38px;text-align:center;position:sticky;left:0;z-index:1;padding:4px;font-size:11px;cursor:pointer}
+.sessivra-sheet-row-head[data-selected=true]{background:rgba(59,130,246,.12);color:var(--dsw-alias-label-primary,#1f2328)}
+.sessivra-sheet-cell{position:relative;border-right:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-bottom:1px solid var(--dsw-alias-border-l2,#e5e7eb);padding:0;height:30px;vertical-align:middle;cursor:cell}
+.sessivra-sheet-cell[data-in-range=true]{background:rgba(59,130,246,.08)}
+.sessivra-sheet-cell[data-selected=true]{outline:2px solid var(--dsw-focus-ring-color,#3b82f6);outline-offset:-2px;background:rgba(59,130,246,.1)}
+.sessivra-sheet-cell[data-commented=true]{background:rgba(250,204,21,.2)}
+.sessivra-sheet-cell[data-commented=true]::after{content:'';position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 7px 7px 0;border-color:transparent #f59e0b transparent transparent}
+.sessivra-sheet-cell-view{display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessivra-sheet-cell-view[data-align=right]{justify-content:flex-end}
+.sessivra-sheet-cell-view[data-align=center]{justify-content:center}
+.sessivra-sheet-cell-view[data-error=true]{color:#b91c1c;font-weight:600}
+.sessivra-sheet-cell-input{width:100%;height:100%;box-sizing:border-box;border:0;outline:0;padding:0 7px;background:var(--dsw-alias-bg-layer-1,#fff);color:inherit;font:inherit}
+.sessivra-sheet-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:relative}
+.sessivra-sheet-actions-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap;position:relative}
+.sessivra-sheet-btn-ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;font-weight:600;color:var(--dsw-alias-label-secondary,#4b5563)}
 `;
 
 // src/doc-pane.tsx
-var import_jsx_runtime18 = require("react/jsx-runtime");
+var import_jsx_runtime20 = require("react/jsx-runtime");
+function anchorFromRef(ref) {
+  const clean = ref?.trim();
+  if (!clean) return void 0;
+  if (clean.includes(":") && parseRangeRef(clean)) {
+    return { type: "range", ref: clean.toUpperCase() };
+  }
+  if (parseCellRef(clean)) {
+    return { type: "cell", ref: clean.toUpperCase() };
+  }
+  return { type: "text", ref: clean };
+}
 function formatTime(ts) {
   try {
     return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -21655,9 +23593,9 @@ function sanitizeFileName(title2, ext) {
   return clean.endsWith(ext) ? clean : `${clean}${ext}`;
 }
 function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, onDelete }) {
-  const [replyText, setReplyText] = (0, import_react17.useState)("");
-  const [sendToAi, setSendToAi] = (0, import_react17.useState)(true);
-  const [submitting, setSubmitting] = (0, import_react17.useState)(false);
+  const [replyText, setReplyText] = (0, import_react19.useState)("");
+  const [sendToAi, setSendToAi] = (0, import_react19.useState)(true);
+  const [submitting, setSubmitting] = (0, import_react19.useState)(false);
   const submit = async () => {
     const trimmed = replyText.trim();
     if (!trimmed || submitting) return;
@@ -21669,7 +23607,7 @@ function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, on
       setSubmitting(false);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
     "article",
     {
       className: "sessivra-doc-card",
@@ -21678,61 +23616,61 @@ function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, on
       "data-resolved": comment.status === "resolved",
       onClick: onSelect,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-card-author", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-avatar", "data-author": comment.author, children: comment.author === "assistant" ? "AI" : "\u6211" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: comment.author === "assistant" ? "AI \u52A9\u624B" : "\u6211" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(comment.createdAt) })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "sessivra-doc-card-author", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-avatar", "data-author": comment.author, children: comment.author === "assistant" ? "AI" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: comment.author === "assistant" ? "AI \u52A9\u624B" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(comment.createdAt) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 2 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 2 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: comment.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u6279\u6CE8" : "\u6807\u8BB0\u5DF2\u89E3\u51B3", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: `sessivra-cmt-resolve-${comment.id}`,
                 type: "button",
                 className: "sessivra-doc-block-btn",
-                title: comment.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u6279\u6CE8" : "\u6807\u8BB0\u5DF2\u89E3\u51B3",
                 "aria-label": comment.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u6279\u6CE8" : "\u6807\u8BB0\u5DF2\u89E3\u51B3",
                 onClick: (e) => {
                   e.stopPropagation();
                   onToggleResolve();
                 },
-                children: "\u2713"
+                children: comment.status === "resolved" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.reopen, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.check, { size: 13 })
               }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5220\u9664\u6279\u6CE8", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: `sessivra-cmt-del-${comment.id}`,
                 type: "button",
                 className: "sessivra-doc-block-btn",
-                title: "\u5220\u9664\u6279\u6CE8",
                 "aria-label": "\u5220\u9664\u6279\u6CE8",
                 onClick: (e) => {
                   e.stopPropagation();
                   onDelete();
                 },
-                children: "\xD7"
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.trash, { size: 13 })
               }
-            )
+            ) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-quote", title: comment.quote, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-card-quote", title: comment.quote, children: [
           "\u201C",
           comment.quote,
           "\u201D"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-card-body", children: [
           comment.body,
-          comment.pendingForAi && comment.status === "open" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { marginTop: 4 }, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-pending-pill", children: "\u5DF2\u53D1\u9001\u7ED9 AI" }) })
+          comment.pendingForAi && comment.status === "open" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { marginTop: 4 }, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-pending-pill", children: "\u5DF2\u53D1\u9001\u7ED9 AI" }) })
         ] }),
-        comment.replies.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-replies", children: comment.replies.map((reply) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-meta", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: reply.author === "assistant" ? "AI \u52A9\u624B" : "\u6211" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(reply.createdAt) })
+        comment.replies.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-replies", children: comment.replies.map((reply) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-reply", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-reply-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: reply.author === "assistant" ? "AI \u52A9\u624B" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(reply.createdAt) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: reply.body })
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { children: reply.body })
         ] }, reply.id)) }),
-        comment.status === "open" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-box", onClick: (e) => e.stopPropagation(), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        comment.status === "open" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-reply-box", onClick: (e) => e.stopPropagation(), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "textarea",
             {
               "aria-label": "\u56DE\u590D\u6279\u6CE8",
@@ -21747,23 +23685,23 @@ function CommentCard({ comment, selected, onSelect, onReply, onToggleResolve, on
               }
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-foot", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "checkbox", checked: sendToAi, onChange: (e) => setSendToAi(e.target.checked) }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u53D1\u9001\u7ED9 AI" })
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-reply-foot", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "checkbox", checked: sendToAi, onChange: (e) => setSendToAi(e.target.checked) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u53D1\u9001\u7ED9 AI" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: sendToAi ? "\u53D1\u9001\u56DE\u590D\u7ED9 AI" : "\u4FDD\u5B58\u56DE\u590D", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: `sessivra-cmt-send-${comment.id}`,
                 type: "button",
                 className: "sessivra-doc-send-btn",
-                title: "\u53D1\u9001\u56DE\u590D",
                 "aria-label": "\u53D1\u9001\u56DE\u590D",
                 disabled: !replyText.trim() || submitting,
                 onClick: () => void submit(),
-                children: "\u2191"
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.sendUp, { size: 13 })
               }
-            )
+            ) })
           ] })
         ] })
       ]
@@ -21774,47 +23712,49 @@ function SuggestionCard({
   suggestion,
   onDecide
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
     "article",
     {
       className: "sessivra-doc-card",
       "data-doc-suggestion-card": suggestion.id,
       "data-resolved": suggestion.status !== "pending",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-card-author", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-avatar", "data-author": suggestion.author, children: suggestion.author === "assistant" ? "AI" : "\u6211" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: suggestion.author === "assistant" ? "AI \u5EFA\u8BAE" : "\u6211\u7684\u5EFA\u8BAE" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(suggestion.createdAt) })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "sessivra-doc-card-author", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-avatar", "data-author": suggestion.author, children: suggestion.author === "assistant" ? "AI" : "\u6211" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: suggestion.author === "assistant" ? "AI \u5EFA\u8BAE" : "\u6211\u7684\u5EFA\u8BAE" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(suggestion.createdAt) })
           ] }),
-          suggestion.status !== "pending" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: suggestion.status === "accepted" ? "\u5DF2\u63A5\u53D7" : "\u5DF2\u62D2\u7EDD" })
+          suggestion.status !== "pending" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: suggestion.status === "accepted" ? "\u5DF2\u63A5\u53D7" : "\u5DF2\u62D2\u7EDD" })
         ] }),
-        suggestion.reason && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)", marginBottom: 6 }, children: suggestion.reason }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-diff-del", children: suggestion.oldText }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-diff-ins", children: suggestion.newText || "\uFF08\u5220\u9664\u6B64\u6BB5\uFF09" }) })
+        suggestion.reason && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)", marginBottom: 6 }, children: suggestion.reason }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-diff-del", children: suggestion.oldText }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-diff-ins", children: suggestion.newText || "\uFF08\u5220\u9664\u6B64\u6BB5\uFF09" }) })
         ] }),
-        suggestion.status === "pending" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        suggestion.status === "pending" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63A5\u53D7\u4FEE\u8BA2\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "button",
             {
+              id: `sessivra-sug-accept-${suggestion.id}`,
               type: "button",
-              className: "sessivra-doc-btn sessivra-doc-btn-accept",
+              className: "sessivra-doc-icon-btn sessivra-doc-btn-accept",
               "aria-label": "\u63A5\u53D7\u4FEE\u8BA2\u5EFA\u8BAE",
               onClick: () => onDecide("accept"),
-              children: "\u2713 \u63A5\u53D7"
+              children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.check, { size: 14 })
             }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          ) }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u62D2\u7EDD\u4FEE\u8BA2\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "button",
             {
+              id: `sessivra-sug-reject-${suggestion.id}`,
               type: "button",
-              className: "sessivra-doc-btn sessivra-doc-btn-reject",
+              className: "sessivra-doc-icon-btn sessivra-doc-btn-reject",
               "aria-label": "\u62D2\u7EDD\u4FEE\u8BA2\u5EFA\u8BAE",
               onClick: () => onDecide("reject"),
-              children: "\xD7 \u62D2\u7EDD"
+              children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 14 })
             }
-          )
+          ) })
         ] })
       ]
     }
@@ -21828,41 +23768,55 @@ function HistoryCard({
   onToggle,
   onRestore
 }) {
-  const snapContent = (0, import_react17.useMemo)(() => {
+  const snapContent = (0, import_react19.useMemo)(() => {
     if (activeTabId && snapshot2.tabs?.length) {
       return snapshot2.tabs.find((t) => t.id === activeTabId)?.content ?? snapshot2.content;
     }
     return snapshot2.content;
   }, [snapshot2, activeTabId]);
-  const diffLines = (0, import_react17.useMemo)(
+  const diffLines = (0, import_react19.useMemo)(
     () => expanded ? computeLineDiff(snapContent, currentContent) : [],
     [expanded, snapContent, currentContent]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("article", { className: "sessivra-doc-card", "data-doc-history-rev": snapshot2.revision, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-head", style: { cursor: "pointer" }, onClick: onToggle, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "sessivra-doc-card-author", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-avatar", "data-author": snapshot2.author, children: snapshot2.author === "assistant" ? "AI" : "\u6211" }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("article", { className: "sessivra-doc-card", "data-doc-history-rev": snapshot2.revision, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-card-head", style: { cursor: "pointer" }, onClick: onToggle, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "sessivra-doc-card-author", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-avatar", "data-author": snapshot2.author, children: snapshot2.author === "assistant" ? "AI" : "\u6211" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
           "v",
           snapshot2.revision
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(snapshot2.createdAt) })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(snapshot2.createdAt) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: expanded ? "\u6536\u8D77 \u25B4" : "\u5BF9\u6BD4 \u25BE" })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)" }, children: snapshot2.summary || snapshot2.title }),
-    expanded && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-history-diff", "aria-label": `v${snapshot2.revision} \u4E0E\u5F53\u524D\u7248\u672C\u5DEE\u5F02`, children: diffLines.map((line, idx) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-diff-line", "data-kind": line.kind, children: line.kind === "added" ? `+ ${line.text}` : line.kind === "removed" ? `- ${line.text}` : `  ${line.text}` }, idx)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { marginTop: 8, display: "flex", justifyContent: "flex-end" }, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: expanded ? "\u6536\u8D77\u7248\u672C\u5DEE\u5F02" : "\u5BF9\u6BD4\u6B64\u7248\u672C\u4E0E\u5F53\u524D\u7248\u672C", side: "left", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
         "button",
         {
+          id: `sessivra-history-diff-v${snapshot2.revision}`,
           type: "button",
-          className: "sessivra-doc-btn",
-          "aria-label": `\u6062\u590D\u5230\u7248\u672C v${snapshot2.revision}`,
-          onClick: onRestore,
-          children: "\u6062\u590D\u6B64\u7248\u672C"
+          className: "sessivra-doc-block-btn",
+          "aria-label": `\u5BF9\u6BD4\u7248\u672C v${snapshot2.revision}`,
+          onClick: (e) => {
+            e.stopPropagation();
+            onToggle();
+          },
+          children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.diffCompare, { size: 14 })
         }
       ) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)" }, children: snapshot2.summary || snapshot2.title }),
+    expanded && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-history-diff", "aria-label": `v${snapshot2.revision} \u4E0E\u5F53\u524D\u7248\u672C\u5DEE\u5F02`, children: diffLines.map((line, idx) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-diff-line", "data-kind": line.kind, children: line.kind === "added" ? `+ ${line.text}` : line.kind === "removed" ? `- ${line.text}` : `  ${line.text}` }, idx)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { marginTop: 8, display: "flex", justifyContent: "flex-end" }, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: `\u6062\u590D\u5230\u7248\u672C v${snapshot2.revision}`, side: "left", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        "button",
+        {
+          id: `sessivra-history-restore-v${snapshot2.revision}`,
+          type: "button",
+          className: "sessivra-doc-icon-btn",
+          "aria-label": `\u6062\u590D\u5230\u7248\u672C v${snapshot2.revision}`,
+          onClick: onRestore,
+          children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.restore, { size: 14 })
+        }
+      ) }) })
     ] })
   ] });
 }
@@ -21873,46 +23827,57 @@ var modeLabels = {
   source: "Markdown \u6E90\u7801"
 };
 function DocPane({ store, Menu: Menu2, style, sendToSession }) {
-  const snap = (0, import_react17.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const snap = (0, import_react19.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
   const doc = snap.activeDoc;
-  const activeTab = (0, import_react17.useMemo)(() => {
+  const activeTab = (0, import_react19.useMemo)(() => {
     if (!doc?.tabs?.length) return void 0;
     return doc.tabs.find((t) => t.id === snap.activeTabId) ?? doc.tabs[0];
   }, [doc?.tabs, snap.activeTabId]);
   const docContent = activeTab ? activeTab.content : doc?.content ?? "";
-  const [localTitle, setLocalTitle] = (0, import_react17.useState)(doc?.title ?? "");
-  const [localContent, setLocalContent] = (0, import_react17.useState)(docContent);
-  const dirtyRef = (0, import_react17.useRef)(false);
-  const saveTimerRef = (0, import_react17.useRef)(void 0);
-  const scrollRef = (0, import_react17.useRef)(null);
-  const [docMenuOpen, setDocMenuOpen] = (0, import_react17.useState)(false);
-  const [modeMenuOpen, setModeMenuOpen] = (0, import_react17.useState)(false);
-  const [exportMenuOpen, setExportMenuOpen] = (0, import_react17.useState)(false);
-  const [showResolved, setShowResolved] = (0, import_react17.useState)(false);
-  const [showDecidedSuggestions, setShowDecidedSuggestions] = (0, import_react17.useState)(false);
-  const [showOutline, setShowOutline] = (0, import_react17.useState)(false);
-  const [activeOutlineBlock, setActiveOutlineBlock] = (0, import_react17.useState)();
-  const [expandedHistoryRev, setExpandedHistoryRev] = (0, import_react17.useState)();
-  const [renamingTabId, setRenamingTabId] = (0, import_react17.useState)(null);
-  const [renamingTabTitle, setRenamingTabTitle] = (0, import_react17.useState)("");
-  const [addingTab, setAddingTab] = (0, import_react17.useState)(false);
-  const [newTabTitle, setNewTabTitle] = (0, import_react17.useState)("");
-  const [selectionBar, setSelectionBar] = (0, import_react17.useState)(null);
-  const [composer, setComposer] = (0, import_react17.useState)(null);
-  const [workspaceModal, setWorkspaceModal] = (0, import_react17.useState)(null);
-  const [workspacePathInput, setWorkspacePathInput] = (0, import_react17.useState)("");
-  const [imageModal, setImageModal] = (0, import_react17.useState)(false);
-  const [imageUrl, setImageUrl] = (0, import_react17.useState)("");
-  const [imageAlt, setImageAlt] = (0, import_react17.useState)("");
-  const [imageError, setImageError] = (0, import_react17.useState)("");
-  (0, import_react17.useEffect)(() => {
+  const activeKind = resolveDocKind(doc, activeTab?.id);
+  const [localTitle, setLocalTitle] = (0, import_react19.useState)(doc?.title ?? "");
+  const [localContent, setLocalContent] = (0, import_react19.useState)(docContent);
+  const dirtyRef = (0, import_react19.useRef)(false);
+  const saveTimerRef = (0, import_react19.useRef)(void 0);
+  const scrollRef = (0, import_react19.useRef)(null);
+  const [docMenuOpen, setDocMenuOpen] = (0, import_react19.useState)(false);
+  const [modeMenuOpen, setModeMenuOpen] = (0, import_react19.useState)(false);
+  const [exportMenuOpen, setExportMenuOpen] = (0, import_react19.useState)(false);
+  const [showResolved, setShowResolved] = (0, import_react19.useState)(false);
+  const [showDecidedSuggestions, setShowDecidedSuggestions] = (0, import_react19.useState)(false);
+  const [showOutline, setShowOutline] = (0, import_react19.useState)(false);
+  const [activeOutlineBlock, setActiveOutlineBlock] = (0, import_react19.useState)();
+  const [expandedHistoryRev, setExpandedHistoryRev] = (0, import_react19.useState)();
+  const [renamingTabId, setRenamingTabId] = (0, import_react19.useState)(null);
+  const [renamingTabTitle, setRenamingTabTitle] = (0, import_react19.useState)("");
+  const [addingTab, setAddingTab] = (0, import_react19.useState)(false);
+  const [newTabTitle, setNewTabTitle] = (0, import_react19.useState)("");
+  const [newTabKind, setNewTabKind] = (0, import_react19.useState)("doc");
+  const [selectionBar, setSelectionBar] = (0, import_react19.useState)(null);
+  const [composer, setComposer] = (0, import_react19.useState)(null);
+  const [workspaceModal, setWorkspaceModal] = (0, import_react19.useState)(null);
+  const [workspacePathInput, setWorkspacePathInput] = (0, import_react19.useState)("");
+  const [imageModal, setImageModal] = (0, import_react19.useState)(false);
+  const [imageUrl, setImageUrl] = (0, import_react19.useState)("");
+  const [imageAlt, setImageAlt] = (0, import_react19.useState)("");
+  const [imageError, setImageError] = (0, import_react19.useState)("");
+  (0, import_react19.useEffect)(() => {
     dirtyRef.current = false;
     setLocalTitle(doc?.title ?? "");
     setLocalContent(docContent);
+    setSelectionBar(null);
   }, [doc?.id, doc?.revision, activeTab?.id]);
-  (0, import_react17.useEffect)(() => () => {
+  (0, import_react19.useEffect)(() => () => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
   }, []);
+  (0, import_react19.useEffect)(() => {
+    if (!snap.notice || snap.error) return;
+    const timer = setTimeout(() => {
+      store.clearNotice();
+    }, 3500);
+    timer.unref?.();
+    return () => clearTimeout(timer);
+  }, [snap.notice, snap.error, store]);
   const scheduleSave = (nextTitle, nextContent) => {
     dirtyRef.current = true;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -21929,8 +23894,23 @@ function DocPane({ store, Menu: Menu2, style, sendToSession }) {
     setLocalTitle(value);
     scheduleSave(value, localContent);
   };
-  const handleContentChange = (value) => {
+  const handleContentChange = (value, options) => {
     setLocalContent(value);
+    if (options?.rowRemap?.length) {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = void 0;
+      }
+      dirtyRef.current = false;
+      void store.saveDoc({
+        title: localTitle.trim() || "\u672A\u547D\u540D\u6587\u6863",
+        content: value,
+        ...activeTab ? { tabId: activeTab.id } : {},
+        rowRemap: options.rowRemap,
+        ...options.summary ? { summary: options.summary } : {}
+      });
+      return;
+    }
     scheduleSave(localTitle, value);
   };
   const insertSnippet = (snippet) => {
@@ -21940,38 +23920,43 @@ function DocPane({ store, Menu: Menu2, style, sendToSession }) {
 ${snippet}` : snippet;
     handleContentChange(next);
   };
-  const tabComments = (0, import_react17.useMemo)(
-    () => (doc?.comments ?? []).filter((c) => !activeTab || !c.tabId || c.tabId === activeTab.id),
-    [doc?.comments, activeTab]
+  const primaryTabId = doc?.tabs?.[0]?.id;
+  const tabComments = (0, import_react19.useMemo)(
+    () => (doc?.comments ?? []).filter((c) => !activeTab || (c.tabId ?? primaryTabId) === activeTab.id),
+    [doc?.comments, activeTab, primaryTabId]
   );
-  const openComments = (0, import_react17.useMemo)(() => tabComments.filter((c) => c.status === "open"), [tabComments]);
-  const visibleComments = (0, import_react17.useMemo)(
+  const openComments = (0, import_react19.useMemo)(() => tabComments.filter((c) => c.status === "open"), [tabComments]);
+  const visibleComments = (0, import_react19.useMemo)(
     () => showResolved ? tabComments : openComments,
     [tabComments, openComments, showResolved]
   );
-  const tabSuggestions = (0, import_react17.useMemo)(
-    () => (doc?.suggestions ?? []).filter((s) => !activeTab || !s.tabId || s.tabId === activeTab.id),
-    [doc?.suggestions, activeTab]
+  const tabSuggestions = (0, import_react19.useMemo)(
+    () => (doc?.suggestions ?? []).filter((s) => !activeTab || (s.tabId ?? primaryTabId) === activeTab.id),
+    [doc?.suggestions, activeTab, primaryTabId]
   );
-  const pendingSuggestions = (0, import_react17.useMemo)(
+  const pendingSuggestions = (0, import_react19.useMemo)(
     () => tabSuggestions.filter((s) => s.status === "pending"),
     [tabSuggestions]
   );
-  const visibleSuggestions = (0, import_react17.useMemo)(
+  const visibleSuggestions = (0, import_react19.useMemo)(
     () => showDecidedSuggestions ? tabSuggestions : pendingSuggestions,
     [tabSuggestions, pendingSuggestions, showDecidedSuggestions]
   );
-  const historyList = (0, import_react17.useMemo)(
+  const historyList = (0, import_react19.useMemo)(
     () => [...doc?.history ?? []].sort((a, b) => b.revision - a.revision),
     [doc?.history]
   );
-  const outline = (0, import_react17.useMemo)(() => extractDocOutline(localContent), [localContent]);
+  const outline = (0, import_react19.useMemo)(() => extractDocOutline(localContent), [localContent]);
   const jumpToBlock = (blockIndex) => {
     setActiveOutlineBlock(blockIndex);
     const target2 = scrollRef.current?.querySelector(`[data-doc-block-index="${blockIndex}"]`);
     target2?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   };
   const handleMouseUpInDoc = () => {
+    if (activeKind !== "doc") {
+      setSelectionBar(null);
+      return;
+    }
     const sel = window.getSelection?.();
     const container = scrollRef.current;
     if (!sel || !container || sel.isCollapsed) {
@@ -22011,6 +23996,7 @@ ${snippet}` : snippet;
       const quote2 = composer.quote || doc.title;
       const created = await store.addComment({
         quote: quote2,
+        ...composer.anchor ? { anchor: composer.anchor } : {},
         body: text2,
         sendToAi: composer.sendToAi
       });
@@ -22021,6 +24007,9 @@ ${snippet}` : snippet;
           buildAiFeedbackPrompt({
             docId: doc.id,
             title: doc.title,
+            kind: activeKind,
+            tabId: activeTab?.id,
+            anchorRef: composer.anchor?.ref,
             commentId: created.comment.id,
             quote: quote2,
             userMessage: text2
@@ -22029,10 +24018,13 @@ ${snippet}` : snippet;
       }
       return;
     }
-    const suggestHint = snap.mode === "suggest" ? "\n\uFF08\u5F53\u524D\u5904\u4E8E\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF0C\u8BF7\u4F7F\u7528 doc_suggest \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\u4F9B\u6211\u9010\u6761\u63A5\u53D7\u6216\u62D2\u7EDD\u3002\uFF09" : "";
+    const suggestHint = activeKind === "doc" && snap.mode === "suggest" ? "\n\uFF08\u5F53\u524D\u5904\u4E8E\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF0C\u8BF7\u4F7F\u7528 doc_suggest \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\u4F9B\u6211\u9010\u6761\u63A5\u53D7\u6216\u62D2\u7EDD\u3002\uFF09" : "";
     const prompt = buildAiFeedbackPrompt({
       docId: doc.id,
       title: doc.title,
+      kind: activeKind,
+      tabId: activeTab?.id,
+      anchorRef: composer.anchor?.ref,
       quote: composer.quote || void 0,
       userMessage: `${text2}${suggestHint}`
     });
@@ -22048,6 +24040,9 @@ ${snippet}` : snippet;
         buildAiFeedbackPrompt({
           docId: doc.id,
           title: doc.title,
+          kind: activeKind,
+          tabId: activeTab?.id,
+          anchorRef: comment.anchor?.ref,
           commentId: comment.id,
           quote: comment.quote,
           userMessage: body2
@@ -22056,9 +24051,12 @@ ${snippet}` : snippet;
     }
   };
   const openWorkspaceDialog = async (kind) => {
+    dismissAllDocTooltips();
     setWorkspaceModal(kind);
     if (kind === "save") {
-      setWorkspacePathInput(doc?.sourcePath ?? sanitizeFileName(localTitle || "document", ".md"));
+      const defaultExt = activeKind === "sheet" ? ".csv" : ".md";
+      const fallback = sanitizeFileName(localTitle || (activeKind === "sheet" ? "sheet" : "document"), defaultExt);
+      setWorkspacePathInput(doc?.sourcePath && doc.sourcePath.endsWith(defaultExt) ? doc.sourcePath : fallback);
     } else {
       setWorkspacePathInput("");
     }
@@ -22107,24 +24105,50 @@ ${snippet}` : snippet;
     setImageError("");
   };
   const docMenuItems = [
-    ...snap.docs.map((item) => ({
-      id: `doc:${item.id}`,
-      label: item.openComments > 0 ? `${item.title} (${item.openComments})` : item.title,
-      icon: item.id === snap.activeDocId ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", {})
-    })),
-    { id: "action:new", label: "+ \u65B0\u5EFA\u534F\u4F5C\u6587\u6863" },
-    ...doc ? [{ id: "action:add-tab", label: "+ \u6DFB\u52A0\u6587\u6863\u9875\u7B7E" }] : [],
-    { id: "action:import", label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md" },
+    ...snap.docs.map((item) => {
+      const prefix = item.kind === "sheet" ? "\u229E " : "";
+      return {
+        id: `doc:${item.id}`,
+        label: item.openComments > 0 ? `${prefix}${item.title} (${item.openComments})` : `${prefix}${item.title}`,
+        icon: item.id === snap.activeDocId ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", {})
+      };
+    }),
+    { id: "action:new-doc", label: "+ \u65B0\u5EFA\u534F\u4F5C\u6587\u6863" },
+    { id: "action:new-sheet", label: "+ \u65B0\u5EFA\u534F\u4F5C\u8868\u683C" },
+    ...doc ? [
+      { id: "action:add-doc-tab", label: "+ \u6DFB\u52A0\u6587\u6863\u9875\u7B7E" },
+      { id: "action:add-sheet-tab", label: "+ \u6DFB\u52A0\u8868\u683C\u9875\u7B7E" }
+    ] : [],
+    { id: "action:import", label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv)" },
     ...doc ? [{ id: "action:delete", label: "\u5220\u9664\u5F53\u524D\u6587\u6863" }] : []
   ];
-  const exportItems = [
+  const activeModeLabels = activeKind === "sheet" ? { rich: "\u8868\u683C\u7F16\u8F91", review: "\u9605\u8BFB\u6279\u6CE8", source: "JSON \u6E90\u7801" } : modeLabels;
+  const exportItems = activeKind === "sheet" ? [
+    { id: "copy-csv", label: "\u590D\u5236 CSV" },
+    { id: "copy-sheet-md", label: "\u590D\u5236 Markdown \u8868\u683C" },
+    { id: "download-csv", label: "\u4E0B\u8F7D .csv \u6587\u4EF6" },
+    { id: "download-sheet-md", label: "\u4E0B\u8F7D .md \u8868\u683C" },
+    { id: "save-workspace", label: "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A\u6587\u4EF6\u2026" }
+  ] : [
     { id: "copy-md", label: "\u590D\u5236 Markdown" },
     { id: "download-md", label: "\u4E0B\u8F7D .md \u6587\u4EF6" },
     { id: "download-html", label: "\u5BFC\u51FA HTML\uFF08\u53EF\u6253\u5370 PDF\uFF09" },
     { id: "save-workspace", label: "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A\u6587\u4EF6\u2026" }
   ];
+  const confirmAddTab = () => {
+    const name = newTabTitle.trim();
+    setAddingTab(false);
+    if (!name) return;
+    if (newTabKind === "sheet") {
+      void store.addTab(name, "", "sheet");
+    } else {
+      void store.addTab(name, `## ${name}
+
+\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026`, "doc");
+    }
+  };
   const totalPendingBadge = openComments.length + pendingSuggestions.length;
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
     "aside",
     {
       className: "sessivra-doc-pane",
@@ -22133,49 +24157,61 @@ ${snippet}` : snippet;
       style,
       "aria-label": "Sessivra \u534F\u4F5C\u6587\u6863",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("style", { children: docPaneStyles }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("header", { className: "sessivra-doc-topbar", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-topbar-left", children: [
-            doc && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("style", { children: docPaneStyles }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("header", { className: "sessivra-doc-topbar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-topbar-left", children: [
+            doc && activeKind === "doc" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: showOutline ? "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2" : "\u5C55\u5F00\u76EE\u5F55\u5927\u7EB2", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: "sessivra-doc-outline-toggle",
                 type: "button",
                 className: "sessivra-doc-icon-btn",
                 "data-sessivra-outline-toggle": "true",
-                title: showOutline ? "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2" : "\u5C55\u5F00\u76EE\u5F55\u5927\u7EB2",
+                "data-active": showOutline,
                 "aria-label": showOutline ? "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2" : "\u5C55\u5F00\u76EE\u5F55\u5927\u7EB2",
-                "aria-pressed": showOutline,
                 onClick: () => setShowOutline((prev) => !prev),
-                children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { "aria-hidden": "true", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: "M2.5 4h11M2.5 8h8M2.5 12h9.5" }) })
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.outline, { size: 15 })
               }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               Menu2,
               {
                 open: docMenuOpen,
                 portal: true,
-                autoFocus: true,
+                autoFocus: canStealDomFocus(),
                 align: "start",
                 onClose: () => setDocMenuOpen(false),
-                anchor: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                anchor: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5207\u6362\u3001\u65B0\u5EFA\u6216\u5BFC\u5165\u534F\u4F5C\u6587\u6863", side: "bottom", disabled: docMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                   "button",
                   {
+                    id: "sessivra-doc-switcher",
                     type: "button",
                     className: "sessivra-doc-switcher",
                     "aria-label": "\u5207\u6362\u534F\u4F5C\u6587\u6863",
-                    onClick: () => setDocMenuOpen(!docMenuOpen),
+                    onClick: () => {
+                      dismissAllDocTooltips();
+                      setDocMenuOpen(!docMenuOpen);
+                    },
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-switcher-title", children: doc?.title ?? "\u534F\u4F5C\u6587\u6863" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { "aria-hidden": "true", children: "\u25BE" })
+                      doc ? activeKind === "sheet" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.sheet, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.doc, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.doc, { size: 14 }),
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-switcher-title", children: doc ? doc.title : "\u534F\u4F5C\u6587\u6863" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.chevronDown, { size: 11 })
                     ]
                   }
-                ),
+                ) }),
                 items: docMenuItems,
                 onSelect: (selected) => {
                   setDocMenuOpen(false);
-                  if (selected === "action:new") {
-                    void store.createDoc("\u672A\u547D\u540D\u65B9\u6848\u6587\u6863", "## \u80CC\u666F\u4E0E\u76EE\u6807\n\n\u5728\u8FD9\u91CC\u64B0\u5199\u65B9\u6848\u8981\u70B9\u2026");
-                  } else if (selected === "action:add-tab") {
+                  if (selected === "action:new-doc") {
+                    void store.createDoc("\u672A\u547D\u540D\u65B9\u6848\u6587\u6863", "## \u80CC\u666F\u4E0E\u76EE\u6807\n\n\u5728\u8FD9\u91CC\u64B0\u5199\u65B9\u6848\u8981\u70B9\u2026", "doc");
+                  } else if (selected === "action:new-sheet") {
+                    void store.createDoc("\u672A\u547D\u540D\u534F\u4F5C\u8868\u683C", "", "sheet");
+                  } else if (selected === "action:add-doc-tab") {
+                    setNewTabKind("doc");
+                    setAddingTab(true);
+                    setNewTabTitle("");
+                  } else if (selected === "action:add-sheet-tab") {
+                    setNewTabKind("sheet");
                     setAddingTab(true);
                     setNewTabTitle("");
                   } else if (selected === "action:import") {
@@ -22189,34 +24225,46 @@ ${snippet}` : snippet;
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-topbar-right", children: [
-            doc && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-topbar-right", children: [
+            doc && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 Menu2,
                 {
                   open: modeMenuOpen,
                   portal: true,
-                  autoFocus: true,
+                  autoFocus: canStealDomFocus(),
                   align: "end",
                   onClose: () => setModeMenuOpen(false),
-                  anchor: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                    "button",
+                  anchor: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    DocTooltip,
                     {
-                      type: "button",
-                      className: "sessivra-doc-btn",
-                      "data-active": snap.mode === "suggest",
-                      "aria-label": "\u5207\u6362\u7F16\u8F91\u6A21\u5F0F",
-                      onClick: () => setModeMenuOpen(!modeMenuOpen),
-                      children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: modeLabels[snap.mode] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { "aria-hidden": "true", children: "\u25BE" })
-                      ]
+                      label: `\u5207\u6362\u7F16\u8F91\u6A21\u5F0F\uFF08\u5F53\u524D\uFF1A${activeModeLabels[snap.mode] ?? (activeKind === "sheet" ? "\u8868\u683C\u7F16\u8F91" : modeLabels[snap.mode])}\uFF09`,
+                      side: "bottom",
+                      disabled: modeMenuOpen,
+                      children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                        "button",
+                        {
+                          id: "sessivra-doc-mode-btn",
+                          type: "button",
+                          className: "sessivra-doc-icon-pill",
+                          "data-active": activeKind === "doc" && snap.mode === "suggest",
+                          "aria-label": "\u5207\u6362\u7F16\u8F91\u6A21\u5F0F",
+                          onClick: () => {
+                            dismissAllDocTooltips();
+                            setModeMenuOpen(!modeMenuOpen);
+                          },
+                          children: [
+                            snap.mode === "suggest" && activeKind === "doc" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.modeSuggest, { size: 14 }) : snap.mode === "review" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.modeReview, { size: 14 }) : snap.mode === "source" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.modeSource, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.modeRich, { size: 14 }),
+                            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.chevronDown, { size: 11 })
+                          ]
+                        }
+                      )
                     }
                   ),
-                  items: Object.keys(modeLabels).map((m) => ({
+                  items: Object.keys(activeModeLabels).map((m) => ({
                     id: m,
-                    label: modeLabels[m],
-                    icon: m === snap.mode ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u2713" }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", {})
+                    label: activeModeLabels[m],
+                    icon: m === snap.mode ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.check, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", {})
                   })),
                   onSelect: (id3) => {
                     setModeMenuOpen(false);
@@ -22224,27 +24272,57 @@ ${snippet}` : snippet;
                   }
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 Menu2,
                 {
                   open: exportMenuOpen,
                   portal: true,
-                  autoFocus: true,
+                  autoFocus: canStealDomFocus(),
                   align: "end",
                   onClose: () => setExportMenuOpen(false),
-                  anchor: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  anchor: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5BFC\u51FA\u6216\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A", side: "bottom", disabled: exportMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                     "button",
                     {
+                      id: "sessivra-doc-export-btn",
                       type: "button",
-                      className: "sessivra-doc-btn",
+                      className: "sessivra-doc-icon-pill",
                       "aria-label": "\u5BFC\u51FA\u6216\u4FDD\u5B58\u6587\u6863",
-                      onClick: () => setExportMenuOpen(!exportMenuOpen),
-                      children: "\u5BFC\u51FA \u25BE"
+                      onClick: () => {
+                        dismissAllDocTooltips();
+                        setExportMenuOpen(!exportMenuOpen);
+                      },
+                      children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.exportFile, { size: 14 }),
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.chevronDown, { size: 11 })
+                      ]
                     }
-                  ),
+                  ) }),
                   items: exportItems,
                   onSelect: (id3) => {
                     setExportMenuOpen(false);
+                    if (activeKind === "sheet") {
+                      const sheet = parseSheetContent(localContent);
+                      const evaluated = evaluateSheet(sheet);
+                      if (id3 === "copy-csv") {
+                        void navigator.clipboard?.writeText(sheetToCsv(sheet, evaluated));
+                      } else if (id3 === "copy-sheet-md") {
+                        void navigator.clipboard?.writeText(sheetToMarkdownTable(sheet, evaluated));
+                      } else if (id3 === "download-csv") {
+                        downloadTextFile(sanitizeFileName(localTitle, ".csv"), sheetToCsv(sheet, evaluated), "text/csv;charset=utf-8");
+                      } else if (id3 === "download-sheet-md") {
+                        downloadTextFile(
+                          sanitizeFileName(localTitle, ".md"),
+                          `# ${localTitle}
+
+${sheetToMarkdownTable(sheet, evaluated)}
+`,
+                          "text/markdown;charset=utf-8"
+                        );
+                      } else if (id3 === "save-workspace") {
+                        void openWorkspaceDialog("save");
+                      }
+                      return;
+                    }
                     if (id3 === "copy-md") {
                       void navigator.clipboard?.writeText(localContent);
                     } else if (id3 === "download-md") {
@@ -22261,11 +24339,12 @@ ${snippet}` : snippet;
                   }
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u67E5\u770B\u7248\u672C\u5386\u53F2", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-doc-history-btn",
                   type: "button",
-                  className: "sessivra-doc-btn",
+                  className: "sessivra-doc-icon-btn",
                   "data-active": snap.showComments && snap.rightPanel === "history",
                   "aria-label": "\u67E5\u770B\u7248\u672C\u5386\u53F2",
                   onClick: () => {
@@ -22275,14 +24354,15 @@ ${snippet}` : snippet;
                       store.setRightPanel("history");
                     }
                   },
-                  children: "\u5386\u53F2"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.history, { size: 15 })
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u6279\u6CE8\u4E0E\u4FEE\u8BA2\u5BA1\u9605\u680F", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                 "button",
                 {
+                  id: "sessivra-doc-review-btn",
                   type: "button",
-                  className: "sessivra-doc-btn",
+                  className: "sessivra-doc-icon-pill",
                   "data-active": snap.showComments && snap.rightPanel !== "history",
                   "aria-label": "\u5207\u6362\u6279\u6CE8\u4E0E\u4FEE\u8BA2\u680F",
                   onClick: () => {
@@ -22293,46 +24373,47 @@ ${snippet}` : snippet;
                     }
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u5BA1\u9605" }),
-                    totalPendingBadge > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-badge", children: totalPendingBadge })
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.review, { size: 14 }),
+                    totalPendingBadge > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-badge", children: totalPendingBadge })
                   ]
                 }
-              )
+              ) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: snap.fullscreen ? "\u8FD8\u539F\u5206\u5C4F" : "\u5168\u5C4F\u5C55\u5F00", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: "sessivra-doc-fullscreen-btn",
                 type: "button",
                 className: "sessivra-doc-icon-btn",
-                title: snap.fullscreen ? "\u8FD8\u539F\u5206\u5C4F" : "\u5168\u5C4F\u5C55\u5F00",
                 "aria-label": snap.fullscreen ? "\u8FD8\u539F\u5206\u5C4F" : "\u5168\u5C4F\u5C55\u5F00",
                 onClick: () => store.setFullscreen(!snap.fullscreen),
-                children: snap.fullscreen ? "\u2921" : "\u2922"
+                children: snap.fullscreen ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.compress, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.expand, { size: 15 })
               }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5173\u95ED\u6587\u6863\u9762\u677F", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: "sessivra-doc-close-btn",
                 type: "button",
                 className: "sessivra-doc-icon-btn",
-                title: "\u5173\u95ED\u6587\u6863\u9762\u677F",
                 "aria-label": "\u5173\u95ED\u6587\u6863\u9762\u677F",
                 onClick: () => store.setOpen(false),
-                children: "\xD7"
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 15 })
               }
-            )
+            ) })
           ] })
         ] }),
-        doc && (doc.tabs && doc.tabs.length > 0 || addingTab) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-tabs", "data-sessivra-doc-tabs": "true", role: "tablist", "aria-label": "\u6587\u6863\u9875\u7B7E", children: [
+        doc && (doc.tabs && doc.tabs.length > 0 || addingTab) && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-tabs", "data-sessivra-doc-tabs": "true", role: "tablist", "aria-label": "\u6587\u6863\u9875\u7B7E", children: [
           (doc.tabs ?? []).map((tab) => {
             const isActive = activeTab?.id === tab.id;
+            const tabKind = tab.kind ?? doc.kind ?? "doc";
             if (renamingTabId === tab.id) {
-              return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "input",
                 {
                   className: "sessivra-doc-edit-input",
                   style: { width: 120, height: 24, padding: "2px 6px", fontSize: 12 },
-                  autoFocus: true,
+                  autoFocus: canStealDomFocus(),
                   value: renamingTabTitle,
                   onChange: (e) => setRenamingTabTitle(e.target.value),
                   onBlur: () => {
@@ -22353,7 +24434,7 @@ ${snippet}` : snippet;
                 tab.id
               );
             }
-            return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
               "div",
               {
                 role: "tab",
@@ -22368,10 +24449,27 @@ ${snippet}` : snippet;
                 },
                 title: "\u70B9\u51FB\u5207\u6362\uFF0C\u53CC\u51FB\u91CD\u547D\u540D",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: tab.title }),
-                  (doc.tabs?.length ?? 0) > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u53CC\u51FB\u91CD\u547D\u540D\u6216\u5207\u6362\u9875\u7B7E", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                     "button",
                     {
+                      id: `sessivra-tab-select-${tab.id}`,
+                      type: "button",
+                      className: "sessivra-doc-tab-trigger",
+                      "aria-label": `\u5207\u6362\u9875\u7B7E ${tab.title}`,
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        store.selectTab(tab.id);
+                      },
+                      children: [
+                        tabKind === "sheet" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.sheet, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.doc, { size: 13 }),
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: tab.title })
+                      ]
+                    }
+                  ) }),
+                  (doc.tabs?.length ?? 0) > 1 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: `\u5220\u9664\u9875\u7B7E ${tab.title}`, side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    "button",
+                    {
+                      id: `sessivra-tab-close-${tab.id}`,
                       type: "button",
                       className: "sessivra-doc-tab-close",
                       "aria-label": `\u5220\u9664\u9875\u7B7E ${tab.title}`,
@@ -22379,96 +24477,132 @@ ${snippet}` : snippet;
                         e.stopPropagation();
                         void store.removeTab(tab.id);
                       },
-                      children: "\xD7"
+                      children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 11 })
                     }
-                  )
+                  ) })
                 ]
               },
               tab.id
             );
           }),
-          addingTab ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-            "input",
-            {
-              className: "sessivra-doc-edit-input",
-              "aria-label": "\u65B0\u9875\u7B7E\u540D\u79F0",
-              placeholder: "\u8F93\u5165\u9875\u7B7E\u540D\u79F0\uFF0C\u56DE\u8F66\u786E\u8BA4",
-              style: { width: 150, height: 24, padding: "2px 6px", fontSize: 12 },
-              autoFocus: true,
-              value: newTabTitle,
-              onChange: (e) => setNewTabTitle(e.target.value),
-              onBlur: () => {
-                const name = newTabTitle.trim();
-                setAddingTab(false);
-                if (name) void store.addTab(name, `## ${name}
-
-\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026`);
-              },
-              onKeyDown: (e) => {
-                if (e.key === "Enter") {
-                  const name = newTabTitle.trim();
-                  setAddingTab(false);
-                  if (name) void store.addTab(name, `## ${name}
-
-\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026`);
-                } else if (e.key === "Escape") {
-                  setAddingTab(false);
+          addingTab ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 4 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+              "select",
+              {
+                id: "sessivra-new-tab-kind",
+                className: "sessivra-sheet-select",
+                "aria-label": "\u65B0\u9875\u7B7E\u7C7B\u578B",
+                style: { height: 24 },
+                value: newTabKind,
+                onChange: (e) => setNewTabKind(e.target.value),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("option", { value: "doc", children: "\u6587\u6863" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("option", { value: "sheet", children: "\u8868\u683C" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              "input",
+              {
+                id: "sessivra-new-tab-name",
+                className: "sessivra-doc-edit-input",
+                "aria-label": "\u65B0\u9875\u7B7E\u540D\u79F0",
+                placeholder: "\u9875\u7B7E\u540D\u79F0\uFF0C\u56DE\u8F66\u786E\u8BA4",
+                style: { width: 130, height: 24, padding: "2px 6px", fontSize: 12 },
+                autoFocus: canStealDomFocus(),
+                value: newTabTitle,
+                onChange: (e) => setNewTabTitle(e.target.value),
+                onKeyDown: (e) => {
+                  if (e.key === "Enter") {
+                    confirmAddTab();
+                  } else if (e.key === "Escape") {
+                    setAddingTab(false);
+                  }
                 }
               }
-            }
-          ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u786E\u8BA4\u6DFB\u52A0\u9875\u7B7E", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-new-tab-confirm", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u786E\u8BA4\u6DFB\u52A0\u9875\u7B7E", onClick: confirmAddTab, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.check, { size: 13 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u53D6\u6D88\u65B0\u589E\u9875\u7B7E", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-new-tab-cancel", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u53D6\u6D88\u65B0\u589E\u9875\u7B7E", onClick: () => setAddingTab(false), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 13 }) }) })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u6DFB\u52A0\u6587\u6863\u6216\u8868\u683C\u9875\u7B7E", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "button",
             {
+              id: "sessivra-doc-add-tab",
               type: "button",
-              className: "sessivra-doc-tab",
+              className: "sessivra-doc-icon-btn",
+              style: { width: 26, height: 24 },
               "aria-label": "\u65B0\u589E\u9875\u7B7E",
               onClick: () => {
+                setNewTabKind(activeKind === "sheet" ? "sheet" : "doc");
                 setAddingTab(true);
                 setNewTabTitle("");
               },
-              children: "+ \u9875\u7B7E"
+              children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.tabPlus, { size: 14 })
             }
-          )
+          ) })
         ] }),
-        (snap.error || snap.notice) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-banner", "data-tone": snap.error ? "error" : "info", role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: snap.error ?? snap.notice }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { style: { display: "inline-flex", gap: 6 }, children: [
-            snap.error && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => void store.refresh(snap.sessionId, { autoOpen: false }), children: "\u5237\u65B0\u6700\u65B0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u63D0\u793A", onClick: () => store.clearNotice(), children: "\xD7" })
+        (snap.error || snap.notice) && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-banner", "data-tone": snap.error ? "error" : "info", role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: snap.error ?? snap.notice }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { style: { display: "inline-flex", gap: 4 }, children: [
+            snap.error && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5237\u65B0\u6700\u65B0\u7248\u672C", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-doc-refresh-btn", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5237\u65B0\u6700\u65B0", onClick: () => void store.refresh(snap.sessionId, { autoOpen: false }), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.restore, { size: 13 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5173\u95ED\u63D0\u793A", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-doc-dismiss-banner", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u63D0\u793A", onClick: () => store.clearNotice(), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 13 }) }) })
           ] })
         ] }),
-        !doc ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-empty", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 15, fontWeight: 600, color: "var(--dsw-alias-label-primary,#1f2328)" }, children: "\u5F53\u524D\u4F1A\u8BDD\u8FD8\u6CA1\u6709\u534F\u4F5C\u6587\u6863" }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12.5, maxWidth: 280 }, children: "\u4F60\u53EF\u4EE5\u76F4\u63A5\u8BA9\u5DE6\u4FA7 AI \u5E2E\u4F60\u8D77\u8349\u65B9\u6848\u6587\u6863\uFF0C\u6216\u8005\u624B\u52A8\u65B0\u5EFA / \u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 Markdown \u6587\u4EF6\u3002" }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        !doc ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-empty", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 15, fontWeight: 600, color: "var(--dsw-alias-label-primary,#1f2328)" }, children: "\u5F53\u524D\u4F1A\u8BDD\u8FD8\u6CA1\u6709\u534F\u4F5C\u6587\u6863\u6216\u8868\u683C" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12.5, maxWidth: 300 }, children: "\u4F60\u53EF\u4EE5\u76F4\u63A5\u8BA9\u5DE6\u4FA7 AI \u5E2E\u4F60\u8D77\u8349\u65B9\u6848\u6587\u6863\u6216\u6D4B\u7B97\u8868\u683C\uFF0C\u6216\u8005\u624B\u52A8\u65B0\u5EFA / \u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md\u3001.csv \u6587\u4EF6\u3002" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u6587\u6863", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
+                id: "sessivra-empty-new-doc",
                 type: "button",
-                className: "sessivra-doc-btn",
-                onClick: () => void store.createDoc("\u672A\u547D\u540D\u65B9\u6848\u6587\u6863", "## \u65B9\u6848\u6982\u8FF0\n\n\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026"),
-                children: "+ \u65B0\u5EFA\u6587\u6863"
+                className: "sessivra-doc-empty-btn",
+                "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u6587\u6863",
+                onClick: () => void store.createDoc("\u672A\u547D\u540D\u65B9\u6848\u6587\u6863", "## \u65B9\u6848\u6982\u8FF0\n\n\u5728\u8FD9\u91CC\u64B0\u5199\u5185\u5BB9\u2026", "doc"),
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.doc, { size: 18 })
               }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => void openWorkspaceDialog("import"), children: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md" })
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u8868\u683C", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              "button",
+              {
+                id: "sessivra-empty-new-sheet",
+                type: "button",
+                className: "sessivra-doc-empty-btn",
+                "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u8868\u683C",
+                onClick: () => void store.createDoc("\u672A\u547D\u540D\u534F\u4F5C\u8868\u683C", "", "sheet"),
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.sheet, { size: 18 })
+              }
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv)", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              "button",
+              {
+                id: "sessivra-empty-import",
+                type: "button",
+                className: "sessivra-doc-empty-btn",
+                "aria-label": "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv)",
+                onClick: () => void openWorkspaceDialog("import"),
+                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.importFolder, { size: 18 })
+              }
+            ) })
           ] })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-body", children: [
-          showOutline && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("nav", { className: "sessivra-doc-outline", "data-sessivra-doc-outline": "true", "aria-label": "\u6587\u6863\u76EE\u5F55\u5927\u7EB2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-outline-head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u76EE\u5F55\u5927\u7EB2" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-body", children: [
+          showOutline && activeKind === "doc" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("nav", { className: "sessivra-doc-outline", "data-sessivra-doc-outline": "true", "aria-label": "\u6587\u6863\u76EE\u5F55\u5927\u7EB2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-outline-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u76EE\u5F55\u5927\u7EB2" }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-outline-close",
                   type: "button",
                   className: "sessivra-doc-icon-btn",
                   style: { width: 22, height: 22 },
                   "aria-label": "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2",
                   onClick: () => setShowOutline(false),
-                  children: "\xD7"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 13 })
                 }
-              )
+              ) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-outline-list", children: outline.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "8px 6px" }, children: "\u6682\u65E0\u6807\u9898\u3002\u6DFB\u52A0 `#` \u6216 `##` \u6807\u9898\u540E\u5C06\u81EA\u52A8\u751F\u6210\u76EE\u5F55\u3002" }) : outline.map((item) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-outline-list", children: outline.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "8px 6px" }, children: "\u6682\u65E0\u6807\u9898\u3002\u6DFB\u52A0 `#` \u6216 `##` \u6807\u9898\u540E\u5C06\u81EA\u52A8\u751F\u6210\u76EE\u5F55\u3002" }) : outline.map((item) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
                 type: "button",
@@ -22482,11 +24616,12 @@ ${snippet}` : snippet;
               item.blockIndex
             )) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { ref: scrollRef, className: "sessivra-doc-scroll", onMouseUp: handleMouseUpInDoc, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-page", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { ref: scrollRef, className: "sessivra-doc-scroll", onMouseUp: handleMouseUpInDoc, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-page", style: activeKind === "sheet" ? { maxWidth: 1080 } : void 0, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "input",
                 {
+                  id: "sessivra-doc-title-input",
                   className: "sessivra-doc-title-input",
                   "aria-label": "\u6587\u6863\u6807\u9898",
                   value: localTitle,
@@ -22494,36 +24629,88 @@ ${snippet}` : snippet;
                   readOnly: snap.mode === "review"
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-meta", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-meta", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                   "\u7248\u672C v",
                   doc.revision
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                   "\u6700\u8FD1\u7F16\u8F91\uFF1A",
                   doc.lastEditedBy === "assistant" ? "AI \u52A9\u624B" : "\u6211"
                 ] }),
-                snap.mode === "suggest" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { color: "#15803d", fontWeight: 600 }, children: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" }),
-                doc.sourcePath && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                activeKind === "doc" && snap.mode === "suggest" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { style: { color: "#15803d", fontWeight: 600 }, children: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" }),
+                doc.sourcePath && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                   "\u5DE5\u4F5C\u533A\uFF1A",
                   doc.sourcePath
                 ] }),
-                snap.saving && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u4FDD\u5B58\u4E2D\u2026" }),
-                !(doc.tabs && doc.tabs.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                snap.saving && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u4FDD\u5B58\u4E2D\u2026" }),
+                !(doc.tabs && doc.tabs.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u6DFB\u52A0\u6587\u6863\u6216\u8868\u683C\u9875\u7B7E", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                   "button",
                   {
+                    id: "sessivra-meta-add-tab",
                     type: "button",
                     className: "sessivra-doc-block-btn",
-                    style: { width: "auto", padding: "0 6px", fontSize: 11 },
+                    "aria-label": "\u6DFB\u52A0\u9875\u7B7E",
                     onClick: () => {
+                      setNewTabKind(activeKind === "sheet" ? "sheet" : "doc");
                       setAddingTab(true);
                       setNewTabTitle("");
                     },
-                    children: "+ \u6DFB\u52A0\u9875\u7B7E"
+                    children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.tabPlus, { size: 13 })
                   }
-                )
+                ) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              activeKind === "sheet" ? snap.mode === "source" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                "textarea",
+                {
+                  className: "sessivra-doc-source-area",
+                  "aria-label": "\u8868\u683C JSON \u6E90\u7801\u7F16\u8F91\u5668",
+                  value: localContent,
+                  onChange: (e) => handleContentChange(e.target.value),
+                  spellCheck: false
+                }
+              ) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                DocSheetEditor,
+                {
+                  content: localContent,
+                  readOnly: snap.mode === "review",
+                  comments: tabComments,
+                  onSelectComment: (id3) => store.selectComment(id3),
+                  onChangeContent: handleContentChange,
+                  onRequestComment: (anchorRef, quote2) => {
+                    setComposer({
+                      kind: "comment",
+                      quote: quote2,
+                      anchor: anchorFromRef(anchorRef),
+                      text: "",
+                      sendToAi: true
+                    });
+                  },
+                  onRequestAskAi: (anchorRef, quote2, instruction) => {
+                    if (instruction) {
+                      void dispatchFeedback(
+                        buildAiFeedbackPrompt({
+                          docId: doc.id,
+                          title: doc.title,
+                          kind: "sheet",
+                          tabId: activeTab?.id,
+                          anchorRef,
+                          quote: quote2,
+                          userMessage: instruction
+                        })
+                      );
+                    } else {
+                      setComposer({
+                        kind: "ask",
+                        quote: quote2,
+                        anchor: anchorFromRef(anchorRef),
+                        text: "",
+                        sendToAi: true
+                      });
+                    }
+                  }
+                }
+              ) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 RichDocEditor,
                 {
                   content: localContent,
@@ -22545,6 +24732,8 @@ ${snippet}` : snippet;
                       buildAiFeedbackPrompt({
                         docId: doc.id,
                         title: doc.title,
+                        kind: "doc",
+                        tabId: activeTab?.id,
                         quote: blockText,
                         userMessage: finalInstruction
                       })
@@ -22556,55 +24745,60 @@ ${snippet}` : snippet;
                 }
               )
             ] }),
-            selectionBar && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+            selectionBar && activeKind === "doc" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
               "div",
               {
                 className: "sessivra-doc-selection-bar",
                 style: { top: selectionBar.top, left: selectionBar.left },
                 onMouseDown: (e) => e.preventDefault(),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u9488\u5BF9\u9009\u4E2D\u5185\u5BB9\u6DFB\u52A0\u6279\u6CE8", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                     "button",
                     {
+                      id: "sessivra-sel-comment",
                       type: "button",
                       className: "sessivra-doc-tool-btn",
+                      "aria-label": "\u6279\u6CE8\u9009\u4E2D\u5185\u5BB9",
                       onClick: () => {
                         setComposer({ kind: "comment", quote: selectionBar.quote, text: "", sendToAi: true });
                         setSelectionBar(null);
                       },
-                      children: "\u{1F4AC} \u6279\u6CE8"
+                      children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.comment, { size: 14 })
                     }
-                  ),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  ) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u9488\u5BF9\u9009\u4E2D\u5185\u5BB9\u95EE AI", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                     "button",
                     {
+                      id: "sessivra-sel-ask-ai",
                       type: "button",
                       className: "sessivra-doc-tool-btn",
+                      "aria-label": "\u9488\u5BF9\u9009\u4E2D\u5185\u5BB9\u95EE AI",
                       onClick: () => {
                         setComposer({ kind: "ask", quote: selectionBar.quote, text: "", sendToAi: true });
                         setSelectionBar(null);
                       },
-                      children: "\u2728 \u95EE AI"
+                      children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.magicPen, { size: 14 })
                     }
-                  )
+                  ) })
                 ]
               }
             ),
-            composer && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-composer-pop", "data-sessivra-doc-composer": composer.kind, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { style: { fontSize: 12.5 }, children: composer.kind === "comment" ? "\u6DFB\u52A0\u884C\u5185\u6279\u6CE8" : "\u9488\u5BF9\u9009\u4E2D\u5185\u5BB9\u95EE AI" }),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u53D6\u6D88", onClick: () => setComposer(null), children: "\xD7" })
+            composer && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-composer-pop", "data-sessivra-doc-composer": composer.kind, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { style: { fontSize: 12.5 }, children: composer.kind === "comment" ? composer.anchor?.ref ? `\u6DFB\u52A0\u6279\u6CE8 (${composer.anchor.ref})` : "\u6DFB\u52A0\u884C\u5185\u6279\u6CE8" : composer.anchor?.ref ? `\u9488\u5BF9 ${composer.anchor.ref} \u95EE AI` : "\u9488\u5BF9\u9009\u4E2D\u5185\u5BB9\u95EE AI" }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5173\u95ED\u6279\u6CE8\u8F93\u5165\u6846", side: "left", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-composer-close", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u53D6\u6D88", onClick: () => setComposer(null), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 14 }) }) })
               ] }),
-              composer.quote && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-card-quote", children: [
+              composer.quote && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-card-quote", children: [
                 "\u201C",
                 composer.quote,
                 "\u201D"
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "textarea",
                 {
+                  id: "sessivra-composer-input",
                   className: "sessivra-doc-edit-input",
-                  autoFocus: true,
+                  autoFocus: canStealDomFocus(),
                   rows: 3,
                   placeholder: composer.kind === "comment" ? "\u5199\u4E0B\u6279\u6CE8\u6216\u5E0C\u671B AI \u4FEE\u6539\u7684\u5185\u5BB9\u2026" : "\u544A\u8BC9 AI \u4F60\u60F3\u600E\u4E48\u4FEE\u6539\u6216\u8FFD\u95EE\u4EC0\u4E48\u2026",
                   value: composer.text,
@@ -22619,158 +24813,173 @@ ${snippet}` : snippet;
                   }
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-reply-foot", style: { marginTop: 8 }, children: [
-                composer.kind === "comment" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-reply-foot", style: { marginTop: 8 }, children: [
+                composer.kind === "comment" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                     "input",
                     {
+                      id: "sessivra-composer-send-ai",
                       type: "checkbox",
                       checked: composer.sendToAi,
                       onChange: (e) => setComposer({ ...composer, sendToAi: e.target.checked })
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u53D1\u9001\u7ED9 AI" })
-                ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: "\u5C06\u76F4\u63A5\u53D1\u9001\u5230\u5F53\u524D\u5DE6\u4FA7\u4F1A\u8BDD" }),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                  "button",
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u53D1\u9001\u7ED9 AI" })
+                ] }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: "\u5C06\u76F4\u63A5\u53D1\u9001\u5230\u5F53\u524D\u5DE6\u4FA7\u4F1A\u8BDD" }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  DocTooltip,
                   {
-                    type: "button",
-                    className: "sessivra-doc-btn",
-                    disabled: !composer.text.trim(),
-                    onClick: () => void submitComposer(),
-                    children: composer.kind === "comment" ? composer.sendToAi ? "\u6279\u6CE8\u5E76\u53D1\u9001 \u2191" : "\u4EC5\u4FDD\u5B58\u6279\u6CE8" : "\u53D1\u9001\u7ED9 AI \u2191"
+                    label: composer.kind === "comment" ? composer.sendToAi ? "\u4FDD\u5B58\u6279\u6CE8\u5E76\u53D1\u9001\u7ED9 AI" : "\u4EC5\u4FDD\u5B58\u6279\u6CE8" : "\u53D1\u9001\u7ED9 AI",
+                    side: "top",
+                    children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                      "button",
+                      {
+                        id: "sessivra-composer-submit",
+                        type: "button",
+                        className: "sessivra-doc-icon-btn",
+                        "aria-label": composer.kind === "comment" ? composer.sendToAi ? "\u6279\u6CE8\u5E76\u53D1\u9001" : "\u4EC5\u4FDD\u5B58\u6279\u6CE8" : "\u53D1\u9001\u7ED9 AI",
+                        disabled: !composer.text.trim(),
+                        onClick: () => void submitComposer(),
+                        children: composer.kind === "comment" && !composer.sendToAi ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.check, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.sendUp, { size: 15 })
+                      }
+                    )
                   }
                 )
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-toolbar", role: "toolbar", "aria-label": "\u6587\u6863\u5FEB\u6377\u5DE5\u5177\u680F", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u4E8C\u7EA7\u6807\u9898", onClick: () => insertSnippet("## \u65B0\u7AE0\u8282\u6807\u9898"), children: [
-                "T",
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("sub", { children: "T" })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            activeKind === "doc" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-toolbar", role: "toolbar", "aria-label": "\u6587\u6863\u5FEB\u6377\u5DE5\u5177\u680F", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E8C\u7EA7\u6807\u9898", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-tool-heading", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u63D2\u5165\u4E8C\u7EA7\u6807\u9898", onClick: () => insertSnippet("## \u65B0\u7AE0\u8282\u6807\u9898"), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.heading, { size: 15 }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165\u8868\u683C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-tool-table",
                   type: "button",
                   className: "sessivra-doc-tool-btn",
-                  title: "\u63D2\u5165\u8868\u683C",
+                  "aria-label": "\u63D2\u5165\u8868\u683C",
                   onClick: () => insertSnippet("| \u9879\u76EE | \u8BF4\u660E | \u5907\u6CE8 |\n| --- | --- | --- |\n| \u793A\u4F8B | \u5185\u5BB9 | \u2014 |"),
-                  children: "\u8868\u683C"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.table, { size: 15 })
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u5217\u8868", onClick: () => insertSnippet("- \u8981\u70B9\u4E00\n- \u8981\u70B9\u4E8C"), children: "\u5217\u8868" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u5F85\u529E\u6E05\u5355", onClick: () => insertSnippet("- [ ] \u5F85\u529E\u4E8B\u9879\u4E00\n- [ ] \u5F85\u529E\u4E8B\u9879\u4E8C"), children: "\u5F85\u529E" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-tool-btn", title: "\u63D2\u5165\u4EE3\u7801\u5757", onClick: () => insertSnippet("```\n// \u4EE3\u7801\u5185\u5BB9\n```"), children: "\u4EE3\u7801" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165\u8981\u70B9\u5217\u8868", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-tool-list", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u63D2\u5165\u5217\u8868", onClick: () => insertSnippet("- \u8981\u70B9\u4E00\n- \u8981\u70B9\u4E8C"), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.bulletList, { size: 15 }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165\u5F85\u529E\u6E05\u5355", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-tool-todo", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u63D2\u5165\u5F85\u529E\u6E05\u5355", onClick: () => insertSnippet("- [ ] \u5F85\u529E\u4E8B\u9879\u4E00\n- [ ] \u5F85\u529E\u4E8B\u9879\u4E8C"), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.checkList, { size: 15 }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165\u4EE3\u7801\u5757", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-tool-code", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u63D2\u5165\u4EE3\u7801\u5757", onClick: () => insertSnippet("```\n// \u4EE3\u7801\u5185\u5BB9\n```"), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.codeBlock, { size: 15 }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165 Mermaid \u6D41\u7A0B\u56FE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-tool-mermaid",
                   type: "button",
                   className: "sessivra-doc-tool-btn",
-                  title: "\u63D2\u5165 Mermaid \u6D41\u7A0B\u56FE",
+                  "aria-label": "\u63D2\u5165 Mermaid \u6D41\u7A0B\u56FE",
                   onClick: () => insertSnippet("```mermaid\nflowchart LR\n  A[\u8F93\u5165\u5185\u5BB9] -->|\u8FC7\u6EE4| B[\u6574\u7406\u5F52\u6863]\n  B --> C[\u77E5\u8BC6\u5E93]\n```"),
-                  children: "\u6D41\u7A0B\u56FE"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.flowchart, { size: 15 })
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u63D2\u5165\u56FE\u7247", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-tool-image",
                   type: "button",
                   className: "sessivra-doc-tool-btn",
-                  title: "\u63D2\u5165\u56FE\u7247",
+                  "aria-label": "\u63D2\u5165\u56FE\u7247",
                   onClick: () => {
+                    dismissAllDocTooltips();
                     setImageError("");
                     setImageModal(true);
                   },
-                  children: "\u56FE\u7247"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.image, { size: 15 })
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-tool-sep", "aria-hidden": "true" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-tool-sep", "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u6DFB\u52A0\u6279\u6CE8", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-tool-comment",
                   type: "button",
                   className: "sessivra-doc-tool-btn",
-                  title: "\u6DFB\u52A0\u6279\u6CE8",
+                  "aria-label": "\u6DFB\u52A0\u6279\u6CE8",
                   onClick: () => {
+                    dismissAllDocTooltips();
                     const selected = window.getSelection?.()?.toString().trim() ?? "";
                     setComposer({ kind: "comment", quote: selected.slice(0, 600), text: "", sendToAi: true });
                   },
-                  children: "\u{1F4AC} \u6279\u6CE8"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.comment, { size: 15 })
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u9488\u5BF9\u6587\u6863\u5411 AI \u63D0\u95EE\u6216\u63D0\u51FA\u4FEE\u6539", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-tool-ask-ai",
                   type: "button",
                   className: "sessivra-doc-tool-btn",
-                  title: "\u9488\u5BF9\u6587\u6863\u5411 AI \u63D0\u95EE\u6216\u63D0\u51FA\u4FEE\u6539",
+                  "aria-label": "\u95EE AI",
                   onClick: () => {
+                    dismissAllDocTooltips();
                     const selected = window.getSelection?.()?.toString().trim() ?? "";
                     setComposer({ kind: "ask", quote: selected.slice(0, 600), text: "", sendToAi: true });
                   },
-                  children: "\u2728 \u95EE AI"
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.magicPen, { size: 15 })
                 }
-              )
+              ) })
             ] })
           ] }),
-          snap.showComments && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("section", { className: "sessivra-doc-comments", "aria-label": "\u6587\u6863\u5BA1\u9605\u4E0E\u5386\u53F2\u680F", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-inspector-tabs", role: "tablist", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+          snap.showComments && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "sessivra-doc-comments", "aria-label": "\u6587\u6863\u5BA1\u9605\u4E0E\u5386\u53F2\u680F", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-inspector-tabs", role: "tablist", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: `\u6279\u6CE8\u5217\u8868\uFF08${openComments.length} \u6761\u672A\u89E3\u51B3\uFF09`, side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                 "button",
                 {
+                  id: "sessivra-tab-comments",
                   type: "button",
-                  role: "tab",
-                  "aria-selected": snap.rightPanel === "comments",
+                  "aria-label": "\u6279\u6CE8\u680F",
                   className: "sessivra-doc-inspector-tab",
                   "data-active": snap.rightPanel === "comments",
                   onClick: () => store.setRightPanel("comments"),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u6279\u6CE8" }),
-                    openComments.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-badge", children: openComments.length })
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.comment, { size: 14 }),
+                    openComments.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-badge", children: openComments.length })
                   ]
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: `\u4FEE\u8BA2\u5EFA\u8BAE\uFF08${pendingSuggestions.length} \u6761\u5F85\u5BA1\uFF09`, side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                 "button",
                 {
+                  id: "sessivra-tab-suggestions",
                   type: "button",
-                  role: "tab",
-                  "aria-selected": snap.rightPanel === "suggestions",
+                  "aria-label": "\u4FEE\u8BA2\u680F",
                   className: "sessivra-doc-inspector-tab",
                   "data-active": snap.rightPanel === "suggestions",
                   onClick: () => store.setRightPanel("suggestions"),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u4FEE\u8BA2" }),
-                    pendingSuggestions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "sessivra-doc-badge", children: pendingSuggestions.length })
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.modeSuggest, { size: 14 }),
+                    pendingSuggestions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-badge", children: pendingSuggestions.length })
                   ]
                 }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u7248\u672C\u5386\u53F2\u4E0E\u5BF9\u6BD4", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 "button",
                 {
+                  id: "sessivra-tab-history",
                   type: "button",
-                  role: "tab",
-                  "aria-selected": snap.rightPanel === "history",
+                  "aria-label": "\u5386\u53F2\u680F",
                   className: "sessivra-doc-inspector-tab",
                   "data-active": snap.rightPanel === "history",
                   onClick: () => store.setRightPanel("history"),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u5386\u53F2" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.history, { size: 14 })
                 }
-              )
+              ) })
             ] }),
-            snap.rightPanel === "comments" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-comments-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+            snap.rightPanel === "comments" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-comments-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                   "\u6279\u6CE8 (",
                   openComments.length,
                   ")"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "checkbox", checked: showResolved, onChange: (e) => setShowResolved(e.target.checked) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u663E\u793A\u5DF2\u89E3\u51B3" })
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "checkbox", checked: showResolved, onChange: (e) => setShowResolved(e.target.checked) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u663E\u793A\u5DF2\u89E3\u51B3" })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-list", children: visibleComments.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: "\u6682\u65E0\u672A\u89E3\u51B3\u6279\u6CE8\u3002\u5728\u5DE6\u4FA7\u6587\u6863\u5212\u9009\u4EFB\u610F\u6587\u5B57\uFF0C\u5373\u53EF\u6DFB\u52A0\u6279\u6CE8\u6216\u76F4\u63A5\u95EE AI\uFF1BAI \u9047\u5230\u4E0D\u786E\u5B9A\u5047\u8BBE\u65F6\u4E5F\u4F1A\u4E3B\u52A8\u5728\u8FD9\u91CC\u5411\u4F60\u63D0\u95EE\u3002" }) : visibleComments.map((comment) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-comments-list", children: visibleComments.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: "\u6682\u65E0\u672A\u89E3\u51B3\u6279\u6CE8\u3002\u5728\u5DE6\u4FA7\u6587\u6863\u5212\u9009\u4EFB\u610F\u6587\u5B57\uFF0C\u5373\u53EF\u6DFB\u52A0\u6279\u6CE8\u6216\u76F4\u63A5\u95EE AI\uFF1BAI \u9047\u5230\u4E0D\u786E\u5B9A\u5047\u8BBE\u65F6\u4E5F\u4F1A\u4E3B\u52A8\u5728\u8FD9\u91CC\u5411\u4F60\u63D0\u95EE\u3002" }) : visibleComments.map((comment) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 CommentCard,
                 {
                   comment,
@@ -22783,15 +24992,15 @@ ${snippet}` : snippet;
                 comment.id
               )) })
             ] }),
-            snap.rightPanel === "suggestions" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-comments-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+            snap.rightPanel === "suggestions" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-comments-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                   "\u4FEE\u8BA2\u5EFA\u8BAE (",
                   pendingSuggestions.length,
                   ")"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "sessivra-doc-send-toggle", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                     "input",
                     {
                       type: "checkbox",
@@ -22799,10 +25008,10 @@ ${snippet}` : snippet;
                       onChange: (e) => setShowDecidedSuggestions(e.target.checked)
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u542B\u5DF2\u5904\u7406" })
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u542B\u5DF2\u5904\u7406" })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-list", children: visibleSuggestions.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: "\u6682\u65E0\u5F85\u5BA1\u6838\u4FEE\u8BA2\u5EFA\u8BAE\u3002\u5207\u6362\u5230\u300C\u4FEE\u8BA2\u5EFA\u8BAE\u300D\u6A21\u5F0F\u7F16\u8F91\u6BB5\u843D\uFF0C\u6216\u8BA9 AI \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\uFF08doc_suggest\uFF09\u5373\u53EF\u5728\u6B64\u9010\u6761\u63A5\u53D7\u6216\u62D2\u7EDD\u3002" }) : visibleSuggestions.map((suggestion) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-comments-list", children: visibleSuggestions.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: "\u6682\u65E0\u5F85\u5BA1\u6838\u4FEE\u8BA2\u5EFA\u8BAE\u3002\u5207\u6362\u5230\u300C\u4FEE\u8BA2\u5EFA\u8BAE\u300D\u6A21\u5F0F\u7F16\u8F91\u6BB5\u843D\uFF0C\u6216\u8BA9 AI \u63D0\u51FA\u4FEE\u6539\u5EFA\u8BAE\uFF08doc_suggest\uFF09\u5373\u53EF\u5728\u6B64\u9010\u6761\u63A5\u53D7\u6216\u62D2\u7EDD\u3002" }) : visibleSuggestions.map((suggestion) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 SuggestionCard,
                 {
                   suggestion,
@@ -22811,17 +25020,17 @@ ${snippet}` : snippet;
                 suggestion.id
               )) })
             ] }),
-            snap.rightPanel === "history" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-head", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+            snap.rightPanel === "history" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-comments-head", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                 "\u7248\u672C\u5386\u53F2\uFF08\u5F53\u524D v",
                 doc.revision,
                 "\uFF09"
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-comments-list", children: historyList.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-comments-list", children: historyList.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#6b7280)", padding: "12px 4px" }, children: [
                 "\u5F53\u524D\u4E3A\u521D\u59CB\u7248\u672C v",
                 doc.revision,
                 "\uFF0C\u540E\u7EED\u6BCF\u6B21\u7F16\u8F91\u4E0E\u4FEE\u8BA2\u90FD\u4F1A\u81EA\u52A8\u7559\u5B58\u5FEB\u7167\uFF0C\u652F\u6301\u5BF9\u6BD4\u4E0E\u4E00\u952E\u56DE\u6EDA\u3002"
-              ] }) : historyList.map((snapshot2) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+              ] }) : historyList.map((snapshot2) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                 HistoryCard,
                 {
                   snapshot: snapshot2,
@@ -22836,12 +25045,12 @@ ${snippet}` : snippet;
             ] })
           ] })
         ] }),
-        imageModal && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setImageModal(false), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-modal", onClick: (e) => e.stopPropagation(), role: "dialog", "aria-label": "\u63D2\u5165\u56FE\u7247", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { style: { fontSize: 13.5 }, children: "\u63D2\u5165\u56FE\u7247" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setImageModal(false), children: "\xD7" })
+        imageModal && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setImageModal(false), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-modal", onClick: (e) => e.stopPropagation(), role: "dialog", "aria-label": "\u63D2\u5165\u56FE\u7247", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { style: { fontSize: 13.5 }, children: "\u63D2\u5165\u56FE\u7247" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5173\u95ED\u5F39\u7A97", side: "left", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-img-modal-close", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setImageModal(false), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 14 }) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "input",
             {
               type: "file",
@@ -22850,7 +25059,7 @@ ${snippet}` : snippet;
               onChange: (e) => handlePickImageFile(e.target.files?.[0])
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "input",
             {
               className: "sessivra-doc-edit-input",
@@ -22863,7 +25072,7 @@ ${snippet}` : snippet;
               }
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "input",
             {
               className: "sessivra-doc-edit-input",
@@ -22873,26 +25082,44 @@ ${snippet}` : snippet;
               onChange: (e) => setImageAlt(e.target.value)
             }
           ),
-          imageError && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { style: { fontSize: 12, color: "#b91c1c" }, children: imageError }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => setImageModal(false), children: "\u53D6\u6D88" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", disabled: !imageUrl.trim(), onClick: confirmInsertImage, children: "\u63D2\u5165\u56FE\u7247" })
+          imageError && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { style: { fontSize: 12, color: "#b91c1c" }, children: imageError }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u53D6\u6D88", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { id: "sessivra-img-modal-cancel", type: "button", className: "sessivra-doc-btn", "aria-label": "\u53D6\u6D88", onClick: () => setImageModal(false), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 13 }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u53D6\u6D88" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u786E\u8BA4\u63D2\u5165\u56FE\u7247", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+              "button",
+              {
+                id: "sessivra-img-modal-confirm",
+                type: "button",
+                className: "sessivra-doc-btn sessivra-doc-btn-primary",
+                "aria-label": "\u63D2\u5165\u56FE\u7247",
+                disabled: !imageUrl.trim(),
+                onClick: confirmInsertImage,
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.check, { size: 13 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u63D2\u5165\u56FE\u7247" })
+                ]
+              }
+            ) })
           ] })
         ] }) }),
-        workspaceModal && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setWorkspaceModal(null), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-modal", onClick: (e) => e.stopPropagation(), role: "dialog", "aria-label": "\u5DE5\u4F5C\u533A\u6587\u4EF6", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { style: { fontSize: 13.5 }, children: workspaceModal === "import" ? "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 Markdown \u6587\u4EF6" : "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A Markdown \u6587\u4EF6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setWorkspaceModal(null), children: "\xD7" })
+        workspaceModal && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setWorkspaceModal(null), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sessivra-doc-modal", onClick: (e) => e.stopPropagation(), role: "dialog", "aria-label": "\u5DE5\u4F5C\u533A\u6587\u4EF6", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { style: { fontSize: 13.5 }, children: workspaceModal === "import" ? "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165\u6587\u4EF6 (.md / .csv)" : activeKind === "sheet" ? "\u4FDD\u5B58\u8868\u683C\u5230\u5DE5\u4F5C\u533A (.csv / .md)" : "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A Markdown \u6587\u4EF6" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u5173\u95ED\u5F39\u7A97", side: "left", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { id: "sessivra-ws-modal-close", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setWorkspaceModal(null), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 14 }) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { fontSize: 11.5, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: [
             "\u5DE5\u4F5C\u533A\uFF1A",
             snap.workspace ?? "\u672A\u68C0\u6D4B\u5230\u5DE5\u4F5C\u533A\u76EE\u5F55"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "input",
             {
+              id: "sessivra-ws-path-input",
               className: "sessivra-doc-edit-input",
-              placeholder: workspaceModal === "import" ? "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 docs/spec.md" : "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 docs/proposal.md",
+              placeholder: workspaceModal === "import" ? "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 docs/spec.md \u6216 data/budget.csv" : activeKind === "sheet" ? "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 data/budget.csv \u6216 docs/table.md" : "\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u4F8B\u5982 docs/proposal.md",
               value: workspacePathInput,
               onChange: (e) => setWorkspacePathInput(e.target.value),
               onKeyDown: (e) => {
@@ -22900,7 +25127,7 @@ ${snippet}` : snippet;
               }
             }
           ),
-          snap.workspaceFiles.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "sessivra-doc-file-list", children: snap.workspaceFiles.map((file2) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          snap.workspaceFiles.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sessivra-doc-file-list", children: snap.workspaceFiles.map((file2) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             "button",
             {
               type: "button",
@@ -22910,18 +25137,26 @@ ${snippet}` : snippet;
             },
             file2
           )) }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "sessivra-doc-btn", onClick: () => setWorkspaceModal(null), children: "\u53D6\u6D88" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u53D6\u6D88", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { id: "sessivra-ws-modal-cancel", type: "button", className: "sessivra-doc-btn", "aria-label": "\u53D6\u6D88", onClick: () => setWorkspaceModal(null), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.close, { size: 13 }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "\u53D6\u6D88" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: workspaceModal === "import" ? "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165" : "\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
               "button",
               {
+                id: "sessivra-ws-modal-confirm",
                 type: "button",
-                className: "sessivra-doc-btn",
+                className: "sessivra-doc-btn sessivra-doc-btn-primary",
+                "aria-label": workspaceModal === "import" ? "\u5BFC\u5165" : "\u4FDD\u5B58",
                 disabled: !workspacePathInput.trim() || !snap.workspace,
                 onClick: () => void confirmWorkspaceDialog(),
-                children: workspaceModal === "import" ? "\u5BFC\u5165" : "\u4FDD\u5B58"
+                children: [
+                  workspaceModal === "import" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.importFolder, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.saveDisk, { size: 14 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: workspaceModal === "import" ? "\u5BFC\u5165" : "\u4FDD\u5B58" })
+                ]
               }
-            )
+            ) })
           ] })
         ] }) })
       ]
@@ -23134,7 +25369,7 @@ function mountSessionMemory(host, api) {
 }
 
 // src/session-views.tsx
-var import_jsx_runtime19 = require("react/jsx-runtime");
+var import_jsx_runtime21 = require("react/jsx-runtime");
 function SessionViewContent(props) {
   const session = props.useSession((value) => value);
   const conversation = props.useConversation((value) => value);
@@ -23143,7 +25378,7 @@ function SessionViewContent(props) {
   const pending = session.subagent?.address.mode === "continuable" && session.subagent.parentAvailable === void 0;
   const settling = !active && session.openState === "loading" && blank !== true || pending;
   const hero = !active && (session.openState === "open" || blank === true);
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_jsx_runtime19.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_jsx_runtime21.Fragment, { children: props.renderFactorySlot("conversation.content", { variant: "embedded", phase: settling ? "settling" : hero ? "hero" : "active", hero }) });
 }
 function createSessionViews(sessions) {
   let snapshot2 = [];
@@ -23223,35 +25458,35 @@ var styles5 = `
 `;
 var position = (rect) => ({ left: rect.x, top: rect.y, width: rect.width, height: rect.height });
 function SessionViews(props) {
-  const panes = (0, import_react18.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
-  (0, import_react18.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
-  const docSnap = (0, import_react18.useSyncExternalStore)(
+  const panes = (0, import_react20.useSyncExternalStore)(props.views.subscribe, props.views.getSnapshot, props.views.getSnapshot);
+  (0, import_react20.useSyncExternalStore)(props.store.subscribe, props.store.getSnapshot, props.store.getSnapshot);
+  const docSnap = (0, import_react20.useSyncExternalStore)(
     props.docStore ? props.docStore.subscribe : noopSubscribe,
     props.docStore ? props.docStore.getSnapshot : () => emptyDocState,
     props.docStore ? props.docStore.getSnapshot : () => emptyDocState
   );
   const listedCurrent = props.useSessions((list) => Object.values(list.byId).find((row) => (row.retainedBy.mainView ?? 0) > 0)?.id);
-  const [nativeCurrent, setNativeCurrent] = (0, import_react18.useState)();
+  const [nativeCurrent, setNativeCurrent] = (0, import_react20.useState)();
   const current = listedCurrent ?? nativeCurrent;
   const panel = props.usePanelInfo((info) => info.activePanelId);
-  const [host, setHost] = (0, import_react18.useState)();
+  const [host, setHost] = (0, import_react20.useState)();
   const { fish, memoryApi } = props;
-  (0, import_react18.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
-  (0, import_react18.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
-  const [canvas, setCanvas] = (0, import_react18.useState)(null);
-  const [size, setSize] = (0, import_react18.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
-  const [layout, setLayout] = (0, import_react18.useState)(mainLayout);
-  const [notice, setNotice] = (0, import_react18.useState)("");
-  const [preview, setPreview] = (0, import_react18.useState)();
-  const drag = (0, import_react18.useRef)({ consumed: false });
-  const resize = (0, import_react18.useRef)();
-  const docResize = (0, import_react18.useRef)();
-  const pointerDock = (0, import_react18.useRef)();
-  const suppressClick = (0, import_react18.useRef)(0);
-  const splitSerial = (0, import_react18.useRef)(0);
-  const promotion = (0, import_react18.useRef)();
-  const [promoting, setPromoting] = (0, import_react18.useState)();
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : void 0, [host, fish, panel]);
+  (0, import_react20.useEffect)(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : void 0, [host, memoryApi, panel]);
+  const [canvas, setCanvas] = (0, import_react20.useState)(null);
+  const [size, setSize] = (0, import_react20.useState)({ width: 0, height: 0, x: 0, y: 0, header: 0 });
+  const [layout, setLayout] = (0, import_react20.useState)(mainLayout);
+  const [notice, setNotice] = (0, import_react20.useState)("");
+  const [preview, setPreview] = (0, import_react20.useState)();
+  const drag = (0, import_react20.useRef)({ consumed: false });
+  const resize = (0, import_react20.useRef)();
+  const docResize = (0, import_react20.useRef)();
+  const pointerDock = (0, import_react20.useRef)();
+  const suppressClick = (0, import_react20.useRef)(0);
+  const splitSerial = (0, import_react20.useRef)(0);
+  const promotion = (0, import_react20.useRef)();
+  const [promoting, setPromoting] = (0, import_react20.useState)();
+  (0, import_react20.useEffect)(() => {
     props.docStore?.setSession(current);
   }, [props.docStore, current]);
   const docOpen = Boolean(props.docStore && docSnap?.open && current);
@@ -23274,7 +25509,7 @@ function SessionViews(props) {
     promotion.current = { closed: current ?? "", replacement: replacement.id };
     setPromoting(replacement.id);
   };
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (!promoting || promotion.current?.replacement !== promoting) return;
     const node = props.store.getSnapshot().nodes.get(promoting);
     props.selectSession(node?.subagent ? { parentSessionId: node.parentId, childSessionId: node.id, mode: node.subagentMode } : promoting);
@@ -23286,7 +25521,7 @@ function SessionViews(props) {
     }, 1e4);
     return () => window.clearTimeout(timer);
   }, [promoting, props.selectSession, props.store]);
-  const geometry = (0, import_react18.useMemo)(() => splitGeometry(layout, chatWidth, size.height), [layout, chatWidth, size.height]);
+  const geometry = (0, import_react20.useMemo)(() => splitGeometry(layout, chatWidth, size.height), [layout, chatWidth, size.height]);
   const focus = (id3) => queueMicrotask(() => [...document.querySelectorAll("[data-sessivra-pane]")].find((element) => element.dataset.sessivraPane === id3)?.focus());
   const dock = (id3, destination, edge) => {
     const source2 = id3 === current ? MAIN_PANE : id3;
@@ -23308,7 +25543,7 @@ function SessionViews(props) {
     setNotice("");
     focus(source2);
   };
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     let mounted;
     const scan = () => {
       const content3 = [...document.querySelectorAll("[data-conversation-content]")].find((element) => !element.closest("[data-sessivra-pane]") && element.parentElement?.hasAttribute("data-phase"));
@@ -23322,7 +25557,7 @@ function SessionViews(props) {
     scan();
     return () => observer.disconnect();
   }, []);
-  (0, import_react18.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     host.dataset.sessivraViews = "true";
     return () => {
@@ -23330,7 +25565,7 @@ function SessionViews(props) {
       for (const name of ["left", "top", "width", "height"]) host.style.removeProperty(`--sessivra-main-${name}`);
     };
   }, [host, panel]);
-  (0, import_react18.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const header = host.querySelector(':scope > [data-slot="conversation.header"] header') ?? host.querySelector(":scope > header");
     host.dataset.sessivraSplit = String(splitActive);
@@ -23348,7 +25583,7 @@ function SessionViews(props) {
       }
     };
   }, [host, panel, panes.length, splitActive, current]);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     const visible = new Set(panel === null ? [current, ...panes.map((pane) => pane.id)] : []);
     const marked = /* @__PURE__ */ new Set();
     const sync = () => {
@@ -23368,7 +25603,7 @@ function SessionViews(props) {
       for (const row of marked) delete row.dataset.sessivraVisible;
     };
   }, [current, panes, panel]);
-  (0, import_react18.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!canvas || !host) return;
     const measure = () => {
       const rect = canvas.getBoundingClientRect(), outer = host.getBoundingClientRect();
@@ -23387,7 +25622,7 @@ function SessionViews(props) {
       window.removeEventListener("resize", measure);
     };
   }, [canvas, host, panes.length, current]);
-  (0, import_react18.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!host || panel !== null) return;
     const rect = geometry.panes.get(MAIN_PANE);
     if (!rect) return;
@@ -23398,11 +25633,11 @@ function SessionViews(props) {
       host.style.removeProperty("--sessivra-header-top");
     };
   }, [host, panel, geometry, size.x, size.y, size.header, splitActive]);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     const retained = new Set(panes.map((pane) => pane.id));
     setLayout((previous) => paneIds(previous).filter((id3) => id3 !== MAIN_PANE && !retained.has(id3)).reduce((next, id3) => removePane(next, id3) ?? mainLayout(), previous));
   }, [panes]);
-  (0, import_react18.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (current && promotion.current?.replacement === current) {
       setLayout((previous) => promotePane(previous, current));
       promotion.current = void 0;
@@ -23413,7 +25648,7 @@ function SessionViews(props) {
     }
     if (current) props.views.close(current);
   }, [current, props.views]);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (!host || !canvas || panel !== null) return;
     const hit = (event) => {
       const bounds = canvas.getBoundingClientRect(), x = event.clientX - bounds.left, y = event.clientY - bounds.top;
@@ -23568,26 +25803,26 @@ function SessionViews(props) {
   };
   const previewSource = drag.current.source ?? pointerDock.current?.source;
   if (!host || panel !== null) return null;
-  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("style", { children: styles5 }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
-      notice && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
+  return (0, import_react_dom4.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("style", { children: styles5 }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(CompactHeaders, { host, Menu: props.Menu, labelFor, close, headerViews: props.headerViews, current }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { ref: setCanvas, className: "sessivra-canvas", "data-sessivra-canvas": "true", children: [
+      notice && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "sessivra-views-notice", role: "status", children: notice }),
       panes.map((pane) => {
         const rect = geometry.panes.get(pane.id);
         if (!rect) return null;
-        return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
+        return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "sessivra-pane", style: position(rect), "data-sessivra-pane": pane.id, "aria-label": `\u4F1A\u8BDD\u89C6\u56FE\uFF1A${pane.label}`, tabIndex: -1, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "sessivra-pane-header", draggable: true, "data-view-source": pane.id, onDragStart: (event) => {
             event.dataTransfer.setData("text/plain", pane.id);
             event.dataTransfer.effectAllowed = "move";
           }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
-            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "sessivra-pane-native-header", children: pane.ready && !pane.error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.header", {}) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-pane-title", children: pane.label }) }),
+            (!pane.ready || pane.error) && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "sessivra-pane-close", type: "button", "aria-label": `\u5173\u95ED\u89C6\u56FE\uFF1A${pane.label}`, title: "\u5173\u95ED\u89C6\u56FE", onPointerDown: (event) => event.stopPropagation(), onClick: () => close(pane.id), children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "m4 4 8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "sessivra-pane-body", children: promoting === pane.id ? null : pane.error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { role: "alert", children: pane.error }) : !pane.ready ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { role: "status", children: "\u6B63\u5728\u6253\u5F00\u4F1A\u8BDD\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(props.SessionProvider, { session: pane.reference, children: props.renderSlot("sessivra.conversation.pane", {}) }) })
         ] }, pane.id);
       }),
-      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      geometry.dividers.map(({ node, rect, parent }, index) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         "div",
         {
           role: "separator",
@@ -23637,8 +25872,8 @@ function SessionViews(props) {
         },
         node.id
       )),
-      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) }),
-      docOpen && !docFullscreen && props.docStore && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "sessivra-drop-preview", "aria-hidden": "true", "data-drop-edge": preview.edge, "data-drop-target": preview.target, style: position(edgePreview(geometry.panes.get(preview.target), preview.edge)) }),
+      docOpen && !docFullscreen && props.docStore && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         "div",
         {
           role: "separator",
@@ -23699,7 +25934,7 @@ function SessionViews(props) {
           }
         }
       ),
-      docOpen && props.docStore && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      docOpen && props.docStore && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         DocPane,
         {
           store: props.docStore,
@@ -23713,7 +25948,7 @@ function SessionViews(props) {
 }
 
 // src/native-pane-header.tsx
-var import_jsx_runtime20 = require("react/jsx-runtime");
+var import_jsx_runtime22 = require("react/jsx-runtime");
 function mirrorNativePaneHeader(slots) {
   let disposed = false, queued = false;
   let cleanup = [];
@@ -23749,7 +25984,7 @@ function mirrorNativePaneHeader(slots) {
             if (!alias) throw new Error(`Undeclared native header child: ${name}`);
             return props[method](alias, ...args);
           };
-          return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
+          return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Component, { ...props, renderSlot: render("renderSlot"), renderSlotChain: render("renderSlotChain") });
         };
         cleanup.push(slots.register({
           name: target2,
@@ -23774,7 +26009,7 @@ function mirrorNativePaneHeader(slots) {
 }
 
 // src/header-views.tsx
-var import_react19 = require("react");
+var import_react21 = require("react");
 function createHeaderViews() {
   let snapshot2 = /* @__PURE__ */ new Map();
   const listeners = /* @__PURE__ */ new Set();
@@ -23804,7 +26039,7 @@ function createHeaderViews() {
 }
 function HeaderViewsBridge(props) {
   const views = props.useConversationViews((views2) => views2), current = props.useStore((state) => state.view);
-  (0, import_react19.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
+  (0, import_react21.useEffect)(() => props.headerViews.register(props.sessionId, { views, current, selectView: props.selectView }), [props.headerViews, props.sessionId, views, current, props.selectView]);
   return null;
 }
 function wireHeaderViews(slots, headerViews) {
@@ -23831,7 +26066,7 @@ function wireHeaderViews(slots, headerViews) {
 }
 
 // src/session-reference-drop.tsx
-var import_react20 = require("react");
+var import_react22 = require("react");
 function createSessionReferenceDrop() {
   const inputs = /* @__PURE__ */ new Map();
   return {
@@ -23858,7 +26093,7 @@ function createSessionReferenceDrop() {
   };
 }
 function SessionReferenceDropInput(props) {
-  (0, import_react20.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
+  (0, import_react22.useEffect)(() => props.referenceDrop.register(props.sessionId, props.inputActions, props.sessionInput), [props.referenceDrop, props.sessionId, props.inputActions, props.sessionInput]);
   return null;
 }
 
@@ -24057,23 +26292,57 @@ function createDocStore(api, options) {
       patch({ activeDocId: docId, activeTabId: void 0, selectedCommentId: void 0, open: true });
       await loadDoc(docId, false);
     },
-    async createDoc(title2, content3 = "") {
+    async createDoc(title2, content3 = "", kind) {
       if (!state.sessionId) return void 0;
       patch({ saving: true, error: void 0 });
       try {
-        const doc = await unwrap2(api.create({ sessionId: state.sessionId, title: title2, content: content3 }));
+        const doc = await unwrap2(
+          api.create({
+            sessionId: state.sessionId,
+            title: title2,
+            ...kind ? { kind } : {},
+            content: content3
+          })
+        );
         patch({
           activeDocId: doc.id,
           activeDoc: doc,
           activeTabId: resolveActiveTabId(doc, void 0),
           open: true,
           saving: false,
-          notice: "\u5DF2\u65B0\u5EFA\u6587\u6863"
+          notice: kind === "sheet" ? "\u5DF2\u65B0\u5EFA\u534F\u4F5C\u8868\u683C" : "\u5DF2\u65B0\u5EFA\u6587\u6863"
         });
         await refresh(state.sessionId, { autoOpen: false });
         return doc;
       } catch (error51) {
         patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
+        return void 0;
+      }
+    },
+    async patchSheet(input) {
+      const current = state.activeDoc;
+      if (!current) return void 0;
+      patch({ saving: true, error: void 0 });
+      try {
+        const tabId = input.tabId ?? state.activeTabId;
+        const doc = await unwrap2(
+          api.patchSheet({
+            ...input,
+            docId: current.id,
+            expectedRevision: current.revision,
+            ...tabId ? { tabId } : {}
+          })
+        );
+        patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });
+        if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
+        return doc;
+      } catch (error51) {
+        const msg = error51 instanceof Error ? error51.message : String(error51);
+        if (msg.includes("DOC_REVISION_CONFLICT")) {
+          patch({ saving: false, error: "\u8868\u683C\u5DF2\u88AB AI \u66F4\u65B0\uFF0C\u8BF7\u70B9\u51FB\u5237\u65B0\u52A0\u8F7D\u6700\u65B0\u7248\u672C" });
+        } else {
+          patch({ saving: false, error: msg });
+        }
         return void 0;
       }
     },
@@ -24089,7 +26358,8 @@ function createDocStore(api, options) {
             ...updates.tabId ?? state.activeTabId ? { tabId: updates.tabId ?? state.activeTabId } : {},
             ...updates.title !== void 0 ? { title: updates.title } : {},
             ...updates.content !== void 0 ? { content: updates.content } : {},
-            ...updates.summary ? { summary: updates.summary } : {}
+            ...updates.summary ? { summary: updates.summary } : {},
+            ...updates.rowRemap?.length ? { rowRemap: updates.rowRemap } : {}
           })
         );
         patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });
@@ -24108,7 +26378,7 @@ function createDocStore(api, options) {
     async removeDoc(docId) {
       patch({ saving: true, error: void 0 });
       try {
-        await unwrap2(api.remove(docId));
+        await unwrap2(api.deleteDoc(docId));
         const remaining = state.docs.filter((d) => d.id !== docId);
         const nextId = remaining[0]?.id;
         patch({
@@ -24125,12 +26395,20 @@ function createDocStore(api, options) {
         patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
       }
     },
-    async addTab(title2, content3 = "") {
+    async addTab(title2, content3 = "", kind) {
       const current = state.activeDoc;
       if (!current) return void 0;
       patch({ saving: true, error: void 0 });
       try {
-        const res = await unwrap2(api.manageTab({ docId: current.id, action: "add", title: title2, content: content3 }));
+        const res = await unwrap2(
+          api.manageTab({
+            docId: current.id,
+            action: "add",
+            title: title2,
+            ...kind ? { kind } : {},
+            content: content3
+          })
+        );
         patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId), saving: false });
         if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
         return res;
@@ -24235,6 +26513,7 @@ function createDocStore(api, options) {
             ...state.activeTabId ? { tabId: state.activeTabId } : {},
             quote: input.quote,
             occurrence: input.occurrence,
+            ...input.anchor ? { anchor: input.anchor } : {},
             body: input.body,
             sendToAi: input.sendToAi
           })
@@ -24360,18 +26639,19 @@ function createDocStore(api, options) {
 }
 
 // src/doc-header-trigger.tsx
-var import_react21 = require("react");
-var import_jsx_runtime21 = require("react/jsx-runtime");
+var import_react23 = require("react");
+var import_jsx_runtime23 = require("react/jsx-runtime");
 var triggerCss = `
-.sessivra-doc-header-trigger{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer}
+.sessivra-doc-header-trigger{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:28px;height:28px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;font-weight:500;cursor:pointer}
 .sessivra-doc-header-trigger:hover,.sessivra-doc-header-trigger[data-active=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f2328)}
 .sessivra-doc-header-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#f59e0b;color:#fff;font-size:10px;font-weight:600;line-height:1}
+.sessivra-doc-tooltip{position:fixed;z-index:1200;max-width:min(50vw,calc(100vw - 24px));padding:4px 8px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-tooltip-bg,#1f2328);color:var(--dsw-static-neutral-bluish-00,#fff);font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 `;
 function DocHeaderTrigger(props) {
-  const snap = (0, import_react21.useSyncExternalStore)(props.docStore.subscribe, props.docStore.getSnapshot, props.docStore.getSnapshot);
+  const snap = (0, import_react23.useSyncExternalStore)(props.docStore.subscribe, props.docStore.getSnapshot, props.docStore.getSnapshot);
   const running = props.useSession((state) => state.running);
-  const prevRunning = (0, import_react21.useRef)(running);
-  (0, import_react21.useEffect)(() => {
+  const prevRunning = (0, import_react23.useRef)(running);
+  (0, import_react23.useEffect)(() => {
     if (prevRunning.current && !running && snap.sessionId === props.sessionId) {
       void props.docStore.refresh(props.sessionId, { autoOpen: true });
     }
@@ -24381,18 +26661,18 @@ function DocHeaderTrigger(props) {
   const sessionDocs = isCurrent ? snap.docs : [];
   const openComments = sessionDocs.reduce((sum, item) => sum + item.openComments, 0);
   const active = isCurrent && snap.open;
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("style", { children: triggerCss }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+  const tooltipLabel = active ? "\u6536\u8D77\u534F\u4F5C\u6587\u6863" : "\u6253\u5F00\u534F\u4F5C\u6587\u6863";
+  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("style", { children: triggerCss }),
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DocTooltip, { label: tooltipLabel, side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
       "button",
       {
+        id: `sessivra-doc-trigger-${props.sessionId}`,
         type: "button",
         className: "sessivra-doc-header-trigger",
         "data-sessivra-doc-trigger": "true",
         "data-active": active,
-        title: active ? "\u6536\u8D77\u534F\u4F5C\u6587\u6863" : "\u6253\u5F00\u534F\u4F5C\u6587\u6863",
-        "aria-label": active ? "\u6536\u8D77\u534F\u4F5C\u6587\u6863" : "\u6253\u5F00\u534F\u4F5C\u6587\u6863",
-        "aria-pressed": active,
+        "aria-label": tooltipLabel,
         onPointerDown: (event) => event.stopPropagation(),
         onClick: (event) => {
           event.stopPropagation();
@@ -24404,22 +26684,18 @@ function DocHeaderTrigger(props) {
           }
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { "aria-hidden": "true", width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M4 2.5h5.5L12.5 5.5v8a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M9.5 2.5v3h3M5.5 8h5M5.5 10.5h3.5" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: "\u6587\u6863" }),
-          openComments > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-header-badge", "aria-label": `${openComments} \u6761\u672A\u89E3\u51B3\u6279\u6CE8`, children: openComments }) : sessionDocs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { style: { fontSize: 11, opacity: 0.7 }, children: sessionDocs.length }) : null
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DocIcons.doc, { size: 15 }),
+          openComments > 0 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "sessivra-doc-header-badge", "aria-label": `${openComments} \u6761\u672A\u89E3\u51B3\u6279\u6CE8`, children: openComments }) : sessionDocs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { style: { fontSize: 10.5, opacity: 0.72 }, children: sessionDocs.length }) : null
         ]
       }
-    )
+    ) })
   ] });
 }
 
 // src/client.tsx
-var import_jsx_runtime22 = require("react/jsx-runtime");
+var import_jsx_runtime24 = require("react/jsx-runtime");
 var reportLabels = { code: { copyLabel: "\u590D\u5236\u4EE3\u7801", copiedLabel: "\u5DF2\u590D\u5236" }, footnotes: "\u811A\u6CE8" };
-var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
+var renderReport = (text2) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_dsh_client_ui_primitives3.MarkdownText, { text: text2, labels: reportLabels });
 var bookmarkFish = { path: import_dsh_client_ui_primitives3.FISH_LOGO_PATH, ...import_dsh_client_ui_primitives3.FISH_LOGO_VIEWBOX };
 var inject = ["slots", "remote"];
 async function apply(ctx) {
@@ -24500,8 +26776,8 @@ async function apply(ctx) {
         );
       });
       const SessionViewsWithDocs = (props) => {
-        const docStore = import_react22.default.useSyncExternalStore(subscribeDocStore, () => activeDocStore, () => activeDocStore);
-        return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SessionViews, { ...props, docStore });
+        const docStore = import_react24.default.useSyncExternalStore(subscribeDocStore, () => activeDocStore, () => activeDocStore);
+        return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(SessionViews, { ...props, docStore });
       };
       let requested = { key: 0 };
       let showTask;
@@ -24534,15 +26810,15 @@ async function apply(ctx) {
           id: panelId,
           order: 22,
           label: () => "\u5BFC\u5165\u4F1A\u8BDD"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) })));
         treeSlots.inject("main", () => treeSlots.register({ name: "main", key: panelId }, function MountedImport() {
-          const current = import_react22.default.useSyncExternalStore((listener) => {
+          const current = import_react24.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
           }, () => selection);
-          return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
             ImportPanel,
             {
               api,
@@ -24566,12 +26842,12 @@ async function apply(ctx) {
         }, ({ sessionId, useMenuOpenState }) => {
           const [, setOpen] = useMenuOpenState();
           if (!/^sessivra-import-[a-f0-9]{32}$/.test(sessionId)) return null;
-          return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_jsx_runtime22.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+          return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
               setOpen(false);
               void syncImported?.(sessionId);
             }, children: "\u540C\u6B65\u5916\u90E8\u65B0\u6D88\u606F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_dsh_client_ui_primitives3.MenuItemButton, { onSelect: () => {
               setOpen(false);
               show(sessionId);
             }, children: "\u67E5\u770B\u5BFC\u5165\u539F\u6863" })
@@ -24626,8 +26902,8 @@ async function apply(ctx) {
           id: memoryPanelId,
           order: 23,
           label: () => "\u8BB0\u5FC6\u5E93"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" }) })));
-        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: memoryPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("path", { d: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: memoryPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
           MemoryLibrary,
           {
             api,
@@ -24650,6 +26926,10 @@ async function apply(ctx) {
         };
         panelCtx.inject(["inputTriggers"], (mentionCtx) => {
           const cli = createCliMentionSource(async () => {
+            if (typeof api.cliChatStatuses === "function") {
+              const statuses = await api.cliChatStatuses();
+              if (statuses.ok) return statuses.value;
+            }
             const result2 = await api.cliChatProviders();
             return result2.ok ? result2.value : [];
           });
@@ -24693,13 +26973,13 @@ async function apply(ctx) {
             name: "conversation.user.text.node",
             key: cliUserText.id,
             priority: 100
-          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: node.data.label })));
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("strong", { children: node.data.label })));
           textCtx.effect(() => uiConversation.userText.register(bookmarkUserText), "sessivra: display sent bookmark references");
           panelSlots.inject("conversation.user.text.node", () => panelSlots.register({
             name: "conversation.user.text.node",
             key: bookmarkUserText.id,
             priority: 100
-          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote2) => {
+          }, ({ node }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(SentBookmarkChip, { quote: node.data, jump: jumpBookmark, locateLegacy: async (quote2) => {
             const result2 = await api.locateLegacyBookmark(quote2);
             if (!result2.ok) throw new Error(result2.error.message);
             return result2.value;
@@ -24710,8 +26990,8 @@ async function apply(ctx) {
           id: bookmarkPanelId,
           order: 21,
           label: () => "\u6536\u85CF"
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: bookmarkFish.path }) })));
-        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("svg", { width: size, height: size, viewBox: `-1 -1 ${bookmarkFish.width + 2} ${bookmarkFish.height + 2}`, fill: "none", stroke: "currentColor", strokeWidth: "1.4", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("path", { d: bookmarkFish.path }) })));
+        panelSlots.inject("main", () => panelSlots.register({ name: "main", key: bookmarkPanelId }, () => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(BookmarkLibrary, { load: loadBookmarks2, jump: jumpBookmark, Menu: import_dsh_client_ui_primitives3.Menu })));
         panelSlots.inject("shell.overlay", () => panelSlots.register({
           name: "shell.overlay",
           id: "sessivra-message-origin",
@@ -24720,32 +27000,32 @@ async function apply(ctx) {
         panelSlots.inject("conversation.session.header.actions", () => panelSlots.register({
           name: "conversation.session.header.actions",
           id: "sessivra-cli-header-controls"
-        }, ({ sessionId }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(CliSessionControls, { sessionId, api })));
+        }, ({ sessionId }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(CliSessionControls, { sessionId, api })));
         panelSlots.inject("sidebar.panellist", () => panelSlots.register({
           name: "sidebar.panellist",
           id: panelId,
           order: 20,
           label: () => taskPanelTitle
-        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
+        }, ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("path", { d: "m3 6 2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 20h9" }) })));
         panelSlots.inject("main", () => panelSlots.register({ name: "main", key: panelId }, function Mounted(props) {
           const current = props.useSessions((s) => Object.values(s.byId).find((row) => row.retainedBy.mainView)?.id);
-          const selection = import_react22.default.useSyncExternalStore((listener) => {
+          const selection = import_react24.default.useSyncExternalStore((listener) => {
             listeners.add(listener);
             return () => {
               listeners.delete(listener);
             };
           }, () => requested);
-          import_react22.default.useEffect(() => () => {
+          import_react24.default.useEffect(() => () => {
             if (requested === selection && selection.source) requested = { key: selection.key + 1 };
           }, [selection]);
           const initialSession = selection.source ? selection.source.child?.parentSessionId ?? selection.source.origin.sessionId : current;
-          return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
             TaskPanel,
             {
               initialSession,
               initialTask: selection.task,
               source: selection.source,
-              sessionAttention: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SessionAttention, { attention, tree: store, useSessions: props.useSessions, select: (target2) => panelCtx.uiWorkspace.openSession(target2) }),
+              sessionAttention: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(SessionAttention, { attention, tree: store, useSessions: props.useSessions, select: (target2) => panelCtx.uiWorkspace.openSession(target2) }),
               openOrigin: (origin) => {
                 void navigator2.jump({ sessionId: origin.sessionId, seq: origin.seq }, origin.messageId);
               },

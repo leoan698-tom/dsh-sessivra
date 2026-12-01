@@ -12,3 +12,16 @@ export function managedBySuperagent(header) {
         header.agentPreset === 'dsh-superagent-router' ||
         header.agentPreset === 'dsh-superagent-worker');
 }
+/**
+ * Compatibility helper for DSH 0.2.1-rc.5 / 0.2.2-rc.1 (`agents.roots()`) and
+ * DSH 0.2.2-rc.5+ runtimes where `roots()` is absent on `ctx.agents`.
+ */
+export function liveRootAgents(agents) {
+    if (typeof agents.roots === 'function')
+        return agents.roots();
+    return agents.list().filter(agent => {
+        const owned = agent.parentAgent
+            ?? agent.owner;
+        return !owned && agent.session.header.origin !== 'subagent';
+    });
+}

@@ -9,6 +9,7 @@ import type { SessionCandidate } from './recipient-source.js';
 import type { Messenger } from './core.js';
 import type { ConversationRelations } from './schemas.js';
 import { isImportedSession } from './import-contract.js';
+import { liveRootAgents } from './session-ownership.js';
 
 interface TreeSessionBase {
   id: string; parentId?: string; workspace: string | null; label: string;
@@ -173,7 +174,7 @@ export class Collaboration extends TypertRemoteService {
   createChild(parent: Agent, input: { label: string; prompt: string; cwd?: string; reasoningEffort?: string; cliProvider?: 'claude' | 'codex' | 'grok' | 'agy'; requestId?: string }, signal: AbortSignal,
     managed?: (targetId: string, selectionRevision: string) => Promise<{ id: string; status: string; taskId: string; reason?: string }>, rememberSelection = true) {
     const work = this.tail.then(async () => {
-      if (this.ctx.agents.get(parent.id) !== parent || !this.ctx.agents.roots().includes(parent) || parent.session.header.origin === 'subagent' || (parent.session.header.delegationDepth ?? 0) > 0) throw new Error('PARENT_NOT_ACTIVE_CONVERSATION');
+      if (this.ctx.agents.get(parent.id) !== parent || !liveRootAgents(this.ctx.agents).includes(parent) || parent.session.header.origin === 'subagent' || (parent.session.header.delegationDepth ?? 0) > 0) throw new Error('PARENT_NOT_ACTIVE_CONVERSATION');
       signal.throwIfAborted();
       const requestKey = input.requestId && createHash('sha256').update(JSON.stringify([parent.id, input.requestId])).digest('hex');
       const sessionId = requestKey ? `session-${requestKey.slice(0,8)}-${requestKey.slice(8,12)}-${requestKey.slice(12,16)}-${requestKey.slice(16,20)}-${requestKey.slice(20,32)}` : `session-${randomUUID()}`;

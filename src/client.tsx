@@ -231,6 +231,10 @@ export async function apply(ctx: Context) {
         };
         panelCtx.inject(['inputTriggers'], mentionCtx => {
           const cli = createCliMentionSource(async () => {
+            if (typeof api.cliChatStatuses === 'function') {
+              const statuses = await api.cliChatStatuses();
+              if (statuses.ok) return statuses.value;
+            }
             const result = await api.cliChatProviders();
             return result.ok ? result.value : [];
           });

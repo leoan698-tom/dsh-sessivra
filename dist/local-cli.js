@@ -389,6 +389,7 @@ export class LocalCli {
     scan;
     logins = new Map();
     failures = new Set();
+    rateLimits = new Map();
     saving = Promise.resolve();
     listeners = new Set();
     closed = false;
@@ -438,6 +439,39 @@ export class LocalCli {
     }
     chatProviders() {
         return ['claude', 'codex', 'grok', 'agy'].filter(provider => Boolean(this.effectiveConfig(provider)));
+    }
+    markRateLimited(provider, reason, cooldownMs = 5 * 60_000) {
+        const duration = Math.max(1000, Math.min(30 * 60_000, cooldownMs));
+        const now = Date.now();
+        this.rateLimits.set(provider, { until: now + duration, reason: reason.slice(0, 180), recordedAt: now });
+        this.notify();
+    }
+    clearRateLimit(provider) {
+        if (this.rateLimits.delete(provider))
+            this.notify();
+    }
+    rateLimitFor(provider) {
+        const entry = this.rateLimits.get(provider);
+        if (!entry)
+            return null;
+        const remainingMs = entry.until - Date.now();
+        if (remainingMs <= 0) {
+            this.rateLimits.delete(provider);
+            return null;
+        }
+        return { until: entry.until, remainingMs, reason: entry.reason };
+    }
+    chatProviderStatuses() {
+        return this.chatProviders().map(provider => {
+            const row = this.cached.find(entry => entry.provider === provider);
+            const limit = this.rateLimitFor(provider);
+            return {
+                provider,
+                auth: row?.auth ?? 'unknown',
+                loginRunning: this.logins.has(provider),
+                ...(limit ? { rateLimitedUntil: limit.until, rateLimitReason: limit.reason } : {}),
+            };
+        });
     }
     knownSignedOut(provider) {
         const row = this.cached.find(entry => entry.provider === provider);
@@ -563,16 +597,20 @@ export class LocalCli {
                 .then(rows => this.commit(rows)).finally(() => { this.scan = undefined; });
             await this.scan;
         }
-        return this.cached.map(row => ({
-            provider: row.provider,
-            installed: row.installed,
-            version: row.version,
-            auth: row.auth,
-            dispatchConfigured: row.dispatchConfigured,
-            loginRunning: this.logins.has(row.provider),
-            launchFailed: this.failures.has(row.provider),
-            ...(row.authUnverified ? { authUnverified: true } : {}),
-        }));
+        return this.cached.map(row => {
+            const limit = this.rateLimitFor(row.provider);
+            return {
+                provider: row.provider,
+                installed: row.installed,
+                version: row.version,
+                auth: row.auth,
+                dispatchConfigured: row.dispatchConfigured,
+                loginRunning: this.logins.has(row.provider),
+                launchFailed: this.failures.has(row.provider),
+                ...(row.authUnverified ? { authUnverified: true } : {}),
+                ...(limit ? { rateLimitedUntil: limit.until, rateLimitReason: limit.reason } : {}),
+            };
+        });
     }
     async persist() {
         if (this.closed || (!this.save && !this.saveDomain))

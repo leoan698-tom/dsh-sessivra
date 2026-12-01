@@ -26,7 +26,15 @@ export declare const cliUserText: {
         };
     } | undefined;
 };
-export declare function createCliMentionSource(load: () => Promise<readonly CliChatProvider[]>): {
+export type CliMentionProviderStatus = {
+    provider: CliChatProvider;
+    auth?: 'signed-in' | 'signed-out' | 'unknown';
+    loginRunning?: boolean;
+    rateLimitedUntil?: number;
+    rateLimitReason?: string;
+};
+export type CliMentionProviderEntry = CliChatProvider | CliMentionProviderStatus;
+export declare function createCliMentionSource(load: () => Promise<readonly CliMentionProviderEntry[]>, now?: () => number): {
     name: string;
     trigger: string;
     order: number;

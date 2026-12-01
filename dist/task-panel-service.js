@@ -75,6 +75,7 @@ let SessivraPanel = (() => {
     let _cliStatus_decorators;
     let _refreshCliStatus_decorators;
     let _cliChatProviders_decorators;
+    let _cliChatStatuses_decorators;
     let _cliDetails_decorators;
     let _configureCli_decorators;
     let _enableInstalledClis_decorators;
@@ -103,6 +104,7 @@ let SessivraPanel = (() => {
             _cliStatus_decorators = [Remote];
             _refreshCliStatus_decorators = [Remote];
             _cliChatProviders_decorators = [Remote];
+            _cliChatStatuses_decorators = [Remote];
             _cliDetails_decorators = [Remote];
             _configureCli_decorators = [Remote];
             _enableInstalledClis_decorators = [Remote];
@@ -128,6 +130,7 @@ let SessivraPanel = (() => {
             __esDecorate(this, null, _cliStatus_decorators, { kind: "method", name: "cliStatus", static: false, private: false, access: { has: obj => "cliStatus" in obj, get: obj => obj.cliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _refreshCliStatus_decorators, { kind: "method", name: "refreshCliStatus", static: false, private: false, access: { has: obj => "refreshCliStatus" in obj, get: obj => obj.refreshCliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliChatProviders_decorators, { kind: "method", name: "cliChatProviders", static: false, private: false, access: { has: obj => "cliChatProviders" in obj, get: obj => obj.cliChatProviders }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliChatStatuses_decorators, { kind: "method", name: "cliChatStatuses", static: false, private: false, access: { has: obj => "cliChatStatuses" in obj, get: obj => obj.cliChatStatuses }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliDetails_decorators, { kind: "method", name: "cliDetails", static: false, private: false, access: { has: obj => "cliDetails" in obj, get: obj => obj.cliDetails }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _configureCli_decorators, { kind: "method", name: "configureCli", static: false, private: false, access: { has: obj => "configureCli" in obj, get: obj => obj.configureCli }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _enableInstalledClis_decorators, { kind: "method", name: "enableInstalledClis", static: false, private: false, access: { has: obj => "enableInstalledClis" in obj, get: obj => obj.enableInstalledClis }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -200,6 +203,10 @@ let SessivraPanel = (() => {
         cliChatProviders() {
             this.owner();
             return this.localCli.chatProviders();
+        }
+        cliChatStatuses() {
+            this.owner();
+            return this.localCli.chatProviderStatuses();
         }
         cliDetails() {
             this.owner();

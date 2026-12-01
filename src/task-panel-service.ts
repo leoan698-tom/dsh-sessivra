@@ -91,6 +91,10 @@ export class SessivraPanel extends TypertRemoteService {
     this.owner();
     return this.localCli.chatProviders();
   }
+  @Remote cliChatStatuses() {
+    this.owner();
+    return this.localCli.chatProviderStatuses();
+  }
   @Remote cliDetails() {
     this.owner();
     return this.localCli.details();

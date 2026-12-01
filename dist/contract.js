@@ -73,6 +73,7 @@ export const descriptors = [
         { method: 'cliStatus', parameters: [] },
         { method: 'refreshCliStatus', parameters: [] },
         { method: 'cliChatProviders', parameters: [] },
+        { method: 'cliChatStatuses', parameters: [] },
         { method: 'cliDetails', parameters: [] },
         { method: 'configureCli', parameters: [parameter('input', cliPreferenceInput)] },
         { method: 'enableInstalledClis', parameters: [] },

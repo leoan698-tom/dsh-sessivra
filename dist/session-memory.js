@@ -239,6 +239,13 @@ export async function installSessionMemory(ctx) {
     }
     return {
         projectFor: (id) => workspaceFor(id)?.id,
+        activeFor: (id, includeDisabled = false) => {
+            const live = ctx.agents.get(id)?.session.header;
+            if (live && !eligible(live))
+                return [];
+            const entries = applicable(id).map(row => row.entry);
+            return includeDisabled ? entries : entries.filter(entry => entry.enabled);
+        },
         async read(id, turns) {
             const { events } = await checkedView(id, turns.length > 0);
             const record = bucket(id);
