@@ -34,7 +34,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { workspace } from './core.js';
-import { docAddCommentInput, docAddSuggestionInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docSheetPatchInput, docUpdateInput, } from './doc-contract.js';
+import { docAddCommentInput, docAddSuggestionInput, docBoardPatchInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docSheetPatchInput, docUpdateInput, } from './doc-contract.js';
 let SessivraDocsRemote = (() => {
     let _classSuper = TypertRemoteService;
     let _instanceExtraInitializers = [];
@@ -43,6 +43,7 @@ let SessivraDocsRemote = (() => {
     let _create_decorators;
     let _update_decorators;
     let _patchSheet_decorators;
+    let _patchBoard_decorators;
     let _deleteDoc_decorators;
     let _manageTab_decorators;
     let _addSuggestion_decorators;
@@ -63,6 +64,7 @@ let SessivraDocsRemote = (() => {
             _create_decorators = [Remote];
             _update_decorators = [Remote];
             _patchSheet_decorators = [Remote];
+            _patchBoard_decorators = [Remote];
             _deleteDoc_decorators = [Remote];
             _manageTab_decorators = [Remote];
             _addSuggestion_decorators = [Remote];
@@ -80,6 +82,7 @@ let SessivraDocsRemote = (() => {
             __esDecorate(this, null, _create_decorators, { kind: "method", name: "create", static: false, private: false, access: { has: obj => "create" in obj, get: obj => obj.create }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _update_decorators, { kind: "method", name: "update", static: false, private: false, access: { has: obj => "update" in obj, get: obj => obj.update }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _patchSheet_decorators, { kind: "method", name: "patchSheet", static: false, private: false, access: { has: obj => "patchSheet" in obj, get: obj => obj.patchSheet }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _patchBoard_decorators, { kind: "method", name: "patchBoard", static: false, private: false, access: { has: obj => "patchBoard" in obj, get: obj => obj.patchBoard }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _deleteDoc_decorators, { kind: "method", name: "deleteDoc", static: false, private: false, access: { has: obj => "deleteDoc" in obj, get: obj => obj.deleteDoc }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _manageTab_decorators, { kind: "method", name: "manageTab", static: false, private: false, access: { has: obj => "manageTab" in obj, get: obj => obj.manageTab }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _addSuggestion_decorators, { kind: "method", name: "addSuggestion", static: false, private: false, access: { has: obj => "addSuggestion" in obj, get: obj => obj.addSuggestion }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -174,6 +177,25 @@ let SessivraDocsRemote = (() => {
                     setCells: input.setCells,
                     appendRows: input.appendRows,
                     deleteRowIndices: input.deleteRowIndices,
+                },
+            });
+        }
+        patchBoard(raw) {
+            this.owner();
+            const input = docBoardPatchInput.parse(raw);
+            return this.docs.patchBoard({
+                docId: input.docId,
+                expectedRevision: input.expectedRevision,
+                author: 'user',
+                tabId: input.tabId,
+                title: input.title,
+                summary: input.summary,
+                patch: {
+                    upsertNodes: input.upsertNodes,
+                    removeNodeIds: input.removeNodeIds,
+                    upsertEdges: input.upsertEdges,
+                    removeEdgeIds: input.removeEdgeIds,
+                    autoLayout: input.autoLayout,
                 },
             });
         }

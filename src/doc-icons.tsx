@@ -497,4 +497,88 @@ export const DocIcons = {
       <path d="M10.2 11.5h4M10.2 3.5v3.5" />
     </svg>
   ),
+  board: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <rect x="2" y="2.5" width="12" height="11" rx="1.6" />
+      <rect x="3.8" y="4.5" width="3.4" height="2.8" rx="0.7" />
+      <rect x="8.8" y="8.7" width="3.4" height="2.8" rx="0.7" />
+      <path d="M7.2 5.9h1.8a1 1 0 0 1 1 1v1.8" />
+    </svg>
+  ),
+  cursorSelect: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M3.5 2.5l8.8 5.2-3.9 1.2-1.8 4.1-3.1-10.5Z" />
+    </svg>
+  ),
+  stickyNote: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M3 2.5h10v7.5L9.8 13.5H3V2.5Z" />
+      <path d="M9.5 13.5v-3.5H13" />
+    </svg>
+  ),
+  cardNode: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.8" />
+      <path d="M4.6 6.4h6.8M4.6 9.3h4.2" />
+    </svg>
+  ),
+  diamondNode: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M8 2.2 13.8 8 8 13.8 2.2 8 8 2.2Z" />
+    </svg>
+  ),
+  frameGroup: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <rect x="2.2" y="2.5" width="11.6" height="11" rx="1.6" strokeDasharray="2.2 1.8" />
+      <path d="M4.5 5.3h4.5" />
+    </svg>
+  ),
+  textNode: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M3.2 4h9.6M8 4v8.5M5.8 12.5h4.4" />
+    </svg>
+  ),
+  edgeConnect: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <circle cx="3.8" cy="11.8" r="1.6" />
+      <circle cx="12.2" cy="4.2" r="1.6" />
+      <path d="M5.2 10.6C7.5 8.5 8.5 7.5 10.8 5.4" />
+    </svg>
+  ),
+  autoLayout: ({ size = 15 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <rect x="2" y="6" width="3.5" height="4" rx="0.8" />
+      <rect x="10.5" y="2.5" width="3.5" height="4" rx="0.8" />
+      <rect x="10.5" y="9.5" width="3.5" height="4" rx="0.8" />
+      <path d="M5.5 8h2.5M8 4.5v7M8 4.5h2.5M8 11.5h2.5" />
+    </svg>
+  ),
+  fitView: ({ size = 14 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M2.5 5.5V2.5h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3" />
+      <rect x="5.5" y="5.5" width="5" height="5" rx="0.8" />
+    </svg>
+  ),
+  zoomIn: ({ size = 14 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <circle cx="7.2" cy="7.2" r="4.4" />
+      <path d="M10.5 10.5 13.8 13.8M7.2 5.2v4M5.2 7.2h4" />
+    </svg>
+  ),
+  zoomOut: ({ size = 14 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <circle cx="7.2" cy="7.2" r="4.4" />
+      <path d="M10.5 10.5 13.8 13.8M5.2 7.2h4" />
+    </svg>
+  ),
+  undo: ({ size = 14 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M5.5 4.2 2.4 7.3l3.1 3.1M2.8 7.3h6.4a3.6 3.6 0 0 1 0 7.2H6.5" />
+    </svg>
+  ),
+  redo: ({ size = 14 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <path d="M10.5 4.2 13.6 7.3l-3.1 3.1M13.2 7.3H6.8a3.6 3.6 0 0 0 0 7.2h2.7" />
+    </svg>
+  ),
 };

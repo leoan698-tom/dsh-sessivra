@@ -457,6 +457,12 @@ export function buildAiFeedbackPrompt(input: {
         ? '请根据我的意见使用 doc_sheet_patch 修改表格（如有需要），并用 doc_reply_comment 在该批注下回复确认。'
         : '请结合该协作表格回答或直接使用 doc_sheet_patch 更新单元格/公式/行列。',
     );
+  } else if (input.kind === 'board') {
+    lines.push(
+      input.commentId
+        ? '请根据我的意见使用 doc_board_patch 修改白板节点或连线（如有需要），并用 doc_reply_comment 在该批注下回复确认。'
+        : '请结合该协作白板回答或直接使用 doc_board_patch 新增/调整节点、连线或自动布局。',
+    );
   } else {
     lines.push(
       input.commentId

@@ -29,6 +29,22 @@ import {
   sheetCellFormatSchema,
   sheetToMarkdownTable,
 } from './doc-sheet-formula.js';
+import {
+  BOARD_MAX_EDGES,
+  BOARD_MAX_NODES,
+  BOARD_TEXT_MAX,
+  BOARD_TITLE_MAX,
+  boardAutoLayoutSchema,
+  boardColorSchema,
+  boardEdgeCurveSchema,
+  boardEdgeStyleSchema,
+  boardNodeTypeSchema,
+  boardToMarkdownSummary,
+  boardToMermaid,
+  createDefaultBoard,
+  parseBoardContent,
+  serializeBoardContent,
+} from './doc-board.js';
 import { DocsService, getDocTabContent } from './docs.js';
 import { SessivraDocsRemote } from './doc-service.js';
 import { persistWithContentionRetry } from './storage-write.js';
@@ -41,9 +57,21 @@ const quote = z.string().min(1).max(DOC_QUOTE_MAX);
 const commentBody = z.string().trim().min(1).max(DOC_COMMENT_MAX);
 const anchorRefSchema = z.string().trim().min(1).max(160);
 
-function anchorFromRef(ref: string | undefined): DocCommentAnchor | undefined {
+export function anchorFromRef(ref: string | undefined): DocCommentAnchor | undefined {
   const clean = ref?.trim();
   if (!clean) return undefined;
+  const nodeMatch = clean.match(/^node:(.+)$/i);
+  if (nodeMatch && nodeMatch[1].trim()) {
+    return { type: 'node', ref: nodeMatch[1].trim() };
+  }
+  const edgeMatch = clean.match(/^edge:(.+)$/i);
+  if (edgeMatch && edgeMatch[1].trim()) {
+    return { type: 'edge', ref: edgeMatch[1].trim() };
+  }
+  const pointMatch = clean.match(/^point:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/i);
+  if (pointMatch) {
+    return { type: 'point', ref: clean, x: Number(pointMatch[1]), y: Number(pointMatch[2]) };
+  }
   if (clean.includes(':') && parseRangeRef(clean)) {
     return { type: 'range', ref: clean.toUpperCase() };
   }
@@ -53,16 +81,18 @@ function anchorFromRef(ref: string | undefined): DocCommentAnchor | undefined {
   return { type: 'text', ref: clean };
 }
 
-const docRules = `Sessivra Docs & Sheets (collaborative side-by-side workspace):
+const docRules = `Sessivra Docs, Sheets & Whiteboard (collaborative side-by-side workspace):
 - When the user asks for a proposal, spec, plan, report, or any substantial document that benefits from side-by-side editing and review, create or update a collaborative document with doc_create / doc_update instead of dumping the entire document into chat.
 - When the user asks for a spreadsheet, budget, schedule, comparison matrix, cost breakdown, or data table with formulas, set kind="sheet" in doc_create (passing sheet={ columns, rows }) or add a sheet tab via doc_manage_tab(kind="sheet"). Supported formulas: =SUM(B1:B5), =AVERAGE(...), =MIN(...), =MAX(...), =COUNT(...), =IF(...), =ROUND(...), arithmetic & A1 references (rows are 1-based: B1 is row 1 column B).
 - Use doc_sheet_patch to incrementally update cells (setCells: [{ ref: "B4", value: "=B2*C2" }]), appendRows, deleteRowIndices, or upsertColumns instead of rewriting full sheet JSON.
-- For multi-part projects (e.g. proposal + budget sheet + milestone table), combine doc and sheet tabs inside one document via tabs in doc_create or doc_manage_tab.
-- Keep your chat reply concise: summarize what you wrote or changed and point out key open questions for the user to review in the doc/sheet pane.
-- Whenever you make an uncertain assumption or want user confirmation on a specific sentence, rule, or spreadsheet cell, call doc_comment with an exact quote (and anchorRef like "B4" for sheet cells) so the user sees a highlight and margin comment they can reply to directly.
+- When the user asks for an architecture diagram, system flowchart, brainstorming canvas, sticky-note board, or state/process map, set kind="board" in doc_create (passing board={ nodes, edges, autoLayout: "lr" | "tb" } or board={ mermaid }) or add a board tab via doc_manage_tab(kind="board"). You can omit x/y coordinates when adding nodes and set autoLayout="lr" or "tb" to arrange nodes cleanly without overlaps.
+- Use doc_board_patch to incrementally add/update/remove whiteboard nodes and edges (upsertNodes, removeNodeIds, upsertEdges, removeEdgeIds, autoLayout) instead of rewriting full board JSON.
+- For multi-part projects (e.g. proposal + budget sheet + architecture board), combine doc, sheet, and board tabs inside one document via tabs in doc_create or doc_manage_tab.
+- Keep your chat reply concise: summarize what you wrote or changed and point out key open questions for the user to review in the doc/sheet/board pane.
+- Whenever you make an uncertain assumption or want user confirmation on a specific sentence, rule, spreadsheet cell, or whiteboard node/edge, call doc_comment with an exact quote (and anchorRef like "B4" for sheet cells, "node:n-1" or "edge:e-1" for whiteboard items) so the user sees a highlight and margin comment they can reply to directly.
 - When the user asks for proposed edits / tracked changes on a doc, use doc_suggest instead of direct overwrite so the user can review the red/green diff and Accept or Reject each suggestion.
-- Before calling doc_update or doc_sheet_patch, make sure you have the latest expectedRevision (call doc_read if the user may have edited the doc or after a conflict).
-- When the user sends feedback from a doc/sheet comment (referencing docId and commentId), apply the requested edit with doc_update / doc_sheet_patch and reply inside that thread using doc_reply_comment (set resolve=true when addressed).`;
+- Before calling doc_update, doc_sheet_patch, or doc_board_patch, make sure you have the latest expectedRevision (call doc_read if the user may have edited the doc or after a conflict).
+- When the user sends feedback from a doc/sheet/board comment (referencing docId and commentId), apply the requested edit with doc_update / doc_sheet_patch / doc_board_patch and reply inside that thread using doc_reply_comment (set resolve=true when addressed).`;
 
 const SUPPORTED_SCHEMA_KEYS = new Set([
   'type',
@@ -150,13 +180,39 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
     },
   );
 
+  const boardNodeInputSchema = z
+    .object({
+      id: z.string().min(1).max(80).optional(),
+      type: boardNodeTypeSchema.optional(),
+      x: z.number().finite().optional(),
+      y: z.number().finite().optional(),
+      width: z.number().finite().min(48).max(2400).optional(),
+      height: z.number().finite().min(28).max(2400).optional(),
+      title: z.string().max(BOARD_TITLE_MAX),
+      body: z.string().max(BOARD_TEXT_MAX).optional(),
+      color: boardColorSchema.optional(),
+      parentFrameId: z.string().max(80).optional(),
+    })
+    .strict();
+
+  const boardEdgeInputSchema = z
+    .object({
+      id: z.string().min(1).max(80).optional(),
+      from: z.string().min(1).max(80),
+      to: z.string().min(1).max(80),
+      label: z.string().max(BOARD_TITLE_MAX).optional(),
+      style: boardEdgeStyleSchema.optional(),
+      curve: boardEdgeCurveSchema.optional(),
+    })
+    .strict();
+
   register(
     'doc_create',
-    'Create a new collaborative Markdown document (kind="doc") or interactive formula spreadsheet (kind="sheet") displayed side-by-side in the user\'s Doc pane. Supports optional multi-tab structure and initial margin comments.',
+    'Create a new collaborative Markdown document (kind="doc"), interactive formula spreadsheet (kind="sheet"), or visual whiteboard (kind="board") displayed side-by-side in the user\'s Doc pane. Supports optional multi-tab structure and initial margin comments.',
     z
       .object({
         title,
-        kind: z.enum(['doc', 'sheet']).optional(),
+        kind: z.enum(['doc', 'sheet', 'board']).optional(),
         content: content.default(''),
         sheet: z
           .object({
@@ -165,8 +221,17 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
           })
           .strict()
           .optional(),
+        board: z
+          .object({
+            nodes: z.array(boardNodeInputSchema).max(BOARD_MAX_NODES).optional(),
+            edges: z.array(boardEdgeInputSchema).max(BOARD_MAX_EDGES).optional(),
+            mermaid: z.string().max(DOC_CONTENT_MAX).optional(),
+            autoLayout: boardAutoLayoutSchema.optional(),
+          })
+          .strict()
+          .optional(),
         tabs: z
-          .array(z.object({ title: tabTitle, kind: z.enum(['doc', 'sheet']).optional(), content }).strict())
+          .array(z.object({ title: tabTitle, kind: z.enum(['doc', 'sheet', 'board']).optional(), content }).strict())
           .max(DOC_MAX_TABS)
           .optional(),
         comments: z
@@ -186,10 +251,12 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
       .strict(),
     async (args, exec) => {
       const agent = caller(exec.agent);
-      const effectiveKind = args.sheet ? ('sheet' as const) : args.kind;
+      const effectiveKind = args.sheet ? ('sheet' as const) : args.board ? ('board' as const) : args.kind;
       const effectiveContent = args.sheet
         ? serializeSheetContent(createDefaultSheet(args.sheet))
-        : args.content;
+        : args.board
+          ? serializeBoardContent(createDefaultBoard(args.board))
+          : args.content;
       const comments = args.comments?.map(entry => {
         const anchor = anchorFromRef(entry.anchorRef);
         return {
@@ -222,24 +289,37 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
 
   register(
     'doc_read',
-    'Read the full title, kind, content, tabs, current revision, inline comments, pending suggestions, and version history summary of a collaborative document or sheet (includes evaluatedMarkdown for sheets).',
+    'Read the full title, kind, content, tabs, current revision, inline comments, pending suggestions, and version history summary of a collaborative document, sheet, or whiteboard (includes evaluatedMarkdown for sheets and boards).',
     z.object({ docId: id }).strict(),
     async (args, exec) => {
       caller(exec.agent);
       const doc = docs.get(args.docId);
       const rootKind = resolveDocKind(doc);
-      const hasSheetTab = rootKind === 'sheet' || Boolean(doc.tabs?.some(t => t.kind === 'sheet'));
-      const evaluatedMarkdown = hasSheetTab
-        ? doc.tabs?.length
-          ? doc.tabs
-              .filter(t => (t.kind ?? doc.kind ?? 'doc') === 'sheet')
-              .map(t => {
-                const parsed = parseSheetContent(t.content);
-                return `### ${t.title}\n\n${sheetToMarkdownTable(parsed, evaluateSheet(parsed))}`;
-              })
-              .join('\n\n')
-          : sheetToMarkdownTable(parseSheetContent(doc.content), evaluateSheet(parseSheetContent(doc.content)))
-        : undefined;
+      const hasStructuredTab =
+        rootKind === 'sheet' ||
+        rootKind === 'board' ||
+        Boolean(doc.tabs?.some(t => t.kind === 'sheet' || t.kind === 'board'));
+      let evaluatedMarkdown: string | undefined;
+      if (hasStructuredTab) {
+        if (doc.tabs?.length) {
+          const parts: string[] = [];
+          for (const t of doc.tabs) {
+            const k = t.kind ?? doc.kind ?? 'doc';
+            if (k === 'sheet') {
+              const parsed = parseSheetContent(t.content);
+              parts.push(`### ${t.title}\n\n${sheetToMarkdownTable(parsed, evaluateSheet(parsed))}`);
+            } else if (k === 'board') {
+              parts.push(`### ${t.title}\n\n${boardToMarkdownSummary(parseBoardContent(t.content))}`);
+            }
+          }
+          if (parts.length) evaluatedMarkdown = parts.join('\n\n');
+        } else if (rootKind === 'sheet') {
+          const parsed = parseSheetContent(doc.content);
+          evaluatedMarkdown = sheetToMarkdownTable(parsed, evaluateSheet(parsed));
+        } else if (rootKind === 'board') {
+          evaluatedMarkdown = boardToMarkdownSummary(parseBoardContent(doc.content));
+        }
+      }
       return {
         ...doc,
         ...(evaluatedMarkdown !== undefined ? { evaluatedMarkdown } : {}),
@@ -396,15 +476,62 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
   );
 
   register(
+    'doc_board_patch',
+    'Incrementally update a collaborative whiteboard (upsertNodes, removeNodeIds, upsertEdges, removeEdgeIds, autoLayout="lr"|"tb"|"grid"). Coordinates x/y are optional when autoLayout is used. Pass expectedRevision from the latest doc_create/doc_read/doc_board_patch.',
+    z
+      .object({
+        docId: id,
+        expectedRevision: z.number().int().positive(),
+        tabId: id.optional(),
+        title: title.optional(),
+        summary: z.string().max(300).optional(),
+        upsertNodes: z.array(boardNodeInputSchema).max(BOARD_MAX_NODES).optional(),
+        removeNodeIds: z.array(z.string().min(1).max(80)).max(BOARD_MAX_NODES).optional(),
+        upsertEdges: z.array(boardEdgeInputSchema).max(BOARD_MAX_EDGES).optional(),
+        removeEdgeIds: z.array(z.string().min(1).max(80)).max(BOARD_MAX_EDGES).optional(),
+        autoLayout: boardAutoLayoutSchema.optional(),
+      })
+      .strict(),
+    async (args, exec) => {
+      caller(exec.agent);
+      const updated = await docs.patchBoard({
+        docId: args.docId,
+        expectedRevision: args.expectedRevision,
+        author: 'assistant',
+        tabId: args.tabId,
+        title: args.title,
+        summary: args.summary,
+        patch: {
+          upsertNodes: args.upsertNodes,
+          removeNodeIds: args.removeNodeIds,
+          upsertEdges: args.upsertEdges,
+          removeEdgeIds: args.removeEdgeIds,
+          autoLayout: args.autoLayout,
+        },
+      });
+      const { content: tabContent } = getDocTabContent(updated, args.tabId);
+      const board = parseBoardContent(tabContent);
+      return {
+        id: updated.id,
+        title: updated.title,
+        revision: updated.revision,
+        nodeCount: board.nodes.length,
+        edgeCount: board.edges.length,
+        previewMermaid: boardToMermaid(board, 'LR'),
+      };
+    },
+  );
+
+  register(
     'doc_manage_tab',
-    'Add, rename, or remove a tab inside a collaborative document. Pass action="add" (requires title, optional kind="doc"|"sheet" and content), action="rename" (requires tabId and title), or action="remove" (requires tabId).',
+    'Add, rename, or remove a tab inside a collaborative document. Pass action="add" (requires title, optional kind="doc"|"sheet"|"board" and content), action="rename" (requires tabId and title), or action="remove" (requires tabId).',
     z
       .object({
         docId: id,
         action: z.enum(['add', 'rename', 'remove']),
         tabId: id.optional(),
         title: tabTitle.optional(),
-        kind: z.enum(['doc', 'sheet']).optional(),
+        kind: z.enum(['doc', 'sheet', 'board']).optional(),
         content: content.optional(),
       })
       .strict(),
@@ -423,7 +550,7 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
 
   register(
     'doc_comment',
-    'Highlight an exact text quote (or cell coordinate like anchorRef="B4" in a sheet) inside a collaborative document/sheet and post an inline margin comment asking the user a clarifying question.',
+    'Highlight an exact text quote (or cell ref like "B4", or whiteboard node/edge ref like "node:n-1" / "edge:e-1") inside a collaborative document, sheet, or whiteboard and post an inline margin comment asking the user a clarifying question.',
     z
       .object({
         docId: id,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { docAddCommentInput, docAddSuggestionInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docSheetPatchInput, docUpdateInput, } from './doc-contract.js';
+import { docAddCommentInput, docAddSuggestionInput, docBoardPatchInput, docCreateInput, docDecideSuggestionInput, docDeleteCommentInput, docImportWorkspaceInput, docListQuery, docListWorkspaceFilesInput, docManageTabInput, docReplyCommentInput, docRestoreVersionInput, docSaveWorkspaceInput, docSetCommentStatusInput, docSheetPatchInput, docUpdateInput, } from './doc-contract.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { policyInput } from './validation.js';
 import { importBrowse, importedId, importFileChoice, importQuery, importSelection, importToken } from './import-contract.js';
@@ -43,6 +43,7 @@ export const descriptors = [
         { method: 'create', parameters: [parameter('input', docCreateInput)] },
         { method: 'update', parameters: [parameter('input', docUpdateInput)] },
         { method: 'patchSheet', parameters: [parameter('input', docSheetPatchInput)] },
+        { method: 'patchBoard', parameters: [parameter('input', docBoardPatchInput)] },
         { method: 'deleteDoc', parameters: [parameter('docId', z.string().min(1).max(160))] },
         { method: 'manageTab', parameters: [parameter('input', docManageTabInput)] },
         { method: 'addSuggestion', parameters: [parameter('input', docAddSuggestionInput)] },

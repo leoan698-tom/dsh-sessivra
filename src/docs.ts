@@ -35,6 +35,17 @@ import {
   sheetToMarkdownTable,
   type SheetPatch,
 } from './doc-sheet-formula.js';
+import {
+  applyBoardPatch,
+  boardToMarkdownSummary,
+  boardToMermaid,
+  boardToSvg,
+  createStarterBoard,
+  parseBoardContent,
+  parseMermaidToBoard,
+  serializeBoardContent,
+  type BoardPatch,
+} from './doc-board.js';
 
 export interface DocStoreAdapter {
   read(): DocState;
@@ -68,7 +79,8 @@ export interface DocTextEdit {
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'out', '.next', '.turbo', 'build', 'coverage']);
 const MAX_WORKSPACE_FILES = 120;
 const MAX_SCAN_DEPTH = 4;
-const ALLOWED_IMPORT_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.csv', '.tsv']);
+const ALLOWED_IMPORT_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.csv', '.tsv', '.mmd', '.mermaid']);
+const ALLOWED_SAVE_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.csv', '.tsv', '.mmd', '.mermaid', '.svg']);
 
 function cloneDoc(doc: DocRecord): DocRecord {
   return structuredClone(doc);
@@ -261,8 +273,11 @@ export class DocsService {
       const title = input.title.trim();
       if (!title || title.length > DOC_TITLE_MAX) throw new Error('DOC_INVALID_TITLE');
       const rootKind: DocKind = input.kind ?? 'doc';
-      const defaultContentFor = (kind: DocKind, rawContent: string) =>
-        kind === 'sheet' && !rawContent.trim() ? serializeSheetContent(createStarterSheet()) : rawContent;
+      const defaultContentFor = (kind: DocKind, rawContent: string) => {
+        if (kind === 'sheet' && !rawContent.trim()) return serializeSheetContent(createStarterSheet());
+        if (kind === 'board' && !rawContent.trim()) return serializeBoardContent(createStarterBoard());
+        return rawContent;
+      };
 
       let tabs: DocTab[] | undefined;
       let content = defaultContentFor(rootKind, input.content ?? '');
@@ -443,6 +458,47 @@ export class DocsService {
     });
   }
 
+  patchBoard(input: {
+    docId: string;
+    expectedRevision: number;
+    author: DocAuthor;
+    tabId?: string;
+    title?: string;
+    summary?: string;
+    patch: BoardPatch;
+  }): Promise<DocRecord> {
+    return this.serialize(async () => {
+      const next = this.state();
+      const existing = next.docs[input.docId];
+      if (!existing) throw new Error('DOC_NOT_FOUND');
+      if (existing.revision !== input.expectedRevision) {
+        throw new Error(`DOC_REVISION_CONFLICT:expected=${input.expectedRevision}:actual=${existing.revision}`);
+      }
+      const kind = resolveDocKind(existing, input.tabId);
+      if (kind !== 'board') throw new Error('DOC_NOT_A_BOARD');
+
+      const doc = cloneDoc(existing);
+      const { content: currentContent } = getDocTabContent(doc, input.tabId);
+      const parsed = parseBoardContent(currentContent);
+      const patched = applyBoardPatch(parsed, input.patch);
+      const nextContent = serializeBoardContent(patched);
+      if (nextContent.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
+
+      const title = input.title !== undefined ? input.title.trim() : existing.title;
+      if (!title || title.length > DOC_TITLE_MAX) throw new Error('DOC_INVALID_TITLE');
+
+      doc.history = pushHistory(existing, input.summary ?? (input.author === 'assistant' ? 'AI 更新白板' : '编辑白板'));
+      doc.title = title;
+      setDocTabContent(doc, nextContent, input.tabId);
+      doc.revision = existing.revision + 1;
+      doc.lastEditedBy = input.author;
+      doc.updatedAt = this.now();
+      next.docs[existing.id] = doc;
+      await this.store.write(next);
+      return cloneDoc(doc);
+    });
+  }
+
   remove(docId: string): Promise<{ deleted: true; docId: string }> {
     return this.serialize(async () => {
       const next = this.state();
@@ -473,7 +529,7 @@ export class DocsService {
         doc.tabs = [
           {
             id: firstTabId,
-            title: rootKind === 'sheet' ? '表格 1' : '正文',
+            title: rootKind === 'sheet' ? '表格 1' : rootKind === 'board' ? '白板 1' : '正文',
             ...(rootKind !== 'doc' ? { kind: rootKind } : {}),
             content: doc.content,
           },
@@ -489,10 +545,16 @@ export class DocsService {
       if (input.action === 'add') {
         if (doc.tabs.length >= DOC_MAX_TABS) throw new Error('DOC_TAB_LIMIT_REACHED');
         const tabKind: DocKind = input.kind ?? 'doc';
-        const tabTitle = (input.title ?? '').trim() || (tabKind === 'sheet' ? `表格 ${doc.tabs.length + 1}` : `页签 ${doc.tabs.length + 1}`);
+        const tabTitle =
+          (input.title ?? '').trim() ||
+          (tabKind === 'sheet' ? `表格 ${doc.tabs.length + 1}` : tabKind === 'board' ? `白板 ${doc.tabs.length + 1}` : `页签 ${doc.tabs.length + 1}`);
         const rawTabContent = input.content ?? '';
         const tabContent =
-          tabKind === 'sheet' && !rawTabContent.trim() ? serializeSheetContent(createStarterSheet()) : rawTabContent;
+          tabKind === 'sheet' && !rawTabContent.trim()
+            ? serializeSheetContent(createStarterSheet())
+            : tabKind === 'board' && !rawTabContent.trim()
+              ? serializeBoardContent(createStarterBoard())
+              : rawTabContent;
         if (tabContent.length > DOC_CONTENT_MAX) throw new Error('DOC_CONTENT_TOO_LARGE');
         const created: DocTab = {
           id: `tab-${randomUUID().slice(0, 8)}`,
@@ -825,12 +887,17 @@ export class DocsService {
     const rawContent = await readFile(resolved.abs, 'utf8');
     const title = basename(resolved.rel, ext) || basename(resolved.rel);
     const isCsv = ext === '.csv' || ext === '.tsv';
-    const content = isCsv ? serializeSheetContent(parseCsvToSheet(rawContent)) : rawContent;
+    const isMermaid = ext === '.mmd' || ext === '.mermaid';
+    const content = isCsv
+      ? serializeSheetContent(parseCsvToSheet(rawContent))
+      : isMermaid
+        ? serializeBoardContent(parseMermaidToBoard(rawContent))
+        : rawContent;
     return this.create({
       sessionId: input.sessionId,
       workspace: input.workspaceDir,
       title,
-      ...(isCsv ? { kind: 'sheet' as const } : {}),
+      ...(isCsv ? { kind: 'sheet' as const } : isMermaid ? { kind: 'board' as const } : {}),
       content,
       author: 'user',
       sourcePath: resolved.rel,
@@ -848,10 +915,11 @@ export class DocsService {
     if (!root) throw new Error('DOC_WORKSPACE_REQUIRED');
     const activeKind = resolveDocKind(existing, input.tabId);
     const raw = input.relativePath.trim();
-    const targetPath = extname(raw) ? raw : `${raw}${activeKind === 'sheet' ? '.csv' : '.md'}`;
+    const defaultExt = activeKind === 'sheet' ? '.csv' : activeKind === 'board' ? '.svg' : '.md';
+    const targetPath = extname(raw) ? raw : `${raw}${defaultExt}`;
     const resolved = await resolveSafeWorkspacePath(root, targetPath, false);
     const ext = extname(resolved.abs).toLowerCase();
-    if (!ALLOWED_IMPORT_EXT.has(ext)) throw new Error('DOC_UNSUPPORTED_FILE_TYPE');
+    if (!ALLOWED_SAVE_EXT.has(ext)) throw new Error('DOC_UNSUPPORTED_FILE_TYPE');
     const { content } = getDocTabContent(existing, input.tabId);
     let outText = content;
     if (activeKind === 'sheet') {
@@ -861,6 +929,14 @@ export class DocsService {
         ext === '.csv' || ext === '.tsv'
           ? sheetToCsv(sheet, evaluated)
           : `# ${existing.title}\n\n${sheetToMarkdownTable(sheet, evaluated)}\n`;
+    } else if (activeKind === 'board') {
+      const board = parseBoardContent(content);
+      outText =
+        ext === '.svg'
+          ? boardToSvg(board, { title: existing.title })
+          : ext === '.mmd' || ext === '.mermaid'
+            ? `${boardToMermaid(board)}\n`
+            : `# ${existing.title}\n\n${boardToMarkdownSummary(board)}\n`;
     }
     await mkdir(dirname(resolved.abs), { recursive: true });
     await writeFile(resolved.abs, outText, 'utf8');
@@ -899,7 +975,9 @@ export class DocsService {
       for (const comment of open.slice(0, 6)) {
         const latest = comment.replies.at(-1);
         const tail = latest ? `latest(${latest.author}): ${latest.body.slice(0, 140)}` : `${comment.author}: ${comment.body.slice(0, 140)}`;
-        const anchorInfo = comment.anchor?.ref ? ` anchor=${comment.anchor.ref}` : '';
+        const anchorInfo = comment.anchor?.ref
+          ? ` anchor=${comment.anchor.type === 'node' || comment.anchor.type === 'edge' ? `${comment.anchor.type}:${comment.anchor.ref.replace(/^(?:node|edge):/, '')}` : comment.anchor.ref}`
+          : '';
         lines.push(`  * comment[${comment.id}]${comment.pendingForAi ? ' [NEEDS_AI_REPLY]' : ''}${anchorInfo} quote="${comment.quote.slice(0, 80)}" -> ${tail}`);
       }
     }

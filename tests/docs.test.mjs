@@ -32,6 +32,16 @@ import {
   sheetToMarkdownTable,
   sortSheetRows,
 } from '../dist/doc-sheet-formula.js';
+import {
+  applyBoardPatch,
+  boardToMermaid,
+  boardToSvg,
+  createStarterBoard,
+  layoutBoard,
+  parseBoardContent,
+  parseMermaidToBoard,
+  serializeBoardContent,
+} from '../dist/doc-board.js';
 
 test('markdown block parser round-trips headings, tables, checklists, quotes and code', () => {
   const sample = [
@@ -348,6 +358,9 @@ test('DocStore auto-opens on assistant doc creation and DocPane renders comments
     async patchSheet() {
       return { ok: false, error: { message: 'unused' } };
     },
+    async patchBoard() {
+      return { ok: false, error: { message: 'unused' } };
+    },
     async deleteDoc() {
       return { ok: true, value: { deleted: true } };
     },
@@ -659,9 +672,11 @@ test('remoteContribution mounts cleanly on real dsh-api-gateway client and doc t
   await ctx.remote.$mount(remoteContribution);
   assert.equal(typeof ctx.remote.sessivraDocs.deleteDoc, 'function');
   assert.equal(typeof ctx.remote.sessivraDocs.patchSheet, 'function');
+  assert.equal(typeof ctx.remote.sessivraDocs.patchBoard, 'function');
   assert.equal(typeof ctx.remote.sessivraDocs.list, 'function');
 
   // Verify all doc_* tool parameter schemas stay within the DSH 0.2.2+ JSON Schema subset
+  const { assertObjectJsonSchema } = await import('@deepseek-ai/dsh-tools');
   const allowedKeys = new Set([
     'type',
     'oneOf',
@@ -707,9 +722,10 @@ test('remoteContribution mounts cleanly on real dsh-api-gateway client and doc t
     },
   };
   await installDocs(docCtx, () => false);
-  assert.equal(registeredTools.length, 10);
+  assert.equal(registeredTools.length, 11);
   for (const tool of registeredTools) {
     assert.equal(tool.parameters.type, 'object', `${tool.name} parameters must have root type: "object"`);
+    assertObjectJsonSchema(tool.parameters);
     checkNode(tool.parameters, `${tool.name}.parameters`);
   }
 });
@@ -946,6 +962,9 @@ test('DocPane renders interactive Sheet UI, computed formulas, cell comments, mi
       return { ok: true, value: structuredClone(docObj) };
     },
     async patchSheet() {
+      return { ok: false, error: { message: 'unused' } };
+    },
+    async patchBoard() {
       return { ok: false, error: { message: 'unused' } };
     },
     async deleteDoc() {
@@ -1274,6 +1293,7 @@ test('DocPane scopes legacy comments out of secondary sheet tabs, targets adjace
       return { ok: true, value: structuredClone(docObj) };
     },
     async patchSheet() { return { ok: false, error: { message: 'unused' } }; },
+    async patchBoard() { return { ok: false, error: { message: 'unused' } }; },
     async deleteDoc() { return { ok: false, error: { message: 'unused' } }; },
     async manageTab() { return { ok: false, error: { message: 'unused' } }; },
     async addSuggestion() { return { ok: false, error: { message: 'unused' } }; },
@@ -1350,6 +1370,427 @@ test('DocPane scopes legacy comments out of secondary sheet tabs, targets adjace
     });
     assert.equal(container.querySelector('#sessivra-sheet-fx-input')?.value, '=IF(D1>0,"是","否")');
     assert.equal(container.querySelector('[data-cell-ref="E1"]')?.textContent, '是');
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    store.dispose();
+    Object.assign(globalThis, previous);
+    dom.window.close();
+  }
+});
+
+function assertNoOverlaps(nodes, label) {
+  const overlap = (a, b) =>
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y;
+  const frames = nodes.filter(n => n.type === 'frame');
+  const items = nodes.filter(n => n.type !== 'frame');
+  for (let i = 0; i < frames.length; i++) {
+    for (let j = i + 1; j < frames.length; j++) {
+      assert.equal(overlap(frames[i], frames[j]), false, `${label}: frames ${frames[i].id} and ${frames[j].id} overlap`);
+    }
+  }
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      assert.equal(overlap(items[i], items[j]), false, `${label}: nodes ${items[i].id} and ${items[j].id} overlap`);
+    }
+  }
+}
+
+test('board engine handles DAG/cyclic/frame autoLayout without overlaps, incremental patch cascade, and Mermaid/SVG round-trip', () => {
+  // 1. Cyclic graph + grouped frame children across lr, tb, and grid
+  const rawBoard = {
+    version: 1,
+    nodes: [
+      { id: 'f1', type: 'frame', x: 0, y: 0, width: 300, height: 200, title: '接入层' },
+      { id: 'n1', type: 'card', x: 0, y: 0, width: 160, height: 60, title: '网关', parentFrameId: 'f1' },
+      { id: 'n2', type: 'diamond', x: 0, y: 0, width: 150, height: 80, title: '鉴权?', parentFrameId: 'f1' },
+      { id: 'n3', type: 'card', x: 0, y: 0, width: 160, height: 60, title: '核心服务' },
+      { id: 'n4', type: 'sticky', x: 0, y: 0, width: 168, height: 120, title: '重试回流' },
+    ],
+    edges: [
+      { id: 'e1', from: 'n1', to: 'n2', label: '请求' },
+      { id: 'e2', from: 'n2', to: 'n3', label: '通过' },
+      { id: 'e3', from: 'n3', to: 'n4', label: '失败', style: 'dashed' },
+      { id: 'e4', from: 'n4', to: 'n1', label: '重试' },
+    ],
+  };
+
+  for (const mode of ['lr', 'tb', 'grid']) {
+    const laidOut = layoutBoard(rawBoard, mode);
+    assertNoOverlaps(laidOut.nodes, mode);
+    const frame = laidOut.nodes.find(n => n.id === 'f1');
+    const c1 = laidOut.nodes.find(n => n.id === 'n1');
+    const c2 = laidOut.nodes.find(n => n.id === 'n2');
+    assert.ok(c1.x >= frame.x && c1.x + c1.width <= frame.x + frame.width, `${mode}: n1 inside frame X`);
+    assert.ok(c2.y >= frame.y && c2.y + c2.height <= frame.y + frame.height, `${mode}: n2 inside frame Y`);
+  }
+
+  // 2. Patch cascade removal (removing frame clears parentFrameId; removing node deletes edges)
+  const patched = applyBoardPatch(rawBoard, {
+    upsertNodes: [{ id: 'n5', type: 'card', title: '审计归档', color: 'green' }],
+    upsertEdges: [{ from: 'n3', to: 'n5', label: '落盘' }],
+    removeNodeIds: ['f1', 'n4'],
+  });
+  assert.equal(patched.nodes.some(n => n.id === 'f1' || n.id === 'n4'), false);
+  assert.equal(patched.nodes.find(n => n.id === 'n1')?.parentFrameId, undefined);
+  assert.equal(patched.edges.some(e => e.from === 'n4' || e.to === 'n4'), false);
+  assert.ok(patched.edges.some(e => e.from === 'n3' && e.to === 'n5'));
+
+  // 3. Mermaid <-> Board round-trip & SVG export
+  const mmd = `flowchart LR
+  subgraph sub_api [API 网关]
+    A[客户端] --> B{校验签名}
+  end
+  B -.->|失败| C(告警便签)`;
+  const fromMmd = parseMermaidToBoard(mmd);
+  assert.equal(fromMmd.nodes.some(n => n.id === 'sub_api' && n.type === 'frame'), true);
+  assert.equal(fromMmd.nodes.find(n => n.id === 'A')?.parentFrameId, 'sub_api');
+  assert.equal(fromMmd.nodes.find(n => n.id === 'B')?.type, 'diamond');
+  assert.equal(fromMmd.edges.find(e => e.to === 'C')?.style, 'dashed');
+  assertNoOverlaps(fromMmd.nodes, 'mermaid-import');
+
+  const regenerated = boardToMermaid(fromMmd, 'LR');
+  assert.match(regenerated, /subgraph sub_api/);
+  assert.match(regenerated, /B\{"校验签名"\}/);
+  assert.match(regenerated, /-\.->\|失败\| C/);
+
+  const svg = boardToSvg(fromMmd, { title: '网关架构' });
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(svg, /校验签名/);
+  assert.match(svg, /失败/);
+});
+
+test('server AI board tools (doc_create, doc_board_patch, doc_comment, doc_read, manageTab) and .mmd/.svg workspace sync work end-to-end', async () => {
+  const env = await host();
+  try {
+    await mkdir(join(env.root, 'diagrams'), { recursive: true });
+    await writeFile(join(env.root, 'diagrams/flow.mmd'), 'flowchart LR\n  S[开始] --> E[完成]\n', 'utf8');
+
+    const { agent } = await env.create('sess-board-1', env.root);
+    const docsRpc = (method, args = {}) =>
+      env.ctx.typertGateway.invoke({ namespace: 'sessivraDocs', method, args, peer: env.peer });
+
+    // Create whiteboard with nodes omitting x/y + autoLayout + node comment
+    const created = value(
+      await env.tool(agent, 'doc_create', {
+        title: '系统架构白板',
+        kind: 'board',
+        board: {
+          nodes: [
+            { id: 'n-api', type: 'card', title: 'API 入口', color: 'blue' },
+            { id: 'n-db', type: 'card', title: '存储引擎', color: 'green' },
+          ],
+          edges: [{ id: 'e-1', from: 'n-api', to: 'n-db', label: '写入' }],
+          autoLayout: 'lr',
+        },
+        comments: [{ quote: '[节点 n-db] 存储引擎', anchorRef: 'node:n-db', body: '确认是否使用 SQLite？' }],
+      }),
+    );
+    assert.equal(created.kind, 'board');
+    assert.equal(created.revision, 1);
+
+    // Patch board incrementally via doc_board_patch
+    const patched = value(
+      await env.tool(agent, 'doc_board_patch', {
+        docId: created.id,
+        expectedRevision: 1,
+        upsertNodes: [{ id: 'n-cache', type: 'sticky', title: '缓存层', color: 'amber' }],
+        upsertEdges: [{ from: 'n-api', to: 'n-cache', label: '读缓存', style: 'dashed' }],
+        autoLayout: 'tb',
+        summary: '新增缓存节点并纵向排版',
+      }),
+    );
+    assert.equal(patched.revision, 2);
+    assert.equal(patched.nodeCount, 3);
+    assert.equal(patched.edgeCount, 2);
+    assert.match(patched.previewMermaid, /n-cache/);
+
+    // doc_read includes evaluatedMarkdown for board
+    const readRes = value(await env.tool(agent, 'doc_read', { docId: created.id }));
+    assert.match(readRes.evaluatedMarkdown, /```mermaid/);
+    assert.match(readRes.evaluatedMarkdown, /API 入口/);
+
+    // Mixed tab: add another board tab via manageTab
+    const addedTab = await docsRpc('manageTab', {
+      input: { docId: created.id, action: 'add', title: '容灾白板', kind: 'board' },
+    });
+    assert.equal(addedTab.doc.tabs.length, 2);
+    assert.equal(addedTab.doc.tabs[1].kind, 'board');
+
+    // Workspace .mmd import and .svg / .mmd / .md save
+    const imported = await docsRpc('importWorkspaceFile', {
+      input: { sessionId: agent.id, relativePath: 'diagrams/flow.mmd' },
+    });
+    assert.equal(imported.kind, 'board');
+    assert.equal(parseBoardContent(imported.content).nodes.length, 2);
+
+    const savedSvg = await docsRpc('saveWorkspaceFile', {
+      input: { docId: created.id, relativePath: 'diagrams/arch.svg' },
+    });
+    assert.equal(savedSvg.savedPath, 'diagrams/arch.svg');
+    const diskSvg = await readFile(join(env.root, 'diagrams/arch.svg'), 'utf8');
+    assert.match(diskSvg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+
+    const savedMmd = await docsRpc('saveWorkspaceFile', {
+      input: { docId: created.id, relativePath: 'diagrams/arch.mmd' },
+    });
+    assert.equal(savedMmd.savedPath, 'diagrams/arch.mmd');
+    const diskMmd = await readFile(join(env.root, 'diagrams/arch.mmd'), 'utf8');
+    assert.match(diskMmd, /flowchart LR/);
+
+    const savedMd = await docsRpc('saveWorkspaceFile', {
+      input: { docId: created.id, relativePath: 'diagrams/arch.md' },
+    });
+    assert.equal(savedMd.savedPath, 'diagrams/arch.md');
+    const diskMd = await readFile(join(env.root, 'diagrams/arch.md'), 'utf8');
+    assert.match(diskMd, /# 系统架构白板/);
+  } finally {
+    await env.close();
+  }
+});
+
+test('DocPane renders interactive Whiteboard UI, node comments, toolbar actions, undo/redo, IME-safe rename, Mermaid sync, and mixed tabs', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', {
+    url: 'http://localhost/',
+  });
+  const keys = ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Event', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const starterBoard = createStarterBoard();
+  const docObj = {
+    id: 'doc-board-ui',
+    sessionId: 'sess-ui-board',
+    workspace: null,
+    title: '架构白板测试',
+    kind: 'board',
+    content: serializeBoardContent(starterBoard),
+    tabs: [
+      { id: 'tab-board', title: '流程白板', kind: 'board', content: serializeBoardContent(starterBoard) },
+      { id: 'tab-sheet', title: '成本表', kind: 'sheet', content: serializeSheetContent(createStarterSheet()) },
+      { id: 'tab-doc', title: '方案说明', kind: 'doc', content: '# 架构说明\n\n正文章节。' },
+    ],
+    revision: 1,
+    createdBy: 'assistant',
+    lastEditedBy: 'assistant',
+    createdAt: 1000,
+    updatedAt: 1000,
+    comments: [
+      {
+        id: 'cmt-node',
+        tabId: 'tab-board',
+        quote: '[节点 n-review] 方案评审',
+        occurrence: 0,
+        anchor: { type: 'node', ref: 'n-review' },
+        author: 'assistant',
+        body: '确认评审阈值是否需要自动审批？',
+        createdAt: 1000,
+        updatedAt: 1000,
+        status: 'open',
+        replies: [],
+      },
+    ],
+    suggestions: [],
+    history: [],
+  };
+
+  const sentPrompts = [];
+  const savedUpdates = [];
+  const api = {
+    async list() {
+      return {
+        ok: true,
+        value: {
+          docs: [
+            {
+              id: docObj.id,
+              sessionId: docObj.sessionId,
+              workspace: null,
+              title: docObj.title,
+              kind: 'board',
+              revision: docObj.revision,
+              createdBy: 'assistant',
+              lastEditedBy: 'assistant',
+              createdAt: docObj.createdAt,
+              updatedAt: docObj.updatedAt,
+              openComments: 1,
+              pendingForAi: 0,
+              pendingSuggestions: 0,
+              tabCount: 3,
+            },
+          ],
+        },
+      };
+    },
+    async get() { return { ok: true, value: structuredClone(docObj) }; },
+    async create() { return { ok: false, error: { message: 'unused' } }; },
+    async update({ title, content, tabId }) {
+      docObj.revision += 1;
+      if (title !== undefined) docObj.title = title;
+      if (content !== undefined && tabId) {
+        const target = docObj.tabs.find(t => t.id === tabId);
+        if (target) target.content = content;
+        if (docObj.tabs[0]?.id === tabId) docObj.content = content;
+      }
+      savedUpdates.push({ revision: docObj.revision, content });
+      return { ok: true, value: structuredClone(docObj) };
+    },
+    async patchSheet() { return { ok: false, error: { message: 'unused' } }; },
+    async patchBoard() { return { ok: false, error: { message: 'unused' } }; },
+    async deleteDoc() { return { ok: true, value: { deleted: true } }; },
+    async manageTab() { return { ok: false, error: { message: 'unused' } }; },
+    async addSuggestion() { return { ok: false, error: { message: 'unused' } }; },
+    async decideSuggestion() { return { ok: false, error: { message: 'unused' } }; },
+    async restoreVersion() { return { ok: false, error: { message: 'unused' } }; },
+    async addComment() { return { ok: false, error: { message: 'unused' } }; },
+    async replyComment() { return { ok: false, error: { message: 'unused' } }; },
+    async setCommentStatus() { return { ok: false, error: { message: 'unused' } }; },
+    async deleteComment() { return { ok: false, error: { message: 'unused' } }; },
+    async listWorkspaceFiles() { return { ok: true, value: { workspace: null, files: [] } }; },
+    async importWorkspaceFile() { return { ok: false, error: { message: 'unused' } }; },
+    async saveWorkspaceFile() { return { ok: false, error: { message: 'unused' } }; },
+  };
+
+  const store = createDocStore(api, { pollMs: 0 });
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('app'));
+  const StubMenu = ({ anchor }) => React.createElement(React.Fragment, null, anchor);
+
+  try {
+    await act(async () => {
+      store.setSession('sess-ui-board');
+      await store.refresh('sess-ui-board', { autoOpen: false });
+      store.setOpen(true);
+      root.render(
+        React.createElement(DocPane, {
+          store,
+          Menu: StubMenu,
+          style: { width: '960px', height: '720px' },
+          sendToSession: async (sessionId, prompt) => {
+            sentPrompts.push({ sessionId, prompt });
+            return true;
+          },
+        }),
+      );
+    });
+    await new Promise(resolve => setTimeout(resolve, 40));
+
+    const container = dom.window.document.getElementById('app');
+    assert.ok(container.querySelector('[data-sessivra-board-editor="true"]'), 'Board editor rendered');
+    assert.doesNotMatch(container.textContent ?? '', /\bShare\b|分享/, 'no Share UI');
+    assert.equal(container.querySelectorAll('[data-board-node-id]').length, 3);
+    assert.ok(container.querySelectorAll('[data-board-edge-id]').length >= 2);
+
+    // Clicking node comment badge selects cmt-node in right inspector
+    const badge = container.querySelector('[data-sessivra-board-comment-badge="n-review"]');
+    assert.ok(badge, 'node comment badge rendered');
+    await act(async () => {
+      badge.click();
+    });
+    assert.equal(container.querySelector('[data-doc-comment-card="cmt-node"]')?.getAttribute('data-selected'), 'true');
+
+    // Add card & sticky from bottom toolbar, verify node count grows, then Undo/Redo
+    const addCardBtn = container.querySelector('#sessivra-board-add-card');
+    const addStickyBtn = container.querySelector('#sessivra-board-add-sticky');
+    assert.ok(addCardBtn && addStickyBtn);
+    await act(async () => {
+      addCardBtn.click();
+    });
+    await act(async () => {
+      addStickyBtn.click();
+    });
+    assert.equal(container.querySelectorAll('[data-board-node-id]').length, 5);
+
+    const undoBtn = container.querySelector('#sessivra-board-undo');
+    const redoBtn = container.querySelector('#sessivra-board-redo');
+    await act(async () => {
+      undoBtn.click();
+    });
+    assert.equal(container.querySelectorAll('[data-board-node-id]').length, 4);
+    await act(async () => {
+      redoBtn.click();
+    });
+    assert.equal(container.querySelectorAll('[data-board-node-id]').length, 5);
+
+    // Run TB auto-layout
+    const tbBtn = container.querySelector('#sessivra-board-layout-tb');
+    await act(async () => {
+      tbBtn.click();
+    });
+
+    // Inline node rename: IME isComposing: true Enter is ignored; real Enter commits
+    const firstNode = container.querySelector('[data-board-node-id="n-input"]');
+    await act(async () => {
+      firstNode.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+    });
+    const titleInput = container.querySelector('#sessivra-board-node-title-input');
+    assert.ok(titleInput, 'inline node title input opened');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+      setter.call(titleInput, '用户输入源');
+      titleInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      titleInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+    });
+    assert.ok(container.querySelector('#sessivra-board-node-title-input'), 'IME composing Enter does not close editor');
+    await act(async () => {
+      titleInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: false, bubbles: true }));
+    });
+    assert.equal(container.querySelector('#sessivra-board-node-title-input'), null, 'real Enter commits node edit');
+    assert.match(container.querySelector('[data-board-node-id="n-input"]')?.textContent ?? '', /用户输入源/);
+
+    // Mermaid modal applies updated graph to board
+    await act(async () => {
+      container.querySelector('#sessivra-board-mermaid-btn').click();
+    });
+    const mmdInput = container.querySelector('#sessivra-board-mermaid-input');
+    assert.ok(mmdInput);
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(mmdInput, 'flowchart LR\n  M1[采集节点] --> M2[归档节点]');
+      mmdInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      container.querySelector('#sessivra-board-mermaid-apply').click();
+    });
+    assert.equal(container.querySelectorAll('[data-board-node-id]').length, 2);
+    assert.match(container.textContent ?? '', /采集节点/);
+
+    // AI Whiteboard Assistant dispatches prompt via sendToSession
+    await act(async () => {
+      container.querySelector('#sessivra-board-ai-btn').click();
+    });
+    const branchPreset = [...container.querySelectorAll('[role="menuitem"]')].find(el => el.textContent === '补全异常处理分支');
+    assert.ok(branchPreset);
+    await act(async () => {
+      branchPreset.click();
+    });
+    assert.equal(sentPrompts.length, 1);
+    assert.match(sentPrompts[0].prompt, /doc_board_patch/);
+
+    // Wait for debounced save and switch between board -> sheet -> doc tabs
+    await new Promise(resolve => setTimeout(resolve, 560));
+    assert.equal(savedUpdates.length >= 1, true);
+
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-tab-sheet').click();
+    });
+    assert.ok(container.querySelector('[data-sessivra-sheet-editor="true"]'), 'switched to sheet tab');
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-tab-doc').click();
+    });
+    assert.equal(container.querySelector('[data-sessivra-sheet-editor="true"]'), null);
+    assert.equal(container.querySelector('[data-sessivra-board-editor="true"]'), null);
+    assert.match(container.textContent ?? '', /正文章节/);
   } finally {
     await act(async () => {
       root.unmount();

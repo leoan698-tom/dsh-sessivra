@@ -3,6 +3,7 @@ import type { InvocationDescriptor } from '@deepseek-ai/dsh-typert-protocol';
 import {
   docAddCommentInput,
   docAddSuggestionInput,
+  docBoardPatchInput,
   docCreateInput,
   docDecideSuggestionInput,
   docDeleteCommentInput,
@@ -63,6 +64,7 @@ export const descriptors: InvocationDescriptor[] = [
     { method: 'create', parameters: [parameter('input', docCreateInput)] },
     { method: 'update', parameters: [parameter('input', docUpdateInput)] },
     { method: 'patchSheet', parameters: [parameter('input', docSheetPatchInput)] },
+    { method: 'patchBoard', parameters: [parameter('input', docBoardPatchInput)] },
     { method: 'deleteDoc', parameters: [parameter('docId', z.string().min(1).max(160))] },
     { method: 'manageTab', parameters: [parameter('input', docManageTabInput)] },
     { method: 'addSuggestion', parameters: [parameter('input', docAddSuggestionInput)] },

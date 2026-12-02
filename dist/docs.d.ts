@@ -1,5 +1,6 @@
 import { type DocAuthor, type DocComment, type DocCommentAnchor, type DocKind, type DocRecord, type DocState, type DocSuggestion, type DocTab } from './doc-schema.js';
 import { type SheetPatch } from './doc-sheet-formula.js';
+import { type BoardPatch } from './doc-board.js';
 export interface DocStoreAdapter {
     read(): DocState;
     write(state: DocState): Promise<void>;
@@ -86,6 +87,15 @@ export declare class DocsService {
         title?: string;
         summary?: string;
         patch: SheetPatch;
+    }): Promise<DocRecord>;
+    patchBoard(input: {
+        docId: string;
+        expectedRevision: number;
+        author: DocAuthor;
+        tabId?: string;
+        title?: string;
+        summary?: string;
+        patch: BoardPatch;
     }): Promise<DocRecord>;
     remove(docId: string): Promise<{
         deleted: true;

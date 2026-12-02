@@ -141,6 +141,61 @@ export declare const docSheetPatchInput: z.ZodObject<{
     appendRows: z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodString>>>;
     deleteRowIndices: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
 }, z.core.$strict>;
+export declare const docBoardPatchInput: z.ZodObject<{
+    docId: z.ZodString;
+    expectedRevision: z.ZodNumber;
+    tabId: z.ZodOptional<z.ZodString>;
+    title: z.ZodOptional<z.ZodString>;
+    summary: z.ZodOptional<z.ZodString>;
+    upsertNodes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodOptional<z.ZodString>;
+        type: z.ZodOptional<z.ZodEnum<{
+            text: "text";
+            frame: "frame";
+            sticky: "sticky";
+            card: "card";
+            diamond: "diamond";
+        }>>;
+        x: z.ZodOptional<z.ZodNumber>;
+        y: z.ZodOptional<z.ZodNumber>;
+        width: z.ZodOptional<z.ZodNumber>;
+        height: z.ZodOptional<z.ZodNumber>;
+        title: z.ZodString;
+        body: z.ZodOptional<z.ZodString>;
+        color: z.ZodOptional<z.ZodEnum<{
+            green: "green";
+            amber: "amber";
+            blue: "blue";
+            neutral: "neutral";
+            purple: "purple";
+            rose: "rose";
+        }>>;
+        parentFrameId: z.ZodOptional<z.ZodString>;
+    }, z.core.$strict>>>;
+    removeNodeIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    upsertEdges: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodOptional<z.ZodString>;
+        from: z.ZodString;
+        to: z.ZodString;
+        label: z.ZodOptional<z.ZodString>;
+        style: z.ZodOptional<z.ZodEnum<{
+            solid: "solid";
+            dashed: "dashed";
+        }>>;
+        curve: z.ZodOptional<z.ZodEnum<{
+            bezier: "bezier";
+            ortho: "ortho";
+            straight: "straight";
+        }>>;
+    }, z.core.$strict>>>;
+    removeEdgeIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    autoLayout: z.ZodOptional<z.ZodEnum<{
+        none: "none";
+        grid: "grid";
+        lr: "lr";
+        tb: "tb";
+    }>>;
+}, z.core.$strict>;
 export declare const docImportWorkspaceInput: z.ZodObject<{
     sessionId: z.ZodString;
     relativePath: z.ZodString;
@@ -165,6 +220,7 @@ export type DocDecideSuggestionInput = z.infer<typeof docDecideSuggestionInput>;
 export type DocRestoreVersionInput = z.infer<typeof docRestoreVersionInput>;
 export type DocManageTabInput = z.infer<typeof docManageTabInput>;
 export type DocSheetPatchInput = z.infer<typeof docSheetPatchInput>;
+export type DocBoardPatchInput = z.infer<typeof docBoardPatchInput>;
 export type DocImportWorkspaceInput = z.infer<typeof docImportWorkspaceInput>;
 export type DocSaveWorkspaceInput = z.infer<typeof docSaveWorkspaceInput>;
 export type DocListWorkspaceFilesInput = z.infer<typeof docListWorkspaceFilesInput>;

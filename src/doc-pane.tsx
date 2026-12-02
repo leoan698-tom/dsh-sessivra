@@ -23,15 +23,34 @@ import {
   sheetToCsv,
   sheetToMarkdownTable,
 } from './doc-sheet-formula.js';
+import {
+  boardToMarkdownSummary,
+  boardToMermaid,
+  boardToSvg,
+  parseBoardContent,
+} from './doc-board.js';
 import type { DocEditorMode, DocStore } from './doc-store.js';
 import { RichDocEditor } from './doc-editor.js';
 import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip } from './doc-icons.js';
 import { DocSheetEditor } from './doc-sheet-editor.js';
+import { DocBoardEditor } from './doc-board-editor.js';
 import { docPaneStyles } from './doc-styles.js';
 
 function anchorFromRef(ref: string | undefined): DocCommentAnchor | undefined {
   const clean = ref?.trim();
   if (!clean) return undefined;
+  const nodeMatch = clean.match(/^node:(.+)$/i);
+  if (nodeMatch && nodeMatch[1].trim()) {
+    return { type: 'node', ref: nodeMatch[1].trim() };
+  }
+  const edgeMatch = clean.match(/^edge:(.+)$/i);
+  if (edgeMatch && edgeMatch[1].trim()) {
+    return { type: 'edge', ref: edgeMatch[1].trim() };
+  }
+  const pointMatch = clean.match(/^point:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/i);
+  if (pointMatch) {
+    return { type: 'point', ref: clean, x: Number(pointMatch[1]), y: Number(pointMatch[2]) };
+  }
   if (clean.includes(':') && parseRangeRef(clean)) {
     return { type: 'range', ref: clean.toUpperCase() };
   }
@@ -401,7 +420,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
   const [renamingTabTitle, setRenamingTabTitle] = useState('');
   const [addingTab, setAddingTab] = useState(false);
   const [newTabTitle, setNewTabTitle] = useState('');
-  const [newTabKind, setNewTabKind] = useState<'doc' | 'sheet'>('doc');
+  const [newTabKind, setNewTabKind] = useState<'doc' | 'sheet' | 'board'>('doc');
 
   const [selectionBar, setSelectionBar] = useState<{ quote: string; top: number; left: number } | null>(null);
   const [composer, setComposer] = useState<{
@@ -628,8 +647,11 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     dismissAllDocTooltips();
     setWorkspaceModal(kind);
     if (kind === 'save') {
-      const defaultExt = activeKind === 'sheet' ? '.csv' : '.md';
-      const fallback = sanitizeFileName(localTitle || (activeKind === 'sheet' ? 'sheet' : 'document'), defaultExt);
+      const defaultExt = activeKind === 'sheet' ? '.csv' : activeKind === 'board' ? '.svg' : '.md';
+      const fallback = sanitizeFileName(
+        localTitle || (activeKind === 'sheet' ? 'sheet' : activeKind === 'board' ? 'board' : 'document'),
+        defaultExt,
+      );
       setWorkspacePathInput(doc?.sourcePath && doc.sourcePath.endsWith(defaultExt) ? doc.sourcePath : fallback);
     } else {
       setWorkspacePathInput('');
@@ -684,7 +706,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
 
   const docMenuItems = [
     ...snap.docs.map(item => {
-      const prefix = item.kind === 'sheet' ? '⊞ ' : '';
+      const prefix = item.kind === 'sheet' ? '⊞ ' : item.kind === 'board' ? '⬡ ' : '';
       return {
         id: `doc:${item.id}`,
         label: item.openComments > 0 ? `${prefix}${item.title} (${item.openComments})` : `${prefix}${item.title}`,
@@ -693,20 +715,24 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     }),
     { id: 'action:new-doc', label: '+ 新建协作文档' },
     { id: 'action:new-sheet', label: '+ 新建协作表格' },
+    { id: 'action:new-board', label: '+ 新建协作白板' },
     ...(doc
       ? [
           { id: 'action:add-doc-tab', label: '+ 添加文档页签' },
           { id: 'action:add-sheet-tab', label: '+ 添加表格页签' },
+          { id: 'action:add-board-tab', label: '+ 添加白板页签' },
         ]
       : []),
-    { id: 'action:import', label: '从工作区导入 (.md / .csv)' },
+    { id: 'action:import', label: '从工作区导入 (.md / .csv / .mmd)' },
     ...(doc ? [{ id: 'action:delete', label: '删除当前文档' }] : []),
   ];
 
   const activeModeLabels: Partial<Record<DocEditorMode, string>> =
     activeKind === 'sheet'
       ? { rich: '表格编辑', review: '阅读批注', source: 'JSON 源码' }
-      : modeLabels;
+      : activeKind === 'board'
+        ? { rich: '白板编辑', review: '阅读批注', source: 'JSON 源码' }
+        : modeLabels;
 
   const exportItems =
     activeKind === 'sheet'
@@ -717,12 +743,20 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           { id: 'download-sheet-md', label: '下载 .md 表格' },
           { id: 'save-workspace', label: '保存到工作区文件…' },
         ]
-      : [
-          { id: 'copy-md', label: '复制 Markdown' },
-          { id: 'download-md', label: '下载 .md 文件' },
-          { id: 'download-html', label: '导出 HTML（可打印 PDF）' },
-          { id: 'save-workspace', label: '保存到工作区文件…' },
-        ];
+      : activeKind === 'board'
+        ? [
+            { id: 'copy-board-mermaid', label: '复制 Mermaid 流程图' },
+            { id: 'download-board-svg', label: '下载 .svg 矢量图' },
+            { id: 'download-board-mmd', label: '下载 .mmd (Mermaid)' },
+            { id: 'download-board-md', label: '下载 .md 概览文档' },
+            { id: 'save-workspace', label: '保存到工作区文件…' },
+          ]
+        : [
+            { id: 'copy-md', label: '复制 Markdown' },
+            { id: 'download-md', label: '下载 .md 文件' },
+            { id: 'download-html', label: '导出 HTML（可打印 PDF）' },
+            { id: 'save-workspace', label: '保存到工作区文件…' },
+          ];
 
   const confirmAddTab = () => {
     const name = newTabTitle.trim();
@@ -730,6 +764,8 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
     if (!name) return;
     if (newTabKind === 'sheet') {
       void store.addTab(name, '', 'sheet');
+    } else if (newTabKind === 'board') {
+      void store.addTab(name, '', 'board');
     } else {
       void store.addTab(name, `## ${name}\n\n在这里撰写内容…`, 'doc');
     }
@@ -786,6 +822,8 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   {doc ? (
                     activeKind === 'sheet' ? (
                       <DocIcons.sheet size={14} />
+                    ) : activeKind === 'board' ? (
+                      <DocIcons.board size={14} />
                     ) : (
                       <DocIcons.doc size={14} />
                     )
@@ -806,12 +844,18 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 void store.createDoc('未命名方案文档', '## 背景与目标\n\n在这里撰写方案要点…', 'doc');
               } else if (selected === 'action:new-sheet') {
                 void store.createDoc('未命名协作表格', '', 'sheet');
+              } else if (selected === 'action:new-board') {
+                void store.createDoc('未命名协作白板', '', 'board');
               } else if (selected === 'action:add-doc-tab') {
                 setNewTabKind('doc');
                 setAddingTab(true);
                 setNewTabTitle('');
               } else if (selected === 'action:add-sheet-tab') {
                 setNewTabKind('sheet');
+                setAddingTab(true);
+                setNewTabTitle('');
+              } else if (selected === 'action:add-board-tab') {
+                setNewTabKind('board');
                 setAddingTab(true);
                 setNewTabTitle('');
               } else if (selected === 'action:import') {
@@ -836,7 +880,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 onClose={() => setModeMenuOpen(false)}
                 anchor={
                   <DocTooltip
-                    label={`切换编辑模式（当前：${activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : modeLabels[snap.mode])}）`}
+                    label={`切换编辑模式（当前：${activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : activeKind === 'board' ? '白板编辑' : modeLabels[snap.mode])}）`}
                     side="bottom"
                     disabled={modeMenuOpen}
                   >
@@ -914,6 +958,29 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                       downloadTextFile(
                         sanitizeFileName(localTitle, '.md'),
                         `# ${localTitle}\n\n${sheetToMarkdownTable(sheet, evaluated)}\n`,
+                        'text/markdown;charset=utf-8',
+                      );
+                    } else if (id === 'save-workspace') {
+                      void openWorkspaceDialog('save');
+                    }
+                    return;
+                  }
+                  if (activeKind === 'board') {
+                    const board = parseBoardContent(localContent);
+                    if (id === 'copy-board-mermaid') {
+                      void navigator.clipboard?.writeText(boardToMermaid(board));
+                    } else if (id === 'download-board-svg') {
+                      downloadTextFile(
+                        sanitizeFileName(localTitle, '.svg'),
+                        boardToSvg(board, { title: localTitle }),
+                        'image/svg+xml;charset=utf-8',
+                      );
+                    } else if (id === 'download-board-mmd') {
+                      downloadTextFile(sanitizeFileName(localTitle, '.mmd'), `${boardToMermaid(board)}\n`, 'text/plain;charset=utf-8');
+                    } else if (id === 'download-board-md') {
+                      downloadTextFile(
+                        sanitizeFileName(localTitle, '.md'),
+                        `# ${localTitle}\n\n${boardToMarkdownSummary(board)}\n`,
                         'text/markdown;charset=utf-8',
                       );
                     } else if (id === 'save-workspace') {
@@ -1025,6 +1092,8 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   }}
                   onKeyDown={e => {
                     if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       const next = renamingTabTitle.trim();
                       setRenamingTabId(null);
                       if (next && next !== tab.title) void store.renameTab(tab.id, next);
@@ -1061,7 +1130,13 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                       store.selectTab(tab.id);
                     }}
                   >
-                    {tabKind === 'sheet' ? <DocIcons.sheet size={13} /> : <DocIcons.doc size={13} />}
+                    {tabKind === 'sheet' ? (
+                      <DocIcons.sheet size={13} />
+                    ) : tabKind === 'board' ? (
+                      <DocIcons.board size={13} />
+                    ) : (
+                      <DocIcons.doc size={13} />
+                    )}
                     <span>{tab.title}</span>
                   </button>
                 </DocTooltip>
@@ -1092,10 +1167,11 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 aria-label="新页签类型"
                 style={{ height: 24 }}
                 value={newTabKind}
-                onChange={e => setNewTabKind(e.target.value as 'doc' | 'sheet')}
+                onChange={e => setNewTabKind(e.target.value as 'doc' | 'sheet' | 'board')}
               >
                 <option value="doc">文档</option>
                 <option value="sheet">表格</option>
+                <option value="board">白板</option>
               </select>
               <input
                 id="sessivra-new-tab-name"
@@ -1108,6 +1184,8 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 onChange={e => setNewTabTitle(e.target.value)}
                 onKeyDown={e => {
                   if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                     confirmAddTab();
                   } else if (e.key === 'Escape') {
                     setAddingTab(false);
@@ -1126,7 +1204,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               </DocTooltip>
             </span>
           ) : (
-            <DocTooltip label="添加文档或表格页签" side="bottom">
+            <DocTooltip label="添加文档、表格或白板页签" side="bottom">
               <button
                 id="sessivra-doc-add-tab"
                 type="button"
@@ -1134,7 +1212,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 style={{ width: 26, height: 24 }}
                 aria-label="新增页签"
                 onClick={() => {
-                  setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
+                  setNewTabKind(activeKind);
                   setAddingTab(true);
                   setNewTabTitle('');
                 }}
@@ -1171,10 +1249,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
       {!doc ? (
         <div className="sessivra-doc-empty">
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--dsw-alias-label-primary,#1f2328)' }}>
-            当前会话还没有协作文档或表格
+            当前会话还没有协作文档、表格或白板
           </div>
-          <div style={{ fontSize: 12.5, maxWidth: 300 }}>
-            你可以直接让左侧 AI 帮你起草方案文档或测算表格，或者手动新建 / 从工作区导入 .md、.csv 文件。
+          <div style={{ fontSize: 12.5, maxWidth: 320 }}>
+            你可以直接让左侧 AI 帮你起草方案文档、测算表格或架构白板，或者手动新建 / 从工作区导入 .md、.csv、.mmd 文件。
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <DocTooltip label="新建协作文档" side="bottom">
@@ -1199,12 +1277,23 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 <DocIcons.sheet size={18} />
               </button>
             </DocTooltip>
-            <DocTooltip label="从工作区导入 (.md / .csv)" side="bottom">
+            <DocTooltip label="新建协作白板" side="bottom">
+              <button
+                id="sessivra-empty-new-board"
+                type="button"
+                className="sessivra-doc-empty-btn"
+                aria-label="新建协作白板"
+                onClick={() => void store.createDoc('未命名协作白板', '', 'board')}
+              >
+                <DocIcons.board size={18} />
+              </button>
+            </DocTooltip>
+            <DocTooltip label="从工作区导入 (.md / .csv / .mmd)" side="bottom">
               <button
                 id="sessivra-empty-import"
                 type="button"
                 className="sessivra-doc-empty-btn"
-                aria-label="从工作区导入 (.md / .csv)"
+                aria-label="从工作区导入 (.md / .csv / .mmd)"
                 onClick={() => void openWorkspaceDialog('import')}
               >
                 <DocIcons.importFolder size={18} />
@@ -1256,7 +1345,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
           )}
 
           <div ref={scrollRef} className="sessivra-doc-scroll" onMouseUp={handleMouseUpInDoc}>
-            <div className="sessivra-doc-page" style={activeKind === 'sheet' ? { maxWidth: 1080 } : undefined}>
+            <div className="sessivra-doc-page" style={activeKind === 'sheet' || activeKind === 'board' ? { maxWidth: 1080 } : undefined}>
               <input
                 id="sessivra-doc-title-input"
                 className="sessivra-doc-title-input"
@@ -1274,14 +1363,14 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                 {doc.sourcePath && <span>工作区：{doc.sourcePath}</span>}
                 {snap.saving && <span>保存中…</span>}
                 {!(doc.tabs && doc.tabs.length > 0) && (
-                  <DocTooltip label="添加文档或表格页签" side="bottom">
+                  <DocTooltip label="添加文档、表格或白板页签" side="bottom">
                     <button
                       id="sessivra-meta-add-tab"
                       type="button"
                       className="sessivra-doc-block-btn"
                       aria-label="添加页签"
                       onClick={() => {
-                        setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
+                        setNewTabKind(activeKind);
                         setAddingTab(true);
                         setNewTabTitle('');
                       }}
@@ -1324,6 +1413,56 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                             docId: doc.id,
                             title: doc.title,
                             kind: 'sheet',
+                            tabId: activeTab?.id,
+                            anchorRef,
+                            quote,
+                            userMessage: instruction,
+                          }),
+                        );
+                      } else {
+                        setComposer({
+                          kind: 'ask',
+                          quote,
+                          anchor: anchorFromRef(anchorRef),
+                          text: '',
+                          sendToAi: true,
+                        });
+                      }
+                    }}
+                  />
+                )
+              ) : activeKind === 'board' ? (
+                snap.mode === 'source' ? (
+                  <textarea
+                    className="sessivra-doc-source-area"
+                    aria-label="白板 JSON 源码编辑器"
+                    value={localContent}
+                    onChange={e => handleContentChange(e.target.value)}
+                    spellCheck={false}
+                  />
+                ) : (
+                  <DocBoardEditor
+                    content={localContent}
+                    readOnly={snap.mode === 'review'}
+                    comments={tabComments}
+                    onSelectComment={id => store.selectComment(id)}
+                    onChangeContent={handleContentChange}
+                    onRequestComment={(anchorRef, quote) => {
+                      setComposer({
+                        kind: 'comment',
+                        quote,
+                        anchor: anchorFromRef(anchorRef),
+                        text: '',
+                        sendToAi: true,
+                      });
+                    }}
+                    onRequestAskAi={(anchorRef, quote, instruction) => {
+                      if (instruction) {
+                        void dispatchFeedback(
+                          buildAiFeedbackPrompt({
+                            docId: doc.id,
+                            title: doc.title,
+                            kind: 'board',
                             tabId: activeTab?.id,
                             anchorRef,
                             quote,
@@ -1798,10 +1937,12 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong style={{ fontSize: 13.5 }}>
                 {workspaceModal === 'import'
-                  ? '从工作区导入文件 (.md / .csv)'
+                  ? '从工作区导入文件 (.md / .csv / .mmd)'
                   : activeKind === 'sheet'
                     ? '保存表格到工作区 (.csv / .md)'
-                    : '保存到工作区 Markdown 文件'}
+                    : activeKind === 'board'
+                      ? '保存白板到工作区 (.svg / .mmd / .md)'
+                      : '保存到工作区 Markdown 文件'}
               </strong>
               <DocTooltip label="关闭弹窗" side="left">
                 <button id="sessivra-ws-modal-close" type="button" className="sessivra-doc-icon-btn" aria-label="关闭弹窗" onClick={() => setWorkspaceModal(null)}>
@@ -1817,15 +1958,21 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               className="sessivra-doc-edit-input"
               placeholder={
                 workspaceModal === 'import'
-                  ? '相对路径，例如 docs/spec.md 或 data/budget.csv'
+                  ? '相对路径，例如 docs/spec.md、data/budget.csv 或 flow.mmd'
                   : activeKind === 'sheet'
                     ? '相对路径，例如 data/budget.csv 或 docs/table.md'
-                    : '相对路径，例如 docs/proposal.md'
+                    : activeKind === 'board'
+                      ? '相对路径，例如 diagrams/arch.svg 或 docs/flow.mmd'
+                      : '相对路径，例如 docs/proposal.md'
               }
               value={workspacePathInput}
               onChange={e => setWorkspacePathInput(e.target.value)}
               onKeyDown={e => {
-                if (e.key === 'Enter') void confirmWorkspaceDialog();
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  void confirmWorkspaceDialog();
+                }
               }}
             />
             {snap.workspaceFiles.length > 0 && (

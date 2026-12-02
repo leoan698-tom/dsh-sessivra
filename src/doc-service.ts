@@ -5,6 +5,7 @@ import { workspace } from './core.js';
 import {
   docAddCommentInput,
   docAddSuggestionInput,
+  docBoardPatchInput,
   docCreateInput,
   docDecideSuggestionInput,
   docDeleteCommentInput,
@@ -106,6 +107,26 @@ export class SessivraDocsRemote extends TypertRemoteService {
         setCells: input.setCells,
         appendRows: input.appendRows,
         deleteRowIndices: input.deleteRowIndices,
+      },
+    });
+  }
+
+  @Remote patchBoard(raw: unknown) {
+    this.owner();
+    const input = docBoardPatchInput.parse(raw);
+    return this.docs.patchBoard({
+      docId: input.docId,
+      expectedRevision: input.expectedRevision,
+      author: 'user',
+      tabId: input.tabId,
+      title: input.title,
+      summary: input.summary,
+      patch: {
+        upsertNodes: input.upsertNodes,
+        removeNodeIds: input.removeNodeIds,
+        upsertEdges: input.upsertEdges,
+        removeEdgeIds: input.removeEdgeIds,
+        autoLayout: input.autoLayout,
       },
     });
   }

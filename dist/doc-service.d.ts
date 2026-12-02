@@ -297,6 +297,78 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             summary?: string | undefined;
         }[] | undefined;
     }>;
+    patchBoard(raw: unknown): Promise<{
+        id: string;
+        sessionId: string;
+        workspace: string | null;
+        title: string;
+        content: string;
+        revision: number;
+        createdBy: "assistant" | "user";
+        lastEditedBy: "assistant" | "user";
+        createdAt: number;
+        updatedAt: number;
+        comments: {
+            id: string;
+            quote: string;
+            occurrence: number;
+            author: "assistant" | "user";
+            body: string;
+            createdAt: number;
+            updatedAt: number;
+            status: "open" | "resolved";
+            replies: {
+                id: string;
+                author: "assistant" | "user";
+                body: string;
+                createdAt: number;
+                sentToAi?: boolean | undefined;
+            }[];
+            tabId?: string | undefined;
+            anchor?: {
+                type: "text" | "cell" | "range" | "node" | "edge" | "point";
+                ref?: string | undefined;
+                x?: number | undefined;
+                y?: number | undefined;
+            } | undefined;
+            pendingForAi?: boolean | undefined;
+        }[];
+        kind?: "doc" | "sheet" | "board" | undefined;
+        tabs?: {
+            id: string;
+            title: string;
+            content: string;
+            kind?: "doc" | "sheet" | "board" | undefined;
+        }[] | undefined;
+        sourcePath?: string | undefined;
+        suggestions?: {
+            id: string;
+            oldText: string;
+            newText: string;
+            occurrence: number;
+            author: "assistant" | "user";
+            createdAt: number;
+            updatedAt: number;
+            status: "rejected" | "pending" | "accepted";
+            tabId?: string | undefined;
+            reason?: string | undefined;
+        }[] | undefined;
+        history?: {
+            revision: number;
+            title: string;
+            content: string;
+            author: "assistant" | "user";
+            createdAt: number;
+            kind?: "doc" | "sheet" | "board" | undefined;
+            tabs?: {
+                id: string;
+                title: string;
+                content: string;
+                kind?: "doc" | "sheet" | "board" | undefined;
+            }[] | undefined;
+            summary?: string | undefined;
+        }[] | undefined;
+    }>;
     deleteDoc(docId: string): Promise<{
         deleted: true;
         docId: string;

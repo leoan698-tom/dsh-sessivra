@@ -8,6 +8,17 @@ import {
   docKindSchema,
 } from './doc-schema.js';
 import { SHEET_CELL_MAX, SHEET_MAX_COLS, SHEET_MAX_ROWS, sheetCellAlignSchema, sheetCellFormatSchema } from './doc-sheet-formula.js';
+import {
+  BOARD_MAX_EDGES,
+  BOARD_MAX_NODES,
+  BOARD_TEXT_MAX,
+  BOARD_TITLE_MAX,
+  boardAutoLayoutSchema,
+  boardColorSchema,
+  boardEdgeCurveSchema,
+  boardEdgeStyleSchema,
+  boardNodeTypeSchema,
+} from './doc-board.js';
 
 const id = z.string().trim().min(1).max(160);
 const title = z.string().trim().min(1).max(DOC_TITLE_MAX);
@@ -154,6 +165,53 @@ export const docSheetPatchInput = z
   })
   .strict();
 
+export const docBoardPatchInput = z
+  .object({
+    docId: id,
+    expectedRevision: z.number().int().positive(),
+    tabId: id.optional(),
+    title: title.optional(),
+    summary: z.string().max(300).optional(),
+    upsertNodes: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(80).optional(),
+            type: boardNodeTypeSchema.optional(),
+            x: z.number().finite().optional(),
+            y: z.number().finite().optional(),
+            width: z.number().finite().min(48).max(2400).optional(),
+            height: z.number().finite().min(28).max(2400).optional(),
+            title: z.string().max(BOARD_TITLE_MAX),
+            body: z.string().max(BOARD_TEXT_MAX).optional(),
+            color: boardColorSchema.optional(),
+            parentFrameId: z.string().max(80).optional(),
+          })
+          .strict(),
+      )
+      .max(BOARD_MAX_NODES)
+      .optional(),
+    removeNodeIds: z.array(z.string().min(1).max(80)).max(BOARD_MAX_NODES).optional(),
+    upsertEdges: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(80).optional(),
+            from: z.string().min(1).max(80),
+            to: z.string().min(1).max(80),
+            label: z.string().max(BOARD_TITLE_MAX).optional(),
+            style: boardEdgeStyleSchema.optional(),
+            curve: boardEdgeCurveSchema.optional(),
+          })
+          .strict(),
+      )
+      .max(BOARD_MAX_EDGES)
+      .optional(),
+    removeEdgeIds: z.array(z.string().min(1).max(80)).max(BOARD_MAX_EDGES).optional(),
+    autoLayout: boardAutoLayoutSchema.optional(),
+  })
+  .strict();
+
 export const docImportWorkspaceInput = z
   .object({
     sessionId: id,
@@ -187,6 +245,7 @@ export type DocDecideSuggestionInput = z.infer<typeof docDecideSuggestionInput>;
 export type DocRestoreVersionInput = z.infer<typeof docRestoreVersionInput>;
 export type DocManageTabInput = z.infer<typeof docManageTabInput>;
 export type DocSheetPatchInput = z.infer<typeof docSheetPatchInput>;
+export type DocBoardPatchInput = z.infer<typeof docBoardPatchInput>;
 export type DocImportWorkspaceInput = z.infer<typeof docImportWorkspaceInput>;
 export type DocSaveWorkspaceInput = z.infer<typeof docSaveWorkspaceInput>;
 export type DocListWorkspaceFilesInput = z.infer<typeof docListWorkspaceFilesInput>;

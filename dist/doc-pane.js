@@ -3,14 +3,28 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { resolveDocKind, } from './doc-schema.js';
 import { buildAiFeedbackPrompt, computeLineDiff, extractDocOutline, isSafeImageSrc, renderDocHtmlExport, } from './doc-markdown.js';
 import { evaluateSheet, parseCellRef, parseRangeRef, parseSheetContent, sheetToCsv, sheetToMarkdownTable, } from './doc-sheet-formula.js';
+import { boardToMarkdownSummary, boardToMermaid, boardToSvg, parseBoardContent, } from './doc-board.js';
 import { RichDocEditor } from './doc-editor.js';
 import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip } from './doc-icons.js';
 import { DocSheetEditor } from './doc-sheet-editor.js';
+import { DocBoardEditor } from './doc-board-editor.js';
 import { docPaneStyles } from './doc-styles.js';
 function anchorFromRef(ref) {
     const clean = ref?.trim();
     if (!clean)
         return undefined;
+    const nodeMatch = clean.match(/^node:(.+)$/i);
+    if (nodeMatch && nodeMatch[1].trim()) {
+        return { type: 'node', ref: nodeMatch[1].trim() };
+    }
+    const edgeMatch = clean.match(/^edge:(.+)$/i);
+    if (edgeMatch && edgeMatch[1].trim()) {
+        return { type: 'edge', ref: edgeMatch[1].trim() };
+    }
+    const pointMatch = clean.match(/^point:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/i);
+    if (pointMatch) {
+        return { type: 'point', ref: clean, x: Number(pointMatch[1]), y: Number(pointMatch[2]) };
+    }
     if (clean.includes(':') && parseRangeRef(clean)) {
         return { type: 'range', ref: clean.toUpperCase() };
     }
@@ -308,8 +322,8 @@ export function DocPane({ store, Menu, style, sendToSession }) {
         dismissAllDocTooltips();
         setWorkspaceModal(kind);
         if (kind === 'save') {
-            const defaultExt = activeKind === 'sheet' ? '.csv' : '.md';
-            const fallback = sanitizeFileName(localTitle || (activeKind === 'sheet' ? 'sheet' : 'document'), defaultExt);
+            const defaultExt = activeKind === 'sheet' ? '.csv' : activeKind === 'board' ? '.svg' : '.md';
+            const fallback = sanitizeFileName(localTitle || (activeKind === 'sheet' ? 'sheet' : activeKind === 'board' ? 'board' : 'document'), defaultExt);
             setWorkspacePathInput(doc?.sourcePath && doc.sourcePath.endsWith(defaultExt) ? doc.sourcePath : fallback);
         }
         else {
@@ -367,7 +381,7 @@ export function DocPane({ store, Menu, style, sendToSession }) {
     };
     const docMenuItems = [
         ...snap.docs.map(item => {
-            const prefix = item.kind === 'sheet' ? '⊞ ' : '';
+            const prefix = item.kind === 'sheet' ? '⊞ ' : item.kind === 'board' ? '⬡ ' : '';
             return {
                 id: `doc:${item.id}`,
                 label: item.openComments > 0 ? `${prefix}${item.title} (${item.openComments})` : `${prefix}${item.title}`,
@@ -376,18 +390,22 @@ export function DocPane({ store, Menu, style, sendToSession }) {
         }),
         { id: 'action:new-doc', label: '+ 新建协作文档' },
         { id: 'action:new-sheet', label: '+ 新建协作表格' },
+        { id: 'action:new-board', label: '+ 新建协作白板' },
         ...(doc
             ? [
                 { id: 'action:add-doc-tab', label: '+ 添加文档页签' },
                 { id: 'action:add-sheet-tab', label: '+ 添加表格页签' },
+                { id: 'action:add-board-tab', label: '+ 添加白板页签' },
             ]
             : []),
-        { id: 'action:import', label: '从工作区导入 (.md / .csv)' },
+        { id: 'action:import', label: '从工作区导入 (.md / .csv / .mmd)' },
         ...(doc ? [{ id: 'action:delete', label: '删除当前文档' }] : []),
     ];
     const activeModeLabels = activeKind === 'sheet'
         ? { rich: '表格编辑', review: '阅读批注', source: 'JSON 源码' }
-        : modeLabels;
+        : activeKind === 'board'
+            ? { rich: '白板编辑', review: '阅读批注', source: 'JSON 源码' }
+            : modeLabels;
     const exportItems = activeKind === 'sheet'
         ? [
             { id: 'copy-csv', label: '复制 CSV' },
@@ -396,12 +414,20 @@ export function DocPane({ store, Menu, style, sendToSession }) {
             { id: 'download-sheet-md', label: '下载 .md 表格' },
             { id: 'save-workspace', label: '保存到工作区文件…' },
         ]
-        : [
-            { id: 'copy-md', label: '复制 Markdown' },
-            { id: 'download-md', label: '下载 .md 文件' },
-            { id: 'download-html', label: '导出 HTML（可打印 PDF）' },
-            { id: 'save-workspace', label: '保存到工作区文件…' },
-        ];
+        : activeKind === 'board'
+            ? [
+                { id: 'copy-board-mermaid', label: '复制 Mermaid 流程图' },
+                { id: 'download-board-svg', label: '下载 .svg 矢量图' },
+                { id: 'download-board-mmd', label: '下载 .mmd (Mermaid)' },
+                { id: 'download-board-md', label: '下载 .md 概览文档' },
+                { id: 'save-workspace', label: '保存到工作区文件…' },
+            ]
+            : [
+                { id: 'copy-md', label: '复制 Markdown' },
+                { id: 'download-md', label: '下载 .md 文件' },
+                { id: 'download-html', label: '导出 HTML（可打印 PDF）' },
+                { id: 'save-workspace', label: '保存到工作区文件…' },
+            ];
     const confirmAddTab = () => {
         const name = newTabTitle.trim();
         setAddingTab(false);
@@ -409,6 +435,9 @@ export function DocPane({ store, Menu, style, sendToSession }) {
             return;
         if (newTabKind === 'sheet') {
             void store.addTab(name, '', 'sheet');
+        }
+        else if (newTabKind === 'board') {
+            void store.addTab(name, '', 'board');
         }
         else {
             void store.addTab(name, `## ${name}\n\n在这里撰写内容…`, 'doc');
@@ -418,13 +447,16 @@ export function DocPane({ store, Menu, style, sendToSession }) {
     return (_jsxs("aside", { className: "sessivra-doc-pane", "data-sessivra-doc-pane": "true", "data-fullscreen": snap.fullscreen, style: style, "aria-label": "Sessivra \u534F\u4F5C\u6587\u6863", children: [_jsx("style", { children: docPaneStyles }), _jsxs("header", { className: "sessivra-doc-topbar", children: [_jsxs("div", { className: "sessivra-doc-topbar-left", children: [doc && activeKind === 'doc' && (_jsx(DocTooltip, { label: showOutline ? '收起目录大纲' : '展开目录大纲', side: "bottom", children: _jsx("button", { id: "sessivra-doc-outline-toggle", type: "button", className: "sessivra-doc-icon-btn", "data-sessivra-outline-toggle": "true", "data-active": showOutline, "aria-label": showOutline ? '收起目录大纲' : '展开目录大纲', onClick: () => setShowOutline(prev => !prev), children: _jsx(DocIcons.outline, { size: 15 }) }) })), _jsx(Menu, { open: docMenuOpen, portal: true, autoFocus: canStealDomFocus(), align: "start", onClose: () => setDocMenuOpen(false), anchor: _jsx(DocTooltip, { label: "\u5207\u6362\u3001\u65B0\u5EFA\u6216\u5BFC\u5165\u534F\u4F5C\u6587\u6863", side: "bottom", disabled: docMenuOpen, children: _jsxs("button", { id: "sessivra-doc-switcher", type: "button", className: "sessivra-doc-switcher", "aria-label": "\u5207\u6362\u534F\u4F5C\u6587\u6863", onClick: () => {
                                             dismissAllDocTooltips();
                                             setDocMenuOpen(!docMenuOpen);
-                                        }, children: [doc ? (activeKind === 'sheet' ? (_jsx(DocIcons.sheet, { size: 14 })) : (_jsx(DocIcons.doc, { size: 14 }))) : (_jsx(DocIcons.doc, { size: 14 })), _jsx("span", { className: "sessivra-doc-switcher-title", children: doc ? doc.title : '协作文档' }), _jsx(DocIcons.chevronDown, { size: 11 })] }) }), items: docMenuItems, onSelect: selected => {
+                                        }, children: [doc ? (activeKind === 'sheet' ? (_jsx(DocIcons.sheet, { size: 14 })) : activeKind === 'board' ? (_jsx(DocIcons.board, { size: 14 })) : (_jsx(DocIcons.doc, { size: 14 }))) : (_jsx(DocIcons.doc, { size: 14 })), _jsx("span", { className: "sessivra-doc-switcher-title", children: doc ? doc.title : '协作文档' }), _jsx(DocIcons.chevronDown, { size: 11 })] }) }), items: docMenuItems, onSelect: selected => {
                                     setDocMenuOpen(false);
                                     if (selected === 'action:new-doc') {
                                         void store.createDoc('未命名方案文档', '## 背景与目标\n\n在这里撰写方案要点…', 'doc');
                                     }
                                     else if (selected === 'action:new-sheet') {
                                         void store.createDoc('未命名协作表格', '', 'sheet');
+                                    }
+                                    else if (selected === 'action:new-board') {
+                                        void store.createDoc('未命名协作白板', '', 'board');
                                     }
                                     else if (selected === 'action:add-doc-tab') {
                                         setNewTabKind('doc');
@@ -433,6 +465,11 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                                     }
                                     else if (selected === 'action:add-sheet-tab') {
                                         setNewTabKind('sheet');
+                                        setAddingTab(true);
+                                        setNewTabTitle('');
+                                    }
+                                    else if (selected === 'action:add-board-tab') {
+                                        setNewTabKind('board');
                                         setAddingTab(true);
                                         setNewTabTitle('');
                                     }
@@ -445,7 +482,7 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                                     else if (selected.startsWith('doc:')) {
                                         void store.selectDoc(selected.slice(4));
                                     }
-                                } })] }), _jsxs("div", { className: "sessivra-doc-topbar-right", children: [doc && (_jsxs(_Fragment, { children: [_jsx(Menu, { open: modeMenuOpen, portal: true, autoFocus: canStealDomFocus(), align: "end", onClose: () => setModeMenuOpen(false), anchor: _jsx(DocTooltip, { label: `切换编辑模式（当前：${activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : modeLabels[snap.mode])}）`, side: "bottom", disabled: modeMenuOpen, children: _jsxs("button", { id: "sessivra-doc-mode-btn", type: "button", className: "sessivra-doc-icon-pill", "data-active": activeKind === 'doc' && snap.mode === 'suggest', "aria-label": "\u5207\u6362\u7F16\u8F91\u6A21\u5F0F", onClick: () => {
+                                } })] }), _jsxs("div", { className: "sessivra-doc-topbar-right", children: [doc && (_jsxs(_Fragment, { children: [_jsx(Menu, { open: modeMenuOpen, portal: true, autoFocus: canStealDomFocus(), align: "end", onClose: () => setModeMenuOpen(false), anchor: _jsx(DocTooltip, { label: `切换编辑模式（当前：${activeModeLabels[snap.mode] ?? (activeKind === 'sheet' ? '表格编辑' : activeKind === 'board' ? '白板编辑' : modeLabels[snap.mode])}）`, side: "bottom", disabled: modeMenuOpen, children: _jsxs("button", { id: "sessivra-doc-mode-btn", type: "button", className: "sessivra-doc-icon-pill", "data-active": activeKind === 'doc' && snap.mode === 'suggest', "aria-label": "\u5207\u6362\u7F16\u8F91\u6A21\u5F0F", onClick: () => {
                                                     dismissAllDocTooltips();
                                                     setModeMenuOpen(!modeMenuOpen);
                                                 }, children: [snap.mode === 'suggest' && activeKind === 'doc' ? (_jsx(DocIcons.modeSuggest, { size: 14 })) : snap.mode === 'review' ? (_jsx(DocIcons.modeReview, { size: 14 })) : snap.mode === 'source' ? (_jsx(DocIcons.modeSource, { size: 14 })) : (_jsx(DocIcons.modeRich, { size: 14 })), _jsx(DocIcons.chevronDown, { size: 11 })] }) }), items: Object.keys(activeModeLabels).map(m => ({
@@ -474,6 +511,25 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                                                 }
                                                 else if (id === 'download-sheet-md') {
                                                     downloadTextFile(sanitizeFileName(localTitle, '.md'), `# ${localTitle}\n\n${sheetToMarkdownTable(sheet, evaluated)}\n`, 'text/markdown;charset=utf-8');
+                                                }
+                                                else if (id === 'save-workspace') {
+                                                    void openWorkspaceDialog('save');
+                                                }
+                                                return;
+                                            }
+                                            if (activeKind === 'board') {
+                                                const board = parseBoardContent(localContent);
+                                                if (id === 'copy-board-mermaid') {
+                                                    void navigator.clipboard?.writeText(boardToMermaid(board));
+                                                }
+                                                else if (id === 'download-board-svg') {
+                                                    downloadTextFile(sanitizeFileName(localTitle, '.svg'), boardToSvg(board, { title: localTitle }), 'image/svg+xml;charset=utf-8');
+                                                }
+                                                else if (id === 'download-board-mmd') {
+                                                    downloadTextFile(sanitizeFileName(localTitle, '.mmd'), `${boardToMermaid(board)}\n`, 'text/plain;charset=utf-8');
+                                                }
+                                                else if (id === 'download-board-md') {
+                                                    downloadTextFile(sanitizeFileName(localTitle, '.md'), `# ${localTitle}\n\n${boardToMarkdownSummary(board)}\n`, 'text/markdown;charset=utf-8');
                                                 }
                                                 else if (id === 'save-workspace') {
                                                     void openWorkspaceDialog('save');
@@ -517,6 +573,9 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                                         void store.renameTab(tab.id, next);
                                 }, onKeyDown: e => {
                                     if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        if (e.nativeEvent.isComposing || e.keyCode === 229)
+                                            return;
                                         const next = renamingTabTitle.trim();
                                         setRenamingTabId(null);
                                         if (next && next !== tab.title)
@@ -533,23 +592,26 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                             }, title: "\u70B9\u51FB\u5207\u6362\uFF0C\u53CC\u51FB\u91CD\u547D\u540D", children: [_jsx(DocTooltip, { label: "\u53CC\u51FB\u91CD\u547D\u540D\u6216\u5207\u6362\u9875\u7B7E", side: "bottom", children: _jsxs("button", { id: `sessivra-tab-select-${tab.id}`, type: "button", className: "sessivra-doc-tab-trigger", "aria-label": `切换页签 ${tab.title}`, onClick: e => {
                                             e.stopPropagation();
                                             store.selectTab(tab.id);
-                                        }, children: [tabKind === 'sheet' ? _jsx(DocIcons.sheet, { size: 13 }) : _jsx(DocIcons.doc, { size: 13 }), _jsx("span", { children: tab.title })] }) }), (doc.tabs?.length ?? 0) > 1 && (_jsx(DocTooltip, { label: `删除页签 ${tab.title}`, side: "bottom", children: _jsx("button", { id: `sessivra-tab-close-${tab.id}`, type: "button", className: "sessivra-doc-tab-close", "aria-label": `删除页签 ${tab.title}`, onClick: e => {
+                                        }, children: [tabKind === 'sheet' ? (_jsx(DocIcons.sheet, { size: 13 })) : tabKind === 'board' ? (_jsx(DocIcons.board, { size: 13 })) : (_jsx(DocIcons.doc, { size: 13 })), _jsx("span", { children: tab.title })] }) }), (doc.tabs?.length ?? 0) > 1 && (_jsx(DocTooltip, { label: `删除页签 ${tab.title}`, side: "bottom", children: _jsx("button", { id: `sessivra-tab-close-${tab.id}`, type: "button", className: "sessivra-doc-tab-close", "aria-label": `删除页签 ${tab.title}`, onClick: e => {
                                             e.stopPropagation();
                                             void store.removeTab(tab.id);
                                         }, children: _jsx(DocIcons.close, { size: 11 }) }) }))] }, tab.id));
-                    }), addingTab ? (_jsxs("span", { style: { display: 'inline-flex', alignItems: 'center', gap: 4 }, children: [_jsxs("select", { id: "sessivra-new-tab-kind", className: "sessivra-sheet-select", "aria-label": "\u65B0\u9875\u7B7E\u7C7B\u578B", style: { height: 24 }, value: newTabKind, onChange: e => setNewTabKind(e.target.value), children: [_jsx("option", { value: "doc", children: "\u6587\u6863" }), _jsx("option", { value: "sheet", children: "\u8868\u683C" })] }), _jsx("input", { id: "sessivra-new-tab-name", className: "sessivra-doc-edit-input", "aria-label": "\u65B0\u9875\u7B7E\u540D\u79F0", placeholder: "\u9875\u7B7E\u540D\u79F0\uFF0C\u56DE\u8F66\u786E\u8BA4", style: { width: 130, height: 24, padding: '2px 6px', fontSize: 12 }, autoFocus: canStealDomFocus(), value: newTabTitle, onChange: e => setNewTabTitle(e.target.value), onKeyDown: e => {
+                    }), addingTab ? (_jsxs("span", { style: { display: 'inline-flex', alignItems: 'center', gap: 4 }, children: [_jsxs("select", { id: "sessivra-new-tab-kind", className: "sessivra-sheet-select", "aria-label": "\u65B0\u9875\u7B7E\u7C7B\u578B", style: { height: 24 }, value: newTabKind, onChange: e => setNewTabKind(e.target.value), children: [_jsx("option", { value: "doc", children: "\u6587\u6863" }), _jsx("option", { value: "sheet", children: "\u8868\u683C" }), _jsx("option", { value: "board", children: "\u767D\u677F" })] }), _jsx("input", { id: "sessivra-new-tab-name", className: "sessivra-doc-edit-input", "aria-label": "\u65B0\u9875\u7B7E\u540D\u79F0", placeholder: "\u9875\u7B7E\u540D\u79F0\uFF0C\u56DE\u8F66\u786E\u8BA4", style: { width: 130, height: 24, padding: '2px 6px', fontSize: 12 }, autoFocus: canStealDomFocus(), value: newTabTitle, onChange: e => setNewTabTitle(e.target.value), onKeyDown: e => {
                                     if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        if (e.nativeEvent.isComposing || e.keyCode === 229)
+                                            return;
                                         confirmAddTab();
                                     }
                                     else if (e.key === 'Escape') {
                                         setAddingTab(false);
                                     }
-                                } }), _jsx(DocTooltip, { label: "\u786E\u8BA4\u6DFB\u52A0\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-new-tab-confirm", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u786E\u8BA4\u6DFB\u52A0\u9875\u7B7E", onClick: confirmAddTab, children: _jsx(DocIcons.check, { size: 13 }) }) }), _jsx(DocTooltip, { label: "\u53D6\u6D88\u65B0\u589E\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-new-tab-cancel", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u53D6\u6D88\u65B0\u589E\u9875\u7B7E", onClick: () => setAddingTab(false), children: _jsx(DocIcons.close, { size: 13 }) }) })] })) : (_jsx(DocTooltip, { label: "\u6DFB\u52A0\u6587\u6863\u6216\u8868\u683C\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-doc-add-tab", type: "button", className: "sessivra-doc-icon-btn", style: { width: 26, height: 24 }, "aria-label": "\u65B0\u589E\u9875\u7B7E", onClick: () => {
-                                setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
+                                } }), _jsx(DocTooltip, { label: "\u786E\u8BA4\u6DFB\u52A0\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-new-tab-confirm", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u786E\u8BA4\u6DFB\u52A0\u9875\u7B7E", onClick: confirmAddTab, children: _jsx(DocIcons.check, { size: 13 }) }) }), _jsx(DocTooltip, { label: "\u53D6\u6D88\u65B0\u589E\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-new-tab-cancel", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u53D6\u6D88\u65B0\u589E\u9875\u7B7E", onClick: () => setAddingTab(false), children: _jsx(DocIcons.close, { size: 13 }) }) })] })) : (_jsx(DocTooltip, { label: "\u6DFB\u52A0\u6587\u6863\u3001\u8868\u683C\u6216\u767D\u677F\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-doc-add-tab", type: "button", className: "sessivra-doc-icon-btn", style: { width: 26, height: 24 }, "aria-label": "\u65B0\u589E\u9875\u7B7E", onClick: () => {
+                                setNewTabKind(activeKind);
                                 setAddingTab(true);
                                 setNewTabTitle('');
-                            }, children: _jsx(DocIcons.tabPlus, { size: 14 }) }) }))] })), (snap.error || snap.notice) && (_jsxs("div", { className: "sessivra-doc-banner", "data-tone": snap.error ? 'error' : 'info', role: "status", children: [_jsx("span", { children: snap.error ?? snap.notice }), _jsxs("span", { style: { display: 'inline-flex', gap: 4 }, children: [snap.error && (_jsx(DocTooltip, { label: "\u5237\u65B0\u6700\u65B0\u7248\u672C", side: "bottom", children: _jsx("button", { id: "sessivra-doc-refresh-btn", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5237\u65B0\u6700\u65B0", onClick: () => void store.refresh(snap.sessionId, { autoOpen: false }), children: _jsx(DocIcons.restore, { size: 13 }) }) })), _jsx(DocTooltip, { label: "\u5173\u95ED\u63D0\u793A", side: "bottom", children: _jsx("button", { id: "sessivra-doc-dismiss-banner", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u63D0\u793A", onClick: () => store.clearNotice(), children: _jsx(DocIcons.close, { size: 13 }) }) })] })] })), !doc ? (_jsxs("div", { className: "sessivra-doc-empty", children: [_jsx("div", { style: { fontSize: 15, fontWeight: 600, color: 'var(--dsw-alias-label-primary,#1f2328)' }, children: "\u5F53\u524D\u4F1A\u8BDD\u8FD8\u6CA1\u6709\u534F\u4F5C\u6587\u6863\u6216\u8868\u683C" }), _jsx("div", { style: { fontSize: 12.5, maxWidth: 300 }, children: "\u4F60\u53EF\u4EE5\u76F4\u63A5\u8BA9\u5DE6\u4FA7 AI \u5E2E\u4F60\u8D77\u8349\u65B9\u6848\u6587\u6863\u6216\u6D4B\u7B97\u8868\u683C\uFF0C\u6216\u8005\u624B\u52A8\u65B0\u5EFA / \u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md\u3001.csv \u6587\u4EF6\u3002" }), _jsxs("div", { style: { display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }, children: [_jsx(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u6587\u6863", side: "bottom", children: _jsx("button", { id: "sessivra-empty-new-doc", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u6587\u6863", onClick: () => void store.createDoc('未命名方案文档', '## 方案概述\n\n在这里撰写内容…', 'doc'), children: _jsx(DocIcons.doc, { size: 18 }) }) }), _jsx(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u8868\u683C", side: "bottom", children: _jsx("button", { id: "sessivra-empty-new-sheet", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u8868\u683C", onClick: () => void store.createDoc('未命名协作表格', '', 'sheet'), children: _jsx(DocIcons.sheet, { size: 18 }) }) }), _jsx(DocTooltip, { label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv)", side: "bottom", children: _jsx("button", { id: "sessivra-empty-import", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv)", onClick: () => void openWorkspaceDialog('import'), children: _jsx(DocIcons.importFolder, { size: 18 }) }) })] })] })) : (_jsxs("div", { className: "sessivra-doc-body", children: [showOutline && activeKind === 'doc' && (_jsxs("nav", { className: "sessivra-doc-outline", "data-sessivra-doc-outline": "true", "aria-label": "\u6587\u6863\u76EE\u5F55\u5927\u7EB2", children: [_jsxs("div", { className: "sessivra-doc-outline-head", children: [_jsx("span", { children: "\u76EE\u5F55\u5927\u7EB2" }), _jsx(DocTooltip, { label: "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2", side: "bottom", children: _jsx("button", { id: "sessivra-outline-close", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2", onClick: () => setShowOutline(false), children: _jsx(DocIcons.close, { size: 13 }) }) })] }), _jsx("div", { className: "sessivra-doc-outline-list", children: outline.length === 0 ? (_jsx("div", { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary,#6b7280)', padding: '8px 6px' }, children: "\u6682\u65E0\u6807\u9898\u3002\u6DFB\u52A0 `#` \u6216 `##` \u6807\u9898\u540E\u5C06\u81EA\u52A8\u751F\u6210\u76EE\u5F55\u3002" })) : (outline.map(item => (_jsx("button", { type: "button", className: "sessivra-doc-outline-item", "data-active": activeOutlineBlock === item.blockIndex, style: { paddingLeft: 8 + (item.level - 1) * 12 }, title: item.text, onClick: () => jumpToBlock(item.blockIndex), children: item.text }, item.blockIndex)))) })] })), _jsxs("div", { ref: scrollRef, className: "sessivra-doc-scroll", onMouseUp: handleMouseUpInDoc, children: [_jsxs("div", { className: "sessivra-doc-page", style: activeKind === 'sheet' ? { maxWidth: 1080 } : undefined, children: [_jsx("input", { id: "sessivra-doc-title-input", className: "sessivra-doc-title-input", "aria-label": "\u6587\u6863\u6807\u9898", value: localTitle, onChange: e => handleTitleChange(e.target.value), readOnly: snap.mode === 'review' }), _jsxs("div", { className: "sessivra-doc-meta", children: [_jsxs("span", { children: ["\u7248\u672C v", doc.revision] }), _jsxs("span", { children: ["\u6700\u8FD1\u7F16\u8F91\uFF1A", doc.lastEditedBy === 'assistant' ? 'AI 助手' : '我'] }), activeKind === 'doc' && snap.mode === 'suggest' && (_jsx("span", { style: { color: '#15803d', fontWeight: 600 }, children: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" })), doc.sourcePath && _jsxs("span", { children: ["\u5DE5\u4F5C\u533A\uFF1A", doc.sourcePath] }), snap.saving && _jsx("span", { children: "\u4FDD\u5B58\u4E2D\u2026" }), !(doc.tabs && doc.tabs.length > 0) && (_jsx(DocTooltip, { label: "\u6DFB\u52A0\u6587\u6863\u6216\u8868\u683C\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-meta-add-tab", type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u6DFB\u52A0\u9875\u7B7E", onClick: () => {
-                                                        setNewTabKind(activeKind === 'sheet' ? 'sheet' : 'doc');
+                            }, children: _jsx(DocIcons.tabPlus, { size: 14 }) }) }))] })), (snap.error || snap.notice) && (_jsxs("div", { className: "sessivra-doc-banner", "data-tone": snap.error ? 'error' : 'info', role: "status", children: [_jsx("span", { children: snap.error ?? snap.notice }), _jsxs("span", { style: { display: 'inline-flex', gap: 4 }, children: [snap.error && (_jsx(DocTooltip, { label: "\u5237\u65B0\u6700\u65B0\u7248\u672C", side: "bottom", children: _jsx("button", { id: "sessivra-doc-refresh-btn", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5237\u65B0\u6700\u65B0", onClick: () => void store.refresh(snap.sessionId, { autoOpen: false }), children: _jsx(DocIcons.restore, { size: 13 }) }) })), _jsx(DocTooltip, { label: "\u5173\u95ED\u63D0\u793A", side: "bottom", children: _jsx("button", { id: "sessivra-doc-dismiss-banner", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u63D0\u793A", onClick: () => store.clearNotice(), children: _jsx(DocIcons.close, { size: 13 }) }) })] })] })), !doc ? (_jsxs("div", { className: "sessivra-doc-empty", children: [_jsx("div", { style: { fontSize: 15, fontWeight: 600, color: 'var(--dsw-alias-label-primary,#1f2328)' }, children: "\u5F53\u524D\u4F1A\u8BDD\u8FD8\u6CA1\u6709\u534F\u4F5C\u6587\u6863\u3001\u8868\u683C\u6216\u767D\u677F" }), _jsx("div", { style: { fontSize: 12.5, maxWidth: 320 }, children: "\u4F60\u53EF\u4EE5\u76F4\u63A5\u8BA9\u5DE6\u4FA7 AI \u5E2E\u4F60\u8D77\u8349\u65B9\u6848\u6587\u6863\u3001\u6D4B\u7B97\u8868\u683C\u6216\u67B6\u6784\u767D\u677F\uFF0C\u6216\u8005\u624B\u52A8\u65B0\u5EFA / \u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 .md\u3001.csv\u3001.mmd \u6587\u4EF6\u3002" }), _jsxs("div", { style: { display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }, children: [_jsx(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u6587\u6863", side: "bottom", children: _jsx("button", { id: "sessivra-empty-new-doc", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u6587\u6863", onClick: () => void store.createDoc('未命名方案文档', '## 方案概述\n\n在这里撰写内容…', 'doc'), children: _jsx(DocIcons.doc, { size: 18 }) }) }), _jsx(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u8868\u683C", side: "bottom", children: _jsx("button", { id: "sessivra-empty-new-sheet", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u8868\u683C", onClick: () => void store.createDoc('未命名协作表格', '', 'sheet'), children: _jsx(DocIcons.sheet, { size: 18 }) }) }), _jsx(DocTooltip, { label: "\u65B0\u5EFA\u534F\u4F5C\u767D\u677F", side: "bottom", children: _jsx("button", { id: "sessivra-empty-new-board", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u65B0\u5EFA\u534F\u4F5C\u767D\u677F", onClick: () => void store.createDoc('未命名协作白板', '', 'board'), children: _jsx(DocIcons.board, { size: 18 }) }) }), _jsx(DocTooltip, { label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv / .mmd)", side: "bottom", children: _jsx("button", { id: "sessivra-empty-import", type: "button", className: "sessivra-doc-empty-btn", "aria-label": "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv / .mmd)", onClick: () => void openWorkspaceDialog('import'), children: _jsx(DocIcons.importFolder, { size: 18 }) }) })] })] })) : (_jsxs("div", { className: "sessivra-doc-body", children: [showOutline && activeKind === 'doc' && (_jsxs("nav", { className: "sessivra-doc-outline", "data-sessivra-doc-outline": "true", "aria-label": "\u6587\u6863\u76EE\u5F55\u5927\u7EB2", children: [_jsxs("div", { className: "sessivra-doc-outline-head", children: [_jsx("span", { children: "\u76EE\u5F55\u5927\u7EB2" }), _jsx(DocTooltip, { label: "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2", side: "bottom", children: _jsx("button", { id: "sessivra-outline-close", type: "button", className: "sessivra-doc-icon-btn", style: { width: 22, height: 22 }, "aria-label": "\u6536\u8D77\u76EE\u5F55\u5927\u7EB2", onClick: () => setShowOutline(false), children: _jsx(DocIcons.close, { size: 13 }) }) })] }), _jsx("div", { className: "sessivra-doc-outline-list", children: outline.length === 0 ? (_jsx("div", { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary,#6b7280)', padding: '8px 6px' }, children: "\u6682\u65E0\u6807\u9898\u3002\u6DFB\u52A0 `#` \u6216 `##` \u6807\u9898\u540E\u5C06\u81EA\u52A8\u751F\u6210\u76EE\u5F55\u3002" })) : (outline.map(item => (_jsx("button", { type: "button", className: "sessivra-doc-outline-item", "data-active": activeOutlineBlock === item.blockIndex, style: { paddingLeft: 8 + (item.level - 1) * 12 }, title: item.text, onClick: () => jumpToBlock(item.blockIndex), children: item.text }, item.blockIndex)))) })] })), _jsxs("div", { ref: scrollRef, className: "sessivra-doc-scroll", onMouseUp: handleMouseUpInDoc, children: [_jsxs("div", { className: "sessivra-doc-page", style: activeKind === 'sheet' || activeKind === 'board' ? { maxWidth: 1080 } : undefined, children: [_jsx("input", { id: "sessivra-doc-title-input", className: "sessivra-doc-title-input", "aria-label": "\u6587\u6863\u6807\u9898", value: localTitle, onChange: e => handleTitleChange(e.target.value), readOnly: snap.mode === 'review' }), _jsxs("div", { className: "sessivra-doc-meta", children: [_jsxs("span", { children: ["\u7248\u672C v", doc.revision] }), _jsxs("span", { children: ["\u6700\u8FD1\u7F16\u8F91\uFF1A", doc.lastEditedBy === 'assistant' ? 'AI 助手' : '我'] }), activeKind === 'doc' && snap.mode === 'suggest' && (_jsx("span", { style: { color: '#15803d', fontWeight: 600 }, children: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" })), doc.sourcePath && _jsxs("span", { children: ["\u5DE5\u4F5C\u533A\uFF1A", doc.sourcePath] }), snap.saving && _jsx("span", { children: "\u4FDD\u5B58\u4E2D\u2026" }), !(doc.tabs && doc.tabs.length > 0) && (_jsx(DocTooltip, { label: "\u6DFB\u52A0\u6587\u6863\u3001\u8868\u683C\u6216\u767D\u677F\u9875\u7B7E", side: "bottom", children: _jsx("button", { id: "sessivra-meta-add-tab", type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u6DFB\u52A0\u9875\u7B7E", onClick: () => {
+                                                        setNewTabKind(activeKind);
                                                         setAddingTab(true);
                                                         setNewTabTitle('');
                                                     }, children: _jsx(DocIcons.tabPlus, { size: 13 }) }) }))] }), activeKind === 'sheet' ? (snap.mode === 'source' ? (_jsx("textarea", { className: "sessivra-doc-source-area", "aria-label": "\u8868\u683C JSON \u6E90\u7801\u7F16\u8F91\u5668", value: localContent, onChange: e => handleContentChange(e.target.value), spellCheck: false })) : (_jsx(DocSheetEditor, { content: localContent, readOnly: snap.mode === 'review', comments: tabComments, onSelectComment: id => store.selectComment(id), onChangeContent: handleContentChange, onRequestComment: (anchorRef, quote) => {
@@ -566,6 +628,35 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                                                     docId: doc.id,
                                                     title: doc.title,
                                                     kind: 'sheet',
+                                                    tabId: activeTab?.id,
+                                                    anchorRef,
+                                                    quote,
+                                                    userMessage: instruction,
+                                                }));
+                                            }
+                                            else {
+                                                setComposer({
+                                                    kind: 'ask',
+                                                    quote,
+                                                    anchor: anchorFromRef(anchorRef),
+                                                    text: '',
+                                                    sendToAi: true,
+                                                });
+                                            }
+                                        } }))) : activeKind === 'board' ? (snap.mode === 'source' ? (_jsx("textarea", { className: "sessivra-doc-source-area", "aria-label": "\u767D\u677F JSON \u6E90\u7801\u7F16\u8F91\u5668", value: localContent, onChange: e => handleContentChange(e.target.value), spellCheck: false })) : (_jsx(DocBoardEditor, { content: localContent, readOnly: snap.mode === 'review', comments: tabComments, onSelectComment: id => store.selectComment(id), onChangeContent: handleContentChange, onRequestComment: (anchorRef, quote) => {
+                                            setComposer({
+                                                kind: 'comment',
+                                                quote,
+                                                anchor: anchorFromRef(anchorRef),
+                                                text: '',
+                                                sendToAi: true,
+                                            });
+                                        }, onRequestAskAi: (anchorRef, quote, instruction) => {
+                                            if (instruction) {
+                                                void dispatchFeedback(buildAiFeedbackPrompt({
+                                                    docId: doc.id,
+                                                    title: doc.title,
+                                                    kind: 'board',
                                                     tabId: activeTab?.id,
                                                     anchorRef,
                                                     quote,
@@ -635,15 +726,23 @@ export function DocPane({ store, Menu, style, sendToSession }) {
                                 setImageUrl(e.target.value);
                                 setImageError('');
                             } }), _jsx("input", { className: "sessivra-doc-edit-input", "aria-label": "\u56FE\u7247\u8BF4\u660E", placeholder: "\u56FE\u7247\u8BF4\u660E\uFF08\u53EF\u9009\uFF09", value: imageAlt, onChange: e => setImageAlt(e.target.value) }), imageError && _jsx("div", { style: { fontSize: 12, color: '#b91c1c' }, children: imageError }), _jsxs("div", { style: { display: 'flex', justifyContent: 'flex-end', gap: 8 }, children: [_jsx(DocTooltip, { label: "\u53D6\u6D88", side: "top", children: _jsxs("button", { id: "sessivra-img-modal-cancel", type: "button", className: "sessivra-doc-btn", "aria-label": "\u53D6\u6D88", onClick: () => setImageModal(false), children: [_jsx(DocIcons.close, { size: 13 }), _jsx("span", { children: "\u53D6\u6D88" })] }) }), _jsx(DocTooltip, { label: "\u786E\u8BA4\u63D2\u5165\u56FE\u7247", side: "top", children: _jsxs("button", { id: "sessivra-img-modal-confirm", type: "button", className: "sessivra-doc-btn sessivra-doc-btn-primary", "aria-label": "\u63D2\u5165\u56FE\u7247", disabled: !imageUrl.trim(), onClick: confirmInsertImage, children: [_jsx(DocIcons.check, { size: 13 }), _jsx("span", { children: "\u63D2\u5165\u56FE\u7247" })] }) })] })] }) })), workspaceModal && (_jsx("div", { className: "sessivra-doc-modal-backdrop", onClick: () => setWorkspaceModal(null), children: _jsxs("div", { className: "sessivra-doc-modal", onClick: e => e.stopPropagation(), role: "dialog", "aria-label": "\u5DE5\u4F5C\u533A\u6587\u4EF6", children: [_jsxs("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, children: [_jsx("strong", { style: { fontSize: 13.5 }, children: workspaceModal === 'import'
-                                        ? '从工作区导入文件 (.md / .csv)'
+                                        ? '从工作区导入文件 (.md / .csv / .mmd)'
                                         : activeKind === 'sheet'
                                             ? '保存表格到工作区 (.csv / .md)'
-                                            : '保存到工作区 Markdown 文件' }), _jsx(DocTooltip, { label: "\u5173\u95ED\u5F39\u7A97", side: "left", children: _jsx("button", { id: "sessivra-ws-modal-close", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setWorkspaceModal(null), children: _jsx(DocIcons.close, { size: 14 }) }) })] }), _jsxs("div", { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary,#6b7280)' }, children: ["\u5DE5\u4F5C\u533A\uFF1A", snap.workspace ?? '未检测到工作区目录'] }), _jsx("input", { id: "sessivra-ws-path-input", className: "sessivra-doc-edit-input", placeholder: workspaceModal === 'import'
-                                ? '相对路径，例如 docs/spec.md 或 data/budget.csv'
+                                            : activeKind === 'board'
+                                                ? '保存白板到工作区 (.svg / .mmd / .md)'
+                                                : '保存到工作区 Markdown 文件' }), _jsx(DocTooltip, { label: "\u5173\u95ED\u5F39\u7A97", side: "left", children: _jsx("button", { id: "sessivra-ws-modal-close", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u5173\u95ED\u5F39\u7A97", onClick: () => setWorkspaceModal(null), children: _jsx(DocIcons.close, { size: 14 }) }) })] }), _jsxs("div", { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary,#6b7280)' }, children: ["\u5DE5\u4F5C\u533A\uFF1A", snap.workspace ?? '未检测到工作区目录'] }), _jsx("input", { id: "sessivra-ws-path-input", className: "sessivra-doc-edit-input", placeholder: workspaceModal === 'import'
+                                ? '相对路径，例如 docs/spec.md、data/budget.csv 或 flow.mmd'
                                 : activeKind === 'sheet'
                                     ? '相对路径，例如 data/budget.csv 或 docs/table.md'
-                                    : '相对路径，例如 docs/proposal.md', value: workspacePathInput, onChange: e => setWorkspacePathInput(e.target.value), onKeyDown: e => {
-                                if (e.key === 'Enter')
+                                    : activeKind === 'board'
+                                        ? '相对路径，例如 diagrams/arch.svg 或 docs/flow.mmd'
+                                        : '相对路径，例如 docs/proposal.md', value: workspacePathInput, onChange: e => setWorkspacePathInput(e.target.value), onKeyDown: e => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    if (e.nativeEvent.isComposing || e.keyCode === 229)
+                                        return;
                                     void confirmWorkspaceDialog();
+                                }
                             } }), snap.workspaceFiles.length > 0 && (_jsx("div", { className: "sessivra-doc-file-list", children: snap.workspaceFiles.map(file => (_jsx("button", { type: "button", className: "sessivra-doc-file-item", onClick: () => setWorkspacePathInput(file), children: file }, file))) })), _jsxs("div", { style: { display: 'flex', justifyContent: 'flex-end', gap: 8 }, children: [_jsx(DocTooltip, { label: "\u53D6\u6D88", side: "top", children: _jsxs("button", { id: "sessivra-ws-modal-cancel", type: "button", className: "sessivra-doc-btn", "aria-label": "\u53D6\u6D88", onClick: () => setWorkspaceModal(null), children: [_jsx(DocIcons.close, { size: 13 }), _jsx("span", { children: "\u53D6\u6D88" })] }) }), _jsx(DocTooltip, { label: workspaceModal === 'import' ? '从工作区导入' : '保存到工作区', side: "top", children: _jsxs("button", { id: "sessivra-ws-modal-confirm", type: "button", className: "sessivra-doc-btn sessivra-doc-btn-primary", "aria-label": workspaceModal === 'import' ? '导入' : '保存', disabled: !workspacePathInput.trim() || !snap.workspace, onClick: () => void confirmWorkspaceDialog(), children: [workspaceModal === 'import' ? _jsx(DocIcons.importFolder, { size: 14 }) : _jsx(DocIcons.saveDisk, { size: 14 }), _jsx("span", { children: workspaceModal === 'import' ? '导入' : '保存' })] }) })] })] }) }))] }));
 }

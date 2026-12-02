@@ -60,4 +60,18 @@ export declare const DocIcons: {
     addCol: ({ size }: IconProps) => React.JSX.Element;
     delRow: ({ size }: IconProps) => React.JSX.Element;
     delCol: ({ size }: IconProps) => React.JSX.Element;
+    board: ({ size }: IconProps) => React.JSX.Element;
+    cursorSelect: ({ size }: IconProps) => React.JSX.Element;
+    stickyNote: ({ size }: IconProps) => React.JSX.Element;
+    cardNode: ({ size }: IconProps) => React.JSX.Element;
+    diamondNode: ({ size }: IconProps) => React.JSX.Element;
+    frameGroup: ({ size }: IconProps) => React.JSX.Element;
+    textNode: ({ size }: IconProps) => React.JSX.Element;
+    edgeConnect: ({ size }: IconProps) => React.JSX.Element;
+    autoLayout: ({ size }: IconProps) => React.JSX.Element;
+    fitView: ({ size }: IconProps) => React.JSX.Element;
+    zoomIn: ({ size }: IconProps) => React.JSX.Element;
+    zoomOut: ({ size }: IconProps) => React.JSX.Element;
+    undo: ({ size }: IconProps) => React.JSX.Element;
+    redo: ({ size }: IconProps) => React.JSX.Element;
 };

@@ -225,7 +225,7 @@ export function createDocStore(api, options) {
                     activeTabId: resolveActiveTabId(doc, undefined),
                     open: true,
                     saving: false,
-                    notice: kind === 'sheet' ? '已新建协作表格' : '已新建文档',
+                    notice: kind === 'sheet' ? '已新建协作表格' : kind === 'board' ? '已新建协作白板' : '已新建文档',
                 });
                 await refresh(state.sessionId, { autoOpen: false });
                 return doc;
@@ -257,6 +257,35 @@ export function createDocStore(api, options) {
                 const msg = error instanceof Error ? error.message : String(error);
                 if (msg.includes('DOC_REVISION_CONFLICT')) {
                     patch({ saving: false, error: '表格已被 AI 更新，请点击刷新加载最新版本' });
+                }
+                else {
+                    patch({ saving: false, error: msg });
+                }
+                return undefined;
+            }
+        },
+        async patchBoard(input) {
+            const current = state.activeDoc;
+            if (!current)
+                return undefined;
+            patch({ saving: true, error: undefined });
+            try {
+                const tabId = input.tabId ?? state.activeTabId;
+                const doc = await unwrap(api.patchBoard({
+                    ...input,
+                    docId: current.id,
+                    expectedRevision: current.revision,
+                    ...(tabId ? { tabId } : {}),
+                }));
+                patch({ activeDoc: doc, activeTabId: resolveActiveTabId(doc, state.activeTabId), saving: false });
+                if (state.sessionId)
+                    void refresh(state.sessionId, { autoOpen: false });
+                return doc;
+            }
+            catch (error) {
+                const msg = error instanceof Error ? error.message : String(error);
+                if (msg.includes('DOC_REVISION_CONFLICT')) {
+                    patch({ saving: false, error: '白板已被 AI 更新，请点击刷新加载最新版本' });
                 }
                 else {
                     patch({ saving: false, error: msg });
