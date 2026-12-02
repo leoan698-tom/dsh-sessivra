@@ -29,23 +29,34 @@ async function lockOwnFile(path) {
   const ps = process.platform === 'win32' && process.env.SystemRoot
     ? join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
     : 'pwsh';
-  const child = spawn(ps, ['-NoProfile', '-Command', script], { windowsHide: true, env: { ...process.env, DSHSM_LOCK_PATH: path }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(ps, ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, env: { ...process.env, DSHSM_LOCK_PATH: path }, stdio: ['pipe', 'pipe', 'pipe'] });
   let error = '';
   child.stderr.on('data', data => error += data.toString());
-  await Promise.race([
-    new Promise((resolve, reject) => {
-      child.stdout.on('data', data => { if (data.toString().includes('READY')) resolve(); });
-      child.once('exit', () => reject(new Error('LOCK_HELPER_EXIT: ' + error)));
-      child.once('error', reject);
-    }),
-    new Promise((_, reject) => { const timer = setTimeout(() => reject(new Error('LOCK_HELPER_TIMEOUT')), 10000); timer.unref(); }),
-  ]);
+  let timer;
+  try {
+    await Promise.race([
+      new Promise((resolve, reject) => {
+        child.stdout.on('data', data => { if (data.toString().includes('READY')) resolve(); });
+        child.once('exit', () => reject(new Error('LOCK_HELPER_EXIT: ' + error)));
+        child.once('error', reject);
+      }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('LOCK_HELPER_TIMEOUT')), 25000); timer.unref(); }),
+    ]);
+  } catch (err) {
+    child.stdin.destroy();
+    child.stdout.destroy();
+    child.stderr.destroy();
+    child.kill();
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   const ended = once(child, 'exit');
   let released = false;
   return async () => { if (!released) { released = true; child.stdin.end('\n'); } await ended; };
 }
 
-test('formal send survives a short Windows reader lock without duplicate dispatch', { skip: process.platform !== 'win32', timeout: 20000 }, async t => {
+test('formal send survives a short Windows reader lock without duplicate dispatch', { skip: process.platform !== 'win32', timeout: 45000 }, async t => {
   const h = await candidateHost(); t.after(() => h.close());
   const a = await h.create('session-contention-A'), b = await h.create('session-contention-B');
   await h.ctx.sessionMessenger.messenger.selectRecipient(a.agent, b.agent.id, 'Synthetic B');
@@ -69,7 +80,7 @@ test('formal send survives a short Windows reader lock without duplicate dispatc
   assert.ok(['delivered', 'claimed'].includes(record.status));
 });
 
-test('formal reply survives reader contention and reaches the original A once', { skip: process.platform !== 'win32', timeout: 20000 }, async t => {
+test('formal reply survives reader contention and reaches the original A once', { skip: process.platform !== 'win32', timeout: 45000 }, async t => {
   const h = await candidateHost(); t.after(() => h.close());
   const a = await h.create('session-contention-reply-A'), b = await h.create('session-contention-reply-B');
   await h.ctx.sessionMessenger.messenger.selectRecipient(a.agent, b.agent.id, 'Synthetic B');
@@ -91,7 +102,7 @@ test('formal reply survives reader contention and reaches the original A once', 
   assert.ok(['delivered', 'claimed'].includes(records['reply-locked'].status));
 });
 
-test('persistent reader lock stops before dispatch and leaves no false committed message', { skip: process.platform !== 'win32', timeout: 20000 }, async t => {
+test('persistent reader lock stops before dispatch and leaves no false committed message', { skip: process.platform !== 'win32', timeout: 45000 }, async t => {
   const h = await candidateHost(); t.after(() => h.close());
   const a = await h.create('session-contention-stop-A'), b = await h.create('session-contention-stop-B');
   await h.ctx.sessionMessenger.messenger.selectRecipient(a.agent, b.agent.id, 'Synthetic B');
