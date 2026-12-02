@@ -6,14 +6,16 @@ import { LlmAdapter, type ContentBlock, type FileBlock, type GenerateOptions, ty
 import type { SessionId } from '@deepseek-ai/dsh-session';
 import type {} from '@deepseek-ai/dsh-attachment';
 import type {} from '@deepseek-ai/dsh-commands';
+import type {} from '@deepseek-ai/dsh-system-prompt';
 import { defineDomain } from '@deepseek-ai/dsh-storage-domain';
 import { z } from 'zod';
 import { cliChatNames, cliPrompt, type CliChatProvider, type CliChatTarget } from './cli-mention.js';
 import { candidatesForCli, resolveCliSlashCommand, type CliCommandCandidate, type CliSessionSettings } from './cli-commands.js';
-import { cliChatTurn, type CliImageInput, type CliMcpMount, type CliQuestion, type CliTurnOptions } from './cli-chat-wire.js';
+import { createCliConnectionPool, type CliConnectionPool, type CliImageInput, type CliMcpMount, type CliQuestion, type CliTurnOptions, type CliWireError } from './cli-chat-wire.js';
 import { buildHandoffDeltaBlock, collectDeltaEntries, detectRateLimitError, formatMemoryBlock, memorySignature } from './cli-context.js';
+import { CliConcurrencyGate, CwdWriteMutex, type CliRuntimeStats } from './cli-pool.js';
 import { externalWorkspace } from './external-cli.js';
-import { cliLoginCommands, type CliCapabilities, type LocalCli } from './local-cli.js';
+import { cliLoginCommands, type CliCapabilities, type CliTaskCategory, type LocalCli } from './local-cli.js';
 import type { MemoryEntry } from './session-memory-contract.js';
 import { liveRootAgents } from './session-ownership.js';
 import { persistWithContentionRetry } from './storage-write.js';
@@ -114,6 +116,31 @@ export interface CliMcpProvider {
   onTurnEnd(agentId: string): void;
 }
 
+export interface CliDelegateInput {
+  provider: CliChatProvider | 'auto';
+  routedFromAuto?: boolean;
+  routeReason?: string;
+  taskType?: CliTaskCategory;
+  prompt: string;
+  sessionId?: string;
+  allowFallback?: boolean;
+}
+
+export interface CliDelegateResult {
+  provider: CliChatProvider;
+  routedFrom?: 'auto';
+  routeReason?: string;
+  fallbacks?: { from: CliChatProvider; to: CliChatProvider; reason: string }[];
+  status: 'completed' | 'failed' | 'timed_out';
+  sessionId?: string;
+  exitCode: number | null;
+  pooled: boolean;
+  output: string;
+  outputTruncated: boolean;
+  changedFiles?: string[];
+  diagnostic?: string;
+}
+
 export interface CliChatController {
   bindSession(dshSessionId: string, provider: CliChatProvider, binding: CliSessionBinding): Promise<void>;
   setPreferredProvider(dshSessionId: string, provider: CliChatProvider): Promise<void>;
@@ -124,6 +151,9 @@ export interface CliChatController {
   setMcpProvider(mcp: CliMcpProvider): void;
   setTaskSnapshot(reader: (agent: Agent) => string): void;
   setMemoryReader(reader: (sessionId: string) => MemoryEntry[]): void;
+  setForeignChecker(checker: (agent: Agent) => boolean): void;
+  delegateTurn(agent: Agent, input: CliDelegateInput, signal: AbortSignal): Promise<CliDelegateResult>;
+  runtimeStats(): CliRuntimeStats;
 }
 
 const recommendation = z.object({
@@ -201,10 +231,160 @@ async function extractAttachments(
   return { images, fileNotes };
 }
 
+const MODE_B_OUTPUT_LIMIT = 64 * 1024;
+
+function extractChangedFiles(text: string): string[] {
+  const files = new Set<string>();
+  for (const match of text.matchAll(/^\+\+\+\s+(?:b\/)?([^\r\n]+)$/gm)) {
+    const p = match[1]?.trim();
+    if (p && p !== '/dev/null') files.add(p);
+  }
+  for (const match of text.matchAll(/^\*\*[^*]*·\s*文件改动\*\*\s*\r?\n+([^\r\n~]+)$/gm)) {
+    const p = match[1]?.trim();
+    if (p) files.add(p);
+  }
+  return [...files].slice(0, 32);
+}
+
+async function buildPromptWithLedger(
+  ctx: Context,
+  agent: Agent,
+  targetProvider: CliChatProvider,
+  rawPrompt: string,
+  opts: {
+    resumeId?: string;
+    previous?: CliSessionBinding;
+    activeMemories: readonly MemoryEntry[];
+    baseline?: LlmCallConfig;
+    signal: AbortSignal;
+    excludeUserMessageIds?: readonly string[];
+    handoff?: { from: CliChatProvider; partialText: string };
+  },
+): Promise<{ effectivePrompt: string; maxSeenSeq: number; currentMemorySig: string }> {
+  const eventsSnapshot = agent.session.snapshotEvents();
+  const maxSeenSeq = eventsSnapshot.length ? Number(eventsSnapshot[eventsSnapshot.length - 1]!.seq) : -1;
+  const watermark = opts.resumeId ? (opts.previous?.lastSyncedSeq ?? -1) : -1;
+  const currentMemorySig = memorySignature(opts.activeMemories);
+  const previousMemorySig = opts.resumeId ? (opts.previous?.lastMemorySignature ?? '') : '';
+
+  const prefixBlocks: string[] = [];
+  if (currentMemorySig && currentMemorySig !== previousMemorySig) {
+    const memBlock = formatMemoryBlock(opts.activeMemories);
+    if (memBlock) prefixBlocks.push(memBlock);
+  } else if (!currentMemorySig && previousMemorySig) {
+    prefixBlocks.push('[Session/Project Memory Notice: previously active user-confirmed memory entries have been cleared.]\n---');
+  }
+
+  const delta = collectDeltaEntries(eventsSnapshot, {
+    targetProvider,
+    watermark,
+    excludeUserMessageIds: new Set(opts.excludeUserMessageIds ?? []),
+  });
+  if (delta.entries.length) {
+    const handoffDelta = await buildHandoffDeltaBlock(ctx, delta.entries, delta.changedFiles, {
+      baseline: opts.baseline,
+      signal: opts.signal,
+    });
+    if (handoffDelta.block) prefixBlocks.push(handoffDelta.block);
+  }
+
+  if (opts.handoff?.partialText.trim()) {
+    prefixBlocks.push(
+      `[Partial Output Already Produced by ${cliChatNames[opts.handoff.from]} Before Rate Limit (continue from here without repeating completed work)]\n`
+      + `${opts.handoff.partialText.trim().slice(0, 4000)}\n---`,
+    );
+  }
+
+  return {
+    effectivePrompt: prefixBlocks.length ? [...prefixBlocks, rawPrompt].filter(Boolean).join('\n\n') : rawPrompt,
+    maxSeenSeq,
+    currentMemorySig,
+  };
+}
+
+function buildCliBridgeHandlers(
+  ctx: Context,
+  agent: Agent,
+  opts: {
+    dispatchApproval: 'ask' | 'direct';
+    approvalTimeoutSeconds: number;
+    executionSignal: AbortSignal;
+    unattended?: boolean;
+    mcpName?: string;
+    onNotice: (text: string) => void;
+    unattendedRejections: string[];
+  },
+) {
+  const approvalTimeoutMs = (opts.approvalTimeoutSeconds ?? 300) * 1000;
+  return {
+    approve: async (toolName: string, reason: string, meta?: { mcpServer?: string; toolName?: string }) => {
+      // Single approval point: Sessivra's own MCP tools enforce consent inside DSH Host.
+      if (opts.mcpName && meta?.mcpServer === opts.mcpName) return true;
+      if (opts.unattended) {
+        if (opts.dispatchApproval === 'direct') {
+          opts.onNotice(`\n\n> ${toolName} · 无人值守（direct 已放行）\n\n`);
+          return true;
+        }
+        opts.unattendedRejections.push(`${toolName}: ${reason.split('\n')[0] ?? ''}`);
+        opts.onNotice(`\n\n> ${toolName} · 无人可批准（已自动拒绝）\n\n`);
+        return false;
+      }
+      if (opts.dispatchApproval === 'direct' && !ctx.get('approval')) {
+        opts.onNotice(`\n\n> ${toolName} · 已按直接派发规则放行\n\n`);
+        return true;
+      }
+      const approval = ctx.get('approval');
+      if (!approval) {
+        opts.onNotice(`\n\n> ${toolName} · 未授权（无审批服务）\n\n`);
+        return false;
+      }
+      let timedOut = false;
+      const timeoutCtrl = new AbortController();
+      const timer = setTimeout(() => { timedOut = true; timeoutCtrl.abort(); }, approvalTimeoutMs);
+      const combined = AbortSignal.any([opts.executionSignal, timeoutCtrl.signal]);
+      try {
+        const outcome = await approval.request({ agent, signal: combined, toolName, reason });
+        if (timedOut) {
+          opts.onNotice(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
+          return false;
+        }
+        const allowed = outcome === 'allowed-once';
+        opts.onNotice(`\n\n> ${toolName} · ${allowed ? '已允许一次' : '未授权'}\n\n`);
+        return allowed;
+      } catch {
+        if (timedOut) opts.onNotice(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    ask: async (questions: CliQuestion[]) => {
+      if (opts.unattended) {
+        opts.onNotice('\n\n> 无人值守运行中，已自动取消提问请求。\n\n');
+        return {};
+      }
+      const service = (ctx as Context & { userQuestions?: Questions }).userQuestions;
+      if (!service || !questions.length) return {};
+      const result = await service.ask({ agent, signal: opts.executionSignal, questions });
+      const answers = Object.fromEntries(result.answers.map(answer => [
+        answer.id, [...answer.selected, ...(answer.custom ? [answer.custom] : [])],
+      ]));
+      for (const question of questions) {
+        const answer = answers[question.id]?.join(' / ');
+        if (answer) opts.onNotice(`\n\n> ${question.question}\n> 已回答：${answer}\n\n`);
+      }
+      return answers;
+    },
+  };
+}
+
 class CliChatAdapter extends LlmAdapter {
   constructor(
     private ctx: Context,
     private localCli: LocalCli,
+    private pool: CliConnectionPool,
+    private cwdMutex: CwdWriteMutex,
+    private concurrencyGate: CliConcurrencyGate,
     private getMcp: () => CliMcpProvider | undefined,
     private getMemory: () => ((sessionId: string) => MemoryEntry[]) | undefined,
     private onTurnSucceeded: (sessionId: string, provider: CliChatProvider) => void,
@@ -377,6 +557,7 @@ class CliChatAdapter extends LlmAdapter {
           }
           if (slash.kind === 'local-action') {
             if (slash.action === 'clear') {
+              await this.pool.evict(agent.session.id, activeProvider);
               await this.update(s => {
                 const nextSessions = { ...s.sessions };
                 delete nextSessions[key];
@@ -481,6 +662,7 @@ class CliChatAdapter extends LlmAdapter {
           );
           if (choice === '另开新会话') {
             resumeId = undefined;
+            await this.pool.evict(agent.session.id, activeProvider);
             write('> 检测到外部并发写入，已在当前会话另开新的外部 CLI 会话。\n\n');
           } else if (choice !== '仍然继续') {
             throw new Error('检测到原外部 CLI 会话正在被其他进程写入，本轮已暂停以避免并发冲突。');
@@ -489,56 +671,41 @@ class CliChatAdapter extends LlmAdapter {
 
         // Context ledger delta + active session/project memory injection.
         const eventsSnapshot = agent.session.snapshotEvents();
-        const maxSeenSeq = eventsSnapshot.length ? Number(eventsSnapshot[eventsSnapshot.length - 1]!.seq) : -1;
-        const watermark = resumeId ? (previous?.lastSyncedSeq ?? -1) : -1;
+        let maxSeenSeq = eventsSnapshot.length ? Number(eventsSnapshot[eventsSnapshot.length - 1]!.seq) : -1;
         const activeMemories = this.getMemory()?.(agent.session.id) ?? [];
-        const currentMemorySig = memorySignature(activeMemories);
-        const previousMemorySig = resumeId ? (previous?.lastMemorySignature ?? '') : '';
+        let currentMemorySig = memorySignature(activeMemories);
 
         if (!slashHandled && !isSlashPrompt && codexAction?.kind !== 'compact') {
-          const prefixBlocks: string[] = [];
-          if (currentMemorySig && currentMemorySig !== previousMemorySig) {
-            const memBlock = formatMemoryBlock(activeMemories);
-            if (memBlock) prefixBlocks.push(memBlock);
-          } else if (!currentMemorySig && previousMemorySig) {
-            prefixBlocks.push('[Session/Project Memory Notice: previously active user-confirmed memory entries have been cleared.]\n---');
-          }
-
-          const delta = collectDeltaEntries(eventsSnapshot, {
-            targetProvider: activeProvider,
-            watermark,
-            excludeUserMessageIds: new Set(route.userMessageIds ?? []),
+          const built = await buildPromptWithLedger(this.ctx, agent, activeProvider, effectivePrompt, {
+            resumeId,
+            previous,
+            activeMemories,
+            baseline: this.state().baseline[agent.session.id],
+            signal: executionSignal,
+            excludeUserMessageIds: route.userMessageIds,
+            handoff,
           });
-          if (delta.entries.length) {
-            const handoffDelta = await buildHandoffDeltaBlock(this.ctx, delta.entries, delta.changedFiles, {
-              baseline: this.state().baseline[agent.session.id],
-              signal: executionSignal,
-            });
-            if (handoffDelta.block) prefixBlocks.push(handoffDelta.block);
-          }
-
-          if (handoff?.partialText.trim()) {
-            prefixBlocks.push(
-              `[Partial Output Already Produced by ${cliChatNames[handoff.from]} Before Rate Limit (continue from here without repeating completed work)]\n`
-              + `${handoff.partialText.trim().slice(0, 4000)}\n---`,
-            );
-          }
-
-          if (prefixBlocks.length) {
-            effectivePrompt = [...prefixBlocks, effectivePrompt].filter(Boolean).join('\n\n');
-          }
+          effectivePrompt = built.effectivePrompt;
+          maxSeenSeq = built.maxSeenSeq;
+          currentMemorySig = built.currentMemorySig;
         }
 
         const mcpHub = this.getMcp();
-        const attachedMcp = mcpHub ? await mcpHub.attach(agent, activeProvider) : undefined;
-        mcpHub?.onTurnStart(agent.session.id);
+        const releaseConcurrency = await this.concurrencyGate.acquire(activeProvider, agent.session.id, executionSignal);
+        let releaseCwd: (() => void) | undefined;
+        let mcpTurnStarted = false;
         let turnReleased = false;
         const releaseTurn = () => {
           if (turnReleased) return;
           turnReleased = true;
           this.activeSteers.delete(agent.session.id);
-          mcpHub?.onTurnEnd(agent.session.id);
-          attachedMcp?.release();
+          if (mcpTurnStarted) {
+            mcpHub?.onTurnEnd(agent.session.id);
+            mcpTurnStarted = false;
+          }
+          releaseCwd?.();
+          releaseCwd = undefined;
+          releaseConcurrency();
         };
         const unattendedRejections: string[] = [];
         let turnPartialText = '';
@@ -549,105 +716,76 @@ class CliChatAdapter extends LlmAdapter {
         };
 
         try {
-          const effectiveEffort = currentSettings.effort ?? (typeof options.reasoningEffort === 'string' ? options.reasoningEffort : undefined);
-          const approvalTimeoutMs = (cli.approvalTimeoutSeconds ?? 300) * 1000;
+          releaseCwd = await this.cwdMutex.acquire(
+            cwd,
+            { sessionId: agent.session.id, provider: activeProvider },
+            executionSignal,
+            holder => {
+              write(`> 工作目录正由 **${cliChatNames[holder.provider]}**（${holder.sessionId.slice(0, 8)}）占用，正在排队等待目录写入锁...\n\n`);
+            },
+          );
+          mcpHub?.onTurnStart(agent.session.id);
+          mcpTurnStarted = true;
 
-          await cliChatTurn[activeProvider](cli.executable, cwd, resumeId, effectivePrompt || '请查看附带图片。', {
-            session: async id => {
-              await this.update(state => {
-                const existing = state.sessions[key];
-                const sameSession = existing?.id === id;
-                return {
-                  ...state,
-                  boundProvider: { ...state.boundProvider, [agent.session.id]: activeProvider },
-                  sessions: {
-                    ...state.sessions,
-                    [key]: {
-                      id,
-                      cwd,
-                      ...(resumeId && previous?.sourceFile ? { sourceFile: previous.sourceFile } : {}),
-                      ...(sameSession && existing.lastSyncedSeq !== undefined ? { lastSyncedSeq: existing.lastSyncedSeq } : {}),
-                      ...(sameSession && existing.lastMemorySignature !== undefined ? { lastMemorySignature: existing.lastMemorySignature } : {}),
-                      lastSelfWriteAt: Date.now(),
+          const effectiveEffort = currentSettings.effort ?? (typeof options.reasoningEffort === 'string' ? options.reasoningEffort : undefined);
+          const handlers = buildCliBridgeHandlers(this.ctx, agent, {
+            dispatchApproval: cli.dispatchApproval,
+            approvalTimeoutSeconds: cli.approvalTimeoutSeconds ?? 300,
+            executionSignal,
+            unattended: route.unattended,
+            mcpName: mcpHub ? 'sessivra' : undefined,
+            onNotice: writeTurn,
+            unattendedRejections,
+          });
+
+          await this.pool.runTurn({
+            dshSessionId: agent.session.id,
+            provider: activeProvider,
+            exe: cli.executable,
+            cwd,
+            previous: resumeId,
+            prompt: effectivePrompt || '请查看附带图片。',
+            signal: executionSignal,
+            acquireMcp: mcpHub ? () => mcpHub.attach(agent, activeProvider) : undefined,
+            bridge: {
+              session: async id => {
+                await this.update(state => {
+                  const existing = state.sessions[key];
+                  const sameSession = existing?.id === id;
+                  return {
+                    ...state,
+                    boundProvider: { ...state.boundProvider, [agent.session.id]: activeProvider },
+                    sessions: {
+                      ...state.sessions,
+                      [key]: {
+                        id,
+                        cwd,
+                        ...(resumeId && previous?.sourceFile ? { sourceFile: previous.sourceFile } : {}),
+                        ...(sameSession && existing.lastSyncedSeq !== undefined ? { lastSyncedSeq: existing.lastSyncedSeq } : {}),
+                        ...(sameSession && existing.lastMemorySignature !== undefined ? { lastMemorySignature: existing.lastMemorySignature } : {}),
+                        lastSelfWriteAt: Date.now(),
+                      },
                     },
-                  },
-                };
-              });
+                  };
+                });
+              },
+              write: writeTurn,
+              reasoning: writeReasoning,
+              ...handlers,
             },
-            write: writeTurn,
-            reasoning: writeReasoning,
-            approve: async (toolName, reason, meta) => {
-              // Single approval point: Sessivra's own MCP tools enforce consent inside DSH Host.
-              if (attachedMcp && meta?.mcpServer === attachedMcp.mount.name) return true;
-              // Unattended policy (Stage 5): auto-approve only if directApproval; otherwise reject & record.
-              if (route.unattended) {
-                if (cli.dispatchApproval === 'direct') {
-                  writeTurn(`\n\n> ${toolName} · 无人值守（direct 已放行）\n\n`);
-                  return true;
-                }
-                unattendedRejections.push(`${toolName}: ${reason.split('\n')[0] ?? ''}`);
-                writeTurn(`\n\n> ${toolName} · 无人可批准（已自动拒绝）\n\n`);
-                return false;
-              }
-              if (cli.dispatchApproval === 'direct' && !this.ctx.get('approval')) {
-                writeTurn(`\n\n> ${toolName} · 已按直接派发规则放行\n\n`);
-                return true;
-              }
-              const approval = this.ctx.get('approval');
-              if (!approval) {
-                writeTurn(`\n\n> ${toolName} · 未授权（无审批服务）\n\n`);
-                return false;
-              }
-              let timedOut = false;
-              const timeoutCtrl = new AbortController();
-              const timer = setTimeout(() => { timedOut = true; timeoutCtrl.abort(); }, approvalTimeoutMs);
-              const combined = AbortSignal.any([executionSignal, timeoutCtrl.signal]);
-              try {
-                const outcome = await approval.request({ agent, signal: combined, toolName, reason });
-                if (timedOut) {
-                  writeTurn(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
-                  return false;
-                }
-                const allowed = outcome === 'allowed-once';
-                writeTurn(`\n\n> ${toolName} · ${allowed ? '已允许一次' : '未授权'}\n\n`);
-                return allowed;
-              } catch {
-                if (timedOut) writeTurn(`\n\n> ${toolName} · 审批超时，已自动拒绝\n\n`);
-                return false;
-              } finally {
-                clearTimeout(timer);
-              }
-            },
-            ask: async questions => {
-              if (route.unattended) {
-                writeTurn('\n\n> 无人值守运行中，已自动取消提问请求。\n\n');
-                return {};
-              }
-              const service = (this.ctx as Context & { userQuestions?: Questions }).userQuestions;
-              if (!service || !questions.length) return {};
-              const result = await service.ask({ agent, signal: executionSignal, questions });
-              const answers = Object.fromEntries(result.answers.map(answer => [
-                answer.id, [...answer.selected, ...(answer.custom ? [answer.custom] : [])],
-              ]));
-              for (const question of questions) {
-                const answer = answers[question.id]?.join(' / ');
-                if (answer) writeTurn(`\n\n> ${question.question}\n> 已回答：${answer}\n\n`);
-              }
-              return answers;
-            },
-          }, executionSignal, {
-            subModel: currentSettings.subModel,
-            mode: currentSettings.mode,
-            effort: effectiveEffort,
-            images,
-            codexAction,
-            mcp: attachedMcp?.mount,
-            onSteerReady: steer => {
-              if (steer) this.activeSteers.set(agent.session.id, steer);
-              else this.activeSteers.delete(agent.session.id);
-            },
-            onCapabilities: updateCaps => {
-              this.localCli.recordCapabilities(activeProvider, updateCaps);
+            options: {
+              subModel: currentSettings.subModel,
+              mode: currentSettings.mode,
+              effort: effectiveEffort,
+              images,
+              codexAction,
+              onSteerReady: steer => {
+                if (steer) this.activeSteers.set(agent.session.id, steer);
+                else this.activeSteers.delete(agent.session.id);
+              },
+              onCapabilities: updateCaps => {
+                this.localCli.recordCapabilities(activeProvider, updateCaps);
+              },
             },
           });
 
@@ -843,6 +981,10 @@ export async function installCliChat(
   let mcpProvider: CliMcpProvider | undefined;
   let taskSnapshot: ((agent: Agent) => string) | undefined;
   let memoryReader: ((sessionId: string) => MemoryEntry[]) | undefined;
+  let isForeignAgent: ((agent: Agent) => boolean) | undefined;
+  const pool = createCliConnectionPool();
+  const cwdMutex = new CwdWriteMutex();
+  const concurrencyGate = new CliConcurrencyGate(() => localCli.routingPolicy().maxConcurrentPerCli);
   const pendingWatermarkSync = new Map<string, CliChatProvider>();
   const autoRoundtrips = new Map<string, number>();
   const resetRoundtripsFor = (sessionId: string) => {
@@ -880,10 +1022,24 @@ export async function installCliChat(
     return boundRouteFor(sessionId) ?? null;
   };
 
+  const runtimeStats = (): CliRuntimeStats => {
+    const poolEntries = pool.snapshots();
+    return {
+      poolSize: poolEntries.length,
+      poolEntries,
+      cwdLocks: cwdMutex.snapshots(),
+      activeByProvider: concurrencyGate.activeCounts(),
+      waitingByProvider: concurrencyGate.waitingCounts(),
+    };
+  };
+
   const requests = new Map<string, Routed>();
   const adapter = new CliChatAdapter(
     ctx,
     localCli,
+    pool,
+    cwdMutex,
+    concurrencyGate,
     () => mcpProvider,
     () => memoryReader,
     (sessionId, provider) => { pendingWatermarkSync.set(sessionId, provider); },
@@ -897,7 +1053,44 @@ export async function installCliChat(
     update,
   );
   const unregister = ctx.llm.registerAdapter([cliProviderId], adapter);
-  const stopListening = localCli.onChange(() => { ctx.emit('llm/adapters-updated'); });
+  const stopListening = localCli.onChange(() => {
+    for (const entry of pool.snapshots()) {
+      if (!localCli.effectiveConfig(entry.provider)) void pool.evict(entry.sessionId, entry.provider);
+    }
+    ctx.emit('llm/adapters-updated');
+  });
+
+  ctx.inject(['systemPrompt'], sysCtx => {
+    sysCtx.effect(() => sysCtx.systemPrompt.section({
+      name: 'sessivra-cli-routing',
+      order: 2820,
+      interpolate: false,
+      text: ({ agent }) => {
+        if (!agent || isForeignAgent?.(agent) || activeProviderFor(agent.session.id)) return '';
+        const enabled = routes.filter(p => Boolean(localCli.effectiveConfig(p)));
+        if (!enabled.length) return '';
+        const stats = runtimeStats();
+        const policy = localCli.routingPolicy();
+        const rowsText = enabled.map(p => {
+          const cfg = localCli.effectiveConfig(p)!;
+          const limit = localCli.rateLimitFor(p);
+          const availability = limit
+            ? `cooldown(${Math.ceil(limit.remainingMs / 60_000)}m)`
+            : localCli.knownSignedOut(p) ? 'signed-out' : 'ready';
+          return `- ${p} (${cliChatNames[p]}): ${availability}, approval=${cfg.dispatchApproval}, load=${stats.activeByProvider[p]}/${policy.maxConcurrentPerCli}`;
+        });
+        const mapText = (['coding', 'review', 'research', 'frontend', 'general'] as const)
+          .map(cat => `${cat}->${policy.taskRoutes[cat]}`).join(', ');
+        return [
+          'Sessivra Mode B local CLI coordination:',
+          ...rowsText,
+          `Default task routes: ${mapText}; fallback order: ${policy.fallbackOrder.join(' -> ')}.`,
+          '- Single-turn specialist execution in the current workspace: call `sessivra_external_cli` (`provider="auto"` with `taskType` enables automatic routing, cooldown fallback, warm connection reuse, and same-session Context Ledger delta injection).',
+          '- Multi-step background work needing checkpoints/questions/review: call `session_task_create_child` with `cliProvider="auto"` (or a concrete CLI) and optional `taskType`.',
+        ].join('\n');
+      },
+    }));
+  });
 
   // Shadow colliding global DSH slash commands (like /compact) when the session is bound to an external CLI.
   let restoreCommands: (() => void) | undefined;
@@ -954,6 +1147,9 @@ export async function installCliChat(
     restoreCommands?.();
     stopListening();
     unregister();
+    await pool.closeAll();
+    cwdMutex.closeAll();
+    concurrencyGate.closeAll();
     await saves;
     await domain.close();
   });
@@ -1164,6 +1360,7 @@ export async function installCliChat(
     activeSteers.delete(agent.session.id);
     pendingWatermarkSync.delete(agent.session.id);
     resetRoundtripsFor(agent.session.id);
+    void pool.evict(agent.session.id);
   });
 
   const sessionConfigView = (dshSessionId: string): CliSessionStateView => {
@@ -1192,6 +1389,252 @@ export async function installCliChat(
     },
     setMemoryReader(reader) {
       memoryReader = reader;
+    },
+    setForeignChecker(checker) {
+      isForeignAgent = checker;
+    },
+    runtimeStats,
+    async delegateTurn(agent, input, signal) {
+      const cwd = await externalWorkspace(agent.session.header.cwd);
+      const tried = new Set<CliChatProvider>();
+      const fallbacks: { from: CliChatProvider; to: CliChatProvider; reason: string }[] = [];
+      const routedFromAuto = input.routedFromAuto ?? input.provider === 'auto';
+      let routeReason: string | undefined = input.routeReason;
+      let currentProvider: CliChatProvider;
+
+      if (input.provider === 'auto') {
+        const resolved = localCli.resolveRoute({
+          preferred: 'auto',
+          taskType: input.taskType,
+          prompt: input.prompt,
+          activeCounts: concurrencyGate.activeCounts(),
+        });
+        if (!resolved) throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
+        currentProvider = resolved.provider;
+        routeReason = resolved.reason;
+      } else {
+        if (!localCli.effectiveConfig(input.provider)) throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
+        currentProvider = input.provider;
+      }
+
+      let handoff: { from: CliChatProvider; partialText: string } | undefined;
+      let combinedOutput = '';
+      let truncated = false;
+
+      const appendOutput = (chunk: string) => {
+        if (!chunk || truncated) return;
+        const remaining = MODE_B_OUTPUT_LIMIT - combinedOutput.length;
+        if (chunk.length > remaining) {
+          combinedOutput += chunk.slice(0, Math.max(0, remaining));
+          truncated = true;
+        } else {
+          combinedOutput += chunk;
+        }
+      };
+
+      for (;;) {
+        tried.add(currentProvider);
+        const cli = localCli.effectiveConfig(currentProvider);
+        if (!cli) throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
+
+        const key = JSON.stringify([agent.session.id, currentProvider]);
+        const previous = ownGet(state().sessions, key);
+        const resolvedPreviousCwd = previous ? await externalWorkspace(previous.cwd).catch(() => previous.cwd) : undefined;
+        let resumeId: string | undefined = input.sessionId ?? (resolvedPreviousCwd === cwd ? previous?.id : undefined);
+        if (!input.sessionId && previous && resolvedPreviousCwd !== cwd) {
+          await pool.evict(agent.session.id, currentProvider);
+          resumeId = undefined;
+        }
+
+        const activeMemories = memoryReader?.(agent.session.id) ?? [];
+        const baseline = baselineFor(agent);
+        let timedOut = false;
+        const timeoutCtrl = new AbortController();
+        const timeoutTimer = setTimeout(() => { timedOut = true; timeoutCtrl.abort(); }, cli.timeoutSeconds * 1000);
+        timeoutTimer.unref?.();
+        const executionSignal = AbortSignal.any([signal, timeoutCtrl.signal]);
+
+        const built = await buildPromptWithLedger(ctx, agent, currentProvider, input.prompt, {
+          resumeId,
+          previous,
+          activeMemories,
+          baseline,
+          signal: executionSignal,
+          handoff,
+        });
+
+        let partialForTurn = '';
+        let resolvedSessionId = resumeId;
+        const unattendedRejections: string[] = [];
+        const releaseConcurrency = await concurrencyGate.acquire(currentProvider, agent.session.id, executionSignal);
+        let releaseCwd: (() => void) | undefined;
+        let mcpTurnStarted = false;
+
+        try {
+          releaseCwd = await cwdMutex.acquire(cwd, { sessionId: agent.session.id, provider: currentProvider }, executionSignal);
+          mcpProvider?.onTurnStart(agent.session.id);
+          mcpTurnStarted = true;
+          const handlers = buildCliBridgeHandlers(ctx, agent, {
+            dispatchApproval: cli.dispatchApproval,
+            approvalTimeoutSeconds: cli.approvalTimeoutSeconds ?? 300,
+            executionSignal,
+            mcpName: mcpProvider ? 'sessivra' : undefined,
+            onNotice: appendOutput,
+            unattendedRejections,
+          });
+          const settingsKey = JSON.stringify([agent.session.id, currentProvider]);
+          const turnSettings = { ...ownGet(state().settings, agent.session.id), ...ownGet(state().settings, settingsKey) };
+          const result = await pool.runTurn({
+            dshSessionId: agent.session.id,
+            provider: currentProvider,
+            exe: cli.executable,
+            cwd,
+            previous: resumeId,
+            prompt: built.effectivePrompt,
+            signal: executionSignal,
+            acquireMcp: mcpProvider ? () => mcpProvider!.attach(agent, currentProvider) : undefined,
+            bridge: {
+              session: async id => {
+                resolvedSessionId = id;
+                if (!input.sessionId) {
+                  await update(s => {
+                    const existing = s.sessions[key];
+                    const same = existing?.id === id;
+                    return {
+                      ...s,
+                      sessions: {
+                        ...s.sessions,
+                        [key]: {
+                          id,
+                          cwd,
+                          ...(same && existing.lastSyncedSeq !== undefined ? { lastSyncedSeq: existing.lastSyncedSeq } : {}),
+                          ...(same && existing.lastMemorySignature !== undefined ? { lastMemorySignature: existing.lastMemorySignature } : {}),
+                          lastSelfWriteAt: Date.now(),
+                        },
+                      },
+                    };
+                  });
+                }
+              },
+              write: chunk => {
+                partialForTurn += chunk;
+                appendOutput(chunk);
+              },
+              ...handlers,
+            },
+            options: {
+              subModel: turnSettings.subModel,
+              mode: turnSettings.mode,
+              effort: turnSettings.effort,
+              onCapabilities: updateCaps => {
+                localCli.recordCapabilities(currentProvider, updateCaps);
+              },
+            },
+          });
+
+          localCli.clearRateLimit(currentProvider);
+          if (!input.sessionId && resolvedSessionId) {
+            await update(s => {
+              const cur = s.sessions[key];
+              if (!cur) return s;
+              return {
+                ...s,
+                sessions: {
+                  ...s.sessions,
+                  [key]: {
+                    ...cur,
+                    lastSelfWriteAt: Date.now(),
+                    lastSyncedSeq: Math.max(cur.lastSyncedSeq ?? -1, built.maxSeenSeq),
+                    lastMemorySignature: built.currentMemorySig,
+                  },
+                },
+              };
+            });
+          }
+          const changedFiles = extractChangedFiles(combinedOutput);
+          return {
+            provider: currentProvider,
+            ...(routedFromAuto ? { routedFrom: 'auto' as const, ...(routeReason ? { routeReason } : {}) } : {}),
+            ...(fallbacks.length ? { fallbacks } : {}),
+            status: 'completed' as const,
+            ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
+            exitCode: result.exitCode,
+            pooled: result.pooled,
+            output: combinedOutput,
+            outputTruncated: truncated,
+            ...(changedFiles.length ? { changedFiles } : {}),
+          };
+        } catch (error) {
+          if (signal.aborted) throw error;
+          const wireErr = error as CliWireError;
+          const message = wireErr instanceof Error ? wireErr.message : String(error);
+          const rateLimit = detectRateLimitError(message);
+          if (rateLimit.isRateLimit && (routedFromAuto || input.allowFallback !== false)) {
+            localCli.markRateLimited(currentProvider, rateLimit.reason, rateLimit.retryAfterMs);
+            const nextRoute = localCli.resolveRoute({
+              preferred: 'auto',
+              taskType: input.taskType,
+              prompt: input.prompt,
+              activeCounts: concurrencyGate.activeCounts(),
+              exclude: tried,
+            });
+            if (nextRoute) {
+              const nextCfg = localCli.effectiveConfig(nextRoute.provider);
+              let fallbackAllowed = nextCfg?.dispatchApproval === 'direct';
+              if (!fallbackAllowed && nextCfg) {
+                const approval = ctx.get('approval');
+                fallbackAllowed = Boolean(approval && await approval.request({
+                  agent,
+                  signal,
+                  toolName: 'external_cli_fallback',
+                  reason: `${cliChatNames[currentProvider]} 触发限流，是否切换由 ${cliChatNames[nextRoute.provider]} 接续执行：\n\n${input.prompt}`,
+                }) === 'allowed-once');
+              }
+              if (fallbackAllowed) {
+                fallbacks.push({ from: currentProvider, to: nextRoute.provider, reason: rateLimit.reason });
+                handoff = { from: currentProvider, partialText: partialForTurn || combinedOutput };
+                currentProvider = nextRoute.provider;
+                continue;
+              }
+            }
+          }
+          const changedFiles = extractChangedFiles(combinedOutput);
+          if (timedOut) {
+            return {
+              provider: currentProvider,
+              ...(routedFromAuto ? { routedFrom: 'auto' as const, ...(routeReason ? { routeReason } : {}) } : {}),
+              ...(fallbacks.length ? { fallbacks } : {}),
+              status: 'timed_out' as const,
+              ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
+              exitCode: null,
+              pooled: false,
+              output: combinedOutput,
+              outputTruncated: truncated,
+              ...(changedFiles.length ? { changedFiles } : {}),
+              diagnostic: `Timed out after ${cli.timeoutSeconds}s`,
+            };
+          }
+          const code = typeof wireErr.exitCode === 'number' && wireErr.exitCode > 0 ? wireErr.exitCode : 1;
+          return {
+            provider: currentProvider,
+            ...(routedFromAuto ? { routedFrom: 'auto' as const, ...(routeReason ? { routeReason } : {}) } : {}),
+            ...(fallbacks.length ? { fallbacks } : {}),
+            status: 'failed' as const,
+            ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
+            exitCode: code,
+            pooled: false,
+            output: combinedOutput,
+            outputTruncated: truncated,
+            ...(changedFiles.length ? { changedFiles } : {}),
+            diagnostic: (wireErr.stderr || message).slice(0, 4000),
+          };
+        } finally {
+          clearTimeout(timeoutTimer);
+          if (mcpTurnStarted) mcpProvider?.onTurnEnd(agent.session.id);
+          releaseCwd?.();
+          releaseConcurrency();
+        }
+      }
     },
     async setPreferredProvider(dshSessionId, provider) {
       await update(s => ({

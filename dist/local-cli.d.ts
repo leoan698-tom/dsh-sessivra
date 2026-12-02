@@ -2,6 +2,26 @@ import type { Context } from '@deepseek-ai/cordis';
 import { z } from 'zod';
 import { externalProvider, type externalCliSchema } from './external-cli.js';
 export type CliProvider = z.output<typeof externalProvider>;
+export declare const cliTaskCategories: readonly ["coding", "review", "research", "frontend", "general"];
+export declare const cliTaskCategorySchema: z.ZodEnum<{
+    coding: "coding";
+    review: "review";
+    research: "research";
+    frontend: "frontend";
+    general: "general";
+}>;
+export type CliTaskCategory = z.output<typeof cliTaskCategorySchema>;
+export type CliRoutingPolicy = {
+    maxConcurrentPerCli: number;
+    fallbackOrder: CliProvider[];
+    taskRoutes: Record<CliTaskCategory, CliProvider>;
+};
+export type CliRouteResolution = {
+    provider: CliProvider;
+    category: CliTaskCategory;
+    reason: string;
+    candidates: CliProvider[];
+};
 type Config = z.output<typeof externalCliSchema>;
 type Auth = 'signed-in' | 'signed-out' | 'unknown';
 export type EffectiveCliConfig = {
@@ -126,6 +146,71 @@ export declare const cliPreferenceInput: z.ZodObject<{
     }>>;
     timeoutSeconds: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>;
+export declare const cliRoutingPolicySchema: z.ZodObject<{
+    maxConcurrentPerCli: z.ZodDefault<z.ZodNumber>;
+    fallbackOrder: z.ZodDefault<z.ZodArray<z.ZodEnum<{
+        claude: "claude";
+        codex: "codex";
+        grok: "grok";
+        agy: "agy";
+    }>>>;
+    taskRoutes: z.ZodDefault<z.ZodObject<{
+        coding: z.ZodDefault<z.ZodEnum<{
+            claude: "claude";
+            codex: "codex";
+            grok: "grok";
+            agy: "agy";
+        }>>;
+        review: z.ZodDefault<z.ZodEnum<{
+            claude: "claude";
+            codex: "codex";
+            grok: "grok";
+            agy: "agy";
+        }>>;
+        research: z.ZodDefault<z.ZodEnum<{
+            claude: "claude";
+            codex: "codex";
+            grok: "grok";
+            agy: "agy";
+        }>>;
+        frontend: z.ZodDefault<z.ZodEnum<{
+            claude: "claude";
+            codex: "codex";
+            grok: "grok";
+            agy: "agy";
+        }>>;
+        general: z.ZodDefault<z.ZodEnum<{
+            claude: "claude";
+            codex: "codex";
+            grok: "grok";
+            agy: "agy";
+        }>>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export declare const cliRoutingPolicyPatchSchema: z.ZodObject<{
+    maxConcurrentPerCli: z.ZodOptional<z.ZodNumber>;
+    fallbackOrder: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+        claude: "claude";
+        codex: "codex";
+        grok: "grok";
+        agy: "agy";
+    }>>>;
+    taskRoutes: z.ZodOptional<z.ZodRecord<z.ZodEnum<{
+        coding: "coding";
+        review: "review";
+        research: "research";
+        frontend: "frontend";
+        general: "general";
+    }> & z.core.$partial, z.ZodEnum<{
+        claude: "claude";
+        codex: "codex";
+        grok: "grok";
+        agy: "agy";
+    }>>>;
+}, z.core.$strict>;
+export declare const DEFAULT_CLI_ROUTING_POLICY: CliRoutingPolicy;
+/** Classifies a free-form task prompt into a routing category when no explicit taskType is supplied. */
+export declare function inferTaskCategory(prompt: string): CliTaskCategory;
 type CachedStatus = z.output<typeof statusRecord>;
 type DesktopPrefs = Partial<Record<CliProvider, z.output<typeof desktopPref>>>;
 type StoredDetails = Partial<Record<CliProvider, z.output<typeof detailRecord>>>;
@@ -133,6 +218,7 @@ type StoredDomain = {
     rows: CachedStatus[];
     desktop?: DesktopPrefs;
     details?: StoredDetails;
+    routing?: CliRoutingPolicy;
 };
 export declare const cliLoginCommands: Record<CliProvider, string>;
 export declare function openLocalCli(ctx: Context, config: Config): Promise<LocalCli>;
@@ -145,6 +231,7 @@ export declare class LocalCli {
     private desktop;
     private detailsMap;
     private saveDomain?;
+    private routing;
     private scan?;
     private logins;
     private failures;
@@ -153,11 +240,20 @@ export declare class LocalCli {
     private listeners;
     private closed;
     private readonly lifetime;
-    constructor(config: Config, cached?: CachedStatus[], save?: ((rows: CachedStatus[]) => Promise<void>) | undefined, desktop?: DesktopPrefs, detailsMap?: StoredDetails, saveDomain?: ((data: StoredDomain) => Promise<void>) | undefined);
+    constructor(config: Config, cached?: CachedStatus[], save?: ((rows: CachedStatus[]) => Promise<void>) | undefined, desktop?: DesktopPrefs, detailsMap?: StoredDetails, saveDomain?: ((data: StoredDomain) => Promise<void>) | undefined, routing?: CliRoutingPolicy);
     close(): Promise<void>;
     onChange(listener: () => void): () => void;
     private notify;
     effectiveConfig(provider: CliProvider): EffectiveCliConfig | undefined;
+    routingPolicy(): CliRoutingPolicy;
+    setRoutingPolicy(raw: z.input<typeof cliRoutingPolicyPatchSchema>): Promise<CliRoutingPolicy>;
+    resolveRoute(opts?: {
+        preferred?: CliProvider | 'auto';
+        taskType?: CliTaskCategory;
+        prompt?: string;
+        activeCounts?: Partial<Record<CliProvider, number>>;
+        exclude?: ReadonlySet<CliProvider>;
+    }): CliRouteResolution | null;
     chatProviders(): CliProvider[];
     markRateLimited(provider: CliProvider, reason: string, cooldownMs?: number): void;
     clearRateLimit(provider: CliProvider): void;

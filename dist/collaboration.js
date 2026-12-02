@@ -221,7 +221,7 @@ let Collaboration = (() => {
                 const initialText = `${input.prompt}\n完成任务后，请向此请求发送一次关联回复。`;
                 if (initialText.length > this.messenger.limits.maxLength)
                     throw new Error('CHILD_INITIAL_TASK_TOO_LONG');
-                const requestHash = createHash('sha256').update(JSON.stringify([input.label, input.prompt, cwd, input.reasoningEffort ?? null, ...(input.cliProvider ? ['cli:' + input.cliProvider] : []), ...(managed ? ['managed-task'] : [])])).digest('hex');
+                const requestHash = createHash('sha256').update(JSON.stringify([input.label, input.prompt, cwd, input.reasoningEffort ?? null, ...(input.cliProvider ? ['cli:' + input.cliProvider] : []), ...(input.taskType ? ['type:' + input.taskType] : []), ...(managed ? ['managed-task'] : [])])).digest('hex');
                 const edges = structuredClone(this.relations.read());
                 const prior = edges[sessionId];
                 if (prior && (prior.parentId !== parent.id || prior.requestHash !== requestHash))
@@ -262,10 +262,14 @@ let Collaboration = (() => {
                         }
                         created = true;
                     }
+                    let preparedCli;
                     if (input.cliProvider) {
                         if (!this.prepareChild)
                             throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
-                        await this.prepareChild(sessionId, input.cliProvider, input.reasoningEffort);
+                        preparedCli = await this.prepareChild(sessionId, input.cliProvider, input.reasoningEffort, {
+                            taskType: input.taskType,
+                            prompt: input.prompt,
+                        });
                     }
                     else if (input.reasoningEffort && !this.ctx.agents.list().find(agent => agent.id === sessionId)?.session.requestHeader()) {
                         const child = this.ctx.agents.list().find(agent => agent.id === sessionId);
@@ -300,7 +304,8 @@ let Collaboration = (() => {
                     const selection = await this.messenger.selectRecipient(parent, sessionId, input.label, undefined, rememberSelection);
                     const receipt = managed ? await managed(sessionId, selection.revision) : await this.messenger.send(parent, { id: messageId, target: sessionId, selectionRevision: selection.revision,
                         text: initialText }, signal);
-                    return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: Boolean(prior), status: receipt.status, messageId: receipt.id, ...('taskId' in receipt ? { taskId: receipt.taskId } : {}), ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}), ...(input.cliProvider ? { cliProvider: input.cliProvider } : {}) };
+                    const resolvedCli = preparedCli?.provider ?? (input.cliProvider && input.cliProvider !== 'auto' ? input.cliProvider : undefined);
+                    return { id: sessionId, parentId: parent.id, kind: 'conversation', reused: Boolean(prior), status: receipt.status, messageId: receipt.id, ...('taskId' in receipt ? { taskId: receipt.taskId } : {}), ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}), ...(resolvedCli ? { cliProvider: resolvedCli } : {}), ...(preparedCli?.routedFrom ? { routedFrom: preparedCli.routedFrom, ...(preparedCli.routeReason ? { routeReason: preparedCli.routeReason } : {}) } : {}) };
                 }
                 catch (error) {
                     return { id: sessionId, parentId: parent.id, kind: 'conversation', created, reused: Boolean(prior), status: 'not-confirmed', messageId,

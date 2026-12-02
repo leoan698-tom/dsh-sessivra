@@ -79,6 +79,14 @@ export const css = `
   & .st-cli-state[data-ready=true] { color: var(--text); }
   & .st-cli-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary); cursor: pointer; }
   & .st-cli-note { margin: 10px 0 0; }
+  & .st-cli-runtime { font-size: 12px; color: var(--secondary); padding: 4px 10px; border: 1px solid var(--stroke); border-radius: 14px; }
+  & .st-cli-routing { margin-top: 20px; }
+  & .st-cli-routing h4 { margin: 0; font-size: 15px; }
+  & .st-cli-routing fieldset { padding: 14px; }
+  & .st-cli-routing legend { padding-inline: 6px; color: var(--secondary); font-size: 13px; }
+  & .st-cli-routing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  & .st-cli-field { display: grid; gap: 5px; }
+  & .st-cli-field label { font-size: 13px; color: var(--secondary); }
 
   & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
   & .st-search {

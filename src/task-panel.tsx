@@ -10,7 +10,7 @@ import type { PanelCommand, PanelQuery } from './panel-contract.js';
 import type { MessageOrigin, ResolvedMessage } from './message-history.js';
 
 type RemoteApi = {
-  [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliChatStatuses' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliSessionConfig' | 'setCliSessionConfig']: (
+  [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliChatStatuses' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliRoutingView' | 'setCliRoutingPolicy' | 'cliSessionConfig' | 'setCliSessionConfig']: (
     ...args: Parameters<SessivraPanel[K]>
   ) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;
 };
@@ -320,7 +320,8 @@ export function TaskPanel({
         scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, 'groupLabel') || undefined,
         cwd: !executor ? str(f, 'cwd') || undefined : undefined,
         reasoningEffort: !executor ? str(f, 'effort') || undefined : undefined,
-        cliProvider: !executor ? (str(f, 'cliProvider') as 'claude' | 'codex' | 'grok' | 'agy' | '') || undefined : undefined,
+        cliProvider: !executor ? (str(f, 'cliProvider') as 'claude' | 'codex' | 'grok' | 'agy' | 'auto' | '') || undefined : undefined,
+        taskType: !executor ? (str(f, 'taskType') as 'coding' | 'review' | 'research' | 'frontend' | 'general' | '') || undefined : undefined,
         ...(source ? { origin: source.origin } : {}),
         requiredQuestions: prerequisite
           ? [
@@ -523,6 +524,9 @@ export function TaskPanel({
                 子会话执行引擎
                 <select name="cliProvider" defaultValue="">
                   <option value="">DSH 默认模型</option>
+                  {enabledClis.length > 0 && (
+                    <option value="auto">智能匹配本机 CLI（按任务类型与额度自动路由）</option>
+                  )}
                   {enabledClis.map(p => (
                     <option key={p} value={p}>
                       {{ claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', agy: 'Antigravity' }[p] ?? p}
@@ -530,6 +534,19 @@ export function TaskPanel({
                   ))}
                 </select>
               </label>
+              {enabledClis.length > 0 && (
+                <label>
+                  任务类型（智能匹配提示，可选）
+                  <select name="taskType" defaultValue="">
+                    <option value="">按任务描述自动识别</option>
+                    <option value="coding">代码实现 (coding)</option>
+                    <option value="review">代码审查 (review)</option>
+                    <option value="research">调研检索 (research)</option>
+                    <option value="frontend">前端界面 (frontend)</option>
+                    <option value="general">通用任务 (general)</option>
+                  </select>
+                </label>
+              )}
               <label>
                 子会话目录
                 <input name="cwd" placeholder={sessions.find((s) => s.id === owner)?.workspace ?? ''} />

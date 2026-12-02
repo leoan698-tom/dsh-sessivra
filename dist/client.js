@@ -14937,6 +14937,14 @@ var css = `
   & .st-cli-state[data-ready=true] { color: var(--text); }
   & .st-cli-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary); cursor: pointer; }
   & .st-cli-note { margin: 10px 0 0; }
+  & .st-cli-runtime { font-size: 12px; color: var(--secondary); padding: 4px 10px; border: 1px solid var(--stroke); border-radius: 14px; }
+  & .st-cli-routing { margin-top: 20px; }
+  & .st-cli-routing h4 { margin: 0; font-size: 15px; }
+  & .st-cli-routing fieldset { padding: 14px; }
+  & .st-cli-routing legend { padding-inline: 6px; color: var(--secondary); font-size: 13px; }
+  & .st-cli-routing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  & .st-cli-field { display: grid; gap: 5px; }
+  & .st-cli-field label { font-size: 13px; color: var(--secondary); }
 
   & .st-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
   & .st-search {
@@ -15115,9 +15123,21 @@ var import_react2 = require("react");
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var names = { claude: "Claude Code", codex: "Codex", grok: "Grok Build", agy: "Antigravity" };
 var commands = { claude: "claude auth login", codex: "codex login", grok: "grok login --oauth", agy: "agy acp --login" };
+var taskCategories = [
+  { id: "coding", label: "\u4EE3\u7801\u5B9E\u73B0 (coding)" },
+  { id: "review", label: "\u4EE3\u7801\u5BA1\u67E5 (review)" },
+  { id: "research", label: "\u8C03\u7814\u68C0\u7D22 (research)" },
+  { id: "frontend", label: "\u524D\u7AEF\u754C\u9762 (frontend)" },
+  { id: "general", label: "\u901A\u7528\u4EFB\u52A1 (general)" }
+];
+var allProviders = ["claude", "codex", "grok", "agy"];
 function LocalCliPage({ api }) {
   const [rows, setRows] = (0, import_react2.useState)();
   const [details, setDetails] = (0, import_react2.useState)({});
+  const [routingPolicy, setRoutingPolicy] = (0, import_react2.useState)();
+  const [runtimeStats, setRuntimeStats] = (0, import_react2.useState)();
+  const [routingNote, setRoutingNote] = (0, import_react2.useState)();
+  const [savingRouting, setSavingRouting] = (0, import_react2.useState)(false);
   const [checking, setChecking] = (0, import_react2.useState)(false);
   const [failed, setFailed] = (0, import_react2.useState)(false);
   const [starting, setStarting] = (0, import_react2.useState)();
@@ -15125,9 +15145,17 @@ function LocalCliPage({ api }) {
   const [loginNote, setLoginNote] = (0, import_react2.useState)();
   const scan = (0, import_react2.useRef)(false);
   const syncDetails = (0, import_react2.useCallback)(async () => {
-    if (!api.cliDetails) return;
-    const res = await api.cliDetails().catch(() => null);
-    if (res?.ok) setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+    if (api.cliDetails) {
+      const res = await api.cliDetails().catch(() => null);
+      if (res?.ok) setDetails(Object.fromEntries(res.value.map((item) => [item.provider, item])));
+    }
+    if (api.cliRoutingView) {
+      const view = await api.cliRoutingView().catch(() => null);
+      if (view?.ok) {
+        setRoutingPolicy(view.value.policy);
+        setRuntimeStats(view.value.runtime);
+      }
+    }
   }, [api]);
   const refresh = (0, import_react2.useCallback)(async (force = false) => {
     if (scan.current) return;
@@ -15236,11 +15264,47 @@ function LocalCliPage({ api }) {
       setUpdating(void 0);
     }
   }
+  async function saveRouting(form) {
+    if (!api.setCliRoutingPolicy) return;
+    setSavingRouting(true);
+    setRoutingNote(void 0);
+    try {
+      const maxConcRaw = Number(form.get("maxConcurrentPerCli") ?? 2);
+      const maxConcurrentPerCli = Number.isInteger(maxConcRaw) && maxConcRaw >= 1 && maxConcRaw <= 16 ? maxConcRaw : 2;
+      const fallbackRaw = String(form.get("fallbackOrder") ?? "").split(/[\s,，>-]+/).map((s) => s.trim().toLowerCase()).filter((s) => allProviders.includes(s));
+      const taskRoutes = {};
+      for (const cat of taskCategories) {
+        const picked = String(form.get(`route_${cat.id}`) ?? "");
+        if (allProviders.includes(picked)) {
+          taskRoutes[cat.id] = picked;
+        }
+      }
+      const res = await api.setCliRoutingPolicy({
+        maxConcurrentPerCli,
+        ...fallbackRaw.length ? { fallbackOrder: fallbackRaw } : {},
+        taskRoutes
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      setRoutingPolicy(res.value.policy);
+      setRuntimeStats(res.value.runtime);
+      setRoutingNote("\u5DF2\u4FDD\u5B58\u81EA\u52A8\u8DEF\u7531\u4E0E\u5E76\u53D1\u7B56\u7565");
+    } catch (e) {
+      setRoutingNote(e instanceof Error ? e.message : "\u4FDD\u5B58\u8DEF\u7531\u7B56\u7565\u5931\u8D25");
+    } finally {
+      setSavingRouting(false);
+    }
+  }
   const canEnableAll = Boolean(api.enableInstalledClis && rows?.some((row) => row.installed && !row.dispatchConfigured));
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-cli", "aria-labelledby": "st-cli-title", "aria-busy": checking, children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { id: "st-cli-title", children: "\u672C\u673A CLI" }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-actions", children: [
+        runtimeStats && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "st-cli-runtime", id: "st-cli-runtime-summary", children: [
+          "\u5E38\u9A7B\u8FDE\u63A5\u6C60\uFF1A",
+          runtimeStats.poolSize,
+          " \xB7 \u76EE\u5F55\u5199\u9501\uFF1A",
+          runtimeStats.cwdLocks.length
+        ] }),
         canEnableAll && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "st-primary", disabled: !!updating || checking, onClick: () => void enableAll(), children: updating === "all" ? "\u542F\u7528\u4E2D\u2026" : "\u4E00\u952E\u542F\u7528\u5DF2\u5B89\u88C5 CLI" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => void refresh(true), disabled: checking, children: checking ? "\u68C0\u6D4B\u4E2D\u2026" : "\u91CD\u65B0\u68C0\u6D4B" })
       ] })
@@ -15253,11 +15317,13 @@ function LocalCliPage({ api }) {
       const dispatchNote = detail?.lockedByPatch ? "\u914D\u7F6E\u6587\u4EF6\u5DF2\u542F\u7528" : row.dispatchConfigured ? "\u5DF2\u5728\u684C\u9762\u542F\u7528" : "\u5C1A\u672A\u542F\u7528\u684C\u9762\u8C03\u7528";
       const methodNote = row.auth === "signed-in" && detail?.authMethod ? `\u767B\u5F55\u65B9\u5F0F\uFF1A${detail.authMethod}` : void 0;
       const limitNote = rateLimited && row.rateLimitReason ? `\u6682\u4E0D\u53EF\u7528\uFF1A${row.rateLimitReason}` : void 0;
+      const activeCount = runtimeStats?.activeByProvider[row.provider] ?? 0;
+      const concNote = row.dispatchConfigured && routingPolicy ? `\u5E76\u53D1\uFF1A${activeCount}/${routingPolicy.maxConcurrentPerCli}` : void 0;
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: names[row.provider] }),
-            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, dispatchNote, methodNote, limitNote].filter(Boolean).join(" \xB7 ") })
+            row.installed && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [row.version, dispatchNote, methodNote, concNote, limitNote].filter(Boolean).join(" \xB7 ") })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-cli-state", "data-ready": row.auth === "signed-in" && !rateLimited, children: label }),
           row.installed && api.configureCli && !detail?.lockedByPatch && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-cli-toggle", children: [
@@ -15316,7 +15382,62 @@ function LocalCliPage({ api }) {
           ] })
         ] })
       ] }, row.provider);
-    }) })
+    }) }),
+    routingPolicy && api.setCliRoutingPolicy && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-cli-routing", "aria-labelledby": "st-cli-routing-title", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-cli-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { id: "st-cli-routing-title", children: "\u81EA\u52A8\u8DEF\u7531\u3001\u9650\u6D41\u964D\u7EA7\u4E0E\u5E76\u53D1\u4E0A\u9650" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "form",
+        {
+          id: "st-cli-routing-panel",
+          "aria-labelledby": "st-cli-routing-title",
+          onSubmit: (e) => {
+            e.preventDefault();
+            void saveRouting(new FormData(e.currentTarget));
+          },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("fieldset", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("legend", { children: "\u4EFB\u52A1\u7C7B\u578B\u9ED8\u8BA4\u8DEF\u7531\u5668\u4E0E\u5E76\u53D1\u9650\u5236" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-routing-grid", children: [
+                taskCategories.map((cat) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-field", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { htmlFor: `st-cli-route-${cat.id}`, children: cat.label }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("select", { id: `st-cli-route-${cat.id}`, name: `route_${cat.id}`, defaultValue: routingPolicy.taskRoutes[cat.id], children: allProviders.map((p) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: p, children: names[p] }, p)) })
+                ] }, cat.id)),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-field", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { htmlFor: "st-cli-max-concurrent", children: "\u5355 CLI \u5E76\u53D1\u4E0A\u9650 (1-16)" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    "input",
+                    {
+                      id: "st-cli-max-concurrent",
+                      name: "maxConcurrentPerCli",
+                      type: "number",
+                      min: 1,
+                      max: 16,
+                      defaultValue: routingPolicy.maxConcurrentPerCli
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-cli-field", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { htmlFor: "st-cli-fallback-order", children: "\u9650\u6D41\u964D\u7EA7\u987A\u5E8F\uFF08\u9017\u53F7\u5206\u9694\uFF09" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    "input",
+                    {
+                      id: "st-cli-fallback-order",
+                      name: "fallbackOrder",
+                      defaultValue: routingPolicy.fallbackOrder.join(", ")
+                    }
+                  )
+                ] })
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", id: "st-cli-save-routing", className: "st-primary", disabled: savingRouting, children: savingRouting ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u8DEF\u7531\u7B56\u7565" }),
+              routingNote && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { role: "status", "aria-live": "polite", className: "st-cli-note", children: routingNote })
+            ] })
+          ]
+        },
+        JSON.stringify(routingPolicy)
+      )
+    ] })
   ] });
 }
 
@@ -15576,6 +15697,7 @@ function TaskPanel({
         cwd: !executor ? str(f, "cwd") || void 0 : void 0,
         reasoningEffort: !executor ? str(f, "effort") || void 0 : void 0,
         cliProvider: !executor ? str(f, "cliProvider") || void 0 : void 0,
+        taskType: !executor ? str(f, "taskType") || void 0 : void 0,
         ...source2 ? { origin: source2.origin } : {},
         requiredQuestions: prerequisite ? [
           {
@@ -15772,7 +15894,19 @@ function TaskPanel({
           "\u5B50\u4F1A\u8BDD\u6267\u884C\u5F15\u64CE",
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { name: "cliProvider", defaultValue: "", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "DSH \u9ED8\u8BA4\u6A21\u578B" }),
+            enabledClis.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "auto", children: "\u667A\u80FD\u5339\u914D\u672C\u673A CLI\uFF08\u6309\u4EFB\u52A1\u7C7B\u578B\u4E0E\u989D\u5EA6\u81EA\u52A8\u8DEF\u7531\uFF09" }),
             enabledClis.map((p) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: p, children: { claude: "Claude Code", codex: "Codex", grok: "Grok Build", agy: "Antigravity" }[p] ?? p }, p))
+          ] })
+        ] }),
+        enabledClis.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
+          "\u4EFB\u52A1\u7C7B\u578B\uFF08\u667A\u80FD\u5339\u914D\u63D0\u793A\uFF0C\u53EF\u9009\uFF09",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { name: "taskType", defaultValue: "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "\u6309\u4EFB\u52A1\u63CF\u8FF0\u81EA\u52A8\u8BC6\u522B" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "coding", children: "\u4EE3\u7801\u5B9E\u73B0 (coding)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "review", children: "\u4EE3\u7801\u5BA1\u67E5 (review)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "research", children: "\u8C03\u7814\u68C0\u7D22 (research)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "frontend", children: "\u524D\u7AEF\u754C\u9762 (frontend)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "general", children: "\u901A\u7528\u4EFB\u52A1 (general)" })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { children: [
@@ -20625,7 +20759,8 @@ var panelCommand = external_exports.discriminatedUnion("action", [
     resources: lines2.optional(),
     cwd: short.optional(),
     reasoningEffort: short.max(40).optional(),
-    cliProvider: external_exports.enum(["claude", "codex", "grok", "agy"]).optional(),
+    cliProvider: external_exports.enum(["claude", "codex", "grok", "agy", "auto"]).optional(),
+    taskType: external_exports.enum(["coding", "review", "research", "frontend", "general"]).optional(),
     origin: messageOrigin.optional(),
     requiredQuestions: external_exports.array(external_exports.object({ topic: short, context: short, question: text, options: lines2.min(2).max(8) }).strict()).max(8).optional()
   }).strict(),
@@ -20683,6 +20818,12 @@ var cliSessionSettingsPatch = external_exports.object({
   subModel: external_exports.string().max(160).nullable().optional(),
   mode: external_exports.string().max(60).nullable().optional(),
   effort: external_exports.string().max(40).nullable().optional()
+}).strict();
+var cliProviderEnum = external_exports.enum(["claude", "codex", "grok", "agy"]);
+var cliRoutingPolicyPatch = external_exports.object({
+  maxConcurrentPerCli: external_exports.number().int().min(1).max(16).optional(),
+  fallbackOrder: external_exports.array(cliProviderEnum).min(1).max(4).optional(),
+  taskRoutes: external_exports.partialRecord(external_exports.enum(["coding", "review", "research", "frontend", "general"]), cliProviderEnum).optional()
 }).strict();
 var codec2 = (name, schema) => ({ mode: "strict", typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
 var parameter = (name, schema) => ({ name, wire: name, source: "json", codec: codec2(name, schema) });
@@ -20743,6 +20884,8 @@ var descriptors = [
     { method: "cliDetails", parameters: [] },
     { method: "configureCli", parameters: [parameter("input", cliPreferenceInput)] },
     { method: "enableInstalledClis", parameters: [] },
+    { method: "cliRoutingView", parameters: [] },
+    { method: "setCliRoutingPolicy", parameters: [parameter("input", cliRoutingPolicyPatch)] },
     { method: "cliSessionConfig", parameters: [parameter("sessionId", external_exports.string().min(1).max(256))] },
     { method: "setCliSessionConfig", parameters: [parameter("sessionId", external_exports.string().min(1).max(256)), parameter("settings", cliSessionSettingsPatch)] },
     { method: "cliLogin", parameters: [parameter("provider", external_exports.enum(["claude", "codex", "grok", "agy"]))] },

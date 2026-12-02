@@ -7,13 +7,35 @@ export declare const externalProvider: z.ZodEnum<{
     grok: "grok";
     agy: "agy";
 }>;
+export declare const externalTaskProvider: z.ZodEnum<{
+    claude: "claude";
+    codex: "codex";
+    grok: "grok";
+    agy: "agy";
+    auto: "auto";
+}>;
+export declare const cliTaskCategory: z.ZodEnum<{
+    coding: "coding";
+    review: "review";
+    research: "research";
+    frontend: "frontend";
+    general: "general";
+}>;
 export declare const externalTaskSchema: z.ZodObject<{
     provider: z.ZodEnum<{
         claude: "claude";
         codex: "codex";
         grok: "grok";
         agy: "agy";
+        auto: "auto";
     }>;
+    taskType: z.ZodOptional<z.ZodEnum<{
+        coding: "coding";
+        review: "review";
+        research: "research";
+        frontend: "frontend";
+        general: "general";
+    }>>;
     prompt: z.ZodString;
     sessionId: z.ZodOptional<z.ZodUUID>;
 }, z.core.$strict>;
@@ -59,7 +81,7 @@ export declare function runCliProcess(executable: string, args: string[], cwd: s
     }>;
 }>;
 export declare function runExternalTask(task: Task, cli: Cli, cwd: string, signal: AbortSignal): Promise<{
-    provider: "claude" | "codex" | "grok" | "agy";
+    provider: "claude" | "codex" | "grok" | "agy" | "auto";
     status: string;
     sessionId: string | null;
     exitCode: number | null;

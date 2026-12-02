@@ -3,10 +3,10 @@ export declare const taskStatus: z.ZodEnum<{
     queued: "queued";
     failed: "failed";
     blocked: "blocked";
+    review: "review";
     running: "running";
     cancelled: "cancelled";
     "waiting-decision": "waiting-decision";
-    review: "review";
     completed: "completed";
     dispatched: "dispatched";
     pausing: "pausing";
@@ -47,10 +47,10 @@ export declare const taskSchema: z.ZodObject<{
         queued: "queued";
         failed: "failed";
         blocked: "blocked";
+        review: "review";
         running: "running";
         cancelled: "cancelled";
         "waiting-decision": "waiting-decision";
-        review: "review";
         completed: "completed";
         dispatched: "dispatched";
         pausing: "pausing";
@@ -140,8 +140,8 @@ export declare const eventKind: z.ZodEnum<{
     cancel: "cancel";
     pause: "pause";
     start: "start";
-    question: "question";
     review: "review";
+    question: "question";
     resume: "resume";
     result: "result";
     decision: "decision";
@@ -156,8 +156,8 @@ export declare const eventSchema: z.ZodObject<{
         cancel: "cancel";
         pause: "pause";
         start: "start";
-        question: "question";
         review: "review";
+        question: "question";
         resume: "resume";
         result: "result";
         decision: "decision";
@@ -209,10 +209,10 @@ export declare const taskStateSchema: z.ZodObject<{
             queued: "queued";
             failed: "failed";
             blocked: "blocked";
+            review: "review";
             running: "running";
             cancelled: "cancelled";
             "waiting-decision": "waiting-decision";
-            review: "review";
             completed: "completed";
             dispatched: "dispatched";
             pausing: "pausing";
@@ -306,8 +306,8 @@ export declare const taskStateSchema: z.ZodObject<{
             cancel: "cancel";
             pause: "pause";
             start: "start";
-            question: "question";
             review: "review";
+            question: "question";
             resume: "resume";
             result: "result";
             decision: "decision";
@@ -361,10 +361,10 @@ export declare const archiveSchema: z.ZodObject<{
             queued: "queued";
             failed: "failed";
             blocked: "blocked";
+            review: "review";
             running: "running";
             cancelled: "cancelled";
             "waiting-decision": "waiting-decision";
-            review: "review";
             completed: "completed";
             dispatched: "dispatched";
             pausing: "pausing";
@@ -458,8 +458,8 @@ export declare const archiveSchema: z.ZodObject<{
             cancel: "cancel";
             pause: "pause";
             start: "start";
-            question: "question";
             review: "review";
+            question: "question";
             resume: "resume";
             result: "result";
             decision: "decision";
@@ -520,10 +520,10 @@ export declare const archiveDomainSpec: {
                         queued: "queued";
                         failed: "failed";
                         blocked: "blocked";
+                        review: "review";
                         running: "running";
                         cancelled: "cancelled";
                         "waiting-decision": "waiting-decision";
-                        review: "review";
                         completed: "completed";
                         dispatched: "dispatched";
                         pausing: "pausing";
@@ -617,8 +617,8 @@ export declare const archiveDomainSpec: {
                         cancel: "cancel";
                         pause: "pause";
                         start: "start";
-                        question: "question";
                         review: "review";
+                        question: "question";
                         resume: "resume";
                         result: "result";
                         decision: "decision";
@@ -685,10 +685,10 @@ export declare const taskDomainSpec: {
                     queued: "queued";
                     failed: "failed";
                     blocked: "blocked";
+                    review: "review";
                     running: "running";
                     cancelled: "cancelled";
                     "waiting-decision": "waiting-decision";
-                    review: "review";
                     completed: "completed";
                     dispatched: "dispatched";
                     pausing: "pausing";
@@ -782,8 +782,8 @@ export declare const taskDomainSpec: {
                     cancel: "cancel";
                     pause: "pause";
                     start: "start";
-                    question: "question";
                     review: "review";
+                    question: "question";
                     resume: "resume";
                     result: "result";
                     decision: "decision";
@@ -833,7 +833,7 @@ export declare const taskDomainSpec: {
                 appliedRevision: number;
                 decisionRevision: number;
                 appliedDecisionRevision: number;
-                status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+                status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
                 createdAt: number;
                 updatedAt: number;
                 checkpoint: {
@@ -910,7 +910,7 @@ export declare const taskDomainSpec: {
                 id: string;
                 taskId: string;
                 target: string;
-                kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+                kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
                 revision: number;
                 decisionRevision: number;
                 messageId: string;

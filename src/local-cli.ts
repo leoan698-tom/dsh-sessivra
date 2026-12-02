@@ -11,6 +11,20 @@ import { externalProvider, externalProviders, runCliProcess, terminateCliProcess
 import { persistWithContentionRetry } from './storage-write.js';
 
 export type CliProvider = z.output<typeof externalProvider>;
+export const cliTaskCategories = ['coding', 'review', 'research', 'frontend', 'general'] as const;
+export const cliTaskCategorySchema = z.enum(cliTaskCategories);
+export type CliTaskCategory = z.output<typeof cliTaskCategorySchema>;
+export type CliRoutingPolicy = {
+  maxConcurrentPerCli: number;
+  fallbackOrder: CliProvider[];
+  taskRoutes: Record<CliTaskCategory, CliProvider>;
+};
+export type CliRouteResolution = {
+  provider: CliProvider;
+  category: CliTaskCategory;
+  reason: string;
+  candidates: CliProvider[];
+};
 type Config = z.output<typeof externalCliSchema>;
 type Auth = 'signed-in' | 'signed-out' | 'unknown';
 export type EffectiveCliConfig = {
@@ -95,10 +109,98 @@ export const cliPreferenceInput = z.object({
   timeoutSeconds: z.number().int().min(1).max(1800).optional(),
 }).strict();
 
+export const cliRoutingPolicySchema = z.object({
+  maxConcurrentPerCli: z.number().int().min(1).max(16).default(2),
+  fallbackOrder: z.array(externalProvider).min(1).max(4).default(['codex', 'claude', 'grok', 'agy']),
+  taskRoutes: z.object({
+    coding: externalProvider.default('codex'),
+    review: externalProvider.default('codex'),
+    research: externalProvider.default('grok'),
+    frontend: externalProvider.default('agy'),
+    general: externalProvider.default('claude'),
+  }).default({
+    coding: 'codex',
+    review: 'codex',
+    research: 'grok',
+    frontend: 'agy',
+    general: 'claude',
+  }),
+});
+export const cliRoutingPolicyPatchSchema = z.object({
+  maxConcurrentPerCli: z.number().int().min(1).max(16).optional(),
+  fallbackOrder: z.array(externalProvider).min(1).max(4).optional(),
+  taskRoutes: z.partialRecord(cliTaskCategorySchema, externalProvider).optional(),
+}).strict();
+export const DEFAULT_CLI_ROUTING_POLICY: CliRoutingPolicy = {
+  maxConcurrentPerCli: 2,
+  fallbackOrder: ['codex', 'claude', 'grok', 'agy'],
+  taskRoutes: {
+    coding: 'codex',
+    review: 'codex',
+    research: 'grok',
+    frontend: 'agy',
+    general: 'claude',
+  },
+};
+
+function normalizeRoutingPolicy(raw?: Partial<CliRoutingPolicy>): CliRoutingPolicy {
+  const seen = new Set<CliProvider>();
+  const order: CliProvider[] = [];
+  for (const candidate of raw?.fallbackOrder ?? DEFAULT_CLI_ROUTING_POLICY.fallbackOrder) {
+    if (!seen.has(candidate)) {
+      seen.add(candidate);
+      order.push(candidate);
+    }
+  }
+  for (const fallback of externalProviders) {
+    if (!seen.has(fallback)) {
+      seen.add(fallback);
+      order.push(fallback);
+    }
+  }
+  const maxConc = typeof raw?.maxConcurrentPerCli === 'number' && Number.isFinite(raw.maxConcurrentPerCli)
+    ? Math.max(1, Math.min(16, Math.round(raw.maxConcurrentPerCli)))
+    : DEFAULT_CLI_ROUTING_POLICY.maxConcurrentPerCli;
+  return {
+    maxConcurrentPerCli: maxConc,
+    fallbackOrder: order,
+    taskRoutes: {
+      coding: raw?.taskRoutes?.coding ?? DEFAULT_CLI_ROUTING_POLICY.taskRoutes.coding,
+      review: raw?.taskRoutes?.review ?? DEFAULT_CLI_ROUTING_POLICY.taskRoutes.review,
+      research: raw?.taskRoutes?.research ?? DEFAULT_CLI_ROUTING_POLICY.taskRoutes.research,
+      frontend: raw?.taskRoutes?.frontend ?? DEFAULT_CLI_ROUTING_POLICY.taskRoutes.frontend,
+      general: raw?.taskRoutes?.general ?? DEFAULT_CLI_ROUTING_POLICY.taskRoutes.general,
+    },
+  };
+}
+
+/** Classifies a free-form task prompt into a routing category when no explicit taskType is supplied. */
+export function inferTaskCategory(prompt: string): CliTaskCategory {
+  const sample = prompt.slice(0, 1200);
+  if (/\b(?:ui|ux|css|html|react|tsx|jsx|dom|canvas|svg|layout|component|modal|button)\b|前端|样式|界面|页面|组件|布局|弹窗|交互/iu.test(sample)) {
+    return 'frontend';
+  }
+  if (/\b(?:review|audit|inspect|lint|security|diff|pr)\b|审查|复核|检查|审计|漏洞|复盘/iu.test(sample)) {
+    return 'review';
+  }
+  if (/\b(?:research|search|investigate|compare|explore|analyze|summary)\b|调研|检索|对比|调查|分析|资料|文档/iu.test(sample)) {
+    return 'research';
+  }
+  if (/\b(?:implement|fix|refactor|build|test|debug|code|script|api|bug|patch|type)\b|实现|修复|重构|开发|编写|测试|调试|函数|代码|脚本/iu.test(sample)) {
+    return 'coding';
+  }
+  return 'general';
+}
+
 type CachedStatus = z.output<typeof statusRecord>;
 type DesktopPrefs = Partial<Record<CliProvider, z.output<typeof desktopPref>>>;
 type StoredDetails = Partial<Record<CliProvider, z.output<typeof detailRecord>>>;
-type StoredDomain = { rows: CachedStatus[]; desktop?: DesktopPrefs; details?: StoredDetails };
+type StoredDomain = {
+  rows: CachedStatus[];
+  desktop?: DesktopPrefs;
+  details?: StoredDetails;
+  routing?: CliRoutingPolicy;
+};
 
 const cacheDomain = defineDomain({
   name: 'dsh_sessivra_local_cli_status', version: 1, tables: {},
@@ -107,8 +209,14 @@ const cacheDomain = defineDomain({
       rows: z.array(statusRecord),
       desktop: z.partialRecord(externalProvider, desktopPref).optional(),
       details: z.partialRecord(externalProvider, detailRecord).optional(),
+      routing: cliRoutingPolicySchema.optional(),
     }),
-    initial: { rows: [] as CachedStatus[], desktop: undefined as DesktopPrefs | undefined, details: undefined as StoredDetails | undefined },
+    initial: {
+      rows: [] as CachedStatus[],
+      desktop: undefined as DesktopPrefs | undefined,
+      details: undefined as StoredDetails | undefined,
+      routing: undefined as CliRoutingPolicy | undefined,
+    },
   },
 });
 
@@ -173,6 +281,7 @@ export async function openLocalCli(ctx: Context, config: Config) {
     current.desktop ?? {},
     current.details ?? {},
     data => persistWithContentionRetry(() => domain.global.set(data)),
+    current.routing,
   );
   ctx.effect(() => async () => { await cli.close(); await domain.close(); });
   return cli;
@@ -440,7 +549,10 @@ export class LocalCli {
     private desktop: DesktopPrefs = {},
     private detailsMap: StoredDetails = {},
     private saveDomain?: (data: StoredDomain) => Promise<void>,
-  ) {}
+    private routing: CliRoutingPolicy = structuredClone(DEFAULT_CLI_ROUTING_POLICY),
+  ) {
+    this.routing = normalizeRoutingPolicy(routing);
+  }
 
   async close() {
     this.closed = true;
@@ -475,6 +587,81 @@ export class LocalCli {
       };
     }
     return undefined;
+  }
+
+  routingPolicy(): CliRoutingPolicy {
+    return {
+      maxConcurrentPerCli: this.routing.maxConcurrentPerCli,
+      fallbackOrder: [...this.routing.fallbackOrder],
+      taskRoutes: { ...this.routing.taskRoutes },
+    };
+  }
+
+  async setRoutingPolicy(raw: z.input<typeof cliRoutingPolicyPatchSchema>): Promise<CliRoutingPolicy> {
+    const patch = cliRoutingPolicyPatchSchema.parse(raw);
+    this.routing = normalizeRoutingPolicy({
+      maxConcurrentPerCli: patch.maxConcurrentPerCli ?? this.routing.maxConcurrentPerCli,
+      fallbackOrder: patch.fallbackOrder ?? this.routing.fallbackOrder,
+      taskRoutes: { ...this.routing.taskRoutes, ...patch.taskRoutes },
+    });
+    await this.persist();
+    this.notify();
+    return this.routingPolicy();
+  }
+
+  resolveRoute(opts: {
+    preferred?: CliProvider | 'auto';
+    taskType?: CliTaskCategory;
+    prompt?: string;
+    activeCounts?: Partial<Record<CliProvider, number>>;
+    exclude?: ReadonlySet<CliProvider>;
+  } = {}): CliRouteResolution | null {
+    const enabled = externalProviders.filter(p => Boolean(this.effectiveConfig(p)) && !opts.exclude?.has(p));
+    if (!enabled.length) return null;
+
+    const category = opts.taskType ?? inferTaskCategory(opts.prompt ?? '');
+    if (opts.preferred && opts.preferred !== 'auto') {
+      if (!enabled.includes(opts.preferred)) return null;
+      return {
+        provider: opts.preferred,
+        category,
+        reason: `已显式指定 ${opts.preferred}`,
+        candidates: [opts.preferred],
+      };
+    }
+
+    const policy = this.routing;
+    const ordered: CliProvider[] = [];
+    for (const cand of [policy.taskRoutes[category], ...policy.fallbackOrder]) {
+      if (enabled.includes(cand) && !ordered.includes(cand)) ordered.push(cand);
+    }
+
+    const signedOk = ordered.filter(p => !this.knownSignedOut(p));
+    const pool = signedOk.length ? signedOk : ordered;
+    const healthy = pool.filter(p => !this.rateLimitFor(p));
+    if (!healthy.length) return null;
+
+    const active = opts.activeCounts ?? {};
+    const underCap = healthy.filter(p => (active[p] ?? 0) < policy.maxConcurrentPerCli);
+    const chosenPool = underCap.length ? underCap : [...healthy].sort((a, b) => (active[a] ?? 0) - (active[b] ?? 0));
+    const chosen = chosenPool[0]!;
+    const primary = policy.taskRoutes[category];
+    const reasons: string[] = [];
+    if (chosen === primary) {
+      reasons.push(`按任务类型「${category}」匹配首选 ${chosen}`);
+    } else if (pool.includes(primary) && this.rateLimitFor(primary)) {
+      reasons.push(`首选 ${primary} 限流冷却中，自动降级至 ${chosen}`);
+    } else if ((active[primary] ?? 0) >= policy.maxConcurrentPerCli) {
+      reasons.push(`首选 ${primary} 已达并发上限 (${policy.maxConcurrentPerCli})，分流至 ${chosen}`);
+    } else {
+      reasons.push(`按降级顺序选用 ${chosen}`);
+    }
+    return {
+      provider: chosen,
+      category,
+      reason: reasons[0]!,
+      candidates: healthy,
+    };
   }
 
   chatProviders(): CliProvider[] {
@@ -665,6 +852,7 @@ export class LocalCli {
       rows,
       ...(Object.keys(this.desktop).length ? { desktop: this.desktop } : {}),
       ...(Object.keys(this.detailsMap).length ? { details: this.detailsMap } : {}),
+      routing: this.routing,
     };
     const saving = this.saving.then(() => this.saveDomain ? this.saveDomain(payload) : this.save!(rows));
     this.saving = saving.catch(() => {});

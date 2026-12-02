@@ -12,7 +12,7 @@ export type CliChatProvider = 'claude' | 'codex' | 'grok' | 'agy';
 export declare function cliMarker(target: CliChatTarget): string;
 export declare function cliPrompt(text: string): {
     prompt: string;
-    targets: ("claude" | "codex" | "grok" | "agy" | "deepseek" | "auto")[];
+    targets: ("claude" | "codex" | "grok" | "agy" | "auto" | "deepseek")[];
 };
 export declare const cliUserText: {
     id: string;
@@ -41,7 +41,7 @@ export declare function createCliMentionSource(load: () => Promise<readonly CliM
     showGroupTitle: boolean;
     candidates(_session: unknown, { query, quoted, signal }: MentionQuery): Promise<{
         name: "Claude Code" | "Codex" | "Grok Build" | "Antigravity" | "DeepSeek" | "自动选择";
-        value: "claude" | "codex" | "grok" | "agy" | "deepseek" | "auto";
+        value: "claude" | "codex" | "grok" | "agy" | "auto" | "deepseek";
         section: string;
         description: string;
     }[]>;
@@ -52,7 +52,7 @@ export declare function createCliMentionSource(load: () => Promise<readonly CliM
     }): {
         insert: {
             source: string;
-            ref: "claude" | "codex" | "grok" | "agy" | "deepseek" | "auto";
+            ref: "claude" | "codex" | "grok" | "agy" | "auto" | "deepseek";
             label: "Claude Code" | "Codex" | "Grok Build" | "Antigravity" | "DeepSeek" | "自动选择";
             appearance: string;
             clipboardText: string;

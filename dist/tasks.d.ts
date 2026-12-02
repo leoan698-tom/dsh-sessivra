@@ -145,7 +145,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -178,7 +178,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -292,7 +292,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -325,7 +325,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -439,7 +439,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -472,7 +472,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -540,7 +540,7 @@ export declare class Tasks {
             appliedRevision: number;
             decisionRevision: number;
             appliedDecisionRevision: number;
-            status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+            status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
             createdAt: number;
             updatedAt: number;
             checkpoint: {
@@ -617,7 +617,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -653,7 +653,7 @@ export declare class Tasks {
             appliedRevision: number;
             decisionRevision: number;
             appliedDecisionRevision: number;
-            status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+            status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
             createdAt: number;
             updatedAt: number;
             checkpoint: {
@@ -730,7 +730,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -768,7 +768,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -886,7 +886,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -919,7 +919,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -1029,7 +1029,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -1062,7 +1062,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -1114,7 +1114,7 @@ export declare class Tasks {
             title: string;
             coordinator: string;
             assignee: string;
-            status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+            status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
             revision: number;
             appliedRevision: number;
             decisionRevision: number;
@@ -1202,7 +1202,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -1235,7 +1235,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -1345,7 +1345,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -1378,7 +1378,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -1528,7 +1528,7 @@ export declare class Tasks {
                 id: string;
                 taskId: string;
                 target: string;
-                kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+                kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
                 revision: number;
                 decisionRevision: number;
                 messageId: string;
@@ -1561,7 +1561,7 @@ export declare class Tasks {
             appliedRevision: number;
             decisionRevision: number;
             appliedDecisionRevision: number;
-            status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+            status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
             createdAt: number;
             updatedAt: number;
             checkpoint: {
@@ -1860,7 +1860,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -1893,7 +1893,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -2008,7 +2008,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -2041,7 +2041,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -2157,7 +2157,7 @@ export declare class Tasks {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -2190,7 +2190,7 @@ export declare class Tasks {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -2238,7 +2238,7 @@ export declare class Tasks {
     busyTask(target: string): string | undefined;
     progressSummary(agent: Agent, target: string): {
         taskId: string;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         revision: number;
         appliedRevision: number;
         decisionRevision: number;
@@ -2251,7 +2251,7 @@ export declare class Tasks {
     treeSummary(sessionId: string): {
         id: string;
         title: string;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         label: string;
         revision: number;
         appliedRevision: number;

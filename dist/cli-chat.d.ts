@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { type CliChatProvider } from './cli-mention.js';
 import { type CliCommandCandidate, type CliSessionSettings } from './cli-commands.js';
 import { type CliMcpMount } from './cli-chat-wire.js';
-import { type CliCapabilities, type LocalCli } from './local-cli.js';
+import { type CliRuntimeStats } from './cli-pool.js';
+import { type CliCapabilities, type CliTaskCategory, type LocalCli } from './local-cli.js';
 import type { MemoryEntry } from './session-memory-contract.js';
 export declare const cliProviderId = "sessivra-cli";
 declare const entry: z.ZodObject<{
@@ -32,6 +33,33 @@ export interface CliMcpProvider {
     onTurnStart(agentId: string): void;
     onTurnEnd(agentId: string): void;
 }
+export interface CliDelegateInput {
+    provider: CliChatProvider | 'auto';
+    routedFromAuto?: boolean;
+    routeReason?: string;
+    taskType?: CliTaskCategory;
+    prompt: string;
+    sessionId?: string;
+    allowFallback?: boolean;
+}
+export interface CliDelegateResult {
+    provider: CliChatProvider;
+    routedFrom?: 'auto';
+    routeReason?: string;
+    fallbacks?: {
+        from: CliChatProvider;
+        to: CliChatProvider;
+        reason: string;
+    }[];
+    status: 'completed' | 'failed' | 'timed_out';
+    sessionId?: string;
+    exitCode: number | null;
+    pooled: boolean;
+    output: string;
+    outputTruncated: boolean;
+    changedFiles?: string[];
+    diagnostic?: string;
+}
 export interface CliChatController {
     bindSession(dshSessionId: string, provider: CliChatProvider, binding: CliSessionBinding): Promise<void>;
     setPreferredProvider(dshSessionId: string, provider: CliChatProvider): Promise<void>;
@@ -49,6 +77,9 @@ export interface CliChatController {
     setMcpProvider(mcp: CliMcpProvider): void;
     setTaskSnapshot(reader: (agent: Agent) => string): void;
     setMemoryReader(reader: (sessionId: string) => MemoryEntry[]): void;
+    setForeignChecker(checker: (agent: Agent) => boolean): void;
+    delegateTurn(agent: Agent, input: CliDelegateInput, signal: AbortSignal): Promise<CliDelegateResult>;
+    runtimeStats(): CliRuntimeStats;
 }
 export declare function installCliChat(ctx: Context, localCli: LocalCli, chatOptions?: {
     maxAutoRoundtrips?: number;

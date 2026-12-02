@@ -17,6 +17,12 @@ const cliSessionSettingsPatch = z.object({
     mode: z.string().max(60).nullable().optional(),
     effort: z.string().max(40).nullable().optional(),
 }).strict();
+const cliProviderEnum = z.enum(['claude', 'codex', 'grok', 'agy']);
+const cliRoutingPolicyPatch = z.object({
+    maxConcurrentPerCli: z.number().int().min(1).max(16).optional(),
+    fallbackOrder: z.array(cliProviderEnum).min(1).max(4).optional(),
+    taskRoutes: z.partialRecord(z.enum(['coding', 'review', 'research', 'frontend', 'general']), cliProviderEnum).optional(),
+}).strict();
 // Keep legacy wire IDs stable across the package rename. Host and browser share
 // the new package identity; existing messages, tool names and storage stay valid.
 const codec = (name, schema) => ({ mode: 'strict', typeSymbol: `dsh-session-messenger#${name}`, create: () => schema });
@@ -78,6 +84,8 @@ export const descriptors = [
         { method: 'cliDetails', parameters: [] },
         { method: 'configureCli', parameters: [parameter('input', cliPreferenceInput)] },
         { method: 'enableInstalledClis', parameters: [] },
+        { method: 'cliRoutingView', parameters: [] },
+        { method: 'setCliRoutingPolicy', parameters: [parameter('input', cliRoutingPolicyPatch)] },
         { method: 'cliSessionConfig', parameters: [parameter('sessionId', z.string().min(1).max(256))] },
         { method: 'setCliSessionConfig', parameters: [parameter('sessionId', z.string().min(1).max(256)), parameter('settings', cliSessionSettingsPatch)] },
         { method: 'cliLogin', parameters: [parameter('provider', z.enum(['claude', 'codex', 'grok', 'agy']))] },

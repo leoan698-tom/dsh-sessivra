@@ -79,6 +79,8 @@ let SessivraPanel = (() => {
     let _cliDetails_decorators;
     let _configureCli_decorators;
     let _enableInstalledClis_decorators;
+    let _cliRoutingView_decorators;
+    let _setCliRoutingPolicy_decorators;
     let _cliSessionConfig_decorators;
     let _setCliSessionConfig_decorators;
     let _cliLogin_decorators;
@@ -108,6 +110,8 @@ let SessivraPanel = (() => {
             _cliDetails_decorators = [Remote];
             _configureCli_decorators = [Remote];
             _enableInstalledClis_decorators = [Remote];
+            _cliRoutingView_decorators = [Remote];
+            _setCliRoutingPolicy_decorators = [Remote];
             _cliSessionConfig_decorators = [Remote];
             _setCliSessionConfig_decorators = [Remote];
             _cliLogin_decorators = [Remote];
@@ -134,6 +138,8 @@ let SessivraPanel = (() => {
             __esDecorate(this, null, _cliDetails_decorators, { kind: "method", name: "cliDetails", static: false, private: false, access: { has: obj => "cliDetails" in obj, get: obj => obj.cliDetails }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _configureCli_decorators, { kind: "method", name: "configureCli", static: false, private: false, access: { has: obj => "configureCli" in obj, get: obj => obj.configureCli }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _enableInstalledClis_decorators, { kind: "method", name: "enableInstalledClis", static: false, private: false, access: { has: obj => "enableInstalledClis" in obj, get: obj => obj.enableInstalledClis }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _cliRoutingView_decorators, { kind: "method", name: "cliRoutingView", static: false, private: false, access: { has: obj => "cliRoutingView" in obj, get: obj => obj.cliRoutingView }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setCliRoutingPolicy_decorators, { kind: "method", name: "setCliRoutingPolicy", static: false, private: false, access: { has: obj => "setCliRoutingPolicy" in obj, get: obj => obj.setCliRoutingPolicy }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliSessionConfig_decorators, { kind: "method", name: "cliSessionConfig", static: false, private: false, access: { has: obj => "cliSessionConfig" in obj, get: obj => obj.cliSessionConfig }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _setCliSessionConfig_decorators, { kind: "method", name: "setCliSessionConfig", static: false, private: false, access: { has: obj => "setCliSessionConfig" in obj, get: obj => obj.setCliSessionConfig }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliLogin_decorators, { kind: "method", name: "cliLogin", static: false, private: false, access: { has: obj => "cliLogin" in obj, get: obj => obj.cliLogin }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -219,6 +225,30 @@ let SessivraPanel = (() => {
         async enableInstalledClis() {
             this.owner();
             return this.localCli.enableAllInstalled();
+        }
+        cliRoutingView() {
+            this.owner();
+            const policy = this.localCli.routingPolicy();
+            const runtime = this.cliChat?.runtimeStats() ?? {
+                poolSize: 0,
+                poolEntries: [],
+                cwdLocks: [],
+                activeByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+                waitingByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+            };
+            return { policy, runtime };
+        }
+        async setCliRoutingPolicy(input) {
+            this.owner();
+            const policy = await this.localCli.setRoutingPolicy(input);
+            const runtime = this.cliChat?.runtimeStats() ?? {
+                poolSize: 0,
+                poolEntries: [],
+                cwdLocks: [],
+                activeByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+                waitingByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+            };
+            return { policy, runtime };
         }
         cliSessionConfig(sessionId) {
             this.owner();
@@ -516,7 +546,7 @@ let SessivraPanel = (() => {
                 await assign(c.assignee);
             }
             else {
-                const child = await this.collaboration.createChild(owner, { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider }, new AbortController().signal, async (target) => {
+                const child = await this.collaboration.createChild(owner, { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider, taskType: c.taskType }, new AbortController().signal, async (target) => {
                     const t = await assign(target);
                     return { id: t.id, taskId: t.id, status: t.status };
                 }, false);

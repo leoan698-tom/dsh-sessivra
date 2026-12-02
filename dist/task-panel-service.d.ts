@@ -6,7 +6,7 @@ import { type Messenger } from './core.js';
 import type { Tasks } from './tasks.js';
 import { type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
-import { cliPreferenceInput, type LocalCli, type LocalCliStatus } from './local-cli.js';
+import { cliPreferenceInput, cliRoutingPolicyPatchSchema, type LocalCli, type LocalCliStatus } from './local-cli.js';
 import type { CliChatController } from './cli-chat.js';
 import { z } from 'zod';
 type Item = ReturnType<Tasks['panelTasks']>[number];
@@ -76,6 +76,14 @@ export declare class SessivraPanel extends TypertRemoteService {
     cliDetails(): import("./local-cli.js").LocalCliDetail[];
     configureCli(input: z.input<typeof cliPreferenceInput>): Promise<import("./local-cli.js").LocalCliDetail[]>;
     enableInstalledClis(): Promise<import("./local-cli.js").LocalCliDetail[]>;
+    cliRoutingView(): {
+        policy: import("./local-cli.js").CliRoutingPolicy;
+        runtime: import("./cli-pool.js").CliRuntimeStats;
+    };
+    setCliRoutingPolicy(input: z.input<typeof cliRoutingPolicyPatchSchema>): Promise<{
+        policy: import("./local-cli.js").CliRoutingPolicy;
+        runtime: import("./cli-pool.js").CliRuntimeStats;
+    }>;
     cliSessionConfig(sessionId: string): import("./cli-chat.js").CliSessionStateView;
     setCliSessionConfig(sessionId: string, settings: {
         subModel?: string | null;
@@ -155,7 +163,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         items: {
             id: string;
             title: string;
-            status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+            status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
             label: string;
             coordinator: string;
             assignee: string;
@@ -243,7 +251,7 @@ export declare class SessivraPanel extends TypertRemoteService {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -276,7 +284,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {
@@ -353,7 +361,7 @@ export declare class SessivraPanel extends TypertRemoteService {
             id: string;
             taskId: string;
             target: string;
-            kind: "cancel" | "pause" | "start" | "question" | "review" | "resume" | "result" | "decision" | "update" | "attention";
+            kind: "cancel" | "pause" | "start" | "review" | "question" | "resume" | "result" | "decision" | "update" | "attention";
             revision: number;
             decisionRevision: number;
             messageId: string;
@@ -392,7 +400,7 @@ export declare class SessivraPanel extends TypertRemoteService {
         appliedRevision: number;
         decisionRevision: number;
         appliedDecisionRevision: number;
-        status: "queued" | "failed" | "blocked" | "running" | "cancelled" | "waiting-decision" | "review" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
+        status: "queued" | "failed" | "blocked" | "review" | "running" | "cancelled" | "waiting-decision" | "completed" | "dispatched" | "pausing" | "paused" | "cancelling";
         createdAt: number;
         updatedAt: number;
         checkpoint: {

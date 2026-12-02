@@ -114,6 +114,7 @@ _Avoid_: 共享全部历史, 引用中的指令自动执行
 - **四源会话可视化与原地续聊**：「导入会话」支持协议优先读取与本地原档/SQLite 回退，完整还原正文、思考折叠块与可折叠工具记录，并自动绑定 `[dshSessionId, provider] -> { id: sourceId, cwd }`，在 DSH 聊天框直接回复即沿用原 CLI 会话 ID 原地续聊，支持去重与增量同步。
 - **桌面级回合内交互与斜杠指令**：支持各 CLI 的 `/` 斜杠指令路由（含 Codex `thread/compact/start`、`review/start`、Skills，各端 `/model`、`/effort`、`/mode`、`/plan`、`/clear`）、图片与文件附件、思考流、审批卡（含超时自动拒绝）、问答卡、计划审批、停止（Stop）及回合中追加纠偏（Steer / 队列）。
 - **回环 MCP 双向通信与受管任务**：宿主在 `127.0.0.1` 动态端口启动回环 MCP 服务（附着期一次性令牌 + 活跃回合校验），向四个外部 CLI 挂载 `sessivra` MCP 工具集，打通跨 CLI `@会话` 引用、双向消息（`session_message_*`）、受管任务（`session_task_*`）及指定 `cliProvider` 创建子会话；内置单次审批点与连续自动往返防循环保护。
+- **常驻进程连接池、目录写锁与模式 B 自动路由**：`CliConnectionPool` 按 `[dshSessionId, provider]` 复用活跃协议连接（消除重复冷启动与握手开销），`CwdWriteMutex` 对同一工作目录写入实施 FIFO 互斥串行化，`CliConcurrencyGate` 限制单 CLI 最大并发；模式 B `sessivra_external_cli` 统一经由 `cli-chat-wire` + 同会话 Context Ledger 增量同步 + MCP 执行，受管任务与子会话支持 `cliProvider="auto"` 按任务类型（`coding`/`review`/`research`/`frontend`/`general`）、限流冷却状态及当前并发负载自动匹配与降级。
 
 ## 有界只读进展
 

@@ -17,6 +17,14 @@ export declare const panelCommand: z.ZodDiscriminatedUnion<[z.ZodObject<{
         codex: "codex";
         grok: "grok";
         agy: "agy";
+        auto: "auto";
+    }>>;
+    taskType: z.ZodOptional<z.ZodEnum<{
+        coding: "coding";
+        review: "review";
+        research: "research";
+        frontend: "frontend";
+        general: "general";
     }>>;
     origin: z.ZodOptional<z.ZodObject<{
         sessionId: z.ZodString;

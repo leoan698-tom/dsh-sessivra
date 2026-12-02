@@ -15,7 +15,7 @@ import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from '
 import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns,
   type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
-import { cliPreferenceInput, type LocalCli, type LocalCliStatus } from './local-cli.js';
+import { cliPreferenceInput, cliRoutingPolicyPatchSchema, type LocalCli, type LocalCliStatus } from './local-cli.js';
 import type { CliChatController } from './cli-chat.js';
 import { z } from 'zod';
 
@@ -106,6 +106,30 @@ export class SessivraPanel extends TypertRemoteService {
   @Remote async enableInstalledClis() {
     this.owner();
     return this.localCli.enableAllInstalled();
+  }
+  @Remote cliRoutingView() {
+    this.owner();
+    const policy = this.localCli.routingPolicy();
+    const runtime = this.cliChat?.runtimeStats() ?? {
+      poolSize: 0,
+      poolEntries: [],
+      cwdLocks: [],
+      activeByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+      waitingByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+    };
+    return { policy, runtime };
+  }
+  @Remote async setCliRoutingPolicy(input: z.input<typeof cliRoutingPolicyPatchSchema>) {
+    this.owner();
+    const policy = await this.localCli.setRoutingPolicy(input);
+    const runtime = this.cliChat?.runtimeStats() ?? {
+      poolSize: 0,
+      poolEntries: [],
+      cwdLocks: [],
+      activeByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+      waitingByProvider: { claude: 0, codex: 0, grok: 0, agy: 0 },
+    };
+    return { policy, runtime };
   }
   @Remote cliSessionConfig(sessionId: string) {
     this.owner();
@@ -395,7 +419,7 @@ export class SessivraPanel extends TypertRemoteService {
     } else {
       const child = await this.collaboration.createChild(
         owner,
-        { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider },
+        { requestId, label: c.title, prompt: c.goal, cwd: c.cwd, reasoningEffort: c.reasoningEffort, cliProvider: c.cliProvider, taskType: c.taskType },
         new AbortController().signal,
         async (target) => {
           const t = await assign(target);

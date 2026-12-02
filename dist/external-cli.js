@@ -6,10 +6,13 @@ import { isAbsolute, join, normalize } from 'node:path';
 import { z } from 'zod';
 export const externalProviders = ['claude', 'codex', 'grok', 'agy'];
 export const externalProvider = z.enum(externalProviders);
+export const externalTaskProvider = z.enum([...externalProviders, 'auto']);
+export const cliTaskCategory = z.enum(['coding', 'review', 'research', 'frontend', 'general']);
 const uuid = z.uuid();
 export const externalTaskSchema = z.object({
-    provider: externalProvider,
-    prompt: z.string().min(1).max(16_000).refine(text => text.trim().length > 0),
+    provider: externalTaskProvider,
+    taskType: cliTaskCategory.optional(),
+    prompt: z.string().min(1).max(32_000).refine(text => text.trim().length > 0),
     sessionId: uuid.optional(),
 }).strict();
 const cliConfig = z.object({

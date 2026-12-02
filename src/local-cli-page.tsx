@@ -1,16 +1,29 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { TaskPanelApi } from './task-panel.js';
-import type { LocalCliDetail, LocalCliStatus } from './local-cli.js';
+import type { CliProvider, CliRoutingPolicy, CliTaskCategory, LocalCliDetail, LocalCliStatus } from './local-cli.js';
+import type { CliRuntimeStats } from './cli-pool.js';
 
 const names = { claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', agy: 'Antigravity' };
 const commands = { claude: 'claude auth login', codex: 'codex login', grok: 'grok login --oauth', agy: 'agy acp --login' };
+const taskCategories: readonly { id: CliTaskCategory; label: string }[] = [
+  { id: 'coding', label: '代码实现 (coding)' },
+  { id: 'review', label: '代码审查 (review)' },
+  { id: 'research', label: '调研检索 (research)' },
+  { id: 'frontend', label: '前端界面 (frontend)' },
+  { id: 'general', label: '通用任务 (general)' },
+];
+const allProviders: readonly CliProvider[] = ['claude', 'codex', 'grok', 'agy'];
 
 type CliPageApi = Pick<TaskPanelApi, 'cliStatus' | 'refreshCliStatus' | 'cliLogin'> &
-  Partial<Pick<TaskPanelApi, 'cliDetails' | 'configureCli' | 'enableInstalledClis'>>;
+  Partial<Pick<TaskPanelApi, 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliRoutingView' | 'setCliRoutingPolicy'>>;
 
 export function LocalCliPage({ api }: { api: CliPageApi }) {
   const [rows, setRows] = useState<LocalCliStatus[]>();
   const [details, setDetails] = useState<Record<string, LocalCliDetail>>({});
+  const [routingPolicy, setRoutingPolicy] = useState<CliRoutingPolicy>();
+  const [runtimeStats, setRuntimeStats] = useState<CliRuntimeStats>();
+  const [routingNote, setRoutingNote] = useState<string>();
+  const [savingRouting, setSavingRouting] = useState(false);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [starting, setStarting] = useState<LocalCliStatus['provider']>();
@@ -19,9 +32,17 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
   const scan = useRef(false);
 
   const syncDetails = useCallback(async () => {
-    if (!api.cliDetails) return;
-    const res = await api.cliDetails().catch(() => null);
-    if (res?.ok) setDetails(Object.fromEntries(res.value.map(item => [item.provider, item])));
+    if (api.cliDetails) {
+      const res = await api.cliDetails().catch(() => null);
+      if (res?.ok) setDetails(Object.fromEntries(res.value.map(item => [item.provider, item])));
+    }
+    if (api.cliRoutingView) {
+      const view = await api.cliRoutingView().catch(() => null);
+      if (view?.ok) {
+        setRoutingPolicy(view.value.policy);
+        setRuntimeStats(view.value.runtime);
+      }
+    }
   }, [api]);
 
   const refresh = useCallback(async (force = false) => {
@@ -138,12 +159,49 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
     }
   }
 
+  async function saveRouting(form: FormData) {
+    if (!api.setCliRoutingPolicy) return;
+    setSavingRouting(true);
+    setRoutingNote(undefined);
+    try {
+      const maxConcRaw = Number(form.get('maxConcurrentPerCli') ?? 2);
+      const maxConcurrentPerCli = Number.isInteger(maxConcRaw) && maxConcRaw >= 1 && maxConcRaw <= 16 ? maxConcRaw : 2;
+      const fallbackRaw = String(form.get('fallbackOrder') ?? '')
+        .split(/[\s,，>-]+/)
+        .map(s => s.trim().toLowerCase())
+        .filter((s): s is CliProvider => (allProviders as readonly string[]).includes(s));
+      const taskRoutes: Partial<Record<CliTaskCategory, CliProvider>> = {};
+      for (const cat of taskCategories) {
+        const picked = String(form.get(`route_${cat.id}`) ?? '');
+        if ((allProviders as readonly string[]).includes(picked)) {
+          taskRoutes[cat.id] = picked as CliProvider;
+        }
+      }
+      const res = await api.setCliRoutingPolicy({
+        maxConcurrentPerCli,
+        ...(fallbackRaw.length ? { fallbackOrder: fallbackRaw } : {}),
+        taskRoutes,
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      setRoutingPolicy(res.value.policy);
+      setRuntimeStats(res.value.runtime);
+      setRoutingNote('已保存自动路由与并发策略');
+    } catch (e) {
+      setRoutingNote(e instanceof Error ? e.message : '保存路由策略失败');
+    } finally {
+      setSavingRouting(false);
+    }
+  }
+
   const canEnableAll = Boolean(api.enableInstalledClis && rows?.some(row => row.installed && !row.dispatchConfigured));
 
   return <section className="st-cli" aria-labelledby="st-cli-title" aria-busy={checking}>
     <div className="st-cli-head">
       <h3 id="st-cli-title">本机 CLI</h3>
       <div className="st-actions">
+        {runtimeStats && <span className="st-cli-runtime" id="st-cli-runtime-summary">
+          常驻连接池：{runtimeStats.poolSize} · 目录写锁：{runtimeStats.cwdLocks.length}
+        </span>}
         {canEnableAll && <button type="button" className="st-primary" disabled={!!updating || checking} onClick={() => void enableAll()}>
           {updating === 'all' ? '启用中…' : '一键启用已安装 CLI'}
         </button>}
@@ -161,11 +219,13 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
       const dispatchNote = detail?.lockedByPatch ? '配置文件已启用' : row.dispatchConfigured ? '已在桌面启用' : '尚未启用桌面调用';
       const methodNote = row.auth === 'signed-in' && detail?.authMethod ? `登录方式：${detail.authMethod}` : undefined;
       const limitNote = rateLimited && row.rateLimitReason ? `暂不可用：${row.rateLimitReason}` : undefined;
+      const activeCount = runtimeStats?.activeByProvider[row.provider] ?? 0;
+      const concNote = row.dispatchConfigured && routingPolicy ? `并发：${activeCount}/${routingPolicy.maxConcurrentPerCli}` : undefined;
       return <li key={row.provider}>
         <div className="st-cli-row">
           <div>
             <strong>{names[row.provider]}</strong>
-            {row.installed && <small>{[row.version, dispatchNote, methodNote, limitNote].filter(Boolean).join(' · ')}</small>}
+            {row.installed && <small>{[row.version, dispatchNote, methodNote, concNote, limitNote].filter(Boolean).join(' · ')}</small>}
           </div>
           <span className="st-cli-state" data-ready={row.auth === 'signed-in' && !rateLimited}>{label}</span>
           {row.installed && api.configureCli && !detail?.lockedByPatch && <label className="st-cli-toggle">
@@ -201,5 +261,41 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
         </details>}
       </li>;
     })}</ul>}
+    {routingPolicy && api.setCliRoutingPolicy && <section className="st-cli-routing" aria-labelledby="st-cli-routing-title">
+      <div className="st-cli-head">
+        <h4 id="st-cli-routing-title">自动路由、限流降级与并发上限</h4>
+      </div>
+      <form id="st-cli-routing-panel" aria-labelledby="st-cli-routing-title"
+        key={JSON.stringify(routingPolicy)}
+        onSubmit={e => { e.preventDefault(); void saveRouting(new FormData(e.currentTarget)); }}>
+        <fieldset>
+          <legend>任务类型默认路由器与并发限制</legend>
+          <div className="st-cli-routing-grid">
+            {taskCategories.map(cat => <div className="st-cli-field" key={cat.id}>
+              <label htmlFor={`st-cli-route-${cat.id}`}>{cat.label}</label>
+              <select id={`st-cli-route-${cat.id}`} name={`route_${cat.id}`} defaultValue={routingPolicy.taskRoutes[cat.id]}>
+                {allProviders.map(p => <option key={p} value={p}>{names[p]}</option>)}
+              </select>
+            </div>)}
+            <div className="st-cli-field">
+              <label htmlFor="st-cli-max-concurrent">单 CLI 并发上限 (1-16)</label>
+              <input id="st-cli-max-concurrent" name="maxConcurrentPerCli" type="number" min={1} max={16}
+                defaultValue={routingPolicy.maxConcurrentPerCli}/>
+            </div>
+            <div className="st-cli-field">
+              <label htmlFor="st-cli-fallback-order">限流降级顺序（逗号分隔）</label>
+              <input id="st-cli-fallback-order" name="fallbackOrder"
+                defaultValue={routingPolicy.fallbackOrder.join(', ')}/>
+            </div>
+          </div>
+        </fieldset>
+        <div className="st-actions">
+          <button type="submit" id="st-cli-save-routing" className="st-primary" disabled={savingRouting}>
+            {savingRouting ? '保存中…' : '保存路由策略'}
+          </button>
+          {routingNote && <span role="status" aria-live="polite" className="st-cli-note">{routingNote}</span>}
+        </div>
+      </form>
+    </section>}
   </section>;
 }

@@ -12,7 +12,7 @@ import WorkingDirectory from '@deepseek-ai/dsh-working-directory';
 import * as Persistence from '@deepseek-ai/dsh-session-persistence-jsonl';
 import Query from '@deepseek-ai/dsh-session-query';
 import Commands from '@deepseek-ai/dsh-commands';
-import { host } from './fixture.mjs';
+import { host, value } from './fixture.mjs';
 import { until } from './support/tasks-host.mjs';
 import * as Plugin from '../dist/index.js';
 import { cliMarker, createCliMentionSource } from '../dist/cli-mention.js';
@@ -1557,4 +1557,457 @@ rl.on('line', line => {
   await userTurn(autoAgent, cliMarker('auto') + ' Investigate slow query');
   assert.match(seenAvailableRoutes, /Available routes: grok/);
   assert.doesNotMatch(seenAvailableRoutes, /Available routes:.*codex/);
+});
+
+test('Warm CLI connection pool reuses persistent Codex & Grok processes across turns, keeps MCP token valid during active turns only, and evicts on /clear', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+  t.after(() => h.close());
+
+  const wireEventsFile = join(h.root, 'pool-wire-events.jsonl');
+  await writeFile(wireEventsFile, '');
+
+  const mcpCallHelperSrc = `
+const { spawn } = require('node:child_process');
+function callMcp(mcpServer, toolName, args) {
+  return new Promise((resolve, reject) => {
+    const env = { ...process.env };
+    if (Array.isArray(mcpServer.env)) {
+      for (const e of mcpServer.env) env[e.name] = e.value;
+    } else if (mcpServer.env) {
+      Object.assign(env, mcpServer.env);
+    }
+    const child = spawn(mcpServer.command, mcpServer.args, { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    let buf = '';
+    child.stdout.on('data', d => {
+      buf += d.toString('utf8');
+      for (const line of buf.split('\\n')) {
+        if (!line.trim()) continue;
+        const msg = JSON.parse(line);
+        if (msg.id === 1) {
+          child.stdin.end();
+          resolve(msg.result);
+        }
+      }
+    });
+    child.on('error', reject);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } }) + '\\n');
+  });
+}
+`;
+
+  await writeFile(join(h.root, 'app-server'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+${mcpCallHelperSrc}
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const log = e => fs.appendFileSync(${JSON.stringify(wireEventsFile)}, JSON.stringify(e) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+let spawnSeq = 0;
+let tid = '';
+let mcpCfg = null;
+rl.on('line', async line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    log({ cli: 'codex', method: 'initialize', pid: process.pid });
+    send({ id: msg.id, result: {} });
+  }
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') {
+    mcpCfg = msg.params.config?.mcp_servers?.sessivra;
+    tid = msg.params.threadId || ('codex-warm-' + (++spawnSeq) + '-' + process.pid);
+    send({ id: msg.id, result: { thread: { id: tid } } });
+  }
+  if (msg.method === 'turn/start') {
+    log({ cli: 'codex', method: 'turn/start', pid: process.pid, tid });
+    send({ id: msg.id, result: { turn: { id: 'ct' } } });
+    const mcpRes = mcpCfg ? await callMcp(mcpCfg, 'session_message_directory', {}).catch(err => ({ isError: true, msg: err.message })) : null;
+    send({ method: 'item/agentMessage/delta', params: { threadId: tid, delta: 'CODEX_PID=' + process.pid + ';MCP_ERR=' + Boolean(mcpRes?.isError) } });
+    send({ method: 'turn/completed', params: { threadId: tid, turn: { status: 'completed' } } });
+  }
+});
+`);
+
+  await writeFile(join(h.root, 'agent'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const log = e => fs.appendFileSync(${JSON.stringify(wireEventsFile)}, JSON.stringify(e) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const sid = 'grok-warm-' + process.pid;
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    log({ cli: 'grok', method: 'initialize', pid: process.pid });
+    send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  }
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: sid } });
+  if (msg.method === 'session/prompt') {
+    log({ cli: 'grok', method: 'session/prompt', pid: process.pid });
+    send({ method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'GROK_PID=' + process.pid } } } });
+    send({ id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`);
+
+  const readEvents = async () => (await readFile(wireEventsFile, 'utf8')).trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l));
+
+  // Two consecutive turns on Codex reuse the exact same warm child process & valid MCP token!
+  const { agent: codexAgent } = await h.create('warm-pool-codex');
+  const c1 = await userTurn(codexAgent, cliMarker('codex') + ' Turn 1');
+  const c2 = await userTurn(codexAgent, 'Turn 2 warm reuse');
+  assert.match(c1, /CODEX_PID=(\d+);MCP_ERR=false/);
+  const pid1 = c1.match(/CODEX_PID=(\d+)/)[1];
+  assert.match(c2, new RegExp(`CODEX_PID=${pid1};MCP_ERR=false`));
+
+  // Same session switching to Grok keeps a separate warm pool entry [sessionId, 'grok'].
+  const { agent: grokAgent } = await h.create('warm-pool-grok');
+  const g1 = await userTurn(grokAgent, cliMarker('grok') + ' Grok 1');
+  const g2 = await userTurn(grokAgent, 'Grok 2');
+  const gPid = g1.match(/GROK_PID=(\d+)/)[1];
+  assert.match(g2, new RegExp(`GROK_PID=${gPid}`));
+
+  const eventsBeforeClear = await readEvents();
+  assert.equal(eventsBeforeClear.filter(e => e.cli === 'codex' && e.method === 'initialize').length, 1);
+  assert.equal(eventsBeforeClear.filter(e => e.cli === 'codex' && e.method === 'turn/start').length, 2);
+  assert.equal(eventsBeforeClear.filter(e => e.cli === 'grok' && e.method === 'initialize').length, 1);
+  assert.equal(eventsBeforeClear.filter(e => e.cli === 'grok' && e.method === 'session/prompt').length, 2);
+
+  const routingView = await panelInvoke(h, 'cliRoutingView');
+  assert.equal(routingView.runtime.poolSize, 2);
+
+  // /clear evicts warm Codex entry so next turn spawns a fresh Codex process cleanly.
+  await userTurn(codexAgent, '/clear');
+  const afterClearView = await panelInvoke(h, 'cliRoutingView');
+  assert.equal(afterClearView.runtime.poolSize, 1);
+  const c3 = await userTurn(codexAgent, 'Turn 3 fresh after clear');
+  const pid3 = c3.match(/CODEX_PID=(\d+)/)[1];
+  assert.notEqual(pid3, pid1);
+  const eventsAfterClear = await readEvents();
+  assert.equal(eventsAfterClear.filter(e => e.cli === 'codex' && e.method === 'initialize').length, 2);
+});
+
+test('CwdWriteMutex serializes concurrent CLI turns in the same workspace directory while allowing parallel execution across distinct directories', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+  t.after(() => h.close());
+
+  const dirShared = join(h.root, 'shared-ws');
+  const dirOther = join(h.root, 'other-ws');
+  await mkdir(dirShared, { recursive: true });
+  await mkdir(dirOther, { recursive: true });
+
+  const timelineFile = join(h.root, 'mutex-timeline.jsonl');
+  await writeFile(timelineFile, '');
+
+  const installWaitServer = async dir => {
+    await writeFile(join(dir, 'app-server'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const log = e => fs.appendFileSync(${JSON.stringify(timelineFile)}, JSON.stringify(e) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const tid = 'mutex-codex-' + process.pid;
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: {} });
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') send({ id: msg.id, result: { thread: { id: tid } } });
+  if (msg.method === 'turn/start') {
+    const label = msg.params.input.map(i => i.text).join('');
+    send({ id: msg.id, result: { turn: { id: 't' } } });
+    log({ kind: 'start', label, cwd: process.cwd(), ts: Date.now() });
+    setTimeout(() => {
+      log({ kind: 'end', label, cwd: process.cwd(), ts: Date.now() });
+      send({ method: 'item/agentMessage/delta', params: { threadId: tid, delta: 'DONE:' + label } });
+      send({ method: 'turn/completed', params: { threadId: tid, turn: { status: 'completed' } } });
+    }, 120);
+  }
+});
+`);
+    await writeFile(join(dir, 'agent'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const log = e => fs.appendFileSync(${JSON.stringify(timelineFile)}, JSON.stringify(e) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const sid = 'mutex-grok-' + process.pid;
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: sid } });
+  if (msg.method === 'session/prompt') {
+    const label = msg.params.prompt.map(p => p.text).join('');
+    log({ kind: 'start', label, cwd: process.cwd(), ts: Date.now() });
+    setTimeout(() => {
+      log({ kind: 'end', label, cwd: process.cwd(), ts: Date.now() });
+      send({ method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'DONE:' + label } } } });
+      send({ id: msg.id, result: { stopReason: 'end_turn' } });
+    }, 120);
+  }
+});
+`);
+  };
+  await installWaitServer(dirShared);
+  await installWaitServer(dirOther);
+
+  const { agent: sessA } = await h.create('mutex-a', dirShared);
+  const { agent: sessB } = await h.create('mutex-b', dirShared);
+  const { agent: sessC } = await h.create('mutex-c', dirOther);
+
+  // Fire Codex (dirShared), Grok (dirShared), and Codex (dirOther) concurrently.
+  await Promise.all([
+    userTurn(sessA, cliMarker('codex') + ' JOB_A'),
+    userTurn(sessB, cliMarker('grok') + ' JOB_B'),
+    userTurn(sessC, cliMarker('codex') + ' JOB_C'),
+  ]);
+
+  const events = (await readFile(timelineFile, 'utf8')).trim().split(/\r?\n/).map(l => JSON.parse(l));
+  const span = name => {
+    const start = events.find(e => e.kind === 'start' && e.label.includes(name)).ts;
+    const end = events.find(e => e.kind === 'end' && e.label.includes(name)).ts;
+    return { start, end };
+  };
+  const a = span('JOB_A');
+  const b = span('JOB_B');
+  const c = span('JOB_C');
+
+  // Same cwd (JOB_A & JOB_B) must NOT overlap!
+  const sameDirNonOverlapping = a.end <= b.start || b.end <= a.start;
+  assert.equal(sameDirNonOverlapping, true, `Expected non-overlapping shared cwd turns: A=${JSON.stringify(a)}, B=${JSON.stringify(b)}`);
+
+  // Different cwd (JOB_C in dirOther) overlaps concurrently with the dirShared jobs!
+  const crossDirOverlapped = (c.start < a.end && a.start < c.end) || (c.start < b.end && b.start < c.end);
+  assert.equal(crossDirOverlapped, true, `Expected cross-cwd turns to run in parallel: A=${JSON.stringify(a)}, B=${JSON.stringify(b)}, C=${JSON.stringify(c)}`);
+});
+
+test('Mode B sessivra_external_cli supports auto-routing, shares Context Ledger incremental deltas + warm pool, and auto-falls back on 429 rate limit', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+  t.after(() => h.close());
+
+  h.adapter.script = async function* () {
+    const response = 'Architecture plan finalized: use Ed25519 signing in src/sign.ts.';
+    yield { type: 'block-start', index: 0, blockType: 'text' };
+    yield { type: 'text-delta', index: 0, text: response };
+    yield { type: 'block-end', index: 0, block: { type: 'text', text: response } };
+    yield { type: 'finish', reason: 'stop' };
+  };
+
+  const codexPromptsFile = join(h.root, 'modeb-codex.jsonl');
+  const grokPromptsFile = join(h.root, 'modeb-grok.jsonl');
+  await writeFile(join(h.root, 'app-server'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const tid = 'modeb-codex-tid';
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: {} });
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') send({ id: msg.id, result: { thread: { id: tid } } });
+  if (msg.method === 'turn/start') {
+    const prompt = msg.params.input.filter(i => i.type === 'text').map(i => i.text).join('\\n');
+    fs.appendFileSync(${JSON.stringify(codexPromptsFile)}, JSON.stringify({ prompt }) + '\\n');
+    if (prompt.includes('TRIGGER_429')) {
+      send({ method: 'item/agentMessage/delta', params: { threadId: tid, delta: 'CODEX_PARTIAL_WORK.' } });
+      send({ id: msg.id, error: { code: 429, message: 'HTTP 429 Too Many Requests: quota exhausted, retry after 90s' } });
+      return;
+    }
+    send({ id: msg.id, result: { turn: { id: 'mbt' } } });
+    send({ method: 'item/completed', params: { threadId: tid, item: { type: 'fileChange', id: 'fc1', changes: [{ path: 'src/sign.ts', diff: '--- a/src/sign.ts\\n+++ b/src/sign.ts\\n+export const alg = "Ed25519";' }] } } });
+    send({ method: 'item/agentMessage/delta', params: { threadId: tid, delta: 'CODEX_MODE_B_OK' } });
+    send({ method: 'turn/completed', params: { threadId: tid, turn: { status: 'completed' } } });
+  }
+});
+`);
+
+  await writeFile(join(h.root, 'agent'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const sid = 'modeb-grok-sid';
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: sid } });
+  if (msg.method === 'session/prompt') {
+    const prompt = msg.params.prompt.filter(p => p.type === 'text').map(p => p.text).join('\\n');
+    fs.appendFileSync(${JSON.stringify(grokPromptsFile)}, JSON.stringify({ prompt }) + '\\n');
+    send({ method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'GROK_FALLBACK_DONE' } } } });
+    send({ id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`);
+
+  const { agent } = await h.create('modeb-coordinator');
+  await userTurn(agent, 'Agree on Ed25519 first');
+  await panelInvoke(h, 'saveSessionMemory', {
+    sessionId: agent.id,
+    input: { revision: 0, text: 'Strictly keep src/sign.ts zero-dependency.' },
+  });
+
+  // 1. Mode B auto-routes taskType=coding -> codex, injects DeepSeek delta + memory.
+  const r1 = value(await h.tool(agent, 'sessivra_external_cli', {
+    provider: 'auto',
+    taskType: 'coding',
+    prompt: 'Implement Ed25519 helper',
+  }));
+  assert.equal(r1.provider, 'codex');
+  assert.equal(r1.routedFrom, 'auto');
+  assert.equal(r1.status, 'completed');
+  assert.equal(r1.pooled, false);
+  assert.match(r1.output, /CODEX_MODE_B_OK/);
+  assert.deepEqual(r1.changedFiles, ['src/sign.ts']);
+
+  const codexPrompts1 = (await readFile(codexPromptsFile, 'utf8')).trim().split(/\r?\n/).map(l => JSON.parse(l).prompt);
+  assert.match(codexPrompts1[0], /Architecture plan finalized: use Ed25519 signing/);
+  assert.match(codexPrompts1[0], /Strictly keep src\/sign\.ts zero-dependency\./);
+
+  // 2. Second Mode B turn on same DSH session reuses warm pool (pooled=true) & does NOT resend already synced history!
+  const r2 = value(await h.tool(agent, 'sessivra_external_cli', {
+    provider: 'codex',
+    prompt: 'Add doc comments',
+  }));
+  assert.equal(r2.status, 'completed');
+  assert.equal(r2.pooled, true);
+
+  // 3. Rate limit on codex triggers automatic Mode B fallback to grok carrying partial output!
+  const r3 = value(await h.tool(agent, 'sessivra_external_cli', {
+    provider: 'auto',
+    taskType: 'coding',
+    prompt: 'TRIGGER_429 finish tests',
+  }));
+  assert.equal(r3.provider, 'grok');
+  assert.equal(r3.status, 'completed');
+  assert.equal(r3.fallbacks?.length, 1);
+  assert.equal(r3.fallbacks[0].from, 'codex');
+  assert.equal(r3.fallbacks[0].to, 'grok');
+  assert.match(r3.output, /CODEX_PARTIAL_WORK\.[\s\S]*GROK_FALLBACK_DONE/);
+  const grokPrompt = JSON.parse((await readFile(grokPromptsFile, 'utf8')).trim()).prompt;
+  assert.match(grokPrompt, /CODEX_PARTIAL_WORK\./);
+});
+
+test('Managed task & child session cliProvider="auto" routes by taskType, respects rate limits & concurrency cap, and persists routing policy via RPC', async t => {
+  const h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+  t.after(() => h.close());
+  h.ctx.provide('sessionController', {
+    create: async ({ sessionId, cwd }) => { await h.create(sessionId, cwd); return { sessionId }; },
+    rename: async () => {},
+    resolveAgent: async id => ({ agent: h.ctx.agents.get(id) }),
+    inspect: async id => {
+      const a = h.ctx.agents.get(id);
+      return a ? { meta: { id: a.id, cwd: a.session.header.cwd } } : null;
+    },
+  });
+
+  await writeFile(join(h.root, 'app-server'), `
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: {} });
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') send({ id: msg.id, result: { thread: { id: 'rt-codex' } } });
+  if (msg.method === 'turn/start') {
+    send({ id: msg.id, result: { turn: { id: 't' } } });
+    send({ method: 'item/agentMessage/delta', params: { threadId: 'rt-codex', delta: 'CODEX_CHILD_OK' } });
+    send({ method: 'turn/completed', params: { threadId: 'rt-codex', turn: { status: 'completed' } } });
+  }
+});
+`);
+  await writeFile(join(h.root, 'agent'), `
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: 'rt-grok' } });
+  if (msg.method === 'session/prompt') {
+    const txt = msg.params.prompt.map(p => p.text).join('');
+    if (txt.includes('GROK_429')) {
+      send({ id: msg.id, error: { code: 429, message: 'HTTP 429 Too Many Requests: rate limit exceeded' } });
+      return;
+    }
+    send({ method: 'session/update', params: { sessionId: 'rt-grok', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'GROK_CHILD_OK' } } } });
+    send({ id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`);
+
+  // Save custom routing policy via RPC.
+  const updated = await panelInvoke(h, 'setCliRoutingPolicy', {
+    input: {
+      maxConcurrentPerCli: 1,
+      fallbackOrder: ['codex', 'grok', 'claude', 'agy'],
+      taskRoutes: { research: 'grok', coding: 'codex' },
+    },
+  });
+  assert.equal(updated.policy.maxConcurrentPerCli, 1);
+  assert.equal(updated.policy.taskRoutes.research, 'grok');
+
+  const { agent: coord } = await h.create('auto-task-coord');
+  const childRes = value(await h.tool(coord, 'session_task_create_child', {
+    requestId: 'req-research-auto-1',
+    label: 'Research Task',
+    prompt: 'Analyze authentication benchmarks',
+    acceptance: ['Benchmark report complete'],
+    cliProvider: 'auto',
+    taskType: 'research',
+  }));
+  assert.equal(childRes.cliProvider, 'grok');
+  assert.equal(childRes.routedFrom, 'auto');
+  assert.match(childRes.routeReason ?? '', /research.*grok/);
+
+  // Wait for first Grok child turn to settle so its completion doesn't clear a later 429 cooldown.
+  const firstChild = h.ctx.agents.get(childRes.id);
+  assert.ok(firstChild);
+  await firstChild.whenIdle();
+
+  // Force Grok into 429 cooldown via Mode B, then confirm next auto research task spills over to Codex!
+  await h.tool(coord, 'sessivra_external_cli', { provider: 'grok', prompt: 'GROK_429' });
+  const spilloverRes = value(await h.tool(coord, 'session_task_create_child', {
+    requestId: 'req-research-auto-2',
+    label: 'Research Fallback Task',
+    prompt: 'Analyze fallback benchmarks',
+    acceptance: ['Spillover handled cleanly'],
+    cliProvider: 'auto',
+    taskType: 'research',
+  }));
+  assert.equal(spilloverRes.cliProvider, 'codex');
+  assert.equal(spilloverRes.routedFrom, 'auto');
+  assert.match(spilloverRes.routeReason ?? '', /冷却中.*codex/);
 });

@@ -79,13 +79,21 @@ interface RelationsStore {
     read(): ConversationRelations;
     write(relations: ConversationRelations): Promise<void>;
 }
+export type PreparedChildRoute = {
+    provider: 'claude' | 'codex' | 'grok' | 'agy';
+    routedFrom?: 'auto';
+    routeReason?: string;
+};
 /** Display discovery is broader than navigation and messaging capabilities. */
 export declare class Collaboration extends TypertRemoteService {
     private messenger;
     private relations;
     private tail;
     taskSummary?: (id: string) => TreeSessionBase['task'];
-    prepareChild?: (sessionId: string, cliProvider: 'claude' | 'codex' | 'grok' | 'agy', reasoningEffort?: string) => Promise<void>;
+    prepareChild?: (sessionId: string, cliProvider: 'claude' | 'codex' | 'grok' | 'agy' | 'auto', reasoningEffort?: string, hint?: {
+        taskType?: 'coding' | 'review' | 'research' | 'frontend' | 'general';
+        prompt?: string;
+    }) => Promise<PreparedChildRoute>;
     constructor(ctx: Context, messenger: Messenger, relations: RelationsStore);
     tree(): Promise<TreeSession[]>;
     private treeProjections;
@@ -95,7 +103,8 @@ export declare class Collaboration extends TypertRemoteService {
         prompt: string;
         cwd?: string;
         reasoningEffort?: string;
-        cliProvider?: 'claude' | 'codex' | 'grok' | 'agy';
+        cliProvider?: 'claude' | 'codex' | 'grok' | 'agy' | 'auto';
+        taskType?: 'coding' | 'review' | 'research' | 'frontend' | 'general';
         requestId?: string;
     }, signal: AbortSignal, managed?: (targetId: string, selectionRevision: string) => Promise<{
         id: string;
@@ -103,7 +112,7 @@ export declare class Collaboration extends TypertRemoteService {
         taskId: string;
         reason?: string;
     }>, rememberSelection?: boolean): Promise<{
-        cliProvider?: "claude" | "codex" | "grok" | "agy" | undefined;
+        cliProvider?: "claude" | "codex" | "grok" | "agy" | "auto" | undefined;
         reasoningEffort?: string | undefined;
         messageId: string;
         reason?: string | undefined;
@@ -116,6 +125,8 @@ export declare class Collaboration extends TypertRemoteService {
         error?: undefined;
         recovery?: undefined;
     } | {
+        routeReason?: string | undefined;
+        routedFrom?: "auto" | undefined;
         cliProvider?: "claude" | "codex" | "grok" | "agy" | undefined;
         reasoningEffort?: string | undefined;
         taskId?: string | undefined;

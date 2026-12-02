@@ -23,7 +23,8 @@ export const panelCommand = z.discriminatedUnion('action', [
       resources: lines.optional(),
       cwd: short.optional(),
       reasoningEffort: short.max(40).optional(),
-      cliProvider: z.enum(['claude', 'codex', 'grok', 'agy']).optional(),
+      cliProvider: z.enum(['claude', 'codex', 'grok', 'agy', 'auto']).optional(),
+      taskType: z.enum(['coding', 'review', 'research', 'frontend', 'general']).optional(),
       origin: messageOrigin.optional(),
       requiredQuestions: z
         .array(z.object({ topic: short, context: short, question: text, options: lines.min(2).max(8) }).strict())
