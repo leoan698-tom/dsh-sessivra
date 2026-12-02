@@ -265,4 +265,5 @@ export const DocIcons = {
     zoomOut: ({ size = 14 }) => (_jsxs("svg", { ...svgBase(size), children: [_jsx("circle", { cx: "7.2", cy: "7.2", r: "4.4" }), _jsx("path", { d: "M10.5 10.5 13.8 13.8M5.2 7.2h4" })] })),
     undo: ({ size = 14 }) => (_jsx("svg", { ...svgBase(size), children: _jsx("path", { d: "M5.5 4.2 2.4 7.3l3.1 3.1M2.8 7.3h6.4a3.6 3.6 0 0 1 0 7.2H6.5" }) })),
     redo: ({ size = 14 }) => (_jsx("svg", { ...svgBase(size), children: _jsx("path", { d: "M10.5 4.2 13.6 7.3l-3.1 3.1M13.2 7.3H6.8a3.6 3.6 0 0 0 0 7.2h2.7" }) })),
+    convertTab: ({ size = 14 }) => (_jsxs("svg", { ...svgBase(size), children: [_jsx("rect", { x: "2", y: "2.5", width: "6.2", height: "6.2", rx: "1.2" }), _jsx("rect", { x: "7.8", y: "7.3", width: "6.2", height: "6.2", rx: "1.2" }), _jsx("path", { d: "M10 4.5h3v3M13 4.5l-2.5 2.5" })] })),
 };

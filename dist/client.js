@@ -18529,7 +18529,8 @@ var docTabSchema = external_exports.object({
 var docSuggestionSchema = external_exports.object({
   id: external_exports.string().min(1).max(160),
   tabId: external_exports.string().min(1).max(160).optional(),
-  oldText: external_exports.string().min(1).max(DOC_CONTENT_MAX),
+  cellRef: external_exports.string().min(1).max(16).optional(),
+  oldText: external_exports.string().max(DOC_CONTENT_MAX),
   newText: external_exports.string().max(DOC_CONTENT_MAX),
   occurrence: external_exports.number().int().min(0).default(0),
   reason: external_exports.string().max(DOC_COMMENT_MAX).optional(),
@@ -19604,6 +19605,25 @@ function createStarterBoard() {
     "lr"
   );
 }
+function createDefaultBoard(seed) {
+  if (!seed) return createStarterBoard();
+  let base = { version: 1, nodes: [], edges: [] };
+  if (seed.mermaid?.trim()) {
+    base = parseMermaidToBoard(seed.mermaid);
+  }
+  const hasNodes = Boolean(seed.nodes?.length);
+  const hasEdges = Boolean(seed.edges?.length);
+  if (hasNodes || hasEdges) {
+    base = applyBoardPatch(base, {
+      upsertNodes: seed.nodes,
+      upsertEdges: seed.edges,
+      autoLayout: seed.autoLayout
+    });
+  } else if (seed.autoLayout && seed.autoLayout !== "none" && base.nodes.length > 0) {
+    base = layoutBoard(base, seed.autoLayout);
+  }
+  return base.nodes.length > 0 ? base : createStarterBoard();
+}
 function serializeBoardContent(board) {
   return JSON.stringify(normalizeBoardData(board));
 }
@@ -20462,7 +20482,8 @@ var docDeleteCommentInput = external_exports.object({
 var docAddSuggestionInput = external_exports.object({
   docId: id,
   tabId: id.optional(),
-  oldText: external_exports.string().min(1).max(DOC_CONTENT_MAX),
+  cellRef: external_exports.string().trim().min(1).max(16).optional(),
+  oldText: external_exports.string().max(DOC_CONTENT_MAX).optional(),
   newText: content2,
   occurrence: external_exports.number().int().min(0).optional(),
   reason: external_exports.string().max(DOC_COMMENT_MAX).optional()
@@ -22782,6 +22803,263 @@ function buildAiFeedbackPrompt(input) {
   return lines3.join("\n");
 }
 
+// src/doc-conversion.ts
+var NODE_TYPE_ZH = {
+  card: "\u5361\u7247",
+  sticky: "\u4FBF\u7B7E",
+  diamond: "\u51B3\u7B56\u83F1\u5F62",
+  frame: "\u5206\u7EC4\u6846",
+  text: "\u6587\u672C"
+};
+function resolveBoardScope(board, selectedNodeIds) {
+  const selected = (selectedNodeIds ?? []).filter(Boolean);
+  if (selected.length === 0) {
+    return { nodes: board.nodes, edges: board.edges };
+  }
+  const pickedIds = new Set(selected);
+  for (const node of board.nodes) {
+    if (node.type !== "frame" || !pickedIds.has(node.id)) continue;
+    for (const candidate of board.nodes) {
+      if (candidate.id === node.id) continue;
+      const cx = candidate.x + candidate.width / 2;
+      const cy = candidate.y + candidate.height / 2;
+      if (cx >= node.x && cx <= node.x + node.width && cy >= node.y && cy <= node.y + node.height) {
+        pickedIds.add(candidate.id);
+      }
+    }
+  }
+  const nodes = board.nodes.filter((n) => pickedIds.has(n.id));
+  const edges = board.edges.filter((e) => pickedIds.has(e.from) && pickedIds.has(e.to));
+  return { nodes, edges };
+}
+function findEnclosingFrame(node, frames) {
+  if (node.type === "frame") return void 0;
+  const cx = node.x + node.width / 2;
+  const cy = node.y + node.height / 2;
+  return frames.find((f) => f.id !== node.id && cx >= f.x && cx <= f.x + f.width && cy >= f.y && cy <= f.y + f.height);
+}
+function escapeMdTableCell(raw) {
+  return raw.replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
+}
+function boardNodesToMarkdownDoc(board, options) {
+  const { nodes, edges } = resolveBoardScope(board, options?.selectedNodeIds);
+  const heading = options?.title?.trim() || "\u767D\u677F\u68B3\u7406\u6587\u6863";
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const frames = nodes.filter((n) => n.type === "frame");
+  const items = nodes.filter((n) => n.type !== "frame");
+  const lines3 = [
+    `# ${heading}`,
+    "",
+    `> \u7531\u534F\u4F5C\u767D\u677F\u8F6C\u5316\u751F\u6210\uFF1A\u5171\u5305\u542B ${items.length} \u4E2A\u5185\u5BB9\u8282\u70B9\u3001${frames.length} \u4E2A\u5206\u7EC4\u4E0E ${edges.length} \u6761\u8FDE\u7EBF\u3002`,
+    ""
+  ];
+  const grouped = /* @__PURE__ */ new Map();
+  const ungrouped = [];
+  for (const frame of frames) grouped.set(frame.id, []);
+  for (const node of items) {
+    const parent = findEnclosingFrame(node, frames);
+    if (parent) {
+      grouped.get(parent.id)?.push(node);
+    } else {
+      ungrouped.push(node);
+    }
+  }
+  const renderNodeBlock = (node) => {
+    const typeLabel = NODE_TYPE_ZH[node.type] ?? node.type;
+    lines3.push(`### ${node.title || node.id} (${typeLabel})`);
+    lines3.push("");
+    if (node.body?.trim()) {
+      lines3.push(node.body.trim());
+      lines3.push("");
+    }
+  };
+  for (const frame of frames) {
+    lines3.push(`## \u5206\u7EC4\uFF1A${frame.title || frame.id}`);
+    lines3.push("");
+    if (frame.body?.trim()) {
+      lines3.push(frame.body.trim());
+      lines3.push("");
+    }
+    for (const child of grouped.get(frame.id) ?? []) {
+      renderNodeBlock(child);
+    }
+  }
+  if (ungrouped.length > 0) {
+    lines3.push(frames.length > 0 ? "## \u72EC\u7ACB\u8282\u70B9\u4E0E\u8BF4\u660E" : "## \u6838\u5FC3\u6A21\u5757\u4E0E\u8282\u70B9");
+    lines3.push("");
+    for (const node of ungrouped) {
+      renderNodeBlock(node);
+    }
+  }
+  if (edges.length > 0) {
+    lines3.push("## \u6D41\u8F6C\u4E0E\u4F9D\u8D56\u5173\u7CFB");
+    lines3.push("");
+    for (const edge of edges) {
+      const fromTitle = nodeById.get(edge.from)?.title ?? edge.from;
+      const toTitle = nodeById.get(edge.to)?.title ?? edge.to;
+      const arrow = edge.style === "dashed" ? "-.->" : "-->";
+      const label = edge.label?.trim() ? ` [${edge.label.trim()}]` : "";
+      lines3.push(`- **${fromTitle}** ${arrow}${label} **${toTitle}**`);
+    }
+    lines3.push("");
+  }
+  if (nodes.length > 0) {
+    const scopedBoard = { ...board, nodes, edges };
+    lines3.push("## \u6D41\u7A0B\u56FE\u5FEB\u7167");
+    lines3.push("");
+    lines3.push("```mermaid");
+    lines3.push(boardToMermaid(scopedBoard, "LR"));
+    lines3.push("```");
+    lines3.push("");
+  }
+  return lines3.join("\n").trim() + "\n";
+}
+function boardNodesToSheet(board, options) {
+  const { nodes, edges } = resolveBoardScope(board, options?.selectedNodeIds);
+  const allFrames = board.nodes.filter((n) => n.type === "frame");
+  const nodeById = new Map(board.nodes.map((n) => [n.id, n]));
+  const ordered = [
+    ...nodes.filter((n) => n.type === "frame"),
+    ...nodes.filter((n) => n.type !== "frame").sort((a, b) => a.y - b.y || a.x - b.x)
+  ];
+  const rows = ordered.map((node) => {
+    const frame = findEnclosingFrame(node, allFrames);
+    const outgoing = edges.filter((e) => e.from === node.id).map((e) => {
+      const target2 = nodeById.get(e.to)?.title ?? e.to;
+      return e.label?.trim() ? `${target2} (${e.label.trim()})` : target2;
+    }).join("\uFF1B");
+    return [
+      node.id,
+      NODE_TYPE_ZH[node.type] ?? node.type,
+      node.title,
+      node.body ?? "",
+      frame ? frame.title : "",
+      outgoing
+    ];
+  });
+  return createDefaultSheet({
+    columns: ["\u8282\u70B9 ID", "\u7C7B\u578B", "\u540D\u79F0", "\u8BE6\u7EC6\u8BF4\u660E", "\u6240\u5C5E\u5206\u7EC4", "\u4E0B\u6E38\u8FDE\u63A5"],
+    rows
+  });
+}
+function sheetRangeToMarkdownDoc(sheet, options) {
+  const evaluated = evaluateSheet(sheet);
+  const parsedRange = options?.rangeRef ? parseRangeRef(options.rangeRef) : null;
+  const maxCol = Math.max(0, sheet.columns.length - 1);
+  const maxRow = Math.max(0, sheet.rows.length - 1);
+  const startCol = parsedRange ? Math.min(parsedRange.startCol, maxCol) : 0;
+  const endCol = parsedRange ? Math.min(parsedRange.endCol, maxCol) : maxCol;
+  const startRow = parsedRange ? Math.min(parsedRange.startRow, maxRow) : 0;
+  const endRow = parsedRange ? Math.min(parsedRange.endRow, maxRow) : maxRow;
+  const sliceCols = sheet.columns.slice(startCol, endCol + 1);
+  const lines3 = [`# ${options?.title?.trim() || "\u8868\u683C\u6570\u636E\u62A5\u544A"}`, ""];
+  if (parsedRange) {
+    lines3.push(
+      `> \u8F6C\u6362\u81EA\u8868\u683C\u9009\u533A \`${formatCellRef(startCol, startRow)}:${formatCellRef(endCol, endRow)}\`\uFF08\u5171 ${Math.max(0, endRow - startRow + 1)} \u884C\u3001${sliceCols.length} \u5217\uFF09\u3002`
+    );
+    lines3.push("");
+  }
+  if (sliceCols.length > 0) {
+    const headerRow = `| ${sliceCols.map((c, idx) => escapeMdTableCell(c.title || `\u5217 ${colIndexToLetter(startCol + idx)}`)).join(" | ")} |`;
+    const dividerRow = `| ${sliceCols.map((c) => c.align === "right" ? "---:" : c.align === "center" ? ":---:" : "---").join(" | ")} |`;
+    lines3.push(headerRow);
+    lines3.push(dividerRow);
+    for (let r = startRow; r <= endRow && r < sheet.rows.length; r++) {
+      const cells = [];
+      for (let c = startCol; c <= endCol && c < sheet.columns.length; c++) {
+        const display = evaluated.get(c, r).display ?? "";
+        cells.push(escapeMdTableCell(display));
+      }
+      lines3.push(`| ${cells.join(" | ")} |`);
+    }
+    lines3.push("");
+  }
+  return lines3.join("\n").trim() + "\n";
+}
+function inferBoardColorFromText(text2) {
+  const lower = text2.toLowerCase();
+  if (/(完成|通过|上线|已解决|done|ok|pass)/i.test(lower)) return "green";
+  if (/(阻塞|风险|失败|异常|告警|error|fail|block)/i.test(lower)) return "rose";
+  if (/(进行中|待定|评估|warning|wip|pending)/i.test(lower)) return "amber";
+  if (/(决策|审批|评审|decision|review)/i.test(lower)) return "purple";
+  return void 0;
+}
+function sheetRangeToBoard(sheet, options) {
+  const evaluated = evaluateSheet(sheet);
+  const parsedRange = options?.rangeRef ? parseRangeRef(options.rangeRef) : null;
+  const maxCol = Math.max(0, sheet.columns.length - 1);
+  const maxRow = Math.max(0, sheet.rows.length - 1);
+  const startCol = parsedRange ? Math.min(parsedRange.startCol, maxCol) : 0;
+  const endCol = parsedRange ? Math.min(parsedRange.endCol, maxCol) : maxCol;
+  const startRow = parsedRange ? Math.min(parsedRange.startRow, maxRow) : 0;
+  const endRow = parsedRange ? Math.min(parsedRange.endRow, maxRow) : maxRow;
+  const nodes = [];
+  const edges = [];
+  const sequentialIds = [];
+  for (let r = startRow; r <= endRow && r < sheet.rows.length; r++) {
+    if (isBlankSheetRow(sheet, r)) continue;
+    const values = [];
+    for (let c = startCol; c <= endCol && c < sheet.columns.length; c++) {
+      const display = evaluated.get(c, r).display?.trim() ?? "";
+      values.push({ colTitle: sheet.columns[c]?.title || `\u5217 ${colIndexToLetter(c)}`, value: display });
+    }
+    const primary = values.find((v) => v.value.length > 0)?.value ?? `\u884C ${r + 1}`;
+    const bodyLines = values.slice(1).filter((v) => v.value.length > 0).map((v) => `${v.colTitle}: ${v.value}`);
+    const summary = isSummarySheetRow(sheet, r);
+    const fullText = values.map((v) => v.value).join(" ");
+    const inferredColor = summary ? "green" : inferBoardColorFromText(fullText);
+    const nodeId = `row-${r + 1}`;
+    nodes.push({
+      id: nodeId,
+      type: summary ? "sticky" : "card",
+      title: primary.slice(0, 140),
+      ...bodyLines.length > 0 ? { body: bodyLines.join("\n") } : {},
+      ...inferredColor ? { color: inferredColor } : { color: "blue" }
+    });
+    if (!summary) {
+      sequentialIds.push(nodeId);
+    }
+  }
+  for (let i = 0; i + 1 < sequentialIds.length; i++) {
+    edges.push({
+      from: sequentialIds[i],
+      to: sequentialIds[i + 1],
+      style: "solid"
+    });
+  }
+  return createDefaultBoard({
+    autoLayout: "lr",
+    nodes,
+    edges
+  });
+}
+function markdownTableToSheet(block) {
+  const sheet = createDefaultSheet({
+    columns: [...block.headers],
+    rows: block.rows.map((row) => [...row])
+  });
+  for (let c = 0; c < sheet.columns.length; c++) {
+    const colId = sheet.columns[c].id;
+    const vals = sheet.rows.map((r) => (r.cells[colId] ?? "").trim()).filter(Boolean);
+    if (vals.length === 0) continue;
+    const allPercent = vals.every((v) => /^-?\d+(?:\.\d+)?%$/.test(v));
+    const allNumber = vals.every((v) => /^-?[\d,]+(?:\.\d+)?$/.test(v));
+    if (allPercent) {
+      sheet.columns[c].align = "right";
+      sheet.columns[c].format = "percent";
+    } else if (allNumber) {
+      sheet.columns[c].align = "right";
+      sheet.columns[c].format = "number";
+    }
+  }
+  return sheet;
+}
+function mermaidCodeToBoard(code) {
+  const parsed = parseMermaidToBoard(code);
+  if (parsed.nodes.length === 0) return null;
+  return parsed;
+}
+
 // src/doc-editor.tsx
 var import_react17 = __toESM(require("react"), 1);
 
@@ -23149,7 +23427,12 @@ var DocIcons = {
     /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.5 10.5 13.8 13.8M5.2 7.2h4" })
   ] }),
   undo: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M5.5 4.2 2.4 7.3l3.1 3.1M2.8 7.3h6.4a3.6 3.6 0 0 1 0 7.2H6.5" }) }),
-  redo: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.5 4.2 13.6 7.3l-3.1 3.1M13.2 7.3H6.8a3.6 3.6 0 0 0 0 7.2h2.7" }) })
+  redo: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { ...svgBase(size), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10.5 4.2 13.6 7.3l-3.1 3.1M13.2 7.3H6.8a3.6 3.6 0 0 0 0 7.2h2.7" }) }),
+  convertTab: ({ size = 14 }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { ...svgBase(size), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "2", y: "2.5", width: "6.2", height: "6.2", rx: "1.2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "7.8", y: "7.3", width: "6.2", height: "6.2", rx: "1.2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M10 4.5h3v3M13 4.5l-2.5 2.5" })
+  ] })
 };
 
 // src/doc-editor.tsx
@@ -23238,7 +23521,9 @@ function RichDocEditor({
   onProposeEdit,
   onDecideSuggestion,
   onQuickRewrite,
-  onCustomAskBlock
+  onCustomAskBlock,
+  onConvertMermaidToBoardTab,
+  onConvertTableToSheetTab
 }) {
   const blocks = (0, import_react17.useMemo)(() => parseMarkdownBlocks(content3), [content3]);
   const [editingIndex, setEditingIndex] = (0, import_react17.useState)(null);
@@ -23665,6 +23950,17 @@ function RichDocEditor({
           /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-diagram-head", children: [
             /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: diagram.kind === "sequence" ? "\u65F6\u5E8F\u56FE\u9884\u89C8" : "\u6D41\u7A0B\u56FE\u9884\u89C8" }),
             /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { style: { display: "inline-flex", gap: 4 }, children: [
+              onConvertMermaidToBoardTab && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u8F6C\u4E3A\u534F\u4F5C\u767D\u677F\u9875\u7B7E", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "button",
+                {
+                  id: `sessivra-diagram-to-board-${index}`,
+                  type: "button",
+                  className: "sessivra-doc-block-btn",
+                  "aria-label": "\u8F6C\u4E3A\u767D\u677F\u9875\u7B7E",
+                  onClick: () => onConvertMermaidToBoardTab(block.code),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.board, { size: 13 })
+                }
+              ) }),
               /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u67E5\u770B Mermaid \u6E90\u7801", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                 "button",
                 {
@@ -23792,11 +24088,24 @@ function RichDocEditor({
             );
           }) }, rowIdx)) })
         ] }),
-        editable && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-table-controls", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E00\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-add-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u884C", onClick: () => mutateTable(index, "addRow"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.addRow, { size: 13 }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E00\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-add-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u5217", onClick: () => mutateTable(index, "addCol"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.addCol, { size: 13 }) }) }),
-          block.rows.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672B\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-del-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u884C", onClick: () => mutateTable(index, "delRow"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.delRow, { size: 13 }) }) }),
-          block.headers.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672B\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-del-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u5217", onClick: () => mutateTable(index, "delCol"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.delCol, { size: 13 }) }) })
+        (editable || onConvertTableToSheetTab) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "sessivra-doc-table-controls", children: [
+          editable && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E00\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-add-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u884C", onClick: () => mutateTable(index, "addRow"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.addRow, { size: 13 }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u63D2\u5165\u4E00\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-add-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u63D2\u5165\u4E00\u5217", onClick: () => mutateTable(index, "addCol"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.addCol, { size: 13 }) }) }),
+            block.rows.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672B\u884C", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-del-row-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u884C", onClick: () => mutateTable(index, "delRow"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.delRow, { size: 13 }) }) }),
+            block.headers.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u5220\u9664\u672B\u5217", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { id: `sessivra-tbl-del-col-${index}`, type: "button", className: "sessivra-doc-block-btn", "aria-label": "\u5220\u9664\u672B\u5217", onClick: () => mutateTable(index, "delCol"), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.delCol, { size: 13 }) }) })
+          ] }),
+          onConvertTableToSheetTab && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocTooltip, { label: "\u8F6C\u4E3A\u534F\u4F5C\u8868\u683C\u9875\u7B7E", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            "button",
+            {
+              id: `sessivra-tbl-to-sheet-${index}`,
+              type: "button",
+              className: "sessivra-doc-block-btn",
+              "aria-label": "\u8F6C\u4E3A\u8868\u683C\u9875\u7B7E",
+              onClick: () => onConvertTableToSheetTab({ headers: block.headers, rows: block.rows }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DocIcons.sheet, { size: 13 })
+            }
+          ) })
         ] })
       ] }),
       inlineSuggestions
@@ -23832,11 +24141,17 @@ var SHEET_AI_PRESETS = [
 function DocSheetEditor({
   content: content3,
   readOnly = false,
+  suggestMode = false,
   comments,
+  suggestions = [],
   onSelectComment,
   onChangeContent,
+  onProposeCellEdit,
+  onDecideSuggestion,
   onRequestComment,
-  onRequestAskAi
+  onRequestAskAi,
+  onConvertToDocTab,
+  onConvertToBoardTab
 }) {
   const sheet = (0, import_react18.useMemo)(() => parseSheetContent(content3), [content3]);
   const evaluated = (0, import_react18.useMemo)(() => evaluateSheet(sheet), [sheet]);
@@ -23884,6 +24199,17 @@ function DocSheetEditor({
     };
   }, [aiMenuOpen]);
   const openComments = (0, import_react18.useMemo)(() => comments.filter((c) => c.status === "open"), [comments]);
+  const pendingSuggestions = (0, import_react18.useMemo)(
+    () => suggestions.filter((s) => s.status === "pending" && Boolean(s.cellRef)),
+    [suggestions]
+  );
+  const pendingSuggestionByRef = (0, import_react18.useMemo)(() => {
+    const map2 = /* @__PURE__ */ new Map();
+    for (const s of pendingSuggestions) {
+      if (s.cellRef) map2.set(s.cellRef.toUpperCase(), s);
+    }
+    return map2;
+  }, [pendingSuggestions]);
   const findCommentForCell = (col, row) => {
     const ref = formatCellRef(col, row);
     return openComments.find(
@@ -23898,6 +24224,10 @@ function DocSheetEditor({
     const colId = sheet.columns[col].id;
     const current = sheet.rows[row].cells[colId] ?? "";
     if (current === value) return;
+    if (suggestMode && onProposeCellEdit) {
+      onProposeCellEdit(formatCellRef(col, row), current, value);
+      return;
+    }
     const nextRows = sheet.rows.map((r, rIdx) => {
       if (rIdx !== row) return r;
       const cells = { ...r.cells };
@@ -23909,6 +24239,18 @@ function DocSheetEditor({
   };
   const clearSelection = () => {
     if (readOnly || sheet.rows.length === 0) return;
+    if (suggestMode && onProposeCellEdit) {
+      for (let rIdx = range.startRow; rIdx <= range.endRow && rIdx < sheet.rows.length; rIdx++) {
+        for (let cIdx = range.startCol; cIdx <= range.endCol && cIdx < sheet.columns.length; cIdx++) {
+          const colId = sheet.columns[cIdx].id;
+          const current = sheet.rows[rIdx].cells[colId] ?? "";
+          if (current !== "") {
+            onProposeCellEdit(formatCellRef(cIdx, rIdx), current, "");
+          }
+        }
+      }
+      return;
+    }
     const targetColIds = new Set(
       sheet.columns.slice(range.startCol, range.endCol + 1).map((c) => c.id)
     );
@@ -24103,6 +24445,7 @@ function DocSheetEditor({
                 }
               },
               onKeyDown: (e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter") {
                   e.preventDefault();
                   updateCellRaw(safeCol, safeRow, formulaDraft);
@@ -24152,6 +24495,47 @@ function DocSheetEditor({
             /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u6309\u5F53\u524D\u5217\u964D\u5E8F\u6392\u5E8F", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { id: "sessivra-sheet-sort-desc", type: "button", className: "sessivra-doc-icon-btn", "aria-label": "\u6309\u5F53\u524D\u5217\u964D\u5E8F", onClick: () => sortByActiveColumn("desc"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.sortDesc, { size: 14 }) }) })
           ] })
         ] }),
+        (() => {
+          const activeSug = pendingSuggestionByRef.get(formatCellRef(safeCol, safeRow).toUpperCase()) ?? pendingSuggestions[0];
+          if (!activeSug) return null;
+          return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-sheet-sug-bar", "data-sessivra-sheet-sug-bar": activeSug.id, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", minWidth: 0 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-sheet-ref-badge", children: activeSug.cellRef }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { style: { color: "#15803d", fontWeight: 600 }, children: [
+                "\u5EFA\u8BAE\u4FEE\u6539",
+                activeSug.reason ? `\uFF08${activeSug.reason}\uFF09` : "",
+                "\uFF1A"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-doc-diff-del", children: activeSug.oldText || "\uFF08\u7A7A\uFF09" }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: "\u2192" }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-doc-diff-ins", children: activeSug.newText || "\uFF08\u6E05\u7A7A\uFF09" })
+            ] }),
+            onDecideSuggestion && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { style: { display: "inline-flex", alignItems: "center", gap: 4 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u63A5\u53D7\u5355\u5143\u683C\u4FEE\u8BA2\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                "button",
+                {
+                  id: `sessivra-sheet-sug-accept-${activeSug.id}`,
+                  type: "button",
+                  className: "sessivra-doc-icon-btn sessivra-doc-btn-accept",
+                  "aria-label": "\u63A5\u53D7\u5EFA\u8BAE",
+                  onClick: () => onDecideSuggestion(activeSug.id, "accept"),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.check, { size: 13 })
+                }
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: "\u62D2\u7EDD\u5355\u5143\u683C\u4FEE\u8BA2\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                "button",
+                {
+                  id: `sessivra-sheet-sug-reject-${activeSug.id}`,
+                  type: "button",
+                  className: "sessivra-doc-icon-btn sessivra-doc-btn-reject",
+                  "aria-label": "\u62D2\u7EDD\u5EFA\u8BAE",
+                  onClick: () => onDecideSuggestion(activeSug.id, "reject"),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.close, { size: 13 })
+                }
+              ) })
+            ] })
+          ] });
+        })(),
         /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { ref: wrapRef, className: "sessivra-sheet-grid-wrap", tabIndex: 0, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("table", { className: "sessivra-sheet-grid", role: "grid", "aria-label": "\u534F\u4F5C\u8868\u683C\u7F51\u683C", children: [
           /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("tr", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("th", { className: "sessivra-sheet-corner", "aria-label": "\u884C\u53F7", children: "#" }),
@@ -24228,6 +24612,7 @@ function DocSheetEditor({
               const inRange = cIdx >= range.startCol && cIdx <= range.endCol && rIdx >= range.startRow && rIdx <= range.endRow;
               const evalCell = evaluated.get(cIdx, rIdx);
               const matchingComment = findCommentForCell(cIdx, rIdx);
+              const pendingCellSug = pendingSuggestionByRef.get(cellRef.toUpperCase());
               return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                 "td",
                 {
@@ -24236,6 +24621,7 @@ function DocSheetEditor({
                   "data-selected": isActive,
                   "data-in-range": inRange,
                   "data-commented": Boolean(matchingComment),
+                  "data-suggested": Boolean(pendingCellSug),
                   onClick: (e) => {
                     if (e.shiftKey) {
                       setAnchorEnd({ col: cIdx, row: rIdx });
@@ -24249,7 +24635,7 @@ function DocSheetEditor({
                     focusIfWindowActive(wrapRef.current);
                   },
                   onDoubleClick: () => startCellEdit(cIdx, rIdx),
-                  title: evalCell.isFormula ? `${cellRef}: ${evalCell.raw} \u2192 ${evalCell.display}` : `${cellRef}: ${evalCell.display}`,
+                  title: pendingCellSug ? `${cellRef} \u5F85\u786E\u8BA4\u5EFA\u8BAE: "${pendingCellSug.oldText || "\u7A7A"}" \u2192 "${pendingCellSug.newText || "\u6E05\u7A7A"}"` : evalCell.isFormula ? `${cellRef}: ${evalCell.raw} \u2192 ${evalCell.display}` : `${cellRef}: ${evalCell.display}`,
                   children: isEditing ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                     "input",
                     {
@@ -24263,6 +24649,7 @@ function DocSheetEditor({
                       },
                       onBlur: () => finishCellEdit(),
                       onKeyDown: (e) => {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                         if (e.key === "Enter") {
                           e.preventDefault();
                           finishCellEdit("down");
@@ -24278,6 +24665,16 @@ function DocSheetEditor({
                           focusIfWindowActive(wrapRef.current);
                         }
                       }
+                    }
+                  ) : pendingCellSug ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                    "div",
+                    {
+                      className: "sessivra-sheet-cell-view",
+                      "data-align": col.align ?? "left",
+                      children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "sessivra-sheet-sug-inline", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-doc-diff-del", children: pendingCellSug.oldText || "\u7A7A" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "sessivra-doc-diff-ins", children: pendingCellSug.newText || "\u6E05\u7A7A" })
+                      ] })
                     }
                   ) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                     "div",
@@ -24324,6 +24721,28 @@ function DocSheetEditor({
             ) })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sessivra-sheet-actions-group", "data-sessivra-sheet-ai": "true", children: [
+            onConvertToDocTab && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: selectionRef.includes(":") ? `\u5C06\u9009\u533A ${selectionRef} \u8F6C\u4E3A\u6587\u6863\u9875\u7B7E` : "\u5C06\u6574\u5F20\u8868\u683C\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+              "button",
+              {
+                id: "sessivra-sheet-to-doc-tab",
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                "aria-label": "\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E",
+                onClick: () => onConvertToDocTab(sheet, selectionRef.includes(":") ? selectionRef : void 0),
+                children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.doc, { size: 15 })
+              }
+            ) }),
+            onConvertToBoardTab && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: selectionRef.includes(":") ? `\u5C06\u9009\u533A ${selectionRef} \u8F6C\u4E3A\u767D\u677F\u9875\u7B7E` : "\u5C06\u6574\u5F20\u8868\u683C\u8F6C\u4E3A\u767D\u677F\u9875\u7B7E", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+              "button",
+              {
+                id: "sessivra-sheet-to-board-tab",
+                type: "button",
+                className: "sessivra-doc-icon-btn",
+                "aria-label": "\u8F6C\u4E3A\u767D\u677F\u9875\u7B7E",
+                onClick: () => onConvertToBoardTab(sheet, selectionRef.includes(":") ? selectionRef : void 0),
+                children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocIcons.board, { size: 15 })
+              }
+            ) }),
             /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DocTooltip, { label: `\u6279\u6CE8\u5355\u5143\u683C ${selectionRef}`, side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
               "button",
               {
@@ -24446,7 +24865,9 @@ function DocBoardEditor({
   onSelectComment,
   onChangeContent,
   onRequestComment,
-  onRequestAskAi
+  onRequestAskAi,
+  onConvertToDocTab,
+  onConvertToSheetTab
 }) {
   const parsedFromProp = (0, import_react19.useMemo)(() => parseBoardContent(content3), [content3]);
   const [board, setBoard] = (0, import_react19.useState)(parsedFromProp);
@@ -25676,6 +26097,34 @@ function DocBoardEditor({
                     ] }),
                     /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "sessivra-doc-tool-sep", role: "separator", "aria-orientation": "vertical" }),
                     /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { role: "group", "aria-label": "\u6279\u6CE8\u4E0E AI \u534F\u4F5C", "data-sessivra-board-ai": "true", style: { display: "inline-flex", alignItems: "center", gap: 2, position: "relative" }, children: [
+                      onConvertToDocTab && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: selectedNodeIds.length > 0 ? "\u5C06\u9009\u4E2D\u8282\u70B9\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E" : "\u5C06\u767D\u677F\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                        "button",
+                        {
+                          id: "sessivra-board-to-doc-tab",
+                          type: "button",
+                          className: "sessivra-doc-tool-btn",
+                          "aria-label": "\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E",
+                          onClick: () => {
+                            dismissAllDocTooltips();
+                            onConvertToDocTab(board, selectedNodeIds);
+                          },
+                          children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.doc, { size: 15 })
+                        }
+                      ) }),
+                      onConvertToSheetTab && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: selectedNodeIds.length > 0 ? "\u5C06\u9009\u4E2D\u8282\u70B9\u8F6C\u4E3A\u8868\u683C\u9875\u7B7E" : "\u5C06\u767D\u677F\u8F6C\u4E3A\u8868\u683C\u9875\u7B7E", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                        "button",
+                        {
+                          id: "sessivra-board-to-sheet-tab",
+                          type: "button",
+                          className: "sessivra-doc-tool-btn",
+                          "aria-label": "\u8F6C\u4E3A\u8868\u683C\u9875\u7B7E",
+                          onClick: () => {
+                            dismissAllDocTooltips();
+                            onConvertToSheetTab(board, selectedNodeIds);
+                          },
+                          children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocIcons.sheet, { size: 15 })
+                        }
+                      ) }),
                       /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DocTooltip, { label: "\u9488\u5BF9\u9009\u4E2D\u9879\u6216\u767D\u677F\u6DFB\u52A0\u6279\u6CE8", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                         "button",
                         {
@@ -25978,6 +26427,9 @@ var docPaneStyles = `
 .sessivra-sheet-cell[data-selected=true]{outline:2px solid var(--dsw-focus-ring-color,#3b82f6);outline-offset:-2px;background:rgba(59,130,246,.1)}
 .sessivra-sheet-cell[data-commented=true]{background:rgba(250,204,21,.2)}
 .sessivra-sheet-cell[data-commented=true]::after{content:'';position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 7px 7px 0;border-color:transparent #f59e0b transparent transparent}
+.sessivra-sheet-cell[data-suggested=true]{background:rgba(34,197,94,.08);outline:1.5px dashed #16a34a;outline-offset:-2px}
+.sessivra-sheet-sug-inline{display:flex;align-items:center;gap:4px;width:100%;overflow:hidden;white-space:nowrap;font-size:12px}
+.sessivra-sheet-sug-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid #86efac;border-radius:8px;background:rgba(34,197,94,.08);font-size:12px}
 .sessivra-sheet-cell-view{display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sessivra-sheet-cell-view[data-align=right]{justify-content:flex-end}
 .sessivra-sheet-cell-view[data-align=center]{justify-content:center}
@@ -26219,14 +26671,22 @@ function SuggestionCard({
           /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "sessivra-doc-card-author", children: [
             /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-avatar", "data-author": suggestion.author, children: suggestion.author === "assistant" ? "AI" : "\u6211" }),
             /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: suggestion.author === "assistant" ? "AI \u5EFA\u8BAE" : "\u6211\u7684\u5EFA\u8BAE" }),
+            suggestion.cellRef && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+              "span",
+              {
+                className: "sessivra-sheet-ref-badge",
+                style: { height: 18, minWidth: 26, padding: "0 5px", fontSize: 10.5 },
+                children: suggestion.cellRef
+              }
+            ),
             /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-card-time", children: formatTime(suggestion.createdAt) })
           ] }),
           suggestion.status !== "pending" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary,#6b7280)" }, children: suggestion.status === "accepted" ? "\u5DF2\u63A5\u53D7" : "\u5DF2\u62D2\u7EDD" })
         ] }),
         suggestion.reason && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary,#4b5563)", marginBottom: 6 }, children: suggestion.reason }),
         /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-diff-del", children: suggestion.oldText }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-diff-ins", children: suggestion.newText || "\uFF08\u5220\u9664\u6B64\u6BB5\uFF09" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-diff-del", children: suggestion.oldText || "\uFF08\u7A7A\u5355\u5143\u683C\uFF09" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "sessivra-doc-diff-ins", children: suggestion.newText || (suggestion.cellRef ? "\uFF08\u6E05\u7A7A\u5355\u5143\u683C\uFF09" : "\uFF08\u5220\u9664\u6B64\u6BB5\uFF09") }) })
         ] }),
         suggestion.status === "pending" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "sessivra-doc-sug-actions", children: [
           /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocTooltip, { label: "\u63A5\u53D7\u4FEE\u8BA2\u5EFA\u8BAE", side: "top", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
@@ -26623,7 +27083,14 @@ ${snippet}` : snippet;
     { id: "action:import", label: "\u4ECE\u5DE5\u4F5C\u533A\u5BFC\u5165 (.md / .csv / .mmd)" },
     ...doc ? [{ id: "action:delete", label: "\u5220\u9664\u5F53\u524D\u6587\u6863" }] : []
   ];
-  const activeModeLabels = activeKind === "sheet" ? { rich: "\u8868\u683C\u7F16\u8F91", review: "\u9605\u8BFB\u6279\u6CE8", source: "JSON \u6E90\u7801" } : activeKind === "board" ? { rich: "\u767D\u677F\u7F16\u8F91", review: "\u9605\u8BFB\u6279\u6CE8", source: "JSON \u6E90\u7801" } : modeLabels;
+  const activeModeLabels = activeKind === "sheet" ? { rich: "\u8868\u683C\u7F16\u8F91", suggest: "\u4FEE\u8BA2\u5EFA\u8BAE", review: "\u9605\u8BFB\u6279\u6CE8", source: "JSON \u6E90\u7801" } : activeKind === "board" ? { rich: "\u767D\u677F\u7F16\u8F91", review: "\u9605\u8BFB\u6279\u6CE8", source: "JSON \u6E90\u7801" } : modeLabels;
+  const uniqueConvertedTabTitle = (baseTitle) => {
+    const existingTitles = new Set((doc?.tabs ?? []).map((t) => t.title.trim()));
+    if (!existingTitles.has(baseTitle)) return baseTitle;
+    let suffix = 2;
+    while (existingTitles.has(`${baseTitle} (${suffix})`)) suffix += 1;
+    return `${baseTitle} (${suffix})`;
+  };
   const exportItems = activeKind === "sheet" ? [
     { id: "copy-csv", label: "\u590D\u5236 CSV" },
     { id: "copy-sheet-md", label: "\u590D\u5236 Markdown \u8868\u683C" },
@@ -26762,14 +27229,14 @@ ${snippet}` : snippet;
                           id: "sessivra-doc-mode-btn",
                           type: "button",
                           className: "sessivra-doc-icon-pill",
-                          "data-active": activeKind === "doc" && snap.mode === "suggest",
+                          "data-active": (activeKind === "doc" || activeKind === "sheet") && snap.mode === "suggest",
                           "aria-label": "\u5207\u6362\u7F16\u8F91\u6A21\u5F0F",
                           onClick: () => {
                             dismissAllDocTooltips();
                             setModeMenuOpen(!modeMenuOpen);
                           },
                           children: [
-                            snap.mode === "suggest" && activeKind === "doc" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeSuggest, { size: 14 }) : snap.mode === "review" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeReview, { size: 14 }) : snap.mode === "source" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeSource, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeRich, { size: 14 }),
+                            snap.mode === "suggest" && (activeKind === "doc" || activeKind === "sheet") ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeSuggest, { size: 14 }) : snap.mode === "review" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeReview, { size: 14 }) : snap.mode === "source" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeSource, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.modeRich, { size: 14 }),
                             /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DocIcons.chevronDown, { size: 11 })
                           ]
                         }
@@ -27196,7 +27663,7 @@ ${boardToMarkdownSummary(board)}
                   "\u6700\u8FD1\u7F16\u8F91\uFF1A",
                   doc.lastEditedBy === "assistant" ? "AI \u52A9\u624B" : "\u6211"
                 ] }),
-                activeKind === "doc" && snap.mode === "suggest" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { style: { color: "#15803d", fontWeight: 600 }, children: "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" }),
+                (activeKind === "doc" || activeKind === "sheet") && snap.mode === "suggest" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { style: { color: "#15803d", fontWeight: 600 }, children: activeKind === "sheet" ? "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u5355\u5143\u683C\u4FEE\u6539\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" : "\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\uFF1A\u7F16\u8F91\u5C06\u751F\u6210\u5F85\u786E\u8BA4\u5EFA\u8BAE" }),
                 doc.sourcePath && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { children: [
                   "\u5DE5\u4F5C\u533A\uFF1A",
                   doc.sourcePath
@@ -27232,9 +27699,41 @@ ${boardToMarkdownSummary(board)}
                 {
                   content: localContent,
                   readOnly: snap.mode === "review",
+                  suggestMode: snap.mode === "suggest",
                   comments: tabComments,
+                  suggestions: pendingSuggestions,
                   onSelectComment: (id3) => store.selectComment(id3),
                   onChangeContent: handleContentChange,
+                  onProposeCellEdit: (cellRef, oldValue, newValue) => {
+                    void store.addSuggestion({
+                      cellRef,
+                      oldText: oldValue,
+                      newText: newValue,
+                      reason: "\u8868\u683C\u4FEE\u8BA2\u5EFA\u8BAE\u6A21\u5F0F\u7F16\u8F91"
+                    });
+                  },
+                  onDecideSuggestion: (id3, decision) => {
+                    void store.decideSuggestion(id3, decision);
+                  },
+                  onConvertToDocTab: (sheetData, rangeRef) => {
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const md = sheetRangeToMarkdownDoc(sheetData, {
+                      ...rangeRef ? { rangeRef } : {},
+                      title: `${sourceName} \u2014 \u6587\u6863\u6458\u8981`
+                    });
+                    const tabTitle2 = uniqueConvertedTabTitle(`${sourceName}\xB7\u6587\u6863`);
+                    void store.addTab(tabTitle2, md, "doc", {
+                      notice: `\u5DF2\u5C06${rangeRef ? `\u9009\u533A ${rangeRef}` : "\u5F53\u524D\u8868\u683C"}\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E\u300C${tabTitle2}\u300D`
+                    });
+                  },
+                  onConvertToBoardTab: (sheetData, rangeRef) => {
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const boardData = sheetRangeToBoard(sheetData, rangeRef ? { rangeRef } : void 0);
+                    const tabTitle2 = uniqueConvertedTabTitle(`${sourceName}\xB7\u767D\u677F`);
+                    void store.addTab(tabTitle2, serializeBoardContent(boardData), "board", {
+                      notice: `\u5DF2\u5C06${rangeRef ? `\u9009\u533A ${rangeRef}` : "\u5F53\u524D\u8868\u683C"}\u8F6C\u4E3A\u767D\u677F\u9875\u7B7E\u300C${tabTitle2}\u300D`
+                    });
+                  },
                   onRequestComment: (anchorRef, quote2) => {
                     setComposer({
                       kind: "comment",
@@ -27246,6 +27745,7 @@ ${boardToMarkdownSummary(board)}
                   },
                   onRequestAskAi: (anchorRef, quote2, instruction) => {
                     if (instruction) {
+                      const finalInstruction = snap.mode === "suggest" ? `${instruction}\uFF08\u8BF7\u4F7F\u7528 doc_suggest \u5E76\u4F20\u5165 cellRef \u63D0\u51FA\u5355\u5143\u683C\u4FEE\u6539\u5EFA\u8BAE\uFF0C\u4E0D\u8981\u76F4\u63A5\u8986\u76D6\u3002\uFF09` : instruction;
                       void dispatchFeedback(
                         buildAiFeedbackPrompt({
                           docId: doc.id,
@@ -27254,7 +27754,7 @@ ${boardToMarkdownSummary(board)}
                           tabId: activeTab?.id,
                           anchorRef,
                           quote: quote2,
-                          userMessage: instruction
+                          userMessage: finalInstruction
                         })
                       );
                     } else {
@@ -27285,6 +27785,25 @@ ${boardToMarkdownSummary(board)}
                   comments: tabComments,
                   onSelectComment: (id3) => store.selectComment(id3),
                   onChangeContent: handleContentChange,
+                  onConvertToDocTab: (boardData, selectedNodeIds) => {
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const md = boardNodesToMarkdownDoc(boardData, {
+                      selectedNodeIds,
+                      title: `${sourceName} \u2014 \u68B3\u7406\u6587\u6863`
+                    });
+                    const tabTitle2 = uniqueConvertedTabTitle(`${sourceName}\xB7\u6587\u6863`);
+                    void store.addTab(tabTitle2, md, "doc", {
+                      notice: `\u5DF2\u5C06${selectedNodeIds.length ? `\u9009\u4E2D ${selectedNodeIds.length} \u4E2A\u8282\u70B9` : "\u767D\u677F\u5185\u5BB9"}\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E\u300C${tabTitle2}\u300D`
+                    });
+                  },
+                  onConvertToSheetTab: (boardData, selectedNodeIds) => {
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const sheetData = boardNodesToSheet(boardData, { selectedNodeIds });
+                    const tabTitle2 = uniqueConvertedTabTitle(`${sourceName}\xB7\u8868\u683C`);
+                    void store.addTab(tabTitle2, serializeSheetContent(sheetData), "sheet", {
+                      notice: `\u5DF2\u5C06${selectedNodeIds.length ? `\u9009\u4E2D ${selectedNodeIds.length} \u4E2A\u8282\u70B9` : "\u767D\u677F\u8282\u70B9"}\u8F6C\u4E3A\u8868\u683C\u9875\u7B7E\u300C${tabTitle2}\u300D`
+                    });
+                  },
                   onRequestComment: (anchorRef, quote2) => {
                     setComposer({
                       kind: "comment",
@@ -27349,6 +27868,26 @@ ${boardToMarkdownSummary(board)}
                   },
                   onCustomAskBlock: (blockText) => {
                     setComposer({ kind: "ask", quote: blockText, text: "", sendToAi: true });
+                  },
+                  onConvertMermaidToBoardTab: (mermaidCode) => {
+                    const converted = mermaidCodeToBoard(mermaidCode);
+                    if (!converted) {
+                      store.setNotice("\u672A\u80FD\u5C06\u8BE5 Mermaid \u4EE3\u7801\u5757\u89E3\u6790\u4E3A\u767D\u677F\u8282\u70B9");
+                      return;
+                    }
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const tabTitle2 = uniqueConvertedTabTitle(`${sourceName}\xB7\u767D\u677F`);
+                    void store.addTab(tabTitle2, serializeBoardContent(converted), "board", {
+                      notice: `\u5DF2\u5C06\u8BE5\u56FE\u8868\u8F6C\u4E3A\u534F\u4F5C\u767D\u677F\u9875\u7B7E\u300C${tabTitle2}\u300D`
+                    });
+                  },
+                  onConvertTableToSheetTab: (table) => {
+                    const sheetData = markdownTableToSheet(table);
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const tabTitle2 = uniqueConvertedTabTitle(`${sourceName}\xB7\u8868\u683C`);
+                    void store.addTab(tabTitle2, serializeSheetContent(sheetData), "sheet", {
+                      notice: `\u5DF2\u5C06\u8BE5 Markdown \u8868\u683C\u8F6C\u4E3A\u534F\u4F5C\u8868\u683C\u9875\u7B7E\u300C${tabTitle2}\u300D`
+                    });
                   }
                 }
               )
@@ -29034,7 +29573,7 @@ function createDocStore(api, options) {
         patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
       }
     },
-    async addTab(title2, content3 = "", kind) {
+    async addTab(title2, content3 = "", kind, options2) {
       const current = state.activeDoc;
       if (!current) return void 0;
       patch({ saving: true, error: void 0 });
@@ -29048,7 +29587,12 @@ function createDocStore(api, options) {
             content: content3
           })
         );
-        patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId), saving: false });
+        patch({
+          activeDoc: res.doc,
+          activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId),
+          saving: false,
+          ...options2?.notice ? { notice: options2.notice } : {}
+        });
         if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
         return res;
       } catch (error51) {
@@ -29268,6 +29812,9 @@ function createDocStore(api, options) {
         patch({ saving: false, error: error51 instanceof Error ? error51.message : String(error51) });
         return void 0;
       }
+    },
+    setNotice(notice) {
+      patch({ notice });
     },
     dispose() {
       disposed = true;

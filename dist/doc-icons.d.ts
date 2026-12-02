@@ -74,4 +74,5 @@ export declare const DocIcons: {
     zoomOut: ({ size }: IconProps) => React.JSX.Element;
     undo: ({ size }: IconProps) => React.JSX.Element;
     redo: ({ size }: IconProps) => React.JSX.Element;
+    convertTab: ({ size }: IconProps) => React.JSX.Element;
 };

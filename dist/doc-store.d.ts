@@ -103,6 +103,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -175,6 +176,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -247,6 +249,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -325,6 +328,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -344,7 +348,9 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
         }[] | undefined;
     } | undefined>;
     removeDoc(docId: string): Promise<void>;
-    addTab(title: string, content?: string, kind?: DocKind): Promise<{
+    addTab(title: string, content?: string, kind?: DocKind, options?: {
+        notice?: string;
+    }): Promise<{
         doc: DocRecord;
         tabId?: string;
     } | undefined>;
@@ -357,7 +363,8 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
         tabId?: string;
     } | undefined>;
     addSuggestion(input: {
-        oldText: string;
+        cellRef?: string;
+        oldText?: string;
         newText: string;
         occurrence?: number;
         reason?: string;
@@ -423,6 +430,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -516,6 +524,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -538,6 +547,7 @@ export declare function createDocStore(api: DocRemoteApi, options?: {
         doc: DocRecord;
         savedPath: string;
     } | undefined>;
+    setNotice(notice: string): void;
     dispose(): void;
 };
 export type DocStore = ReturnType<typeof createDocStore>;

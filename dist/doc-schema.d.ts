@@ -47,6 +47,7 @@ export type DocTab = z.infer<typeof docTabSchema>;
 export declare const docSuggestionSchema: z.ZodObject<{
     id: z.ZodString;
     tabId: z.ZodOptional<z.ZodString>;
+    cellRef: z.ZodOptional<z.ZodString>;
     oldText: z.ZodString;
     newText: z.ZodString;
     occurrence: z.ZodDefault<z.ZodNumber>;
@@ -221,6 +222,7 @@ export declare const docRecordSchema: z.ZodObject<{
     suggestions: z.ZodOptional<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         tabId: z.ZodOptional<z.ZodString>;
+        cellRef: z.ZodOptional<z.ZodString>;
         oldText: z.ZodString;
         newText: z.ZodString;
         occurrence: z.ZodDefault<z.ZodNumber>;
@@ -344,6 +346,7 @@ export declare const docStateSchema: z.ZodObject<{
         suggestions: z.ZodOptional<z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             tabId: z.ZodOptional<z.ZodString>;
+            cellRef: z.ZodOptional<z.ZodString>;
             oldText: z.ZodString;
             newText: z.ZodString;
             occurrence: z.ZodDefault<z.ZodNumber>;
@@ -472,6 +475,7 @@ export declare const docDomainSpec: {
                 suggestions: z.ZodOptional<z.ZodArray<z.ZodObject<{
                     id: z.ZodString;
                     tabId: z.ZodOptional<z.ZodString>;
+                    cellRef: z.ZodOptional<z.ZodString>;
                     oldText: z.ZodString;
                     newText: z.ZodString;
                     occurrence: z.ZodDefault<z.ZodNumber>;

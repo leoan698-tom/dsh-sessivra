@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip, focusIfWindowActive } from './doc-icons.js';
-import type { DocComment } from './doc-schema.js';
+import type { DocComment, DocSuggestion } from './doc-schema.js';
 import {
   SHEET_MAX_COLS,
   SHEET_MAX_ROWS,
@@ -48,21 +48,33 @@ export const SHEET_AI_PRESETS: readonly SheetAiPreset[] = [
 export interface DocSheetEditorProps {
   content: string;
   readOnly?: boolean;
+  suggestMode?: boolean;
   comments: readonly DocComment[];
+  suggestions?: readonly DocSuggestion[];
   onSelectComment(commentId: string): void;
   onChangeContent(nextContent: string, meta?: { rowRemap?: number[]; summary?: string }): void;
+  onProposeCellEdit?(cellRef: string, oldValue: string, newValue: string): void;
+  onDecideSuggestion?(suggestionId: string, decision: 'accept' | 'reject'): void;
   onRequestComment(anchorRef: string, quoteSummary: string): void;
   onRequestAskAi(anchorRef: string, quoteSummary: string, instruction?: string): void;
+  onConvertToDocTab?(sheet: SheetData, rangeRef?: string): void;
+  onConvertToBoardTab?(sheet: SheetData, rangeRef?: string): void;
 }
 
 export function DocSheetEditor({
   content,
   readOnly = false,
+  suggestMode = false,
   comments,
+  suggestions = [],
   onSelectComment,
   onChangeContent,
+  onProposeCellEdit,
+  onDecideSuggestion,
   onRequestComment,
   onRequestAskAi,
+  onConvertToDocTab,
+  onConvertToBoardTab,
 }: DocSheetEditorProps) {
   const sheet = useMemo(() => parseSheetContent(content), [content]);
   const evaluated = useMemo(() => evaluateSheet(sheet), [sheet]);
@@ -123,6 +135,17 @@ export function DocSheetEditor({
   }, [aiMenuOpen]);
 
   const openComments = useMemo(() => comments.filter(c => c.status === 'open'), [comments]);
+  const pendingSuggestions = useMemo(
+    () => suggestions.filter(s => s.status === 'pending' && Boolean(s.cellRef)),
+    [suggestions],
+  );
+  const pendingSuggestionByRef = useMemo(() => {
+    const map = new Map<string, DocSuggestion>();
+    for (const s of pendingSuggestions) {
+      if (s.cellRef) map.set(s.cellRef.toUpperCase(), s);
+    }
+    return map;
+  }, [pendingSuggestions]);
 
   const findCommentForCell = (col: number, row: number): DocComment | undefined => {
     const ref = formatCellRef(col, row);
@@ -140,6 +163,10 @@ export function DocSheetEditor({
     const colId = sheet.columns[col].id;
     const current = sheet.rows[row].cells[colId] ?? '';
     if (current === value) return;
+    if (suggestMode && onProposeCellEdit) {
+      onProposeCellEdit(formatCellRef(col, row), current, value);
+      return;
+    }
     const nextRows = sheet.rows.map((r, rIdx) => {
       if (rIdx !== row) return r;
       const cells = { ...r.cells };
@@ -152,6 +179,18 @@ export function DocSheetEditor({
 
   const clearSelection = () => {
     if (readOnly || sheet.rows.length === 0) return;
+    if (suggestMode && onProposeCellEdit) {
+      for (let rIdx = range.startRow; rIdx <= range.endRow && rIdx < sheet.rows.length; rIdx++) {
+        for (let cIdx = range.startCol; cIdx <= range.endCol && cIdx < sheet.columns.length; cIdx++) {
+          const colId = sheet.columns[cIdx].id;
+          const current = sheet.rows[rIdx].cells[colId] ?? '';
+          if (current !== '') {
+            onProposeCellEdit(formatCellRef(cIdx, rIdx), current, '');
+          }
+        }
+      }
+      return;
+    }
     const targetColIds = new Set(
       sheet.columns.slice(range.startCol, range.endCol + 1).map(c => c.id),
     );
@@ -363,6 +402,7 @@ export function DocSheetEditor({
             }
           }}
           onKeyDown={e => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === 'Enter') {
               e.preventDefault();
               updateCellRaw(safeCol, safeRow, formulaDraft);
@@ -429,6 +469,49 @@ export function DocSheetEditor({
           </div>
         )}
       </div>
+
+      {/* Pending Cell Suggestion Bar */}
+      {(() => {
+        const activeSug = pendingSuggestionByRef.get(formatCellRef(safeCol, safeRow).toUpperCase()) ?? pendingSuggestions[0];
+        if (!activeSug) return null;
+        return (
+          <div className="sessivra-sheet-sug-bar" data-sessivra-sheet-sug-bar={activeSug.id}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
+              <span className="sessivra-sheet-ref-badge">{activeSug.cellRef}</span>
+              <span style={{ color: '#15803d', fontWeight: 600 }}>建议修改{activeSug.reason ? `（${activeSug.reason}）` : ''}：</span>
+              <span className="sessivra-doc-diff-del">{activeSug.oldText || '（空）'}</span>
+              <span>→</span>
+              <span className="sessivra-doc-diff-ins">{activeSug.newText || '（清空）'}</span>
+            </div>
+            {onDecideSuggestion && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <DocTooltip label="接受单元格修订建议" side="top">
+                  <button
+                    id={`sessivra-sheet-sug-accept-${activeSug.id}`}
+                    type="button"
+                    className="sessivra-doc-icon-btn sessivra-doc-btn-accept"
+                    aria-label="接受建议"
+                    onClick={() => onDecideSuggestion(activeSug.id, 'accept')}
+                  >
+                    <DocIcons.check size={13} />
+                  </button>
+                </DocTooltip>
+                <DocTooltip label="拒绝单元格修订建议" side="top">
+                  <button
+                    id={`sessivra-sheet-sug-reject-${activeSug.id}`}
+                    type="button"
+                    className="sessivra-doc-icon-btn sessivra-doc-btn-reject"
+                    aria-label="拒绝建议"
+                    onClick={() => onDecideSuggestion(activeSug.id, 'reject')}
+                  >
+                    <DocIcons.close size={13} />
+                  </button>
+                </DocTooltip>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Spreadsheet Grid */}
       <div ref={wrapRef} className="sessivra-sheet-grid-wrap" tabIndex={0}>
@@ -520,6 +603,7 @@ export function DocSheetEditor({
                       rIdx <= range.endRow;
                     const evalCell = evaluated.get(cIdx, rIdx);
                     const matchingComment = findCommentForCell(cIdx, rIdx);
+                    const pendingCellSug = pendingSuggestionByRef.get(cellRef.toUpperCase());
 
                     return (
                       <td
@@ -529,6 +613,7 @@ export function DocSheetEditor({
                         data-selected={isActive}
                         data-in-range={inRange}
                         data-commented={Boolean(matchingComment)}
+                        data-suggested={Boolean(pendingCellSug)}
                         onClick={e => {
                           if (e.shiftKey) {
                             setAnchorEnd({ col: cIdx, row: rIdx });
@@ -543,9 +628,11 @@ export function DocSheetEditor({
                         }}
                         onDoubleClick={() => startCellEdit(cIdx, rIdx)}
                         title={
-                          evalCell.isFormula
-                            ? `${cellRef}: ${evalCell.raw} → ${evalCell.display}`
-                            : `${cellRef}: ${evalCell.display}`
+                          pendingCellSug
+                            ? `${cellRef} 待确认建议: "${pendingCellSug.oldText || '空'}" → "${pendingCellSug.newText || '清空'}"`
+                            : evalCell.isFormula
+                              ? `${cellRef}: ${evalCell.raw} → ${evalCell.display}`
+                              : `${cellRef}: ${evalCell.display}`
                         }
                       >
                         {isEditing ? (
@@ -560,6 +647,7 @@ export function DocSheetEditor({
                             }}
                             onBlur={() => finishCellEdit()}
                             onKeyDown={e => {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                               if (e.key === 'Enter') {
                                 e.preventDefault();
                                 finishCellEdit('down');
@@ -576,6 +664,16 @@ export function DocSheetEditor({
                               }
                             }}
                           />
+                        ) : pendingCellSug ? (
+                          <div
+                            className="sessivra-sheet-cell-view"
+                            data-align={col.align ?? 'left'}
+                          >
+                            <span className="sessivra-sheet-sug-inline">
+                              <span className="sessivra-doc-diff-del">{pendingCellSug.oldText || '空'}</span>
+                              <span className="sessivra-doc-diff-ins">{pendingCellSug.newText || '清空'}</span>
+                            </span>
+                          </div>
                         ) : (
                           <div
                             className="sessivra-sheet-cell-view"
@@ -639,6 +737,32 @@ export function DocSheetEditor({
         </div>
 
         <div className="sessivra-sheet-actions-group" data-sessivra-sheet-ai="true">
+          {onConvertToDocTab && (
+            <DocTooltip label={selectionRef.includes(':') ? `将选区 ${selectionRef} 转为文档页签` : '将整张表格转为文档页签'} side="top">
+              <button
+                id="sessivra-sheet-to-doc-tab"
+                type="button"
+                className="sessivra-doc-icon-btn"
+                aria-label="转为文档页签"
+                onClick={() => onConvertToDocTab(sheet, selectionRef.includes(':') ? selectionRef : undefined)}
+              >
+                <DocIcons.doc size={15} />
+              </button>
+            </DocTooltip>
+          )}
+          {onConvertToBoardTab && (
+            <DocTooltip label={selectionRef.includes(':') ? `将选区 ${selectionRef} 转为白板页签` : '将整张表格转为白板页签'} side="top">
+              <button
+                id="sessivra-sheet-to-board-tab"
+                type="button"
+                className="sessivra-doc-icon-btn"
+                aria-label="转为白板页签"
+                onClick={() => onConvertToBoardTab(sheet, selectionRef.includes(':') ? selectionRef : undefined)}
+              >
+                <DocIcons.board size={15} />
+              </button>
+            </DocTooltip>
+          )}
           <DocTooltip label={`批注单元格 ${selectionRef}`} side="top">
             <button
               id="sessivra-sheet-comment-cell"

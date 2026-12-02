@@ -581,4 +581,11 @@ export const DocIcons = {
       <path d="M10.5 4.2 13.6 7.3l-3.1 3.1M13.2 7.3H6.8a3.6 3.6 0 0 0 0 7.2h2.7" />
     </svg>
   ),
+  convertTab: ({ size = 14 }: IconProps) => (
+    <svg {...svgBase(size)}>
+      <rect x="2" y="2.5" width="6.2" height="6.2" rx="1.2" />
+      <rect x="7.8" y="7.3" width="6.2" height="6.2" rx="1.2" />
+      <path d="M10 4.5h3v3M13 4.5l-2.5 2.5" />
+    </svg>
+  ),
 };

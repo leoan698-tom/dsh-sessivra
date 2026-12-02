@@ -215,6 +215,7 @@ let SessivraDocsRemote = (() => {
                 docId: input.docId,
                 author: 'user',
                 tabId: input.tabId,
+                cellRef: input.cellRef,
                 oldText: input.oldText,
                 newText: input.newText,
                 occurrence: input.occurrence,

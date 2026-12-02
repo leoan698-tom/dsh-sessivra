@@ -346,7 +346,7 @@ export function createDocStore(api, options) {
                 patch({ saving: false, error: error instanceof Error ? error.message : String(error) });
             }
         },
-        async addTab(title, content = '', kind) {
+        async addTab(title, content = '', kind, options) {
             const current = state.activeDoc;
             if (!current)
                 return undefined;
@@ -359,7 +359,12 @@ export function createDocStore(api, options) {
                     ...(kind ? { kind } : {}),
                     content,
                 }));
-                patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId), saving: false });
+                patch({
+                    activeDoc: res.doc,
+                    activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId),
+                    saving: false,
+                    ...(options?.notice ? { notice: options.notice } : {}),
+                });
                 if (state.sessionId)
                     void refresh(state.sessionId, { autoOpen: false });
                 return res;
@@ -607,6 +612,9 @@ export function createDocStore(api, options) {
                 patch({ saving: false, error: error instanceof Error ? error.message : String(error) });
                 return undefined;
             }
+        },
+        setNotice(notice) {
+            patch({ notice });
         },
         dispose() {
             disposed = true;

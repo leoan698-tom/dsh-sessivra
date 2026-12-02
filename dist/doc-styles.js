@@ -165,6 +165,9 @@ export const docPaneStyles = `
 .sessivra-sheet-cell[data-selected=true]{outline:2px solid var(--dsw-focus-ring-color,#3b82f6);outline-offset:-2px;background:rgba(59,130,246,.1)}
 .sessivra-sheet-cell[data-commented=true]{background:rgba(250,204,21,.2)}
 .sessivra-sheet-cell[data-commented=true]::after{content:'';position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 7px 7px 0;border-color:transparent #f59e0b transparent transparent}
+.sessivra-sheet-cell[data-suggested=true]{background:rgba(34,197,94,.08);outline:1.5px dashed #16a34a;outline-offset:-2px}
+.sessivra-sheet-sug-inline{display:flex;align-items:center;gap:4px;width:100%;overflow:hidden;white-space:nowrap;font-size:12px}
+.sessivra-sheet-sug-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid #86efac;border-radius:8px;background:rgba(34,197,94,.08);font-size:12px}
 .sessivra-sheet-cell-view{display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sessivra-sheet-cell-view[data-align=right]{justify-content:flex-end}
 .sessivra-sheet-cell-view[data-align=center]{justify-content:center}

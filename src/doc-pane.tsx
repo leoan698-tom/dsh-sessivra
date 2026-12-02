@@ -20,6 +20,7 @@ import {
   parseCellRef,
   parseRangeRef,
   parseSheetContent,
+  serializeSheetContent,
   sheetToCsv,
   sheetToMarkdownTable,
 } from './doc-sheet-formula.js';
@@ -28,7 +29,16 @@ import {
   boardToMermaid,
   boardToSvg,
   parseBoardContent,
+  serializeBoardContent,
 } from './doc-board.js';
+import {
+  boardNodesToMarkdownDoc,
+  boardNodesToSheet,
+  markdownTableToSheet,
+  mermaidCodeToBoard,
+  sheetRangeToBoard,
+  sheetRangeToMarkdownDoc,
+} from './doc-conversion.js';
 import type { DocEditorMode, DocStore } from './doc-store.js';
 import { RichDocEditor } from './doc-editor.js';
 import { canStealDomFocus, dismissAllDocTooltips, DocIcons, DocTooltip } from './doc-icons.js';
@@ -243,6 +253,14 @@ function SuggestionCard({
             {suggestion.author === 'assistant' ? 'AI' : '我'}
           </span>
           <span>{suggestion.author === 'assistant' ? 'AI 建议' : '我的建议'}</span>
+          {suggestion.cellRef && (
+            <span
+              className="sessivra-sheet-ref-badge"
+              style={{ height: 18, minWidth: 26, padding: '0 5px', fontSize: 10.5 }}
+            >
+              {suggestion.cellRef}
+            </span>
+          )}
           <span className="sessivra-doc-card-time">{formatTime(suggestion.createdAt)}</span>
         </span>
         {suggestion.status !== 'pending' && (
@@ -258,10 +276,12 @@ function SuggestionCard({
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
         <div>
-          <span className="sessivra-doc-diff-del">{suggestion.oldText}</span>
+          <span className="sessivra-doc-diff-del">{suggestion.oldText || '（空单元格）'}</span>
         </div>
         <div>
-          <span className="sessivra-doc-diff-ins">{suggestion.newText || '（删除此段）'}</span>
+          <span className="sessivra-doc-diff-ins">
+            {suggestion.newText || (suggestion.cellRef ? '（清空单元格）' : '（删除此段）')}
+          </span>
         </div>
       </div>
       {suggestion.status === 'pending' && (
@@ -729,10 +749,18 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
 
   const activeModeLabels: Partial<Record<DocEditorMode, string>> =
     activeKind === 'sheet'
-      ? { rich: '表格编辑', review: '阅读批注', source: 'JSON 源码' }
+      ? { rich: '表格编辑', suggest: '修订建议', review: '阅读批注', source: 'JSON 源码' }
       : activeKind === 'board'
         ? { rich: '白板编辑', review: '阅读批注', source: 'JSON 源码' }
         : modeLabels;
+
+  const uniqueConvertedTabTitle = (baseTitle: string) => {
+    const existingTitles = new Set((doc?.tabs ?? []).map(t => t.title.trim()));
+    if (!existingTitles.has(baseTitle)) return baseTitle;
+    let suffix = 2;
+    while (existingTitles.has(`${baseTitle} (${suffix})`)) suffix += 1;
+    return `${baseTitle} (${suffix})`;
+  };
 
   const exportItems =
     activeKind === 'sheet'
@@ -888,14 +916,14 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                       id="sessivra-doc-mode-btn"
                       type="button"
                       className="sessivra-doc-icon-pill"
-                      data-active={activeKind === 'doc' && snap.mode === 'suggest'}
+                      data-active={(activeKind === 'doc' || activeKind === 'sheet') && snap.mode === 'suggest'}
                       aria-label="切换编辑模式"
                       onClick={() => {
                         dismissAllDocTooltips();
                         setModeMenuOpen(!modeMenuOpen);
                       }}
                     >
-                      {snap.mode === 'suggest' && activeKind === 'doc' ? (
+                      {snap.mode === 'suggest' && (activeKind === 'doc' || activeKind === 'sheet') ? (
                         <DocIcons.modeSuggest size={14} />
                       ) : snap.mode === 'review' ? (
                         <DocIcons.modeReview size={14} />
@@ -1357,8 +1385,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
               <div className="sessivra-doc-meta">
                 <span>版本 v{doc.revision}</span>
                 <span>最近编辑：{doc.lastEditedBy === 'assistant' ? 'AI 助手' : '我'}</span>
-                {activeKind === 'doc' && snap.mode === 'suggest' && (
-                  <span style={{ color: '#15803d', fontWeight: 600 }}>修订建议模式：编辑将生成待确认建议</span>
+                {(activeKind === 'doc' || activeKind === 'sheet') && snap.mode === 'suggest' && (
+                  <span style={{ color: '#15803d', fontWeight: 600 }}>
+                    {activeKind === 'sheet' ? '修订建议模式：单元格修改将生成待确认建议' : '修订建议模式：编辑将生成待确认建议'}
+                  </span>
                 )}
                 {doc.sourcePath && <span>工作区：{doc.sourcePath}</span>}
                 {snap.saving && <span>保存中…</span>}
@@ -1394,9 +1424,41 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   <DocSheetEditor
                     content={localContent}
                     readOnly={snap.mode === 'review'}
+                    suggestMode={snap.mode === 'suggest'}
                     comments={tabComments}
+                    suggestions={pendingSuggestions}
                     onSelectComment={id => store.selectComment(id)}
                     onChangeContent={handleContentChange}
+                    onProposeCellEdit={(cellRef, oldValue, newValue) => {
+                      void store.addSuggestion({
+                        cellRef,
+                        oldText: oldValue,
+                        newText: newValue,
+                        reason: '表格修订建议模式编辑',
+                      });
+                    }}
+                    onDecideSuggestion={(id, decision) => {
+                      void store.decideSuggestion(id, decision);
+                    }}
+                    onConvertToDocTab={(sheetData, rangeRef) => {
+                      const sourceName = activeTab?.title ?? doc.title;
+                      const md = sheetRangeToMarkdownDoc(sheetData, {
+                        ...(rangeRef ? { rangeRef } : {}),
+                        title: `${sourceName} — 文档摘要`,
+                      });
+                      const tabTitle = uniqueConvertedTabTitle(`${sourceName}·文档`);
+                      void store.addTab(tabTitle, md, 'doc', {
+                        notice: `已将${rangeRef ? `选区 ${rangeRef}` : '当前表格'}转为文档页签「${tabTitle}」`,
+                      });
+                    }}
+                    onConvertToBoardTab={(sheetData, rangeRef) => {
+                      const sourceName = activeTab?.title ?? doc.title;
+                      const boardData = sheetRangeToBoard(sheetData, rangeRef ? { rangeRef } : undefined);
+                      const tabTitle = uniqueConvertedTabTitle(`${sourceName}·白板`);
+                      void store.addTab(tabTitle, serializeBoardContent(boardData), 'board', {
+                        notice: `已将${rangeRef ? `选区 ${rangeRef}` : '当前表格'}转为白板页签「${tabTitle}」`,
+                      });
+                    }}
                     onRequestComment={(anchorRef, quote) => {
                       setComposer({
                         kind: 'comment',
@@ -1408,6 +1470,10 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     }}
                     onRequestAskAi={(anchorRef, quote, instruction) => {
                       if (instruction) {
+                        const finalInstruction =
+                          snap.mode === 'suggest'
+                            ? `${instruction}（请使用 doc_suggest 并传入 cellRef 提出单元格修改建议，不要直接覆盖。）`
+                            : instruction;
                         void dispatchFeedback(
                           buildAiFeedbackPrompt({
                             docId: doc.id,
@@ -1416,7 +1482,7 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                             tabId: activeTab?.id,
                             anchorRef,
                             quote,
-                            userMessage: instruction,
+                            userMessage: finalInstruction,
                           }),
                         );
                       } else {
@@ -1447,6 +1513,25 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                     comments={tabComments}
                     onSelectComment={id => store.selectComment(id)}
                     onChangeContent={handleContentChange}
+                    onConvertToDocTab={(boardData, selectedNodeIds) => {
+                      const sourceName = activeTab?.title ?? doc.title;
+                      const md = boardNodesToMarkdownDoc(boardData, {
+                        selectedNodeIds,
+                        title: `${sourceName} — 梳理文档`,
+                      });
+                      const tabTitle = uniqueConvertedTabTitle(`${sourceName}·文档`);
+                      void store.addTab(tabTitle, md, 'doc', {
+                        notice: `已将${selectedNodeIds.length ? `选中 ${selectedNodeIds.length} 个节点` : '白板内容'}转为文档页签「${tabTitle}」`,
+                      });
+                    }}
+                    onConvertToSheetTab={(boardData, selectedNodeIds) => {
+                      const sourceName = activeTab?.title ?? doc.title;
+                      const sheetData = boardNodesToSheet(boardData, { selectedNodeIds });
+                      const tabTitle = uniqueConvertedTabTitle(`${sourceName}·表格`);
+                      void store.addTab(tabTitle, serializeSheetContent(sheetData), 'sheet', {
+                        notice: `已将${selectedNodeIds.length ? `选中 ${selectedNodeIds.length} 个节点` : '白板节点'}转为表格页签「${tabTitle}」`,
+                      });
+                    }}
                     onRequestComment={(anchorRef, quote) => {
                       setComposer({
                         kind: 'comment',
@@ -1514,6 +1599,26 @@ export function DocPane({ store, Menu, style, sendToSession }: DocPaneProps) {
                   }}
                   onCustomAskBlock={blockText => {
                     setComposer({ kind: 'ask', quote: blockText, text: '', sendToAi: true });
+                  }}
+                  onConvertMermaidToBoardTab={mermaidCode => {
+                    const converted = mermaidCodeToBoard(mermaidCode);
+                    if (!converted) {
+                      store.setNotice('未能将该 Mermaid 代码块解析为白板节点');
+                      return;
+                    }
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const tabTitle = uniqueConvertedTabTitle(`${sourceName}·白板`);
+                    void store.addTab(tabTitle, serializeBoardContent(converted), 'board', {
+                      notice: `已将该图表转为协作白板页签「${tabTitle}」`,
+                    });
+                  }}
+                  onConvertTableToSheetTab={table => {
+                    const sheetData = markdownTableToSheet(table);
+                    const sourceName = activeTab?.title ?? doc.title;
+                    const tabTitle = uniqueConvertedTabTitle(`${sourceName}·表格`);
+                    void store.addTab(tabTitle, serializeSheetContent(sheetData), 'sheet', {
+                      notice: `已将该 Markdown 表格转为协作表格页签「${tabTitle}」`,
+                    });
                   }}
                 />
               )}

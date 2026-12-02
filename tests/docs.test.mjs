@@ -42,6 +42,14 @@ import {
   parseMermaidToBoard,
   serializeBoardContent,
 } from '../dist/doc-board.js';
+import {
+  boardNodesToMarkdownDoc,
+  boardNodesToSheet,
+  markdownTableToSheet,
+  mermaidCodeToBoard,
+  sheetRangeToBoard,
+  sheetRangeToMarkdownDoc,
+} from '../dist/doc-conversion.js';
 
 test('markdown block parser round-trips headings, tables, checklists, quotes and code', () => {
   const sample = [
@@ -1791,6 +1799,430 @@ test('DocPane renders interactive Whiteboard UI, node comments, toolbar actions,
     assert.equal(container.querySelector('[data-sessivra-sheet-editor="true"]'), null);
     assert.equal(container.querySelector('[data-sessivra-board-editor="true"]'), null);
     assert.match(container.textContent ?? '', /正文章节/);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    store.dispose();
+    Object.assign(globalThis, previous);
+    dom.window.close();
+  }
+});
+
+test('doc conversion utilities support Board<->Doc, Board<->Sheet, Sheet<->Doc, Sheet<->Board, DocTable->Sheet and Mermaid->Board', () => {
+  const board = createStarterBoard();
+  const boardWithFrame = applyBoardPatch(board, {
+    upsertNodes: [
+      { id: 'f-core', type: 'frame', title: '核心处理阶段', x: 180, y: 10, width: 640, height: 320, color: 'blue' },
+    ],
+  });
+
+  // 1) Board -> Markdown Doc (full + scoped selection)
+  const fullMd = boardNodesToMarkdownDoc(boardWithFrame, { title: '系统流转说明' });
+  assert.match(fullMd, /^# 系统流转说明/);
+  assert.match(fullMd, /## 分组：核心处理阶段/);
+  assert.match(fullMd, /```mermaid/);
+
+  const scopedMd = boardNodesToMarkdownDoc(boardWithFrame, { selectedNodeIds: ['n-input', 'n-review'] });
+  assert.doesNotMatch(scopedMd, /自动执行/);
+
+  // 2) Board -> Sheet
+  const sheetFromBoard = boardNodesToSheet(boardWithFrame);
+  assert.equal(sheetFromBoard.columns.map(c => c.title).join(','), '节点 ID,类型,名称,详细说明,所属分组,下游连接');
+  assert.ok(sheetFromBoard.rows.some(r => Object.values(r.cells).includes('n-input')));
+
+  // 3) Sheet -> Markdown Doc (evaluated formulas + range slice)
+  const starterSheet = createStarterSheet();
+  const sheetMd = sheetRangeToMarkdownDoc(starterSheet, { rangeRef: 'A1:D2', title: '局部预算' });
+  assert.match(sheetMd, /选区范围|A1:D2/);
+  assert.match(sheetMd, /¥300\.00/);
+  assert.match(sheetMd, /¥600\.00/);
+
+  // 4) Sheet -> Board (sequential non-summary edges + summary sticky)
+  const boardFromSheet = sheetRangeToBoard(starterSheet);
+  assert.equal(boardFromSheet.nodes.length, 3);
+  assert.equal(boardFromSheet.nodes.find(n => n.id === 'row-3')?.type, 'sticky');
+  assert.equal(boardFromSheet.edges.length, 1);
+  assert.equal(boardFromSheet.edges[0].from, 'row-1');
+  assert.equal(boardFromSheet.edges[0].to, 'row-2');
+
+  // 5) Markdown Table -> Sheet (numeric columns right-aligned)
+  const tableSheet = markdownTableToSheet({
+    headers: ['指标', '数量', '通过率'],
+    rows: [
+      ['测试用例', '123', '98.5%'],
+      ['回归用例', '45', '100%'],
+    ],
+  });
+  assert.equal(tableSheet.columns[1].align, 'right');
+  assert.equal(tableSheet.columns[1].format, 'number');
+  assert.equal(tableSheet.columns[2].align, 'right');
+  assert.equal(tableSheet.columns[2].format, 'percent');
+
+  // 6) Mermaid -> Board
+  const convertedBoard = mermaidCodeToBoard('flowchart LR\n  A[请求入口] --> B{鉴权}\n  B -->|通过| C[业务服务]');
+  assert.ok(convertedBoard);
+  assert.equal(convertedBoard.nodes.length, 3);
+  assert.equal(convertedBoard.edges.length, 2);
+  assert.equal(mermaidCodeToBoard('not valid mermaid text'), null);
+});
+
+test('DocsService & doc_suggest support Sheet cell-level suggesting, formula recalculation on accept, reject, and rowRemap', async () => {
+  const env = await host();
+  try {
+    const { agent } = await env.create('sess-sheet-sug', env.root);
+    const docsRpc = (method, args = {}) =>
+      env.ctx.typertGateway.invoke({ namespace: 'sessivraDocs', method, args, peer: env.peer });
+
+    const created = value(
+      await env.tool(agent, 'doc_create', {
+        title: '建议测试表',
+        kind: 'sheet',
+        sheet: {
+          columns: ['项目', '数量', '单价', '小计'],
+          rows: [
+            ['模块 X', '2', '100', '=B1*C1'],
+            ['模块 Y', '1', '50', '=B2*C2'],
+            ['总计', '', '', '=SUM(D1:D2)'],
+          ],
+        },
+      }),
+    );
+    assert.equal(created.revision, 1);
+
+    // Propose a cell edit via doc_suggest without oldText (fills current cell raw)
+    const sug1 = value(
+      await env.tool(agent, 'doc_suggest', {
+        docId: created.id,
+        cellRef: 'B1',
+        newText: '5',
+        reason: '扩容采购数量',
+      }),
+    );
+    assert.equal(sug1.suggestion.cellRef, 'B1');
+    assert.equal(sug1.suggestion.oldText, '2');
+    assert.equal(sug1.suggestion.newText, '5');
+    assert.equal(sug1.suggestion.status, 'pending');
+
+    // Stale oldText fails
+    await assert.rejects(
+      docsRpc('addSuggestion', {
+        input: {
+          docId: created.id,
+          cellRef: 'B1',
+          oldText: '999',
+          newText: '6',
+        },
+      }),
+      /DOC_TEXT_NOT_FOUND/,
+    );
+
+    // Suggest editing a blank cell C3 (oldText: "") and then reject it
+    const sug2 = await docsRpc('addSuggestion', {
+      input: {
+        docId: created.id,
+        cellRef: 'C3',
+        oldText: '',
+        newText: '备注',
+        reason: '填空白单元格',
+      },
+    });
+    assert.equal(sug2.suggestion.cellRef, 'C3');
+    assert.equal(sug2.suggestion.oldText, '');
+
+    // Sort rows (swap row 0 and row 1) with rowRemap while sug1 is pending -> B1 moves to B2!
+    const sheetBeforeSort = parseSheetContent((await docsRpc('get', { docId: created.id })).content);
+    const sorted = sortSheetRows(sheetBeforeSort, 2, 'asc');
+    const remapped = await docsRpc('update', {
+      input: {
+        docId: created.id,
+        expectedRevision: sug2.doc.revision,
+        content: serializeSheetContent(sorted.sheet),
+        rowRemap: sorted.oldToNewRow,
+      },
+    });
+    const movedSug1 = remapped.suggestions.find(s => s.id === sug1.suggestion.id);
+    assert.equal(movedSug1.cellRef, 'B2');
+
+    // Accept movedSug1 -> row 2 col B becomes 5 (after sorting: row 1 is 模块 Y (50), row 2 is 模块 X (100))
+    const accepted = await docsRpc('decideSuggestion', {
+      input: { docId: created.id, suggestionId: sug1.suggestion.id, decision: 'accept' },
+    });
+    assert.equal(accepted.suggestion.status, 'accepted');
+    const evalAfterAccept = evaluateSheet(parseSheetContent(accepted.doc.content));
+    assert.equal(evalAfterAccept.get(1, 1).display, '5');
+    assert.equal(evalAfterAccept.get(3, 1).display, '500');
+    assert.equal(evalAfterAccept.get(3, 2).display, '550');
+
+    // Reject sug2 -> C3 remains empty
+    const rejected = await docsRpc('decideSuggestion', {
+      input: { docId: created.id, suggestionId: sug2.suggestion.id, decision: 'reject' },
+    });
+    assert.equal(rejected.suggestion.status, 'rejected');
+    const evalAfterReject = evaluateSheet(parseSheetContent(rejected.doc.content));
+    assert.equal(evalAfterReject.get(2, 2).display, '');
+  } finally {
+    await env.close();
+  }
+});
+
+test('DocPane supports Sheet cell-level Suggesting mode and 3-way Doc/Sheet/Board tab conversion triggers', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', {
+    url: 'http://localhost/',
+  });
+  const keys = ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Event', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const mdWithTableAndMermaid = [
+    '# 方案与估算',
+    '| 组件 | 节点数 |\n| --- | --- |\n| 网关 | 2 |\n| 数据库 | 3 |',
+    '```mermaid\nflowchart LR\n  A[入口] --> B[核心]\n```',
+  ].join('\n\n');
+  let docState = {
+    id: 'doc-phase3-ui',
+    sessionId: 'sess-p3-ui',
+    workspace: null,
+    title: 'Phase3 全能协作文档',
+    kind: 'doc',
+    content: mdWithTableAndMermaid,
+    tabs: [
+      { id: 't-doc', title: '主方案', kind: 'doc', content: mdWithTableAndMermaid },
+      { id: 't-sheet', title: '预算表', kind: 'sheet', content: serializeSheetContent(createStarterSheet()) },
+      { id: 't-board', title: '流程图', kind: 'board', content: serializeBoardContent(createStarterBoard()) },
+    ],
+    revision: 1,
+    createdBy: 'assistant',
+    lastEditedBy: 'assistant',
+    createdAt: 1000,
+    updatedAt: 1000,
+    comments: [],
+    suggestions: [],
+    history: [],
+  };
+
+  let sugCounter = 0;
+  let tabCounter = 0;
+  const { createRoot } = await import('react-dom/client');
+  const Menu = ({ open, anchor, items, onSelect }) =>
+    React.createElement(
+      'div',
+      null,
+      anchor,
+      open
+        ? React.createElement(
+            'div',
+            { role: 'menu' },
+            items.map(it =>
+              React.createElement(
+                'button',
+                { key: it.id, type: 'button', role: 'menuitem', onClick: () => onSelect(it.id) },
+                it.label,
+              ),
+            ),
+          )
+        : null,
+    );
+
+  const store = createDocStore(
+    {
+      list: async () => ({
+        ok: true,
+        value: {
+          docs: [
+            {
+              id: docState.id,
+              sessionId: docState.sessionId,
+              workspace: null,
+              title: docState.title,
+              kind: docState.kind,
+              revision: docState.revision,
+              createdBy: docState.createdBy,
+              lastEditedBy: docState.lastEditedBy,
+              createdAt: docState.createdAt,
+              updatedAt: docState.updatedAt,
+              openComments: 0,
+              pendingForAi: 0,
+              pendingSuggestions: docState.suggestions.filter(s => s.status === 'pending').length,
+              tabCount: docState.tabs.length,
+            },
+          ],
+        },
+      }),
+      get: async docId => ({ ok: true, value: docId === docState.id ? structuredClone(docState) : null }),
+      create: async () => ({ ok: true, value: structuredClone(docState) }),
+      update: async ({ content }) => {
+        docState = { ...docState, revision: docState.revision + 1, content: content ?? docState.content };
+        return { ok: true, value: structuredClone(docState) };
+      },
+      patchSheet: async () => ({ ok: true, value: structuredClone(docState) }),
+      patchBoard: async () => ({ ok: true, value: structuredClone(docState) }),
+      deleteDoc: async () => ({ ok: true, value: { deleted: true } }),
+      manageTab: async ({ action, title, kind, content }) => {
+        if (action === 'add') {
+          tabCounter += 1;
+          const createdTab = {
+            id: `t-conv-${tabCounter}`,
+            title,
+            ...(kind && kind !== 'doc' ? { kind } : {}),
+            content: content ?? '',
+          };
+          docState = { ...docState, revision: docState.revision + 1, tabs: [...docState.tabs, createdTab] };
+          return { ok: true, value: { doc: structuredClone(docState), tabId: createdTab.id } };
+        }
+        return { ok: true, value: { doc: structuredClone(docState), tabId: docState.tabs[0].id } };
+      },
+      addSuggestion: async ({ tabId, cellRef, oldText, newText, reason }) => {
+        sugCounter += 1;
+        const suggestion = {
+          id: `sug-ui-${sugCounter}`,
+          ...(tabId ? { tabId } : {}),
+          ...(cellRef ? { cellRef } : {}),
+          oldText: oldText ?? '',
+          newText,
+          occurrence: 0,
+          reason,
+          author: 'user',
+          createdAt: 1001,
+          updatedAt: 1001,
+          status: 'pending',
+        };
+        docState = { ...docState, revision: docState.revision + 1, suggestions: [...docState.suggestions, suggestion] };
+        return { ok: true, value: { doc: structuredClone(docState), suggestion: structuredClone(suggestion) } };
+      },
+      decideSuggestion: async ({ suggestionId, decision }) => {
+        const target = docState.suggestions.find(s => s.id === suggestionId);
+        if (target) {
+          target.status = decision === 'accept' ? 'accepted' : 'rejected';
+          if (decision === 'accept' && target.cellRef) {
+            const tab = docState.tabs.find(t => t.id === target.tabId) ?? docState.tabs[0];
+            const nextSheet = applySheetPatch(parseSheetContent(tab.content), {
+              setCells: [{ ref: target.cellRef, value: target.newText }],
+            });
+            tab.content = serializeSheetContent(nextSheet);
+          }
+        }
+        docState = { ...docState, revision: docState.revision + 1 };
+        return { ok: true, value: { doc: structuredClone(docState), suggestion: structuredClone(target) } };
+      },
+      restoreVersion: async () => ({ ok: true, value: structuredClone(docState) }),
+      addComment: async () => ({ ok: false, error: { message: 'unused' } }),
+      replyComment: async () => ({ ok: false, error: { message: 'unused' } }),
+      setCommentStatus: async () => ({ ok: false, error: { message: 'unused' } }),
+      deleteComment: async () => ({ ok: true, value: structuredClone(docState) }),
+      listWorkspaceFiles: async () => ({ ok: true, value: { workspace: null, files: [] } }),
+      importWorkspaceFile: async () => ({ ok: true, value: structuredClone(docState) }),
+      saveWorkspaceFile: async () => ({ ok: true, value: { doc: structuredClone(docState), savedPath: '' } }),
+    },
+    { pollMs: 0 },
+  );
+
+  const root = createRoot(dom.window.document.getElementById('app'));
+
+  try {
+    await act(async () => {
+      store.setSession('sess-p3-ui');
+      await store.refresh('sess-p3-ui', { autoOpen: false });
+      store.setOpen(true);
+      root.render(React.createElement(DocPane, { store, Menu, onOpenSettings: () => {} }));
+    });
+    const container = dom.window.document.getElementById('app');
+
+    // 1) In Doc tab: convert GFM table -> Sheet tab, then switch back to Doc and convert Mermaid -> Board tab
+    const tblToSheetBtn = container.querySelector('#sessivra-tbl-to-sheet-1');
+    assert.ok(tblToSheetBtn, 'Doc GFM table -> Sheet button rendered');
+    await act(async () => {
+      tblToSheetBtn.click();
+    });
+    assert.ok(container.querySelector('[data-sessivra-sheet-editor="true"]'), 'converted table opened as new sheet tab');
+    assert.equal(docState.tabs.at(-1).kind, 'sheet');
+
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-t-doc').click();
+    });
+    const mmdToBoardBtn = container.querySelector('#sessivra-diagram-to-board-2');
+    assert.ok(mmdToBoardBtn, 'Doc Mermaid -> Board button rendered');
+    await act(async () => {
+      mmdToBoardBtn.click();
+    });
+    assert.ok(container.querySelector('[data-sessivra-board-editor="true"]'), 'converted mermaid opened as new board tab');
+    assert.equal(docState.tabs.at(-1).kind, 'board');
+
+    // 2) In Board tab: convert Board -> Doc tab and Board -> Sheet tab
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-t-board').click();
+    });
+    await act(async () => {
+      container.querySelector('#sessivra-board-to-doc-tab').click();
+    });
+    assert.ok(docState.tabs.at(-1).title.includes('文档'));
+    assert.match(docState.tabs.at(-1).content, /```mermaid/);
+
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-t-board').click();
+    });
+    await act(async () => {
+      container.querySelector('#sessivra-board-to-sheet-tab').click();
+    });
+    assert.equal(docState.tabs.at(-1).kind, 'sheet');
+
+    // 3) In Sheet tab: switch to Suggesting mode, edit cell B1 via fx bar -> creates cell suggestion, then accept inline!
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-t-sheet').click();
+    });
+    await act(async () => {
+      container.querySelector('#sessivra-doc-mode-btn').click();
+    });
+    const suggestMenuItem = [...container.querySelectorAll('[role="menuitem"]')].find(el => el.textContent === '修订建议');
+    assert.ok(suggestMenuItem, 'Sheet mode menu offers 修订建议');
+    await act(async () => {
+      suggestMenuItem.click();
+    });
+    assert.match(container.textContent ?? '', /单元格修改将生成待确认建议/);
+
+    // Select B1 and propose edit '10' via formula bar Enter
+    await act(async () => {
+      container.querySelector('[data-cell-ref="B1"]').click();
+    });
+    const fxInput = container.querySelector('#sessivra-sheet-fx-input');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+      setter.call(fxInput, '10');
+      fxInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      fxInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: false, bubbles: true }));
+    });
+    assert.ok(container.querySelector('[data-sessivra-sheet-sug-bar="sug-ui-1"]'), 'sheet cell suggestion bar visible');
+    assert.equal(container.querySelector('[data-cell-ref="B1"]')?.getAttribute('data-suggested'), 'true');
+    assert.ok(container.querySelector('[data-doc-suggestion-card="sug-ui-1"]'), 'suggestion card in right drawer');
+
+    // Accept from sheet suggestion bar -> B1 updates to 10
+    await act(async () => {
+      container.querySelector('#sessivra-sheet-sug-accept-sug-ui-1').click();
+    });
+    assert.equal(container.querySelector('[data-sessivra-sheet-sug-bar="sug-ui-1"]'), null);
+    assert.equal(container.querySelector('[data-cell-ref="B1"]')?.textContent?.trim(), '10');
+
+    // 4) Sheet -> Doc tab and Sheet -> Board tab
+    await act(async () => {
+      container.querySelector('#sessivra-sheet-to-doc-tab').click();
+    });
+    assert.match(docState.tabs.at(-1).content, /\| 模块 A \| 10 \|/);
+    await act(async () => {
+      container.querySelector('#sessivra-tab-select-t-sheet').click();
+    });
+    await act(async () => {
+      container.querySelector('#sessivra-sheet-to-board-tab').click();
+    });
+    assert.equal(docState.tabs.at(-1).kind, 'board');
+    assert.equal(parseBoardContent(docState.tabs.at(-1).content).nodes.length, 3);
   } finally {
     await act(async () => {
       root.unmount();

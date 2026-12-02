@@ -63,6 +63,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -135,6 +136,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -207,6 +209,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -279,6 +282,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -351,6 +355,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -439,6 +444,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -523,6 +529,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {
@@ -599,6 +606,7 @@ export declare class SessivraDocsRemote extends TypertRemoteService {
             updatedAt: number;
             status: "rejected" | "pending" | "accepted";
             tabId?: string | undefined;
+            cellRef?: string | undefined;
             reason?: string | undefined;
         }[] | undefined;
         history?: {

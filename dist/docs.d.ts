@@ -117,7 +117,8 @@ export declare class DocsService {
         docId: string;
         author: DocAuthor;
         tabId?: string;
-        oldText: string;
+        cellRef?: string;
+        oldText?: string;
         newText: string;
         occurrence?: number;
         reason?: string;

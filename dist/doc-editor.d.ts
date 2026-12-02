@@ -19,5 +19,10 @@ export interface RichDocEditorProps {
     onDecideSuggestion?(suggestionId: string, decision: 'accept' | 'reject'): void;
     onQuickRewrite?(blockText: string, instruction: string): void;
     onCustomAskBlock?(blockText: string): void;
+    onConvertMermaidToBoardTab?(mermaidCode: string): void;
+    onConvertTableToSheetTab?(table: {
+        headers: string[];
+        rows: string[][];
+    }): void;
 }
-export declare function RichDocEditor({ content, mode, comments, suggestions, selectedCommentId, onSelectComment, onChangeContent, onProposeEdit, onDecideSuggestion, onQuickRewrite, onCustomAskBlock, }: RichDocEditorProps): React.JSX.Element;
+export declare function RichDocEditor({ content, mode, comments, suggestions, selectedCommentId, onSelectComment, onChangeContent, onProposeEdit, onDecideSuggestion, onQuickRewrite, onCustomAskBlock, onConvertMermaidToBoardTab, onConvertTableToSheetTab, }: RichDocEditorProps): React.JSX.Element;

@@ -90,7 +90,7 @@ const docRules = `Sessivra Docs, Sheets & Whiteboard (collaborative side-by-side
 - For multi-part projects (e.g. proposal + budget sheet + architecture board), combine doc, sheet, and board tabs inside one document via tabs in doc_create or doc_manage_tab.
 - Keep your chat reply concise: summarize what you wrote or changed and point out key open questions for the user to review in the doc/sheet/board pane.
 - Whenever you make an uncertain assumption or want user confirmation on a specific sentence, rule, spreadsheet cell, or whiteboard node/edge, call doc_comment with an exact quote (and anchorRef like "B4" for sheet cells, "node:n-1" or "edge:e-1" for whiteboard items) so the user sees a highlight and margin comment they can reply to directly.
-- When the user asks for proposed edits / tracked changes on a doc, use doc_suggest instead of direct overwrite so the user can review the red/green diff and Accept or Reject each suggestion.
+- When the user asks for proposed edits / tracked changes on a doc or spreadsheet cell, use doc_suggest (passing oldText -> newText for Markdown docs, or cellRef + newText for sheet cells) instead of direct overwrite so the user can review the diff and Accept or Reject each suggestion.
 - Before calling doc_update, doc_sheet_patch, or doc_board_patch, make sure you have the latest expectedRevision (call doc_read if the user may have edited the doc or after a conflict).
 - When the user sends feedback from a doc/sheet/board comment (referencing docId and commentId), apply the requested edit with doc_update / doc_sheet_patch / doc_board_patch and reply inside that thread using doc_reply_comment (set resolve=true when addressed).`;
 
@@ -378,12 +378,13 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
 
   register(
     'doc_suggest',
-    'Propose a non-destructive tracked-change suggestion (oldText -> newText) on a collaborative document so the user can review the diff and explicitly Accept or Reject it.',
+    'Propose a non-destructive tracked-change suggestion on a collaborative doc (oldText -> newText) or spreadsheet cell (cellRef + newText, optional oldText) so the user can review the diff and explicitly Accept or Reject it.',
     z
       .object({
         docId: id,
         tabId: id.optional(),
-        oldText: z.string().min(1).max(DOC_CONTENT_MAX),
+        cellRef: z.string().trim().min(1).max(16).optional(),
+        oldText: z.string().max(DOC_CONTENT_MAX).optional(),
         newText: content,
         occurrence: z.number().int().min(0).optional(),
         reason: z.string().max(DOC_COMMENT_MAX).optional(),
@@ -395,6 +396,7 @@ export async function installDocs(ctx: Context, isForeign: (agent: Agent) => boo
         docId: args.docId,
         author: 'assistant',
         tabId: args.tabId,
+        cellRef: args.cellRef,
         oldText: args.oldText,
         newText: args.newText,
         occurrence: args.occurrence,

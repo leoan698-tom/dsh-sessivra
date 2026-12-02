@@ -41,7 +41,7 @@ const NODE_TYPE_LABELS = {
 };
 const EDGE_COLOR_STROKE = 'var(--dsw-alias-label-secondary,#64748b)';
 const EDGE_SELECTED_STROKE = 'var(--dsw-focus-ring-color,#2563eb)';
-export function DocBoardEditor({ content, readOnly = false, comments, onSelectComment, onChangeContent, onRequestComment, onRequestAskAi, }) {
+export function DocBoardEditor({ content, readOnly = false, comments, onSelectComment, onChangeContent, onRequestComment, onRequestAskAi, onConvertToDocTab, onConvertToSheetTab, }) {
     const parsedFromProp = useMemo(() => parseBoardContent(content), [content]);
     const [board, setBoard] = useState(parsedFromProp);
     const lastCommittedRef = useRef(serializeBoardContent(parsedFromProp));
@@ -777,7 +777,13 @@ export function DocBoardEditor({ content, readOnly = false, comments, onSelectCo
                                                         if (selectedNodeIds.length === 0 && !selectedEdgeId)
                                                             return;
                                                         deleteSelection();
-                                                    }, children: _jsx(DocIcons.trash, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u4E00\u952E\u6574\u7406\u5E03\u5C40 (LR)", side: "top", children: _jsx("button", { id: "sessivra-board-tool-layout", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u4E00\u952E\u6574\u7406\u5E03\u5C40", onClick: () => runAutoLayout('lr'), children: _jsx(DocIcons.autoLayout, { size: 15 }) }) })] })] })), _jsx("span", { className: "sessivra-doc-tool-sep", role: "separator", "aria-orientation": "vertical" }), _jsxs("div", { role: "group", "aria-label": "\u6279\u6CE8\u4E0E AI \u534F\u4F5C", "data-sessivra-board-ai": "true", style: { display: 'inline-flex', alignItems: 'center', gap: 2, position: 'relative' }, children: [_jsx(DocTooltip, { label: "\u9488\u5BF9\u9009\u4E2D\u9879\u6216\u767D\u677F\u6DFB\u52A0\u6279\u6CE8", side: "top", children: _jsx("button", { id: "sessivra-board-comment-btn", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u6279\u6CE8\u767D\u677F", onClick: () => {
+                                                    }, children: _jsx(DocIcons.trash, { size: 14 }) }) }), _jsx(DocTooltip, { label: "\u4E00\u952E\u6574\u7406\u5E03\u5C40 (LR)", side: "top", children: _jsx("button", { id: "sessivra-board-tool-layout", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u4E00\u952E\u6574\u7406\u5E03\u5C40", onClick: () => runAutoLayout('lr'), children: _jsx(DocIcons.autoLayout, { size: 15 }) }) })] })] })), _jsx("span", { className: "sessivra-doc-tool-sep", role: "separator", "aria-orientation": "vertical" }), _jsxs("div", { role: "group", "aria-label": "\u6279\u6CE8\u4E0E AI \u534F\u4F5C", "data-sessivra-board-ai": "true", style: { display: 'inline-flex', alignItems: 'center', gap: 2, position: 'relative' }, children: [onConvertToDocTab && (_jsx(DocTooltip, { label: selectedNodeIds.length > 0 ? '将选中节点转为文档页签' : '将白板转为文档页签', side: "top", children: _jsx("button", { id: "sessivra-board-to-doc-tab", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u8F6C\u4E3A\u6587\u6863\u9875\u7B7E", onClick: () => {
+                                                dismissAllDocTooltips();
+                                                onConvertToDocTab(board, selectedNodeIds);
+                                            }, children: _jsx(DocIcons.doc, { size: 15 }) }) })), onConvertToSheetTab && (_jsx(DocTooltip, { label: selectedNodeIds.length > 0 ? '将选中节点转为表格页签' : '将白板转为表格页签', side: "top", children: _jsx("button", { id: "sessivra-board-to-sheet-tab", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u8F6C\u4E3A\u8868\u683C\u9875\u7B7E", onClick: () => {
+                                                dismissAllDocTooltips();
+                                                onConvertToSheetTab(board, selectedNodeIds);
+                                            }, children: _jsx(DocIcons.sheet, { size: 15 }) }) })), _jsx(DocTooltip, { label: "\u9488\u5BF9\u9009\u4E2D\u9879\u6216\u767D\u677F\u6DFB\u52A0\u6279\u6CE8", side: "top", children: _jsx("button", { id: "sessivra-board-comment-btn", type: "button", className: "sessivra-doc-tool-btn", "aria-label": "\u6279\u6CE8\u767D\u677F", onClick: () => {
                                                 dismissAllDocTooltips();
                                                 const q = buildSelectionQuote();
                                                 onRequestComment(q.anchorRef, q.quote);

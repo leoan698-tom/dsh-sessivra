@@ -73,7 +73,8 @@ export declare const docDeleteCommentInput: z.ZodObject<{
 export declare const docAddSuggestionInput: z.ZodObject<{
     docId: z.ZodString;
     tabId: z.ZodOptional<z.ZodString>;
-    oldText: z.ZodString;
+    cellRef: z.ZodOptional<z.ZodString>;
+    oldText: z.ZodOptional<z.ZodString>;
     newText: z.ZodString;
     occurrence: z.ZodOptional<z.ZodNumber>;
     reason: z.ZodOptional<z.ZodString>;

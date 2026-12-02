@@ -5,7 +5,7 @@
 **人工任务面板**：宿主所有者通过侧栏「任务中心」组织本 profile 的受管任务。任务记录分别关联协调会话和执行会话。用户可以处理共同问题、查看进展和产物、验收或退回，再把终态任务归档。完成以有效验收为准。见 [ADR-0016](docs/adr/0016-owner-task-panel.md)。
 _Avoid_: 消息队列, 会话列表, 消息送达即完成, 未经确认的自动验收
 
-**协作文档**：当前会话右侧分屏展开的持久化文档、公式表格（Sessivra Sheets）与可视化白板（Sessivra Whiteboard）工作区（仅宿主所有者使用，不含多人分享）。支持单文档内 `doc + sheet + board` 混合多页签（Tabs）、富文本块编辑 / 修订建议（Suggesting 逐条接受或拒绝） / 阅读批注 / 源码切换、无 `eval` 电子表格公式与排序联动、SVG+HTML 无限白板画布与 DAG 防重叠自动排版（`lr` / `tb` / `grid`）、版本历史快照对比与一键回滚、块级 AI 快捷菜单、目录大纲跳转、Mermaid 流程图双向互转与内嵌图片预览、正文/单元格/白板节点划词批注勾选「发送给 AI」，以及导出 `.md`/HTML/CSV/SVG/Mermaid 和工作区文件导入/保存。见 [ADR-0017](docs/adr/0017-collaborative-docs.md)。
+**协作文档**：当前会话右侧分屏展开的持久化文档、公式表格（Sessivra Sheets）与可视化白板（Sessivra Whiteboard）工作区（仅宿主所有者使用，不含多人分享）。支持单文档内 `doc + sheet + board` 混合多页签（Tabs）及 `Doc ⇄ Sheet ⇄ Board` 双向无损转化（白板选中节点转大纲文档/结构表、表格选区转 Markdown 报告/流程白板、文档 Mermaid 块转白板、GFM 表格转公式表）、富文本与单元格级修订建议（Suggesting 逐条接受或拒绝） / 阅读批注 / 源码切换、无 `eval` 电子表格公式与排序联动、SVG+HTML 无限白板画布与 DAG 防重叠自动排版（`lr` / `tb` / `grid`）、版本历史快照对比与一键回滚、块级 AI 快捷菜单、目录大纲跳转、Mermaid 流程图双向互转与内嵌图片预览、正文/单元格/白板节点划词批注勾选「发送给 AI」，以及导出 `.md`/HTML/CSV/SVG/Mermaid 和工作区文件导入/保存。见 [ADR-0017](docs/adr/0017-collaborative-docs.md)。
 _Avoid_: 多人共享链接, 实时协同房间, 未经校验的工作区越界写入
 
 ## 当前会话能力

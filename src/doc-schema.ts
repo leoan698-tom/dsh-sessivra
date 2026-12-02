@@ -41,7 +41,8 @@ export const docSuggestionSchema = z
   .object({
     id: z.string().min(1).max(160),
     tabId: z.string().min(1).max(160).optional(),
-    oldText: z.string().min(1).max(DOC_CONTENT_MAX),
+    cellRef: z.string().min(1).max(16).optional(),
+    oldText: z.string().max(DOC_CONTENT_MAX),
     newText: z.string().max(DOC_CONTENT_MAX),
     occurrence: z.number().int().min(0).default(0),
     reason: z.string().max(DOC_COMMENT_MAX).optional(),

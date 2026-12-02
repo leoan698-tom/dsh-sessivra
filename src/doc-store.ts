@@ -394,7 +394,7 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
         patch({ saving: false, error: error instanceof Error ? error.message : String(error) });
       }
     },
-    async addTab(title: string, content = '', kind?: DocKind) {
+    async addTab(title: string, content = '', kind?: DocKind, options?: { notice?: string }) {
       const current = state.activeDoc;
       if (!current) return undefined;
       patch({ saving: true, error: undefined });
@@ -408,7 +408,12 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
             content,
           }),
         );
-        patch({ activeDoc: res.doc, activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId), saving: false });
+        patch({
+          activeDoc: res.doc,
+          activeTabId: res.tabId ?? resolveActiveTabId(res.doc, state.activeTabId),
+          saving: false,
+          ...(options?.notice ? { notice: options.notice } : {}),
+        });
         if (state.sessionId) void refresh(state.sessionId, { autoOpen: false });
         return res;
       } catch (error) {
@@ -444,7 +449,7 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
         return undefined;
       }
     },
-    async addSuggestion(input: { oldText: string; newText: string; occurrence?: number; reason?: string }) {
+    async addSuggestion(input: { cellRef?: string; oldText?: string; newText: string; occurrence?: number; reason?: string }) {
       const current = state.activeDoc;
       if (!current) return undefined;
       patch({ saving: true, error: undefined });
@@ -628,6 +633,9 @@ export function createDocStore(api: DocRemoteApi, options?: { pollMs?: number })
         patch({ saving: false, error: error instanceof Error ? error.message : String(error) });
         return undefined;
       }
+    },
+    setNotice(notice: string) {
+      patch({ notice });
     },
     dispose() {
       disposed = true;

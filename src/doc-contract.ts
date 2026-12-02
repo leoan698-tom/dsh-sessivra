@@ -97,7 +97,8 @@ export const docAddSuggestionInput = z
   .object({
     docId: id,
     tabId: id.optional(),
-    oldText: z.string().min(1).max(DOC_CONTENT_MAX),
+    cellRef: z.string().trim().min(1).max(16).optional(),
+    oldText: z.string().max(DOC_CONTENT_MAX).optional(),
     newText: content,
     occurrence: z.number().int().min(0).optional(),
     reason: z.string().max(DOC_COMMENT_MAX).optional(),

@@ -288,6 +288,7 @@ export class DocsService {
                 nextContent = applyTextEdits(currentContent, input.edits);
             }
             let commentRemapped = false;
+            let suggestionRemapped = false;
             if (input.rowRemap?.length) {
                 const primaryTabId = doc.tabs?.[0]?.id;
                 const targetTabId = doc.tabs?.length ? (input.tabId ?? primaryTabId) : undefined;
@@ -315,8 +316,27 @@ export class DocsService {
                         anchor: { ...comment.anchor, ref: newRef },
                     };
                 });
+                if (doc.suggestions?.length) {
+                    doc.suggestions = doc.suggestions.map(suggestion => {
+                        if (suggestion.status !== 'pending' || !suggestion.cellRef)
+                            return suggestion;
+                        if (targetTabId && (suggestion.tabId ?? primaryTabId) !== targetTabId)
+                            return suggestion;
+                        const coord = parseCellRef(suggestion.cellRef);
+                        if (!coord)
+                            return suggestion;
+                        const newRow = input.rowRemap[coord.row];
+                        if (newRow === undefined || newRow === coord.row)
+                            return suggestion;
+                        suggestionRemapped = true;
+                        return {
+                            ...suggestion,
+                            cellRef: formatCellRef(coord.col, newRow),
+                        };
+                    });
+                }
             }
-            const changed = title !== existing.title || nextContent !== currentContent || commentRemapped;
+            const changed = title !== existing.title || nextContent !== currentContent || commentRemapped || suggestionRemapped;
             const history = changed ? pushHistory(existing, input.summary ?? (input.author === 'assistant' ? 'AI 更新文档' : '编辑文档')) : existing.history ?? [];
             const ts = this.now();
             doc.title = title;
@@ -497,18 +517,42 @@ export class DocsService {
             const currentSuggestions = existing.suggestions ?? [];
             if (currentSuggestions.length >= DOC_MAX_SUGGESTIONS)
                 throw new Error('DOC_SUGGESTION_LIMIT_REACHED');
-            if (!input.oldText || input.oldText.length > DOC_CONTENT_MAX)
-                throw new Error('DOC_INVALID_SUGGESTION');
             if (input.newText.length > DOC_CONTENT_MAX)
                 throw new Error('DOC_CONTENT_TOO_LARGE');
-            // Verify oldText currently exists in the targeted tab/content
             const { content: targetContent } = getDocTabContent(existing, input.tabId);
-            applyTextEdits(targetContent, [{ oldText: input.oldText, newText: input.newText, occurrence: input.occurrence }]);
+            let normalizedCellRef;
+            let resolvedOldText;
+            if (input.cellRef) {
+                if (resolveDocKind(existing, input.tabId) !== 'sheet')
+                    throw new Error('DOC_NOT_A_SHEET');
+                const coord = parseCellRef(input.cellRef.trim());
+                if (!coord)
+                    throw new Error('DOC_INVALID_CELL_REF');
+                const sheet = parseSheetContent(targetContent);
+                const col = sheet.columns[coord.col];
+                const row = sheet.rows[coord.row];
+                if (!col || !row)
+                    throw new Error('DOC_INVALID_CELL_REF');
+                const currentCellRaw = row.cells[col.id] ?? '';
+                if (input.oldText !== undefined && input.oldText !== currentCellRaw) {
+                    throw new Error('DOC_TEXT_NOT_FOUND');
+                }
+                normalizedCellRef = formatCellRef(coord.col, coord.row);
+                resolvedOldText = input.oldText ?? currentCellRaw;
+            }
+            else {
+                resolvedOldText = input.oldText ?? '';
+                if (!resolvedOldText || resolvedOldText.length > DOC_CONTENT_MAX)
+                    throw new Error('DOC_INVALID_SUGGESTION');
+                // Verify oldText currently exists in the targeted tab/content
+                applyTextEdits(targetContent, [{ oldText: resolvedOldText, newText: input.newText, occurrence: input.occurrence }]);
+            }
             const ts = this.now();
             const suggestion = {
                 id: `sug-${randomUUID().slice(0, 10)}`,
                 ...(input.tabId ? { tabId: input.tabId } : {}),
-                oldText: input.oldText,
+                ...(normalizedCellRef ? { cellRef: normalizedCellRef } : {}),
+                oldText: resolvedOldText,
                 newText: input.newText,
                 occurrence: Math.max(0, input.occurrence ?? 0),
                 ...(input.reason?.trim() ? { reason: input.reason.trim().slice(0, DOC_COMMENT_MAX) } : {}),
@@ -543,11 +587,22 @@ export class DocsService {
             const ts = this.now();
             if (input.decision === 'accept') {
                 const { content: currentContent } = getDocTabContent(doc, target.tabId);
-                const applied = applyTextEdits(currentContent, [
-                    { oldText: target.oldText, newText: target.newText, occurrence: target.occurrence },
-                ]);
-                doc.history = pushHistory(existing, `接受修订建议${target.reason ? `：${target.reason}` : ''}`);
-                setDocTabContent(doc, applied, target.tabId);
+                if (target.cellRef) {
+                    const sheet = parseSheetContent(currentContent);
+                    const patched = applySheetPatch(sheet, { setCells: [{ ref: target.cellRef, value: target.newText }] });
+                    const applied = serializeSheetContent(patched);
+                    if (applied.length > DOC_CONTENT_MAX)
+                        throw new Error('DOC_CONTENT_TOO_LARGE');
+                    doc.history = pushHistory(existing, `接受表格修订 ${target.cellRef}${target.reason ? `：${target.reason}` : ''}`);
+                    setDocTabContent(doc, applied, target.tabId);
+                }
+                else {
+                    const applied = applyTextEdits(currentContent, [
+                        { oldText: target.oldText, newText: target.newText, occurrence: target.occurrence },
+                    ]);
+                    doc.history = pushHistory(existing, `接受修订建议${target.reason ? `：${target.reason}` : ''}`);
+                    setDocTabContent(doc, applied, target.tabId);
+                }
                 target.status = 'accepted';
             }
             else {

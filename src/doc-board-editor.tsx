@@ -82,6 +82,8 @@ export interface DocBoardEditorProps {
   onChangeContent(nextContent: string, meta?: { summary?: string }): void;
   onRequestComment(anchorRef: string, quoteSummary: string): void;
   onRequestAskAi(anchorRef: string, quoteSummary: string, instruction?: string): void;
+  onConvertToDocTab?(board: BoardData, selectedNodeIds: readonly string[]): void;
+  onConvertToSheetTab?(board: BoardData, selectedNodeIds: readonly string[]): void;
 }
 
 type InteractionState =
@@ -117,6 +119,8 @@ export function DocBoardEditor({
   onChangeContent,
   onRequestComment,
   onRequestAskAi,
+  onConvertToDocTab,
+  onConvertToSheetTab,
 }: DocBoardEditorProps) {
   const parsedFromProp = useMemo(() => parseBoardContent(content), [content]);
   const [board, setBoard] = useState<BoardData>(parsedFromProp);
@@ -1422,6 +1426,38 @@ export function DocBoardEditor({
 
           <span className="sessivra-doc-tool-sep" role="separator" aria-orientation="vertical" />
           <div role="group" aria-label="批注与 AI 协作" data-sessivra-board-ai="true" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, position: 'relative' }}>
+            {onConvertToDocTab && (
+              <DocTooltip label={selectedNodeIds.length > 0 ? '将选中节点转为文档页签' : '将白板转为文档页签'} side="top">
+                <button
+                  id="sessivra-board-to-doc-tab"
+                  type="button"
+                  className="sessivra-doc-tool-btn"
+                  aria-label="转为文档页签"
+                  onClick={() => {
+                    dismissAllDocTooltips();
+                    onConvertToDocTab(board, selectedNodeIds);
+                  }}
+                >
+                  <DocIcons.doc size={15} />
+                </button>
+              </DocTooltip>
+            )}
+            {onConvertToSheetTab && (
+              <DocTooltip label={selectedNodeIds.length > 0 ? '将选中节点转为表格页签' : '将白板转为表格页签'} side="top">
+                <button
+                  id="sessivra-board-to-sheet-tab"
+                  type="button"
+                  className="sessivra-doc-tool-btn"
+                  aria-label="转为表格页签"
+                  onClick={() => {
+                    dismissAllDocTooltips();
+                    onConvertToSheetTab(board, selectedNodeIds);
+                  }}
+                >
+                  <DocIcons.sheet size={15} />
+                </button>
+              </DocTooltip>
+            )}
             <DocTooltip label="针对选中项或白板添加批注" side="top">
               <button
                 id="sessivra-board-comment-btn"

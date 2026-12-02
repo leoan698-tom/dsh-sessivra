@@ -119,6 +119,8 @@ export interface RichDocEditorProps {
   onDecideSuggestion?(suggestionId: string, decision: 'accept' | 'reject'): void;
   onQuickRewrite?(blockText: string, instruction: string): void;
   onCustomAskBlock?(blockText: string): void;
+  onConvertMermaidToBoardTab?(mermaidCode: string): void;
+  onConvertTableToSheetTab?(table: { headers: string[]; rows: string[][] }): void;
 }
 
 export function RichDocEditor({
@@ -133,6 +135,8 @@ export function RichDocEditor({
   onDecideSuggestion,
   onQuickRewrite,
   onCustomAskBlock,
+  onConvertMermaidToBoardTab,
+  onConvertTableToSheetTab,
 }: RichDocEditorProps) {
   const blocks = useMemo(() => parseMarkdownBlocks(content), [content]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -639,6 +643,19 @@ export function RichDocEditor({
                   <div className="sessivra-doc-diagram-head">
                     <span>{diagram.kind === 'sequence' ? '时序图预览' : '流程图预览'}</span>
                     <span style={{ display: 'inline-flex', gap: 4 }}>
+                      {onConvertMermaidToBoardTab && (
+                        <DocTooltip label="转为协作白板页签" side="top">
+                          <button
+                            id={`sessivra-diagram-to-board-${index}`}
+                            type="button"
+                            className="sessivra-doc-block-btn"
+                            aria-label="转为白板页签"
+                            onClick={() => onConvertMermaidToBoardTab(block.code)}
+                          >
+                            <DocIcons.board size={13} />
+                          </button>
+                        </DocTooltip>
+                      )}
                       <DocTooltip label="查看 Mermaid 源码" side="top">
                         <button
                           id={`sessivra-diagram-src-${index}`}
@@ -814,29 +831,46 @@ export function RichDocEditor({
                   ))}
                 </tbody>
               </table>
-              {editable && (
+              {(editable || onConvertTableToSheetTab) && (
                 <div className="sessivra-doc-table-controls">
-                  <DocTooltip label="插入一行" side="top">
-                    <button id={`sessivra-tbl-add-row-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="插入一行" onClick={() => mutateTable(index, 'addRow')}>
-                      <DocIcons.addRow size={13} />
-                    </button>
-                  </DocTooltip>
-                  <DocTooltip label="插入一列" side="top">
-                    <button id={`sessivra-tbl-add-col-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="插入一列" onClick={() => mutateTable(index, 'addCol')}>
-                      <DocIcons.addCol size={13} />
-                    </button>
-                  </DocTooltip>
-                  {block.rows.length > 1 && (
-                    <DocTooltip label="删除末行" side="top">
-                      <button id={`sessivra-tbl-del-row-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除末行" onClick={() => mutateTable(index, 'delRow')}>
-                        <DocIcons.delRow size={13} />
-                      </button>
-                    </DocTooltip>
+                  {editable && (
+                    <>
+                      <DocTooltip label="插入一行" side="top">
+                        <button id={`sessivra-tbl-add-row-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="插入一行" onClick={() => mutateTable(index, 'addRow')}>
+                          <DocIcons.addRow size={13} />
+                        </button>
+                      </DocTooltip>
+                      <DocTooltip label="插入一列" side="top">
+                        <button id={`sessivra-tbl-add-col-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="插入一列" onClick={() => mutateTable(index, 'addCol')}>
+                          <DocIcons.addCol size={13} />
+                        </button>
+                      </DocTooltip>
+                      {block.rows.length > 1 && (
+                        <DocTooltip label="删除末行" side="top">
+                          <button id={`sessivra-tbl-del-row-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除末行" onClick={() => mutateTable(index, 'delRow')}>
+                            <DocIcons.delRow size={13} />
+                          </button>
+                        </DocTooltip>
+                      )}
+                      {block.headers.length > 1 && (
+                        <DocTooltip label="删除末列" side="top">
+                          <button id={`sessivra-tbl-del-col-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除末列" onClick={() => mutateTable(index, 'delCol')}>
+                            <DocIcons.delCol size={13} />
+                          </button>
+                        </DocTooltip>
+                      )}
+                    </>
                   )}
-                  {block.headers.length > 1 && (
-                    <DocTooltip label="删除末列" side="top">
-                      <button id={`sessivra-tbl-del-col-${index}`} type="button" className="sessivra-doc-block-btn" aria-label="删除末列" onClick={() => mutateTable(index, 'delCol')}>
-                        <DocIcons.delCol size={13} />
+                  {onConvertTableToSheetTab && (
+                    <DocTooltip label="转为协作表格页签" side="top">
+                      <button
+                        id={`sessivra-tbl-to-sheet-${index}`}
+                        type="button"
+                        className="sessivra-doc-block-btn"
+                        aria-label="转为表格页签"
+                        onClick={() => onConvertTableToSheetTab({ headers: block.headers, rows: block.rows })}
+                      >
+                        <DocIcons.sheet size={13} />
                       </button>
                     </DocTooltip>
                   )}
