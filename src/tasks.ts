@@ -567,7 +567,7 @@ export class Tasks {
     });
   }
   guard(agent: Agent, name: string): string | undefined {
-    if (name.startsWith('session_task_') || name === 'session_progress') return;
+    if (name.startsWith('session_task_') || name === 'session_progress' || name === 'session_list_peers' || name === 'session_peer_read') return;
     if (this.manual.has(agent)) return;
     const task = this.lane(this.store.read(), agent.id);
     if (!task) return;
@@ -575,7 +575,7 @@ export class Tasks {
     if (['request_user_input', 'ask_user', 'AskUserQuestion', 'ask_user_question'].includes(name)) return 'Use session_task_question. Business questions are asked once in the coordinator; native tool permissions remain with the Host.';
     if (task.status !== 'running') return `Task ${task.id} is ${task.status}. Read session_task_get. Acknowledge an executable revision with session_task_report phase=running, or wait for its decision. Do not restart or replace the task.`;
     if (task.appliedRevision !== task.revision || task.appliedDecisionRevision !== task.decisionRevision) return 'TASK_ACKNOWLEDGE_CURRENT_REVISION_FIRST';
-    if (name === 'session_message_send' || name === 'session_message_reply' || name === 'session_create_child') return 'Use the session_task tools for this managed task. Progress, questions and results return automatically; do not create a second message chain.';
+    if (name === 'session_message_send' || name === 'session_message_reply' || name === 'session_create_child' || name === 'session_watch_idle') return 'Use the session_task tools for this managed task. Progress, questions and results return automatically; do not create a second message chain.';
   }
   idle(agent: Agent) {
     return this.serial(async () => {

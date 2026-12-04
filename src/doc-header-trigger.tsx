@@ -5,6 +5,7 @@ import type { DocStore } from './doc-store.js';
 
 export interface DocHeaderTriggerProps extends PropsRuntime<'conversation.session.header.utilities'> {
   docStore: DocStore;
+  onActivate?: () => void;
 }
 
 const triggerCss = `
@@ -49,8 +50,11 @@ export function DocHeaderTrigger(props: DocHeaderTriggerProps) {
             if (snap.sessionId !== props.sessionId) {
               props.docStore.setSession(props.sessionId);
               props.docStore.setOpen(true);
+              props.onActivate?.();
             } else {
+              const nextOpen = !snap.open;
               props.docStore.toggleOpen();
+              if (nextOpen) props.onActivate?.();
             }
           }}
         >

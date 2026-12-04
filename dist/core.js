@@ -91,6 +91,46 @@ export class Messenger {
         if (denied)
             throw new Error(`PROGRESS_DENIED:${denied}`);
     }
+    /** Read-only check for whether caller has an active pair grant or policy access to target. */
+    hasPairOrPolicyReadAccess(caller, targetId, targetCwd) {
+        this.live(caller);
+        if (caller.id === targetId)
+            return true;
+        return this.admissionAt(this.store.read(), { origin: 'agent', sender: caller.id }, caller.id, caller.session.header.cwd, targetId, targetCwd) === undefined;
+    }
+    sessionPolicyView(id, fallbackCwd) {
+        requireSessivraSession(id);
+        const cwd = this.runtime.get(id)?.session.header.cwd ?? fallbackCwd ?? null;
+        const ws = workspace(cwd);
+        const state = this.store.read();
+        const policy = this.policyAt(state, id, cwd);
+        const now = this.clock();
+        const heldMessages = Object.values(state.messages)
+            .filter(m => m.target === id && m.status === 'queued' && m.expires > now)
+            .sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))
+            .map(m => ({
+            id: m.id,
+            sender: m.sender,
+            origin: m.origin ?? 'agent',
+            ...(m.sourceRoot ? { sourceRoot: m.sourceRoot } : {}),
+            created: m.created,
+            expires: m.expires,
+            textPreview: m.text.slice(0, 400),
+            textTruncated: m.text.length > 400,
+        }));
+        const pairedPeers = [];
+        if (ws) {
+            for (const grant of Object.values(state.pairGrants ?? {})) {
+                if (grant.sourceId === id && grant.sourceWorkspace === ws) {
+                    pairedPeers.push({ peerId: grant.targetId, direction: 'outbound', grantedAt: grant.grantedAt });
+                }
+                else if (grant.targetId === id && grant.targetWorkspace === ws) {
+                    pairedPeers.push({ peerId: grant.sourceId, direction: 'inbound', grantedAt: grant.grantedAt });
+                }
+            }
+        }
+        return { id, workspace: ws, policy: structuredClone(policy), heldMessages, pairedPeers };
+    }
     /** Task scopes extend one explicitly established pair, never a general sender grant.
      * The task transport separately checks live identities, ownership and archive state. */
     taskPair(source, target) {
@@ -258,9 +298,12 @@ export class Messenger {
     setPolicy(id, input) {
         return this.serial(async () => {
             const root = this.runtime.get(id);
-            if (!root)
+            if (root)
+                this.live(root);
+            const inspected = !root && this.runtime.inspect ? await this.runtime.inspect(id) : undefined;
+            if (!root && (!inspected || inspected.id !== id || isChild(inspected)))
                 throw new Error('TARGET_CLOSED');
-            this.live(root);
+            const cwd = root ? root.session.header.cwd : inspected.cwd;
             if (!['accept', 'hold', 'refuse'].includes(input.mode) || !Array.isArray(input.senders) || input.senders.length > 64 || input.senders.some(s => typeof s !== 'string') || (input.operatorSources !== undefined && (!Array.isArray(input.operatorSources) || input.operatorSources.length > 64 || input.operatorSources.some(s => typeof s !== 'string'))) || typeof input.crossWorkspace !== 'boolean' || typeof input.alias !== 'string' || input.alias.length > 80)
                 throw new Error('INVALID_POLICY');
             const state = structuredClone(this.store.read());
@@ -270,10 +313,10 @@ export class Messenger {
                 for (const [grantKey, grant] of Object.entries(state.pairGrants))
                     if (grant.sourceId === id || grant.targetId === id)
                         delete state.pairGrants[grantKey];
-            const previous = this.policy(state, root);
-            state.policies[key(id)] = { ...input, senders: [...new Set(input.senders)], operatorSources: [...new Set(input.operatorSources ?? previous.operatorSources ?? [])], workspace: workspace(root.session.header.cwd) };
+            const previous = this.policyAt(state, id, cwd);
+            state.policies[key(id)] = { ...input, senders: [...new Set(input.senders)], operatorSources: [...new Set(input.operatorSources ?? previous.operatorSources ?? [])], workspace: workspace(cwd) };
             await this.store.write(state);
-            return this.policy(state, root);
+            return this.policyAt(state, id, cwd);
         });
     }
     /** The settings RPC is an operator action. The selected root supplies workspace context, never agent identity. */
@@ -616,7 +659,7 @@ export class Messenger {
             await this.deliverChild(message.id, sender, signal);
         return this.receipt(this.store.read().messages[message.id]);
     }
-    async deliverChild(id, sender, signal) {
+    async deliverChild(id, sender, signal, allowHeld = false) {
         let state = structuredClone(this.store.read());
         let message = state.messages[id];
         if (message.status !== 'queued' || !message.child)
@@ -659,7 +702,8 @@ export class Messenger {
         const denied = this.admissionAt(state, message, sender.id, sourceCwd, message.target, targetCwd);
         if (denied)
             return fail(denied);
-        if (!this.acceptsAt(state, message, sender.id, sourceCwd, message.target, targetCwd))
+        const heldAllowed = allowHeld && this.policyAt(state, message.target, targetCwd).mode === 'hold';
+        if (!heldAllowed && !this.acceptsAt(state, message, sender.id, sourceCwd, message.target, targetCwd))
             return;
         const budgetKey = `w_${key(message.target)}`, previous = state.budgets[budgetKey];
         const budget = !previous || this.clock() - previous.start >= 60000 ? { start: this.clock(), sent: 0, wakes: 0 } : previous;
@@ -737,7 +781,7 @@ export class Messenger {
         const a = workspace(senderCwd), b = workspace(targetCwd);
         return Boolean(a && b && a === b) || (this.policyAt(state, senderId, senderCwd).crossWorkspace && this.policyAt(state, targetId, targetCwd).crossWorkspace);
     }
-    async deliver(id, sender, target, signal) {
+    async deliver(id, sender, target, signal, allowHeld = false) {
         let state = structuredClone(this.store.read());
         const m = state.messages[id];
         if (m.status !== 'queued')
@@ -751,9 +795,10 @@ export class Messenger {
             fail('TARGET_OR_SENDER_CLOSED');
         else {
             const denied = this.admission(state, m, sender, target);
+            const heldAllowed = allowHeld && this.policy(state, target).mode === 'hold';
             if (denied)
                 fail(denied);
-            else if (!this.accepts(state, m, sender, target))
+            else if (!heldAllowed && !this.accepts(state, m, sender, target))
                 return;
         }
         if (m.status !== 'queued') {
@@ -830,6 +875,47 @@ export class Messenger {
             else
                 await this.deliver(id, sender, target);
             return this.receipt(this.store.read().messages[id]);
+        });
+    }
+    approveHeld(id) {
+        return this.serial(async () => {
+            const m = this.store.read().messages[id];
+            if (!m)
+                throw new Error('MESSAGE_NOT_FOUND');
+            if (m.status !== 'queued')
+                return this.receipt(m);
+            if (m.child) {
+                const sender = this.runtime.get(m.sender);
+                if (!sender)
+                    throw new Error('SOURCE_CLOSED');
+                await this.deliverChild(id, sender, undefined, true);
+                return this.receipt(this.store.read().messages[id]);
+            }
+            const sourceId = m.origin === 'operator' ? m.sourceRoot : m.sender;
+            const sender = this.runtime.get(sourceId) ?? await this.runtime.resolve?.(sourceId);
+            const target = this.runtime.get(m.target) ?? await this.runtime.resolve?.(m.target);
+            if (!sender || !target) {
+                const state = structuredClone(this.store.read());
+                state.messages[id].status = 'failed';
+                state.messages[id].reason = 'TARGET_OR_SENDER_CLOSED';
+                await this.store.write(state);
+            }
+            else
+                await this.deliver(id, sender, target, undefined, true);
+            return this.receipt(this.store.read().messages[id]);
+        });
+    }
+    rejectHeld(id) {
+        return this.serial(async () => {
+            const state = structuredClone(this.store.read()), m = state.messages[id];
+            if (!m)
+                throw new Error('MESSAGE_NOT_FOUND');
+            if (m.status !== 'queued')
+                return this.receipt(m);
+            m.status = 'failed';
+            m.reason = 'HELD_REJECTED_BY_USER';
+            await this.store.write(state);
+            return this.receipt(m);
         });
     }
     /** Claim proves inbox consumption only, never a model response. */

@@ -77,6 +77,27 @@ export declare class MessengerSettings extends TypertRemoteService {
     }>;
     conversation(sourceId: string, targetId: string): Promise<import("./core.js").Message[]>;
     policy(id: string, input: unknown): Promise<import("./core.js").Policy>;
+    sessionPolicyView(id: string): Promise<import("./core.js").SessionPolicyView>;
+    approveHeld(id: string): Promise<{
+        replyTo?: string | undefined;
+        child?: import("./core.js").ChildAddress | undefined;
+        reason?: string | undefined;
+        deliveryMode?: DeliveryMode | undefined;
+        id: string;
+        sender: string;
+        target: string;
+        status: import("./core.js").Status;
+    }>;
+    rejectHeld(id: string): Promise<{
+        replyTo?: string | undefined;
+        child?: import("./core.js").ChildAddress | undefined;
+        reason?: string | undefined;
+        deliveryMode?: DeliveryMode | undefined;
+        id: string;
+        sender: string;
+        target: string;
+        status: import("./core.js").Status;
+    }>;
     release(id: string): Promise<{
         replyTo?: string | undefined;
         child?: import("./core.js").ChildAddress | undefined;

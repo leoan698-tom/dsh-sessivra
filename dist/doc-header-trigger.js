@@ -27,9 +27,13 @@ export function DocHeaderTrigger(props) {
                         if (snap.sessionId !== props.sessionId) {
                             props.docStore.setSession(props.sessionId);
                             props.docStore.setOpen(true);
+                            props.onActivate?.();
                         }
                         else {
+                            const nextOpen = !snap.open;
                             props.docStore.toggleOpen();
+                            if (nextOpen)
+                                props.onActivate?.();
                         }
                     }, children: [_jsx(DocIcons.doc, { size: 15 }), openComments > 0 ? (_jsx("span", { className: "sessivra-doc-header-badge", "aria-label": `${openComments} 条未解决批注`, children: openComments })) : sessionDocs.length > 0 ? (_jsx("span", { style: { fontSize: 10.5, opacity: 0.72 }, children: sessionDocs.length })) : null] }) })] }));
 }

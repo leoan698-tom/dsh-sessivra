@@ -20,6 +20,26 @@ export class MessengerSettings extends TypertRemoteService {
     return Object.values(messages).filter(m => (m.origin === 'operator' && m.sourceRoot === sourceId && m.target === targetId) || (m.status === 'received' && m.sourceRoot === sourceId && m.sender === targetId && m.replyTo && messages[m.replyTo]?.origin === 'operator' && messages[m.replyTo]?.sourceRoot === sourceId && messages[m.replyTo]?.target === targetId)).sort((a,b) => a.created - b.created);
   }
   @Remote policy(id: string, input: unknown) { return this.messenger.setPolicy(id, policyInput.parse(input)); }
+  @Remote async sessionPolicyView(id: string) {
+    await this.messenger.sweep();
+    let fallbackCwd: string | null | undefined;
+    const controller = this.ctx.get('sessionController');
+    if (typeof controller?.inspect === 'function') {
+      const inspected = await controller.inspect(id).catch(() => null);
+      fallbackCwd = inspected?.meta?.cwd;
+    } else {
+      const query = this.ctx.get('sessionQuery');
+      if (query) {
+        const observed = await query.observeSession(id as Parameters<typeof query.observeSession>[0], { projectionMode: 'none' }).catch(() => null);
+        if (observed) {
+          try { fallbackCwd = observed.header.cwd; } finally { observed[Symbol.dispose](); }
+        }
+      }
+    }
+    return this.messenger.sessionPolicyView(id, fallbackCwd);
+  }
+  @Remote approveHeld(id: string) { return this.messenger.approveHeld(id); }
+  @Remote rejectHeld(id: string) { return this.messenger.rejectHeld(id); }
   @Remote release(id: string) { return this.messenger.release(id); }
   @Remote backup(includeText: boolean) { if (typeof includeText !== 'boolean') throw new Error('INVALID_REQUEST'); return this.messenger.snapshot(includeText); }
   @Remote clear(confirmation: string) { if (confirmation !== 'DELETE MESSENGER DATA') throw new Error('CONFIRMATION_REQUIRED'); return this.messenger.clear(); }

@@ -29,6 +29,13 @@ interface WorkspaceState {
 }
 type ArchiveFilter = 'default' | 'show' | 'only';
 
+function folderName(cwd?: string | null): string | undefined {
+  if (!cwd) return undefined;
+  const cleaned = cwd.replace(/[\\/]+$/u, '');
+  const segment = cleaned.split(/[\\/]/u).pop();
+  return segment || undefined;
+}
+
 export function createSidebarMentionSource(sessions: Pick<ISessions, 'list'>, store: TreeStore, workspace: () => WorkspaceState, archive: () => ArchiveFilter | undefined) {
   return {
     name: 'sessivra-sidebar-session', trigger: '@', order: -20, showGroupTitle: false,
@@ -41,10 +48,26 @@ export function createSidebarMentionSource(sessions: Pick<ISessions, 'list'>, st
       const tree = store.getSnapshot();
       const terms = text.normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/u).filter(Boolean);
       const members = new Set(items.flatMap(item => item.sessionIds));
-      const ordered = [...pinnedSessionIds, ...ids.filter(id => members.has(id)), ...ids, ...tree.nodes.keys()];
+      const ownSubagents = new Map((tree.directSubagents?.get(session.sessionId ?? '') ?? []).map(sub => [sub.id, sub]));
+      const ordered = [...pinnedSessionIds, ...ids.filter(id => members.has(id)), ...ids, ...tree.nodes.keys(), ...ownSubagents.keys()];
       const rows: MentionRow[] = [...new Set(ordered)].flatMap(id => {
-        const summary = byId[id as keyof typeof byId], node = tree.nodes.get(id);
         if (id === session.sessionId) return [];
+        if (ownSubagents.has(id)) {
+          const sub = ownSubagents.get(id)!;
+          if (!sub.subagent) return [];
+          let root = session.sessionId ?? '';
+          while (root && tree.parents.has(root)) root = tree.parents.get(root)!;
+          const isArchived = archived.has(id) || (root ? archived.has(root) : false);
+          if (filter === 'only' ? !isArchived : filter !== 'show' && isArchived) return [];
+          const name = treePresentation(sub, undefined, tree.aliases.get(id)).label;
+          const haystack = [name, sub.description, root ? tree.nodes.get(root)?.label : undefined, root ? byId[root as keyof typeof byId]?.displayTitle : undefined]
+            .join(' ').normalize('NFKC').toLocaleLowerCase();
+          if (!terms.every(term => haystack.includes(term))) return [];
+          const role = sub.subagentMode === 'one-shot' ? '子智能体 · 只读' : '子智能体';
+          const descParts = [role, sub.running ? '运行中' : undefined, folderName(sub.childWorkspace ?? sub.workspace)].filter(Boolean);
+          return [{ name, icon: 'session' as const, section: '会话', ...(descParts.length ? { description: descParts.join(' · ') } : {}), value: id }];
+        }
+        const summary = byId[id as keyof typeof byId], node = tree.nodes.get(id);
         if (tree.hiddenSessions.has(id) || (!summary && !node) || (summary?.origin === 'subagent' && !node)) return [];
         const imported = isImportedSession(id) && node && !node.subagent && node.label !== '未命名会话';
         if (summary?.blank && !summary.retainedBy.mainView && !imported) return [];
@@ -57,8 +80,11 @@ export function createSidebarMentionSource(sessions: Pick<ISessions, 'list'>, st
         const haystack = [name, tree.nodes.get(root)?.label, byId[root as keyof typeof byId]?.displayTitle]
           .join(' ').normalize('NFKC').toLocaleLowerCase();
         if (!terms.every(term => haystack.includes(term))) return [];
-        return [{ name, icon: 'session' as const, section: '会话', description: node?.subagent ? '队员' : tree.parents.has(id) ? '子会话' : undefined,
-          value: id }];
+        const role = node?.subagent ? (node.subagentMode === 'one-shot' ? '队员 · 只读' : '队员') : tree.parents.has(id) ? '子会话' : undefined;
+        const isRunning = Boolean(node?.running ?? (summary as { running?: boolean } | undefined)?.running);
+        const cwd = node?.subagent ? (node.childWorkspace ?? node.workspace) : (node?.workspace ?? (summary as { cwd?: string } | undefined)?.cwd);
+        const descParts = [role, isRunning ? '运行中' : undefined, folderName(cwd)].filter(Boolean);
+        return [{ name, icon: 'session' as const, section: '会话', ...(descParts.length ? { description: descParts.join(' · ') } : {}), value: id }];
       });
       const compact = compactMentions(rows, 'sessions', request.query);
       if (!category && !text) compact.push({ name: '浏览文件与文件夹', section: '文件', value: '@文件:' });

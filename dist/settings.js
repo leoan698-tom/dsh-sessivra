@@ -48,6 +48,9 @@ let MessengerSettings = (() => {
     let _sendOperator_decorators;
     let _conversation_decorators;
     let _policy_decorators;
+    let _sessionPolicyView_decorators;
+    let _approveHeld_decorators;
+    let _rejectHeld_decorators;
     let _release_decorators;
     let _backup_decorators;
     let _clear_decorators;
@@ -64,6 +67,9 @@ let MessengerSettings = (() => {
             _sendOperator_decorators = [Remote];
             _conversation_decorators = [Remote];
             _policy_decorators = [Remote];
+            _sessionPolicyView_decorators = [Remote];
+            _approveHeld_decorators = [Remote];
+            _rejectHeld_decorators = [Remote];
             _release_decorators = [Remote];
             _backup_decorators = [Remote];
             _clear_decorators = [Remote];
@@ -77,6 +83,9 @@ let MessengerSettings = (() => {
             __esDecorate(this, null, _sendOperator_decorators, { kind: "method", name: "sendOperator", static: false, private: false, access: { has: obj => "sendOperator" in obj, get: obj => obj.sendOperator }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _conversation_decorators, { kind: "method", name: "conversation", static: false, private: false, access: { has: obj => "conversation" in obj, get: obj => obj.conversation }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _policy_decorators, { kind: "method", name: "policy", static: false, private: false, access: { has: obj => "policy" in obj, get: obj => obj.policy }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _sessionPolicyView_decorators, { kind: "method", name: "sessionPolicyView", static: false, private: false, access: { has: obj => "sessionPolicyView" in obj, get: obj => obj.sessionPolicyView }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _approveHeld_decorators, { kind: "method", name: "approveHeld", static: false, private: false, access: { has: obj => "approveHeld" in obj, get: obj => obj.approveHeld }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _rejectHeld_decorators, { kind: "method", name: "rejectHeld", static: false, private: false, access: { has: obj => "rejectHeld" in obj, get: obj => obj.rejectHeld }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _release_decorators, { kind: "method", name: "release", static: false, private: false, access: { has: obj => "release" in obj, get: obj => obj.release }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _backup_decorators, { kind: "method", name: "backup", static: false, private: false, access: { has: obj => "backup" in obj, get: obj => obj.backup }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _clear_decorators, { kind: "method", name: "clear", static: false, private: false, access: { has: obj => "clear" in obj, get: obj => obj.clear }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -101,6 +110,32 @@ let MessengerSettings = (() => {
             return Object.values(messages).filter(m => (m.origin === 'operator' && m.sourceRoot === sourceId && m.target === targetId) || (m.status === 'received' && m.sourceRoot === sourceId && m.sender === targetId && m.replyTo && messages[m.replyTo]?.origin === 'operator' && messages[m.replyTo]?.sourceRoot === sourceId && messages[m.replyTo]?.target === targetId)).sort((a, b) => a.created - b.created);
         }
         policy(id, input) { return this.messenger.setPolicy(id, policyInput.parse(input)); }
+        async sessionPolicyView(id) {
+            await this.messenger.sweep();
+            let fallbackCwd;
+            const controller = this.ctx.get('sessionController');
+            if (typeof controller?.inspect === 'function') {
+                const inspected = await controller.inspect(id).catch(() => null);
+                fallbackCwd = inspected?.meta?.cwd;
+            }
+            else {
+                const query = this.ctx.get('sessionQuery');
+                if (query) {
+                    const observed = await query.observeSession(id, { projectionMode: 'none' }).catch(() => null);
+                    if (observed) {
+                        try {
+                            fallbackCwd = observed.header.cwd;
+                        }
+                        finally {
+                            observed[Symbol.dispose]();
+                        }
+                    }
+                }
+            }
+            return this.messenger.sessionPolicyView(id, fallbackCwd);
+        }
+        approveHeld(id) { return this.messenger.approveHeld(id); }
+        rejectHeld(id) { return this.messenger.rejectHeld(id); }
         release(id) { return this.messenger.release(id); }
         backup(includeText) { if (typeof includeText !== 'boolean')
             throw new Error('INVALID_REQUEST'); return this.messenger.snapshot(includeText); }

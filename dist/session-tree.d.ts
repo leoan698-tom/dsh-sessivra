@@ -19,6 +19,7 @@ interface Snapshot {
     nodes: Map<string, TreeNode>;
     parents: Map<string, string>;
     hiddenSessions: Set<string>;
+    directSubagents: Map<string, TreeSession[]>;
     rows: Set<NativeRow>;
     problem: string;
     loaded: boolean;

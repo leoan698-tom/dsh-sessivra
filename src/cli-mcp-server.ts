@@ -10,6 +10,9 @@ import type { CliMcpMount } from './cli-chat-wire.js';
 
 export const MCP_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   'session_message_directory',
+  'session_list_peers',
+  'session_peer_read',
+  'session_watch_idle',
   'session_message_selected_target',
   'session_message_send',
   'session_message_reply',
@@ -29,6 +32,12 @@ export const MCP_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   'doc_comment',
   'doc_reply_comment',
   'doc_resolve_comment',
+  'sessivra_term_profiles',
+  'sessivra_term_open',
+  'sessivra_term_exec',
+  'sessivra_term_wait',
+  'sessivra_term_read',
+  'sessivra_term_control',
   'session_create_child',
   'session_task_create_child',
   'session_task_assign',

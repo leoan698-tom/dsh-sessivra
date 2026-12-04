@@ -22,7 +22,8 @@ import { createLegacyRecipientSource } from './recipient-source.js';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client';
-import { Button, FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, MarkdownText, Menu, MenuItemButton, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button, FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, MarkdownText, Menu, MenuItemButton, Modal, Pill, SegmentedTabs, StateDot, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
+import { registerTerminalPrimitives } from './terminal-ui-primitives.js';
 import { createImportCatalogState, ImportPanel } from './import-panel.js';
 import { isImportedSession, type ImportApi } from './import-contract.js';
 import { createSessionTreeStore, type TreeApi } from './session-tree.js';
@@ -37,19 +38,30 @@ import { createHeaderViews, wireHeaderViews } from './header-views.js';
 import { createSessionReferenceDrop, SessionReferenceDropInput } from './session-reference-drop.js';
 import { createDocStore, type DocRemoteApi, type DocStore } from './doc-store.js';
 import { DocHeaderTrigger } from './doc-header-trigger.js';
+import type { TerminalRemoteApi } from './terminal-contract.js';
+import { createTerminalStore, type TerminalStore } from './terminal-store.js';
+import { TerminalHeaderTrigger } from './terminal-header-trigger.js';
+import { TerminalHostsPage } from './terminal-hosts-page.js';
 import { turnBookmarksChanged } from './turn-bookmarks.js';
+import { SessionPolicyModal, type PeerChoice, type SessionPolicyApi } from './session-policy-modal.js';
+import type { Policy, SessionPolicyView } from './core.js';
 
 interface Api {
   selectRecipient(sourceId: string, targetId: string, label: string): Promise<RemoteResult<unknown>>;
+  sessionPolicyView?(id: string): Promise<RemoteResult<SessionPolicyView>>;
+  policy?(id: string, input: Omit<Policy, 'workspace'>): Promise<RemoteResult<Policy>>;
+  approveHeld?(id: string): Promise<RemoteResult<{ id: string; status: string; reason?: string }>>;
+  rejectHeld?(id: string): Promise<RemoteResult<{ id: string; status: string; reason?: string }>>;
 }
 const reportLabels = { code: { copyLabel: '复制代码', copiedLabel: '已复制' }, footnotes: '脚注' };
 const renderReport = (text: string) => <MarkdownText text={text} labels={reportLabels}/>;
 const bookmarkFish = { path: FISH_LOGO_PATH, ...FISH_LOGO_VIEWBOX };
 
-declare module '@deepseek-ai/dsh-typert-protocol' { interface TypertRemoteNamespaceMap { sessionMessenger: Api; sessivraTaskPanel: TaskPanelApi & TaskHistoryApi & SessionMemoryApi; sessionCollaboration: TreeApi; sessivraImport: ImportApi; sessivraDocs: DocRemoteApi } }
+declare module '@deepseek-ai/dsh-typert-protocol' { interface TypertRemoteNamespaceMap { sessionMessenger: Api; sessivraTaskPanel: TaskPanelApi & TaskHistoryApi & SessionMemoryApi; sessionCollaboration: TreeApi; sessivraImport: ImportApi; sessivraDocs: DocRemoteApi; sessivraTerminals: TerminalRemoteApi } }
 declare module '@deepseek-ai/dsh-api-session-controller/client' { interface SessionReferenceSourceMap { sessivraDoc: unknown } }
 export const inject = ['slots', 'remote'];
 export async function apply(ctx: Context) {
+  registerTerminalPrimitives({ Button, Modal, Menu, MenuItemButton, Pill, SegmentedTabs, StateDot, Tag, Tooltip });
   await ctx.remote.$mount(remoteContribution);
   if (typeof document !== 'undefined' && document.body) ctx.effect(() => installCliToolOutput(document), 'sessivra: collapse CLI tool output');
   await ctx.inject(['remote.sessionMessenger'], remoteCtx => {
@@ -60,6 +72,39 @@ export async function apply(ctx: Context) {
       const store = createSessionTreeStore(treeCtx.remote.sessionCollaboration);
       const dialogs = createSessionDialogStore();
       const sessions = treeCtx.sessions as unknown as ISessions;
+      const messengerApi = remoteCtx.remote.sessionMessenger as Api | undefined;
+      const policyApi: SessionPolicyApi | undefined = messengerApi
+        && typeof messengerApi.sessionPolicyView === 'function'
+        && typeof messengerApi.policy === 'function'
+        && typeof messengerApi.approveHeld === 'function'
+        && typeof messengerApi.rejectHeld === 'function'
+        ? {
+          sessionPolicyView: id => messengerApi.sessionPolicyView!(id),
+          policy: (id, input) => messengerApi.policy!(id, input),
+          approveHeld: id => messengerApi.approveHeld!(id),
+          rejectHeld: id => messengerApi.rejectHeld!(id),
+        }
+        : undefined;
+      const peerChoices = (): PeerChoice[] => {
+        const treeNodes = store.getSnapshot().nodes;
+        const listSnapshot = sessions.list?.getSnapshot?.();
+        const byId = listSnapshot?.byId ?? {};
+        const seen = new Set<string>();
+        const choices: PeerChoice[] = [];
+        for (const [id, node] of treeNodes) {
+          if (node.subagent) continue;
+          seen.add(id);
+          choices.push({ id, label: node.label, workspace: node.workspace });
+        }
+        for (const id of listSnapshot?.ids ?? []) {
+          if (seen.has(id)) continue;
+          const summary = byId[id as keyof typeof byId] as { displayTitle?: string; cwd?: string; origin?: string; blank?: boolean } | undefined;
+          if (!summary || summary.origin === 'subagent' || summary.blank) continue;
+          seen.add(id);
+          choices.push({ id, label: summary.displayTitle || '未命名会话', workspace: summary.cwd ?? null });
+        }
+        return choices;
+      };
       const attention = createSessionAttention();
       treeCtx.inject(['uiSession'], statusCtx => {
         const status = statusCtx.uiSession?.sessionStatus;
@@ -87,6 +132,18 @@ export async function apply(ctx: Context) {
         docStoreListeners.add(listener);
         return () => { docStoreListeners.delete(listener); };
       };
+      let activeTermStore: TerminalStore | undefined;
+      const termStoreListeners = new Set<() => void>();
+      const setActiveTermStore = (next: TerminalStore | undefined) => {
+        if (activeTermStore === next) return;
+        activeTermStore = next;
+        for (const listener of termStoreListeners) listener();
+      };
+      const subscribeTermStore = (listener: () => void) => {
+        termStoreListeners.add(listener);
+        return () => { termStoreListeners.delete(listener); };
+      };
+      let openTermHosts: (() => void) | undefined;
       const sendToSession = async (sessionId: string, prompt: string) => {
         try {
           const result = await sessions.using(
@@ -122,14 +179,63 @@ export async function apply(ctx: Context) {
         const docSlots = docCtx.slots as unknown as typeof treeSlots;
         docSlots.inject('conversation.session.header.utilities', () =>
           docSlots.register(
-            { name: 'conversation.session.header.utilities', id: 'sessivra-doc-trigger', order: 50, inject: () => ({ docStore }) },
+            {
+              name: 'conversation.session.header.utilities',
+              id: 'sessivra-doc-trigger',
+              order: 50,
+              inject: () => ({ docStore, onActivate: () => activeTermStore?.setActiveRightTab('docs') }),
+            },
             DocHeaderTrigger,
           ),
         );
       });
-      const SessionViewsWithDocs = (props: Omit<Parameters<typeof SessionViews>[0], 'docStore'>) => {
+      treeCtx.inject(['remote.sessivraTerminals', 'layout'], termCtx => {
+        const termApi = termCtx.remote?.sessivraTerminals;
+        if (!termApi) return;
+        const termStore = createTerminalStore(termApi);
+        setActiveTermStore(termStore);
+        const termPanelId = 'sessivra-terminals' as MainPanelId;
+        openTermHosts = () => termCtx.layout?.selectPanel?.(termPanelId);
+        termCtx.effect(() => () => {
+          openTermHosts = undefined;
+          if (activeTermStore === termStore) setActiveTermStore(undefined);
+          termStore.dispose();
+        }, 'sessivra: terminal store');
+        const termSlots = termCtx.slots as unknown as typeof treeSlots;
+        termSlots.inject('conversation.session.header.utilities', () =>
+          termSlots.register(
+            { name: 'conversation.session.header.utilities', id: 'sessivra-term-trigger', order: 48, inject: () => ({ termStore }) },
+            TerminalHeaderTrigger,
+          ),
+        );
+        termSlots.inject('sidebar.panellist', () =>
+          termSlots.register(
+            { name: 'sidebar.panellist', id: termPanelId, order: 20.5, label: () => '终端管理' },
+            ({ size }: { size: number }) => (
+              <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                <path d="m7 9 3.5 3L7 15M12.5 15h4.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ),
+          ),
+        );
+        termSlots.inject('main', () =>
+          termSlots.register({ name: 'main', key: termPanelId }, () => (
+            <TerminalHostsPage
+              store={termStore}
+              onOpenWorkbench={() => {
+                termStore.setOpen(true);
+                termCtx.layout?.selectPanel?.(null);
+              }}
+              onOpenHostManager={() => termCtx.layout?.selectPanel?.(termPanelId)}
+            />
+          )),
+        );
+      });
+      const SessionViewsWithDocs = (props: Omit<Parameters<typeof SessionViews>[0], 'docStore' | 'termStore' | 'openTermHosts'>) => {
         const docStore = React.useSyncExternalStore(subscribeDocStore, () => activeDocStore, () => activeDocStore);
-        return <SessionViews {...props} docStore={docStore} />;
+        const termStore = React.useSyncExternalStore(subscribeTermStore, () => activeTermStore, () => activeTermStore);
+        return <SessionViews {...props} docStore={docStore} termStore={termStore} openTermHosts={() => openTermHosts?.()} />;
       };
       let requested: { key: number; task?: string; source?: ResolvedMessage } = { key: 0 };
       let showTask: ((id:string) => void) | undefined;
@@ -352,12 +458,49 @@ export async function apply(ctx: Context) {
         name: 'conversation.composer', id: 'sessivra-parent-unavailable', priority: -20,
         select: selectParentUnavailable, inject: () => ({ store, openSession, Button }),
       }, ParentUnavailableComposer));
+      if (policyApi) {
+        const policyDialogKey = Symbol('sessivra-session-policy-modal');
+        treeSlots.inject('sidebar.workspaces.session.menu.item', () => treeSlots.register({
+          name: 'sidebar.workspaces.session.menu.item', id: 'sessivra-session-policy', order: 490,
+        }, ({ sessionId, useMenuOpenState }: { sessionId: string; useMenuOpenState: () => readonly [boolean, (open: boolean) => void] }) => {
+          const [, setOpen] = useMenuOpenState();
+          if (typeof MenuItemButton !== 'function') return null;
+          const node = store.getSnapshot().nodes.get(sessionId);
+          if (node?.subagent) return null;
+          const listSummary = sessions.list?.getSnapshot?.().byId?.[sessionId as keyof ReturnType<ISessions['list']['getSnapshot']>['byId']] as { displayTitle?: string } | undefined;
+          const label = node?.label || listSummary?.displayTitle || '未命名会话';
+          return (
+            <MenuItemButton
+              onSelect={() => {
+                setOpen(false);
+                dialogs.show(
+                  policyDialogKey,
+                  <SessionPolicyModal
+                    sessionId={sessionId}
+                    sessionLabel={label}
+                    api={policyApi}
+                    peerChoices={peerChoices()}
+                    Modal={Modal}
+                    Button={Button}
+                    onClose={() => dialogs.hide(policyDialogKey)}
+                    onSaved={() => void store.refresh()}
+                  />,
+                );
+              }}
+            >
+              通信与收件设置
+            </MenuItemButton>
+          );
+        }));
+      }
       treeSlots.inject('sidebar.workspaces.session.row.action', () => treeSlots.register({
         name: 'sidebar.workspaces.session.row.action', id: 'messenger-session-children', order: 300,
         inject: () => ({
           store, openTask:(id:string)=>showTask?.(id),
           controls: { Menu, Modal, Button },
           dialogs,
+          policyApi,
+          peerChoices,
           sessionActions: {
             rename: async (id, title) => {
               const result = await sessions.using(id as Parameters<ISessions['using']>[0], { source: 'workspaceOperation' }, reference => reference.binding.session.rename(title));

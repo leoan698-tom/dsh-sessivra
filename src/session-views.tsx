@@ -14,6 +14,10 @@ import { promotePane } from './split-layout.js';
 import type { HeaderViews } from './header-views.js';
 import { DocPane } from './doc-pane.js';
 import type { DocPaneState, DocStore } from './doc-store.js';
+import { TerminalWorkbench } from './terminal-workbench.js';
+import type { TerminalStore, TerminalStoreState } from './terminal-store.js';
+import { TermIconButton, TermIcons } from './terminal-ui-primitives.js';
+import { terminalStyles } from './terminal-styles.js';
 import { mountTurnBookmarks } from './turn-bookmarks.js';
 import { mountSessionMemory } from './session-memory-card.js';
 import type { SessionMemoryApi } from './session-memory-contract.js';
@@ -75,12 +79,15 @@ type ViewProps = PropsRuntime<'shell.overlay'> & PropsRenderSlots<'sessivra.conv
   Menu: typeof HostMenu; selectSession(target: SessionTarget): void; startSession(): void;
   headerViews: HeaderViews;
   docStore?: DocStore;
+  termStore?: TerminalStore;
+  openTermHosts?: () => void;
   sendToSession?: (sessionId: string, prompt: string) => Promise<boolean>;
   fish?: Parameters<typeof mountTurnBookmarks>[1];
   memoryApi?: SessionMemoryApi;
 };
 const noopSubscribe = () => () => {};
 const emptyDocState: DocPaneState | undefined = undefined;
+const emptyTermState: TerminalStoreState | undefined = undefined;
 const styles = `
 [data-sessivra-views]{display:flex!important;flex-direction:column;position:relative!important;min-height:0;isolation:isolate;overflow:hidden}
 [data-sessivra-views]>[data-conversation-content]{position:absolute!important;left:var(--sessivra-main-left,0px)!important;top:var(--sessivra-main-top,0px)!important;width:var(--sessivra-main-width,100%)!important;height:var(--sessivra-main-height,0px)!important;min-width:0!important;min-height:0!important;max-width:none!important;box-sizing:border-box;z-index:1;overflow:hidden}
@@ -122,9 +129,22 @@ export function SessionViews(props: ViewProps) {
     props.docStore ? props.docStore.getSnapshot : () => emptyDocState,
     props.docStore ? props.docStore.getSnapshot : () => emptyDocState,
   );
+  const termSnap = useSyncExternalStore(
+    props.termStore ? props.termStore.subscribe : noopSubscribe,
+    props.termStore ? props.termStore.getSnapshot : () => emptyTermState,
+    props.termStore ? props.termStore.getSnapshot : () => emptyTermState,
+  );
   const listedCurrent = props.useSessions(list => Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)?.id);
   const [nativeCurrent, setNativeCurrent] = useState<string>();
   const current = listedCurrent ?? nativeCurrent;
+  const currentSessionCwd = props.useSessions(list => {
+    if (!current) return undefined;
+    const sid = current as keyof typeof list.byId;
+    const row = list.byId[sid];
+    const proj = (row?.projectionValues ?? list.projectionsBySession?.[sid]?.values) as Record<string, unknown> | undefined;
+    const wd = proj?.workingDirectory;
+    return typeof wd === 'string' && wd ? wd : row?.cwd;
+  });
   const panel = props.usePanelInfo(info => info.activePanelId);
   const [host, setHost] = useState<HTMLElement>();
   const { fish, memoryApi } = props;
@@ -148,16 +168,36 @@ export function SessionViews(props: ViewProps) {
     props.docStore?.setSession(current);
   }, [props.docStore, current]);
 
+  const treeNodeCwd = current ? props.store.getSnapshot().nodes.get(current)?.workspace ?? undefined : undefined;
+  const resolvedTermCwd = currentSessionCwd ?? treeNodeCwd;
+  useEffect(() => {
+    if (!props.termStore) return;
+    props.termStore.setContext({ sessionId: current, cwd: resolvedTermCwd });
+  }, [props.termStore, current, resolvedTermCwd]);
+
   const docOpen = Boolean(props.docStore && docSnap?.open && current);
-  const docFullscreen = Boolean(docOpen && docSnap?.fullscreen);
-  const docGap = docOpen && !docFullscreen ? Math.min(6, size.width) : 0;
-  const docWidth = docFullscreen
+  const termOpen = Boolean(props.termStore && termSnap?.open);
+  const bothRightOpen = docOpen && termOpen;
+  const activeRight: 'doc' | 'term' | null = bothRightOpen
+    ? (termSnap?.activeRightTab === 'docs' ? 'doc' : 'term')
+    : docOpen
+      ? 'doc'
+      : termOpen
+        ? 'term'
+        : null;
+  const rightOpen = activeRight !== null;
+  const rightFullscreen = (activeRight === 'doc' && Boolean(docSnap?.fullscreen))
+    || (activeRight === 'term' && Boolean(termSnap?.fullscreen));
+  const rightRatio = activeRight === 'term' ? (termSnap?.widthRatio ?? 0.46) : (docSnap?.widthRatio ?? 0.48);
+  const rightGap = rightOpen && !rightFullscreen ? Math.min(6, size.width) : 0;
+  const minRight = activeRight === 'term' && size.width >= 560 ? 300 : 240;
+  const rightWidth = rightFullscreen
     ? size.width
-    : docOpen && size.width > 0
-      ? Math.max(240, Math.min(Math.max(240, size.width - 240), Math.round((size.width - docGap) * (docSnap?.widthRatio ?? 0.48))))
+    : rightOpen && size.width > 0
+      ? Math.max(minRight, Math.min(Math.max(minRight, size.width - 240), Math.round((size.width - rightGap) * rightRatio)))
       : 0;
-  const chatWidth = docFullscreen ? 0 : Math.max(0, size.width - docWidth - docGap);
-  const splitActive = panes.length > 0 || docOpen;
+  const chatWidth = rightFullscreen ? 0 : Math.max(0, size.width - rightWidth - rightGap);
+  const splitActive = panes.length > 0 || rightOpen;
   const labelFor = (id: string) => props.store.getSnapshot().nodes.get(id === MAIN_PANE ? current ?? '' : id)?.label ?? panes.find(pane => pane.id === id)?.label ?? '会话';
   const close = (id: string) => {
     if (id !== MAIN_PANE) { props.views.close(id); return; }
@@ -307,7 +347,7 @@ export function SessionViews(props: ViewProps) {
       return id && (id === MAIN_PANE || props.store.getSnapshot().nodes.has(id) || panes.some(pane => pane.id === id)) ? id : undefined;
     };
     const pointerDown = (event: PointerEvent) => {
-      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('[data-sessivra-doc-pane],button:not([data-view-source]),input,select,textarea,[contenteditable=true]'))) return;
+      if (event.button !== 0 || (event.target instanceof Element && event.target.closest('[data-sessivra-doc-pane],[data-sessivra-term-workbench],button:not([data-view-source]),input,select,textarea,[contenteditable=true]'))) return;
       const source = sourceAt(event);
       pointerDock.current = source ? { source, x: event.clientX, y: event.clientY, overCanvas: false } : undefined;
     };
@@ -409,31 +449,48 @@ export function SessionViews(props: ViewProps) {
           }
         }} />)}
       {preview && preview.target !== (previewSource === current ? MAIN_PANE : previewSource) && geometry.panes.has(preview.target) && <div className="sessivra-drop-preview" aria-hidden="true" data-drop-edge={preview.edge} data-drop-target={preview.target} style={position(edgePreview(geometry.panes.get(preview.target)!, preview.edge))} />}
-      {docOpen && !docFullscreen && props.docStore && (
+      {!current && props.termStore && !termOpen && (
+        <div className="sessivra-term-hero-pill">
+          <style>{terminalStyles}</style>
+          <TermIconButton
+            label={
+              termSnap?.approvals.length
+                ? `打开终端（${termSnap.approvals.length} 条待确认）`
+                : '打开终端'
+            }
+            tone={termSnap?.approvals.length ? 'warning' : 'default'}
+            onClick={() => props.termStore?.toggleForContext({ sessionId: current, cwd: resolvedTermCwd })}
+          >
+            <TermIcons.terminal size={15} />
+          </TermIconButton>
+        </div>
+      )}
+      {rightOpen && !rightFullscreen && (
         <div
           role="separator"
           tabIndex={0}
-          aria-label="调整协作文档宽度"
+          aria-label={activeRight === 'term' ? '调整终端工作台宽度' : '调整协作文档宽度'}
           aria-orientation="vertical"
           aria-valuemin={25}
           aria-valuemax={75}
-          aria-valuenow={Math.round((docSnap?.widthRatio ?? 0.48) * 100)}
+          aria-valuenow={Math.round(rightRatio * 100)}
           className="sessivra-divider"
           data-axis="x"
           data-doc-divider="true"
-          style={position({ x: chatWidth, y: 0, width: docGap, height: size.height })}
+          style={position({ x: chatWidth, y: 0, width: rightGap, height: size.height })}
           onPointerDown={event => {
-            if (event.button !== 0 || !canvas || !props.docStore) return;
+            if (event.button !== 0 || !canvas) return;
             event.preventDefault();
             event.currentTarget.focus();
             event.currentTarget.setPointerCapture?.(event.pointerId);
-            docResize.current = { pointer: event.pointerId, startRatio: docSnap?.widthRatio ?? 0.48 };
+            docResize.current = { pointer: event.pointerId, startRatio: rightRatio };
           }}
           onPointerMove={event => {
-            if (!docResize.current || docResize.current.pointer !== event.pointerId || !canvas || !props.docStore) return;
+            if (!docResize.current || docResize.current.pointer !== event.pointerId || !canvas) return;
             const bounds = canvas.getBoundingClientRect();
             const ratio = (bounds.right - event.clientX) / Math.max(1, bounds.width);
-            props.docStore.setWidthRatio(ratio);
+            if (activeRight === 'term') props.termStore?.setWidthRatio(ratio);
+            else props.docStore?.setWidthRatio(ratio);
           }}
           onPointerUp={event => {
             if (docResize.current?.pointer === event.pointerId) {
@@ -442,28 +499,45 @@ export function SessionViews(props: ViewProps) {
             }
           }}
           onPointerCancel={() => {
-            if (docResize.current && props.docStore) {
-              props.docStore.setWidthRatio(docResize.current.startRatio);
+            if (docResize.current) {
+              if (activeRight === 'term') props.termStore?.setWidthRatio(docResize.current.startRatio);
+              else props.docStore?.setWidthRatio(docResize.current.startRatio);
               docResize.current = undefined;
             }
           }}
           onLostPointerCapture={() => { docResize.current = undefined; }}
           onKeyDown={event => {
-            if (!props.docStore) return;
-            const ratio = docSnap?.widthRatio ?? 0.48;
-            if (event.key === 'ArrowLeft') { event.preventDefault(); props.docStore.setWidthRatio(ratio + (event.shiftKey ? 0.1 : 0.02)); }
-            else if (event.key === 'ArrowRight') { event.preventDefault(); props.docStore.setWidthRatio(ratio - (event.shiftKey ? 0.1 : 0.02)); }
-            else if (event.key === 'Home') { event.preventDefault(); props.docStore.setWidthRatio(0.75); }
-            else if (event.key === 'End') { event.preventDefault(); props.docStore.setWidthRatio(0.25); }
+            const setWidth = (next: number) => {
+              if (activeRight === 'term') props.termStore?.setWidthRatio(next);
+              else props.docStore?.setWidthRatio(next);
+            };
+            if (event.key === 'ArrowLeft') { event.preventDefault(); setWidth(rightRatio + (event.shiftKey ? 0.1 : 0.02)); }
+            else if (event.key === 'ArrowRight') { event.preventDefault(); setWidth(rightRatio - (event.shiftKey ? 0.1 : 0.02)); }
+            else if (event.key === 'Home') { event.preventDefault(); setWidth(0.75); }
+            else if (event.key === 'End') { event.preventDefault(); setWidth(0.25); }
           }}
         />
       )}
-      {docOpen && props.docStore && (
+      {activeRight === 'doc' && props.docStore && (
         <DocPane
           store={props.docStore}
           Menu={props.Menu}
-          style={position({ x: docFullscreen ? 0 : chatWidth + docGap, y: 0, width: docWidth, height: size.height })}
+          style={position({
+            x: rightFullscreen ? 0 : chatWidth + rightGap,
+            y: 0,
+            width: rightWidth,
+            height: size.height,
+          })}
           sendToSession={props.sendToSession ?? (async () => false)}
+        />
+      )}
+      {activeRight === 'term' && props.termStore && (
+        <TerminalWorkbench
+          store={props.termStore}
+          style={position({ x: rightFullscreen ? 0 : chatWidth + rightGap, y: 0, width: rightWidth, height: size.height })}
+          showSwitcherBar={bothRightOpen}
+          onSwitchToDocs={() => props.termStore?.setActiveRightTab('docs')}
+          onOpenHostManager={() => props.openTermHosts?.()}
         />
       )}
     </div>

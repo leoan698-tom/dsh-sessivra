@@ -21,6 +21,27 @@ export interface Policy {
     workspace: string | null;
     alias: string;
 }
+export interface HeldMessageSummary {
+    id: string;
+    sender: string;
+    origin: 'operator' | 'agent';
+    sourceRoot?: string;
+    created: number;
+    expires: number;
+    textPreview: string;
+    textTruncated: boolean;
+}
+export interface SessionPolicyView {
+    id: string;
+    workspace: string | null;
+    policy: Policy;
+    heldMessages: HeldMessageSummary[];
+    pairedPeers: {
+        peerId: string;
+        direction: 'outbound' | 'inbound';
+        grantedAt: number;
+    }[];
+}
 export interface ChildAddress {
     parentId: string;
     childId: string;
@@ -153,6 +174,9 @@ export declare class Messenger {
     }[];
     /** Read-only progress uses existing exact-pair/policy admission; never grant here. */
     assertProgressAccess(caller: Root, target: SessionAddress): void;
+    /** Read-only check for whether caller has an active pair grant or policy access to target. */
+    hasPairOrPolicyReadAccess(caller: Root, targetId: string, targetCwd?: string | null): boolean;
+    sessionPolicyView(id: string, fallbackCwd?: string | null): SessionPolicyView;
     /** Task scopes extend one explicitly established pair, never a general sender grant.
      * The task transport separately checks live identities, ownership and archive state. */
     taskPair(source: SessionAddress, target: SessionAddress): number;
@@ -289,6 +313,26 @@ export declare class Messenger {
     private deliver;
     private input;
     release(id: string): Promise<{
+        replyTo?: string | undefined;
+        child?: ChildAddress | undefined;
+        reason?: string | undefined;
+        deliveryMode?: DeliveryMode | undefined;
+        id: string;
+        sender: string;
+        target: string;
+        status: Status;
+    }>;
+    approveHeld(id: string): Promise<{
+        replyTo?: string | undefined;
+        child?: ChildAddress | undefined;
+        reason?: string | undefined;
+        deliveryMode?: DeliveryMode | undefined;
+        id: string;
+        sender: string;
+        target: string;
+        status: Status;
+    }>;
+    rejectHeld(id: string): Promise<{
         replyTo?: string | undefined;
         child?: ChildAddress | undefined;
         reason?: string | undefined;

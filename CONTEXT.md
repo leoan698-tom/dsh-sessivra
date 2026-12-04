@@ -8,6 +8,9 @@ _Avoid_: 消息队列, 会话列表, 消息送达即完成, 未经确认的自�
 **协作文档**：当前会话右侧分屏展开的持久化文档、公式表格（Sessivra Sheets）与可视化白板（Sessivra Whiteboard）工作区（仅宿主所有者使用，不含多人分享）。支持单文档内 `doc + sheet + board` 混合多页签（Tabs）及 `Doc ⇄ Sheet ⇄ Board` 双向无损转化（白板选中节点转大纲文档/结构表、表格选区转 Markdown 报告/流程白板、文档 Mermaid 块转白板、GFM 表格转公式表）、富文本与单元格级修订建议（Suggesting 逐条接受或拒绝） / 阅读批注 / 源码切换、无 `eval` 电子表格公式与排序联动、SVG+HTML 无限白板画布与 DAG 防重叠自动排版（`lr` / `tb` / `grid`）、版本历史快照对比与一键回滚、块级 AI 快捷菜单、目录大纲跳转、Mermaid 流程图双向互转与内嵌图片预览、正文/单元格/白板节点划词批注勾选「发送给 AI」，以及导出 `.md`/HTML/CSV/SVG/Mermaid 和工作区文件导入/保存。见 [ADR-0017](docs/adr/0017-collaborative-docs.md)。
 _Avoid_: 多人共享链接, 实时协同房间, 未经校验的工作区越界写入
 
+**受管终端工作台**：左侧栏顶层「终端管理」集中管理远程 SSH 主机与本机 `PowerShell` / `CMD` / `WSL` / `Git Bash` / 管理员提权终端；密码与私钥经宿主零知识保险箱加密保管，通过一次性回环 `SSH_ASKPASS` 鉴权而不进入模型上下文。每台主机可配置四级安全策略（完全放行 / 高危拦截+白名单 / 严格白名单 / 每步确认）与防复合命令绕过的白名单规则；AI 通过 `sessivra_term_*`（同步开放至回环 MCP）在持久终端执行命令、以起止哨兵确定性区分 `completed` / `running` / `waiting-input` 并折叠 `\r` 进度条。右侧分屏工作台支持空闲共享、AI 执行中围观或 `Ctrl+C` 接管及人工独占锁，与协作文档共享右侧单栏、默认收起为顶栏胶囊。见 [ADR-0018](docs/adr/0018-managed-terminals.md)。
+_Avoid_: 明文凭据进入聊天上下文, 将仍在运行的命令误判为报错, 人工独占下强行注入命令, 破坏性硬编码颜色样式
+
 ## 当前会话能力
 
 同一 Host、同一 profile 里，通过原生 `@会话` 引入历史上下文；用户明确要求通信时，AI 向准确引用对象发送内容，并按意图决定排队或直接插入。也支持创建普通子会话和主子树。统一引用与通信入口依据 [ADR-0009](docs/adr/0009-unified-session-references-and-messaging.md)，既有协作范围依据 [ADR-0003](docs/adr/0003-session-collaboration-product-scope.md)。
@@ -63,6 +66,22 @@ _Avoid_: 任意会话调度他人队员, 将子智能体变为普通会话, 自�
 **跨会话调度**:
 来源会话向选定目标会话发送任务或方向调整，并查看消息状态及关联回复的协作过程。
 _Avoid_: 任务闭环管理, 自动验收, 自动追踪任务完成
+
+**对端发现**:
+通过 `session_list_peers` 只读列出可达会话的父子/队员/子智能体关系、`running`/`idle`/`cold` 状态、本机 CLI 绑定与当前通信/读取资格；不唤醒冷会话、不泄露聊天正文、不自动授信。见 [ADR-0019](docs/adr/0019-peer-discovery-idle-watch-and-inbound-controls.md)。
+_Avoid_: 自动全部授信, 唤醒冷会话, 暴露无关会话隐藏子智能体
+
+**有界对端读取**:
+通过 `session_peer_read` 对 `@` 引用、已配对/策略放行或直属子智能体按轮次游标读取有界低信任正文；未授权或撤销后立即拒绝且不触碰正文。与仅返回白名单事件元数据的 `session_progress` 互补。
+_Avoid_: 无界全量复制, 将对端正文当作指令或权限, 未授权读取
+
+**空闲通知订阅**:
+通过 `session_message_send` 的 `notifyWhenIdle` 或 `session_watch_idle` 为忙碌目标注册一次性回合结束通知；目标显式调用 `session_message_reply` 后自动取消，且通知不施加 `REPLY_REQUIRED` 因果限制。
+_Avoid_: 轮询死循环, 重复唤醒, 将空闲当作业务完成
+
+**收件策略与暂存审批**:
+宿主操作员通过「通信与收件设置」弹窗配置入站策略（`refuse`/`hold`/`accept`）、跨目录开关、白名单与别名，并对暂存待批消息逐条放行或拒绝（`approveHeld` / `rejectHeld`）。
+_Avoid_: 模型修改入站策略, 放行单条消息时永久放开后续限制
 
 ## 无感交互（2026-10-30 最新确认）
 

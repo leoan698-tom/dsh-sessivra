@@ -67,7 +67,7 @@ export function createSessionTreeStore(api, storage = browserStorage()) {
             aliases = new Map(saved.filter((entry) => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string' && typeof entry[1] === 'string' && entry[1].trim().length > 0 && entry[1].length <= 60));
     }
     catch { /* Ignore corrupt local display preferences. */ }
-    let snapshot = { nodes: new Map(), parents: new Map(), hiddenSessions: new Set(), rows: new Set(), problem: '', loaded: false, refreshing: false, expansion, aliases };
+    let snapshot = { nodes: new Map(), parents: new Map(), hiddenSessions: new Set(), directSubagents: new Map(), rows: new Set(), problem: '', loaded: false, refreshing: false, expansion, aliases };
     const listeners = new Set();
     let timer, inFlight = false, disposed = false, lastRevealed;
     const emit = (patch) => {
@@ -101,7 +101,15 @@ export function createSessionTreeStore(api, storage = browserStorage()) {
             // cannot be promoted to unrelated roots or reparented to a visible member.
             sessionForest(result.value.filter(session => !session.subagent || session.subagentKind === 'teammate')).forEach(visit);
             const hiddenSessions = new Set(result.value.filter(session => session.subagent && !nodes.has(session.id)).map(session => session.id));
-            emit({ nodes, parents, hiddenSessions, problem: '', loaded: true });
+            const directSubagents = new Map();
+            for (const row of result.value) {
+                if (row.subagent && row.subagentKind === 'standalone' && row.openable && !nodes.has(row.id)) {
+                    const list = directSubagents.get(row.parentId) ?? [];
+                    list.push(row);
+                    directSubagents.set(row.parentId, list);
+                }
+            }
+            emit({ nodes, parents, hiddenSessions, directSubagents, problem: '', loaded: true });
         }
         catch {
             if (!disposed && listeners.size)

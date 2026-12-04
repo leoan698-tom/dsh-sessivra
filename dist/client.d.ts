@@ -5,8 +5,22 @@ import { type TaskHistoryApi, type TaskPanelApi } from './task-panel.js';
 import { type ImportApi } from './import-contract.js';
 import { type TreeApi } from './session-tree.js';
 import { type DocRemoteApi } from './doc-store.js';
+import type { TerminalRemoteApi } from './terminal-contract.js';
+import type { Policy, SessionPolicyView } from './core.js';
 interface Api {
     selectRecipient(sourceId: string, targetId: string, label: string): Promise<RemoteResult<unknown>>;
+    sessionPolicyView?(id: string): Promise<RemoteResult<SessionPolicyView>>;
+    policy?(id: string, input: Omit<Policy, 'workspace'>): Promise<RemoteResult<Policy>>;
+    approveHeld?(id: string): Promise<RemoteResult<{
+        id: string;
+        status: string;
+        reason?: string;
+    }>>;
+    rejectHeld?(id: string): Promise<RemoteResult<{
+        id: string;
+        status: string;
+        reason?: string;
+    }>>;
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
     interface TypertRemoteNamespaceMap {
@@ -15,6 +29,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         sessionCollaboration: TreeApi;
         sessivraImport: ImportApi;
         sessivraDocs: DocRemoteApi;
+        sessivraTerminals: TerminalRemoteApi;
     }
 }
 declare module '@deepseek-ai/dsh-api-session-controller/client' {
