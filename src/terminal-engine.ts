@@ -49,6 +49,10 @@ const ADMIN_WORKER_PATH = fileURLToPath(new URL('./elevated-shell-worker.js', im
 export const WAITING_INPUT_RE = /(?:(?:\[sudo[^\]]*\][^\r\n]*|(?:enter\s+)?(?:password|passphrase|pin)(?:\s+for\s+[^\r\n:：]+)?|[^\r\n]*'s\s+password|(?:请输入)?[^\r\n]{0,20}(?:密码|口令))\s*[:：]|\[(?:y\/n|yes\/no)\]|\((?:y\/n|yes\/no(?:\/\[fingerprint\])?)\)\??|continue\?\s*|press any key[^\r\n]*|请按任意键继续[^\r\n]*)\s*$/i;
 const RAW_BUFFER_MAX_BYTES = 512 * 1024;
 const HOST_ANSWERED_QUERY_RE = /\x1b\[(?:>0?|0)?c|\x1b\[\??[56]n/g;
+const OSC7_CWD_RE = /\x1b\]7;file:\/\/[^/\x07\x1b]*([^\x07\x1b]+)(?:\x07|\x1b\\)/g;
+const OSC99_CWD_RE = /\x1b\]9;9;"?([^"\x07\x1b]+)"?(?:\x07|\x1b\\)/g;
+const POSIX_PROMPT_CWD_RE = /^(?:\([^)\r\n]+\)\s*)?[A-Za-z0-9._-]+@[A-Za-z0-9._-]+:(~(?:\/[^\r\n$#]*)?|\/[^\r\n$#]*)[$#]\s*$/;
+const WIN_PROMPT_CWD_RE = /^(?:PS\s+)?([A-Za-z]:\\[^\r\n>]*?)>\s*$/;
 
 const profilesDomainSchema = z.object({
   profiles: z.record(z.string(), storedTerminalProfileSchema),
@@ -104,6 +108,7 @@ interface LiveTerminalSession {
   isPty: boolean;
   title: string;
   cwd: string;
+  remoteHome?: string;
   state: TerminalSessionState;
   controlMode: TerminalControlMode;
   waitingInput: boolean;
@@ -1162,6 +1167,77 @@ export class TerminalManager {
     return wdDefault && existsSync(wdDefault) ? wdDefault : homedir();
   }
 
+  private applyDetectedCwd(session: LiveTerminalSession, rawCwd: string): void {
+    const trimmed = rawCwd.trim();
+    if (!trimmed) return;
+    let next = trimmed;
+    if (session.kind === 'ssh' || session.kind === 'wsl') {
+      if (next === '~' || next.startsWith('~/')) {
+        if (session.remoteHome) {
+          next = next === '~'
+            ? session.remoteHome
+            : session.remoteHome === '/'
+              ? `/${next.slice(2)}`
+              : `${session.remoteHome}/${next.slice(2)}`;
+        } else if (next === '~' && session.cwd.startsWith('/')) {
+          return;
+        }
+      } else if (!next.startsWith('/')) {
+        return;
+      }
+    } else if (process.platform === 'win32') {
+      if (/^\/[A-Za-z]:\//.test(next)) {
+        next = next.slice(1).replace(/\//g, '\\');
+      }
+      if (!existsSync(next)) return;
+    } else if (!existsSync(next)) {
+      return;
+    }
+    if (next && next !== session.cwd) {
+      session.cwd = next;
+      session.updatedAt = Date.now();
+    }
+  }
+
+  private extractOscCwd(session: LiveTerminalSession, chunk: string): void {
+    if (!chunk.includes('\x1b]')) return;
+    let latest: string | undefined;
+    OSC7_CWD_RE.lastIndex = 0;
+    for (let m = OSC7_CWD_RE.exec(chunk); m !== null; m = OSC7_CWD_RE.exec(chunk)) {
+      if (m[1]) {
+        try {
+          latest = decodeURIComponent(m[1]);
+        } catch {
+          latest = m[1];
+        }
+      }
+    }
+    OSC99_CWD_RE.lastIndex = 0;
+    for (let m = OSC99_CWD_RE.exec(chunk); m !== null; m = OSC99_CWD_RE.exec(chunk)) {
+      if (m[1]) latest = m[1];
+    }
+    if (latest) this.applyDetectedCwd(session, latest);
+  }
+
+  private syncInteractivePromptCwd(session: LiveTerminalSession): void {
+    if (session.state !== 'running') return;
+    if (session.activeCommand && !session.activeCommand.settled) return;
+    const cursorLine = session.buffer.getCursor().lineNumber;
+    const snap = session.buffer.readLatest(6);
+    const activeLine = snap.lines.find(l => l.lineNumber === cursorLine)
+      ?? snap.lines.filter(l => l.text.trim().length > 0).at(-1);
+    const text = activeLine?.text;
+    if (!text) return;
+    const re = session.kind === 'ssh' || session.kind === 'wsl'
+      || session.shellDialect === 'bash' || session.shellDialect === 'sh' || session.shellDialect === 'zsh'
+      ? POSIX_PROMPT_CWD_RE
+      : WIN_PROMPT_CWD_RE;
+    const match = re.exec(text);
+    if (match?.[1]) {
+      this.applyDetectedCwd(session, match[1]);
+    }
+  }
+
   private clearPromptWatch(session: LiveTerminalSession): void {
     if (session.promptWatchTimer) {
       clearTimeout(session.promptWatchTimer);
@@ -1352,7 +1428,10 @@ export class TerminalManager {
         session.transport?.write(reply);
       }
     });
-    const unsubPromptWatch = buffer.onChange(() => this.armPromptWatch(session));
+    const unsubPromptWatch = buffer.onChange(() => {
+      this.syncInteractivePromptCwd(session);
+      this.armPromptWatch(session);
+    });
     const prevCleanup = session.cleanup;
     session.cleanup = async () => {
       unsubPromptWatch();
@@ -1942,6 +2021,7 @@ export class TerminalManager {
   }
 
   private appendRawOutput(session: LiveTerminalSession, chunk: string, fromPipe = false): void {
+    this.extractOscCwd(session, chunk);
     const cleaned = chunk.replace(HOST_ANSWERED_QUERY_RE, '');
     if (!cleaned) return;
     const active = session.activeCommand;
@@ -2002,34 +2082,45 @@ export class TerminalManager {
     if (!session) throw new Error(`TERMINAL_SESSION_NOT_FOUND:${termSessionId}`);
     const summary = this.summarizeSession(session);
     if (!afterSeq) {
+      const chunks = session.rawChunks.map(c => ({ seq: c.seq, data: c.data }));
       return {
         session: summary,
+        fromSeq: 0,
         seq: session.rawSeq,
         reset: false,
-        data: session.rawChunks.map(c => c.data).join(''),
+        data: chunks.map(c => c.data).join(''),
+        chunks,
       };
     }
     if (afterSeq >= session.rawSeq) {
       return {
         session: summary,
+        fromSeq: afterSeq,
         seq: session.rawSeq,
         reset: false,
         data: '',
+        chunks: [],
       };
     }
     if (afterSeq < session.rawBaseSeq - 1) {
+      const chunks = session.rawChunks.map(c => ({ seq: c.seq, data: c.data }));
       return {
         session: summary,
+        fromSeq: session.rawBaseSeq - 1,
         seq: session.rawSeq,
         reset: true,
-        data: session.rawChunks.map(c => c.data).join(''),
+        data: chunks.map(c => c.data).join(''),
+        chunks,
       };
     }
+    const chunks = session.rawChunks.filter(c => c.seq > afterSeq).map(c => ({ seq: c.seq, data: c.data }));
     return {
       session: summary,
+      fromSeq: afterSeq,
       seq: session.rawSeq,
       reset: false,
-      data: session.rawChunks.filter(c => c.seq > afterSeq).map(c => c.data).join(''),
+      data: chunks.map(c => c.data).join(''),
+      chunks,
     };
   }
 
@@ -2491,7 +2582,16 @@ export class TerminalManager {
   }
 
   async listFiles(termSessionId: string, path?: string): Promise<TerminalFileListResult> {
-    return this.ops.listFiles(this.getOpsTarget(termSessionId), path);
+    const res = await this.ops.listFiles(this.getOpsTarget(termSessionId), path);
+    const session = this.sessions.get(termSessionId);
+    if (session && (!path || path.trim() === '~') && res.cwd) {
+      session.remoteHome = res.cwd;
+      if (session.cwd === '~') {
+        session.cwd = res.cwd;
+        session.updatedAt = Date.now();
+      }
+    }
+    return res;
   }
 
   async readFile(termSessionId: string, path: string, maxBytes?: number): Promise<TerminalFileReadResult> {
@@ -2531,6 +2631,7 @@ export class TerminalManager {
     }
     const ids = [...this.sessions.keys()];
     await Promise.all(ids.map(id => this.closeSession(id)));
+    await this.ops.disposeAll().catch(() => undefined);
     await this.vault?.close().catch(() => undefined);
     await this.profilesDomain?.close().catch(() => undefined);
     this.vault = undefined;

@@ -99,6 +99,7 @@ export function TerminalHostsPage({ store, onOpenWorkbench, onOpenHostManager, }
     const draftTestReqIdRef = useRef(0);
     const [testingId, setTestingId] = useState();
     const [testResults, setTestResults] = useState({});
+    const [confirmDeleteId, setConfirmDeleteId] = useState(null);
     const [banner, setBanner] = useState(null);
     const resetDraftTestState = () => {
         draftTestReqIdRef.current += 1;
@@ -133,6 +134,15 @@ export function TerminalHostsPage({ store, onOpenWorkbench, onOpenHostManager, }
     useEffect(() => {
         void store.refreshAll();
     }, [store]);
+    useEffect(() => {
+        setConfirmDeleteId(null);
+    }, [tab]);
+    useEffect(() => {
+        if (!confirmDeleteId)
+            return;
+        const timer = setTimeout(() => setConfirmDeleteId(null), 4500);
+        return () => clearTimeout(timer);
+    }, [confirmDeleteId]);
     useEffect(() => {
         if (!showAdvanced)
             return;
@@ -350,7 +360,10 @@ export function TerminalHostsPage({ store, onOpenWorkbench, onOpenHostManager, }
                                                             setShowAdvanced(Boolean(profile.defaultCwd || profile.jumpHost));
                                                             resetDraftTestState();
                                                             setDraft(draftFromProfile(profile));
-                                                        }, children: "\u7B56\u7565\u4E0E\u914D\u7F6E" }), !profile.builtin && (_jsx(TermButton, { id: `sessivra-term-card-delete-${profile.id}`, "aria-label": `删除 ${profile.name}`, size: "sm", variant: "ghost", onClick: () => void store.deleteProfile(profile.id), children: "\u5220\u9664" }))] }), _jsx(TermButton, { id: `sessivra-term-card-open-${profile.id}`, "aria-label": `打开终端 ${profile.name}`, size: "sm", variant: "primary", onClick: () => void handleOpenTerminal(profile), children: "\u6253\u5F00\u7EC8\u7AEF" })] })] }, profile.id));
+                                                        }, children: "\u7B56\u7565\u4E0E\u914D\u7F6E" }), !profile.builtin && (confirmDeleteId === profile.id ? (_jsxs(_Fragment, { children: [_jsx(TermButton, { id: `sessivra-term-card-delete-${profile.id}`, "aria-label": `确认删除 ${profile.name}`, size: "sm", variant: "outline", className: "sessivra-term-btn-danger-confirm", onClick: () => {
+                                                                    setConfirmDeleteId(null);
+                                                                    void store.deleteProfile(profile.id);
+                                                                }, children: "\u786E\u8BA4\u5220\u9664" }), _jsx(TermButton, { id: `sessivra-term-card-delete-cancel-${profile.id}`, "aria-label": `取消删除 ${profile.name}`, size: "sm", variant: "ghost", onClick: () => setConfirmDeleteId(null), children: "\u53D6\u6D88" })] })) : (_jsx(TermButton, { id: `sessivra-term-card-delete-${profile.id}`, "aria-label": `删除 ${profile.name}`, size: "sm", variant: "ghost", onClick: () => setConfirmDeleteId(profile.id), children: "\u5220\u9664" })))] }), _jsx(TermButton, { id: `sessivra-term-card-open-${profile.id}`, "aria-label": `打开终端 ${profile.name}`, size: "sm", variant: "primary", onClick: () => void handleOpenTerminal(profile), children: "\u6253\u5F00\u7EC8\u7AEF" })] })] }, profile.id));
                         }) })] }), _jsx(TermModal, { open: Boolean(draft), onClose: closeDraftModal, title: draft?.id ? `编辑终端：${draft.name}` : '新建终端连接', description: "\u51ED\u636E\u4EC5\u52A0\u5BC6\u4FDD\u5B58\u5728\u672C\u5730\u4FDD\u9669\u7BB1\uFF0CAI \u4F1A\u8BDD\u5168\u7A0B\u53EA\u901A\u8FC7\u540D\u79F0\u8C03\u7528\u3002", statusBar: draft && draftTestResult && (_jsxs("div", { id: "sessivra-term-modal-test-result", className: "sessivra-term-probe-result sessivra-term-modal-probe", "data-ok": draftTestResult.ok, children: [draftTestResult.ok ? '✓ ' : '✕ ', draftTestResult.message, (draftTestResult.ok || draftTestResult.latencyMs > 0) ? ` (${draftTestResult.latencyMs}ms)` : '', draftTestResult.remoteInfo ? ` · ${draftTestResult.remoteInfo}` : ''] })), footer: draft && (_jsxs(_Fragment, { children: [_jsxs("div", { className: "sessivra-term-modal-foot-left", children: [_jsx(TermButton, { id: "sessivra-term-modal-test-btn", type: "button", variant: "outline", size: "md", disabled: testingDraft || saving, "aria-busy": testingDraft || undefined, onClick: () => void handleTestDraft(), children: testingDraft ? '测试中…' : '测试连接' }), testingDraft && (_jsx("progress", { className: "sessivra-term-spinner", "aria-label": "\u6B63\u5728\u6D4B\u8BD5\u8FDE\u63A5" }))] }), _jsxs("div", { className: "sessivra-term-modal-foot-right", children: [_jsx(TermButton, { type: "button", variant: "ghost", size: "md", onClick: closeDraftModal, children: "\u53D6\u6D88" }), _jsx(TermButton, { variant: "primary", size: "md", type: "submit", form: "sessivra-term-editor-form", disabled: saving, children: saving ? '保存中…' : '保存配置' })] })] })), children: draft && (_jsxs("form", { id: "sessivra-term-editor-form", className: "sessivra-term-form", onSubmit: e => void handleSaveDraft(e), children: [_jsxs("div", { className: "sessivra-term-grid-2col", children: [_jsxs("div", { className: "sessivra-term-field", children: [_jsx("label", { htmlFor: "term-name", children: "\u540D\u79F0" }), _jsx("input", { id: "term-name", "data-modal-autofocus": true, className: "sessivra-term-input", value: draft.name, placeholder: "\u4F8B\u5982\uFF1A\u751F\u4EA7 API \u670D\u52A1\u5668", required: true, onChange: e => setDraft({ ...draft, name: e.target.value }) })] }), _jsxs("div", { className: "sessivra-term-field", children: [_jsx("label", { htmlFor: "term-kind", children: "\u8FDE\u63A5\u7C7B\u578B" }), _jsxs("select", { id: "term-kind", className: "sessivra-term-select", value: draft.kind, disabled: Boolean(draft.builtin), onChange: e => {
                                                 const nextKind = e.target.value;
                                                 patchConnectionDraft({

@@ -456,6 +456,11 @@ progress.sessivra-term-spinner:indeterminate {
   font-size: 12.5px;
 }
 .sessivra-term-allow-pattern { font-family: var(--ds-font-family-code); color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessivra-term-btn-danger-confirm {
+  border-color: var(--dsw-alias-state-error-primary) !important;
+  background: var(--dsw-alias-interactive-bg-hover-danger) !important;
+  color: var(--dsw-alias-state-error-primary) !important;
+}
 
 /* ── Header Trigger & Workbench Icon Buttons ── */
 .sessivra-term-trigger,
@@ -963,9 +968,10 @@ progress.sessivra-term-spinner:indeterminate {
   flex: none;
 }
 .sessivra-term-monitor-metrics {
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1 1 0;
   min-inline-size: 0;
   overflow: hidden;
@@ -975,7 +981,39 @@ progress.sessivra-term-spinner:indeterminate {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: none;
   color: var(--dsw-alias-label-secondary);
+}
+.sessivra-term-metric-net {
+  min-inline-size: 0;
+  flex: 0 1 auto;
+}
+.sessivra-term-metric-net .sessivra-term-metric-v {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sessivra-term-mem-short {
+  display: none;
+  user-select: none;
+}
+@container (inline-size < 460px) {
+  .sessivra-term-mem-long {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sessivra-term-mem-short {
+    display: inline;
+  }
+}
+@container (inline-size < 300px) {
+  .sessivra-term-metric-bar {
+    display: none;
+  }
 }
 .sessivra-term-metric[data-warn=true] .sessivra-term-metric-v {
   color: var(--dsw-alias-state-warn-label);

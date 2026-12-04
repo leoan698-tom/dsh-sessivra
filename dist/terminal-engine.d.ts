@@ -312,6 +312,9 @@ export declare class TerminalManager {
     private normalizeCwd;
     private defaultTabTitle;
     private resolveInitialCwd;
+    private applyDetectedCwd;
+    private extractOscCwd;
+    private syncInteractivePromptCwd;
     private clearPromptWatch;
     private latestPromptCandidate;
     private evaluatePromptState;

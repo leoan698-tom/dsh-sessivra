@@ -39086,6 +39086,11 @@ progress.sessivra-term-spinner:indeterminate {
   font-size: 12.5px;
 }
 .sessivra-term-allow-pattern { font-family: var(--ds-font-family-code); color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessivra-term-btn-danger-confirm {
+  border-color: var(--dsw-alias-state-error-primary) !important;
+  background: var(--dsw-alias-interactive-bg-hover-danger) !important;
+  color: var(--dsw-alias-state-error-primary) !important;
+}
 
 /* \u2500\u2500 Header Trigger & Workbench Icon Buttons \u2500\u2500 */
 .sessivra-term-trigger,
@@ -39593,9 +39598,10 @@ progress.sessivra-term-spinner:indeterminate {
   flex: none;
 }
 .sessivra-term-monitor-metrics {
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1 1 0;
   min-inline-size: 0;
   overflow: hidden;
@@ -39605,7 +39611,39 @@ progress.sessivra-term-spinner:indeterminate {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: none;
   color: var(--dsw-alias-label-secondary);
+}
+.sessivra-term-metric-net {
+  min-inline-size: 0;
+  flex: 0 1 auto;
+}
+.sessivra-term-metric-net .sessivra-term-metric-v {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sessivra-term-mem-short {
+  display: none;
+  user-select: none;
+}
+@container (inline-size < 460px) {
+  .sessivra-term-mem-long {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sessivra-term-mem-short {
+    display: inline;
+  }
+}
+@container (inline-size < 300px) {
+  .sessivra-term-metric-bar {
+    display: none;
+  }
 }
 .sessivra-term-metric[data-warn=true] .sessivra-term-metric-v {
   color: var(--dsw-alias-state-warn-label);
@@ -39887,6 +39925,15 @@ function formatRate(bytesPerSec) {
   if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return "0 B/s";
   return `${formatBytes(bytesPerSec)}/s`;
 }
+function formatCompactRate(bytesPerSec) {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return "0B/s";
+  if (bytesPerSec < 1024) return `${Math.round(bytesPerSec)}B/s`;
+  const kb = bytesPerSec / 1024;
+  if (kb < 1024) return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)}K/s`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)}M/s`;
+  return `${(mb / 1024).toFixed(1)}G/s`;
+}
 function splitNameStemExt(name) {
   const dot = name.lastIndexOf(".");
   if (dot <= 0 || dot === name.length - 1) return { stem: name, ext: "" };
@@ -40009,41 +40056,68 @@ function TerminalMonitorBar({
   const diskPct = metrics?.diskPercent;
   return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { id: "sessivra-term-monitor-bar", ref: wrapRef, className: "sessivra-term-monitor-bar", children: [
     /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "sessivra-term-monitor-metrics", children: metrics ? /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric", "data-warn": cpu >= 85, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(TermTooltip, { label: `CPU \u4F7F\u7528\u7387 ${cpu.toFixed(1)}%`, side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric", "data-warn": cpu >= 85, children: [
         /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "CPU" }),
         /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-bar", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-fill", style: { width: `${Math.min(100, cpu)}%` } }) }),
         /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
           cpu.toFixed(1),
           "%"
         ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric", "data-warn": memPct >= 88, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "MEM" }),
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
-          formatBytes(metrics.memUsedBytes),
-          "/",
-          formatBytes(metrics.memTotalBytes),
-          " (",
-          Math.round(memPct),
-          "%)"
-        ] })
-      ] }),
-      diskPct !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric", "data-warn": diskPct >= 90, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "DISK" }),
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
-          Math.round(diskPct),
-          "%"
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "NET" }),
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
-          "\u2191",
-          formatRate(metrics.txBytesPerSec),
-          " \u2193",
-          formatRate(metrics.rxBytesPerSec)
-        ] })
-      ] })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+        TermTooltip,
+        {
+          label: `\u5185\u5B58\u5DF2\u7528 ${formatBytes(metrics.memUsedBytes)} / \u603B\u8BA1 ${formatBytes(metrics.memTotalBytes)} (${memPct.toFixed(1)}%)`,
+          side: "bottom",
+          children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric sessivra-term-metric-mem", "data-warn": memPct >= 88, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "MEM" }),
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-mem-long", children: [
+                formatBytes(metrics.memUsedBytes),
+                "/",
+                formatBytes(metrics.memTotalBytes),
+                " (",
+                Math.round(memPct),
+                "%)"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-mem-short", "aria-hidden": "true", children: [
+                Math.round(memPct),
+                "%"
+              ] })
+            ] })
+          ] })
+        }
+      ),
+      diskPct !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+        TermTooltip,
+        {
+          label: `\u78C1\u76D8 ${metrics.diskMount ? `(${metrics.diskMount}) ` : ""}${metrics.diskUsedBytes !== void 0 && metrics.diskTotalBytes !== void 0 ? `${formatBytes(metrics.diskUsedBytes)} / ${formatBytes(metrics.diskTotalBytes)} \xB7 ` : ""}${Math.round(diskPct)}%`,
+          side: "bottom",
+          children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric", "data-warn": diskPct >= 90, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "DISK" }),
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
+              Math.round(diskPct),
+              "%"
+            ] })
+          ] })
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+        TermTooltip,
+        {
+          label: `\u7F51\u7EDC\u4E0A\u884C ${formatRate(metrics.txBytesPerSec)} \xB7 \u4E0B\u884C ${formatRate(metrics.rxBytesPerSec)}`,
+          side: "bottom",
+          children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric sessivra-term-metric-net", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-metric-k", children: "NET" }),
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "sessivra-term-metric-v", children: [
+              "\u2191",
+              formatCompactRate(metrics.txBytesPerSec),
+              " \u2193",
+              formatCompactRate(metrics.rxBytesPerSec)
+            ] })
+          ] })
+        }
+      )
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "sessivra-term-monitor-placeholder", children: error51 ? `\u76D1\u63A7\u5931\u8D25\uFF1A${error51}` : loading ? "\u6B63\u5728\u91C7\u96C6\u4E3B\u673A\u6307\u6807\u2026" : "\u7B49\u5F85\u91C7\u96C6\u2026" }) }),
     /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "sessivra-term-monitor-actions", children: [
       /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
@@ -43521,35 +43595,65 @@ function createTerminalStore(api) {
   };
   const mergeRawSlice = (rawStreams, termSessionId, slice) => {
     const existing = rawStreams[termSessionId];
+    const incoming = slice.chunks ? slice.chunks.filter((c) => c.data.length > 0) : slice.data ? [{ seq: slice.seq, data: slice.data }] : [];
+    const trimChunks = (list, initChars) => {
+      let totalChars2 = initChars;
+      const chunks2 = [...list];
+      while (totalChars2 > RAW_STREAM_MAX_CHARS && chunks2.length > 1) {
+        const removed = chunks2.shift();
+        totalChars2 -= removed.data.length;
+      }
+      return { chunks: chunks2, totalChars: totalChars2 };
+    };
     if (!existing) {
+      const initChars = incoming.reduce((acc, c) => acc + c.data.length, 0);
+      const { chunks: chunks2, totalChars: totalChars2 } = trimChunks(incoming, initChars);
       return {
         ...rawStreams,
         [termSessionId]: {
           seq: slice.seq,
           generation: 1,
-          totalChars: slice.data.length,
-          chunks: slice.data ? [{ seq: slice.seq, data: slice.data }] : []
+          totalChars: totalChars2,
+          chunks: chunks2
         }
       };
     }
     if (slice.reset) {
+      const initChars = incoming.reduce((acc, c) => acc + c.data.length, 0);
+      const { chunks: chunks2, totalChars: totalChars2 } = trimChunks(incoming, initChars);
       return {
         ...rawStreams,
         [termSessionId]: {
           seq: slice.seq,
           generation: existing.generation + 1,
-          totalChars: slice.data.length,
-          chunks: slice.data ? [{ seq: slice.seq, data: slice.data }] : []
+          totalChars: totalChars2,
+          chunks: chunks2
         }
       };
     }
     if (slice.seq <= existing.seq) return rawStreams;
-    const chunks = slice.data ? [...existing.chunks, { seq: slice.seq, data: slice.data }] : existing.chunks;
-    let totalChars = existing.totalChars + slice.data.length;
-    while (totalChars > RAW_STREAM_MAX_CHARS && chunks.length > 1) {
-      const removed = chunks.shift();
-      totalChars -= removed.data.length;
+    if (!slice.chunks && slice.fromSeq !== void 0 && slice.fromSeq < existing.seq) {
+      if (slice.fromSeq === 0) {
+        const initChars = incoming.reduce((acc, c) => acc + c.data.length, 0);
+        const { chunks: chunks2, totalChars: totalChars2 } = trimChunks(incoming, initChars);
+        return {
+          ...rawStreams,
+          [termSessionId]: {
+            seq: slice.seq,
+            generation: existing.generation + 1,
+            totalChars: totalChars2,
+            chunks: chunks2
+          }
+        };
+      }
+      return rawStreams;
     }
+    const delta = slice.chunks ? incoming.filter((c) => c.seq > existing.seq) : incoming;
+    const addedChars = delta.reduce((acc, c) => acc + c.data.length, 0);
+    const { chunks, totalChars } = trimChunks(
+      delta.length > 0 ? [...existing.chunks, ...delta] : existing.chunks,
+      existing.totalChars + addedChars
+    );
     return {
       ...rawStreams,
       [termSessionId]: {
@@ -44078,6 +44182,7 @@ function TerminalHostsPage({
   const draftTestReqIdRef = (0, import_react31.useRef)(0);
   const [testingId, setTestingId] = (0, import_react31.useState)();
   const [testResults, setTestResults] = (0, import_react31.useState)({});
+  const [confirmDeleteId, setConfirmDeleteId] = (0, import_react31.useState)(null);
   const [banner, setBanner] = (0, import_react31.useState)(null);
   const resetDraftTestState = () => {
     draftTestReqIdRef.current += 1;
@@ -44106,6 +44211,14 @@ function TerminalHostsPage({
   (0, import_react31.useEffect)(() => {
     void store.refreshAll();
   }, [store]);
+  (0, import_react31.useEffect)(() => {
+    setConfirmDeleteId(null);
+  }, [tab]);
+  (0, import_react31.useEffect)(() => {
+    if (!confirmDeleteId) return;
+    const timer = setTimeout(() => setConfirmDeleteId(null), 4500);
+    return () => clearTimeout(timer);
+  }, [confirmDeleteId]);
   (0, import_react31.useEffect)(() => {
     if (!showAdvanced) return;
     const el2 = advancedFieldsRef.current;
@@ -44408,17 +44521,44 @@ function TerminalHostsPage({
                   children: "\u7B56\u7565\u4E0E\u914D\u7F6E"
                 }
               ),
-              !profile.builtin && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+              !profile.builtin && (confirmDeleteId === profile.id ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+                  TermButton,
+                  {
+                    id: `sessivra-term-card-delete-${profile.id}`,
+                    "aria-label": `\u786E\u8BA4\u5220\u9664 ${profile.name}`,
+                    size: "sm",
+                    variant: "outline",
+                    className: "sessivra-term-btn-danger-confirm",
+                    onClick: () => {
+                      setConfirmDeleteId(null);
+                      void store.deleteProfile(profile.id);
+                    },
+                    children: "\u786E\u8BA4\u5220\u9664"
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+                  TermButton,
+                  {
+                    id: `sessivra-term-card-delete-cancel-${profile.id}`,
+                    "aria-label": `\u53D6\u6D88\u5220\u9664 ${profile.name}`,
+                    size: "sm",
+                    variant: "ghost",
+                    onClick: () => setConfirmDeleteId(null),
+                    children: "\u53D6\u6D88"
+                  }
+                )
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
                 TermButton,
                 {
                   id: `sessivra-term-card-delete-${profile.id}`,
                   "aria-label": `\u5220\u9664 ${profile.name}`,
                   size: "sm",
                   variant: "ghost",
-                  onClick: () => void store.deleteProfile(profile.id),
+                  onClick: () => setConfirmDeleteId(profile.id),
                   children: "\u5220\u9664"
                 }
-              )
+              ))
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
               TermButton,

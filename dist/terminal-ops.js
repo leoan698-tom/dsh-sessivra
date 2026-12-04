@@ -6,7 +6,293 @@ import { basename, dirname, join, resolve } from 'node:path';
 const MAX_LIST_ENTRIES = 500;
 const DEFAULT_READ_MAX_BYTES = 256 * 1024;
 const DEFAULT_DOWNLOAD_MAX_BYTES = 16 * 1024 * 1024;
+const MUX_MAX_STDIN_BYTES = 128 * 1024;
+const MUX_MAX_STDOUT_BYTES = 512 * 1024;
+const MUX_IDLE_TTL_MS = 90_000;
 const SLEEP = (ms) => new Promise(r => setTimeout(r, ms));
+export const REMOTE_MUX_BOOTSTRAP = [
+    'TMPF="${TMPDIR:-/tmp}/.sv_mux_$$"',
+    'trap \'rm -f "$TMPF" "$TMPF.in"\' EXIT INT TERM HUP',
+    'echo "__SV_MUX_READY__"',
+    'while IFS=" " read -r rid sb64 inb64; do',
+    '  [ -n "$rid" ] || continue',
+    '  s=$(printf "%s" "$sb64" | base64 -d 2>/dev/null || printf "%s" "$sb64" | base64 -D 2>/dev/null)',
+    '  if [ "$inb64" = "-" ]; then',
+    '    sh -c "$s" sessivra-ops </dev/null >"$TMPF" 2>/dev/null',
+    '    ec=$?',
+    '  else',
+    '    (printf "%s" "$inb64" | base64 -d 2>/dev/null || printf "%s" "$inb64" | base64 -D 2>/dev/null) >"$TMPF.in"',
+    '    sh -c "$s" sessivra-ops <"$TMPF.in" >"$TMPF" 2>/dev/null',
+    '    ec=$?',
+    '    rm -f "$TMPF.in"',
+    '  fi',
+    '  printf "\\n__SV_MUX_B__ %s\\n" "$rid"',
+    '  base64 <"$TMPF" | tr -d "\\r\\n"',
+    '  printf "\\n__SV_MUX_E__ %s %s\\n" "$rid" "$ec"',
+    '  rm -f "$TMPF"',
+    'done',
+].join('\n');
+class SshMuxWorker {
+    signature;
+    spawnCount = 1;
+    requestCount = 0;
+    closed = false;
+    child;
+    readyPromise;
+    queue = Promise.resolve();
+    currentReq;
+    idleTimer;
+    reqSeq = 0;
+    lineBuf = '';
+    stderrTail = '';
+    cleanupFn;
+    revokeAskpassFn;
+    fatalError;
+    onEvict;
+    constructor(target, prepareFn, onEvict) {
+        this.onEvict = onEvict;
+        const p = target.profile;
+        this.signature = `${p.host ?? ''}:${p.port ?? 22}:${p.username ?? ''}:${p.authType ?? ''}:${p.jumpHost ?? ''}:${p.strictHostKeyChecking ?? ''}`;
+        this.readyPromise = this.start(target, prepareFn);
+    }
+    async start(target, prepareFn) {
+        const prep = await prepareFn(target, true);
+        this.cleanupFn = prep.cleanup;
+        this.revokeAskpassFn = prep.revokeAskpass;
+        if (this.closed) {
+            await this.cleanup();
+            throw new Error('SSH_MUX_CLOSED');
+        }
+        const remoteCmd = `sh -c 's=$(printf %s "$0" | base64 -d 2>/dev/null || printf %s "$0" | base64 -D); exec sh -c "$s"' '${b64(REMOTE_MUX_BOOTSTRAP)}'`;
+        const child = spawn(prep.sshExecutable, [...prep.baseArgs, remoteCmd], {
+            env: prep.env,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            windowsHide: true,
+        });
+        this.child = child;
+        child.stdin?.on('error', () => undefined);
+        await new Promise((resolveReady, rejectReady) => {
+            let settled = false;
+            const failReady = (err, code) => {
+                if (settled)
+                    return;
+                settled = true;
+                clearTimeout(startupTimer);
+                this.revokeAskpassFn?.();
+                const detail = this.stderrTail.trim() || (err instanceof Error ? err.message : `SSH exited (${code ?? 'null'})`);
+                const enriched = Object.assign(new Error(detail), { stderr: detail, code: code ?? undefined });
+                const formatted = target.formatSshError?.(enriched, prep.authType, prep.hasExplicitKey) || detail;
+                const fatal = Object.assign(new Error(formatted), {
+                    code: code ?? undefined,
+                    muxTransportError: code !== 255,
+                });
+                this.fatalError = fatal;
+                this.onEvict();
+                rejectReady(fatal);
+            };
+            const startupTimer = setTimeout(() => {
+                failReady(new Error('SSH_MUX_HANDSHAKE_TIMEOUT'), null);
+                void this.close();
+            }, 15_000);
+            startupTimer.unref?.();
+            const processLine = (rawLine) => {
+                const line = rawLine.replace(/\r$/, '');
+                if (!settled) {
+                    if (line.trim() === '__SV_MUX_READY__') {
+                        settled = true;
+                        clearTimeout(startupTimer);
+                        this.revokeAskpassFn?.();
+                        resolveReady();
+                    }
+                    return;
+                }
+                const active = this.currentReq;
+                if (!active)
+                    return;
+                const beginPrefix = `__SV_MUX_B__ ${active.id}`;
+                if (!active.collecting && line === beginPrefix) {
+                    active.collecting = true;
+                    return;
+                }
+                const endPrefix = `__SV_MUX_E__ ${active.id} `;
+                if (line.startsWith(endPrefix)) {
+                    const ecStr = line.slice(endPrefix.length).trim();
+                    const ec = Number.parseInt(ecStr, 10);
+                    this.currentReq = undefined;
+                    clearTimeout(active.timer);
+                    if (active.overflow) {
+                        active.reject(Object.assign(new Error('FILE_TOO_LARGE'), { code: 45, stdout: Buffer.alloc(0), stderr: '' }));
+                        return;
+                    }
+                    const rawB64 = active.payloadParts.join('');
+                    const stdout = rawB64 ? Buffer.from(rawB64, 'base64') : Buffer.alloc(0);
+                    if (stdout.length > active.maxStdoutBytes) {
+                        active.reject(Object.assign(new Error('FILE_TOO_LARGE'), { code: 45, stdout: Buffer.alloc(0), stderr: '' }));
+                        return;
+                    }
+                    if (ec === 0) {
+                        active.resolve({ stdout, stderr: '' });
+                    }
+                    else {
+                        active.reject(Object.assign(new Error(`EXIT_${ec}`), {
+                            code: Number.isNaN(ec) ? 1 : ec,
+                            killed: false,
+                            stdout,
+                            stderr: this.stderrTail.trim(),
+                        }));
+                    }
+                    return;
+                }
+                if (active.collecting && !active.overflow && line.length > 0) {
+                    const maxB64Chars = Math.ceil((active.maxStdoutBytes * 4) / 3) + 16;
+                    active.payloadChars += line.length;
+                    if (active.payloadChars > maxB64Chars) {
+                        active.overflow = true;
+                        active.payloadParts = [];
+                    }
+                    else {
+                        active.payloadParts.push(line);
+                    }
+                }
+            };
+            child.stdout?.on('data', (chunk) => {
+                this.lineBuf += chunk.toString('utf8');
+                let idx = this.lineBuf.indexOf('\n');
+                while (idx !== -1) {
+                    const line = this.lineBuf.slice(0, idx);
+                    this.lineBuf = this.lineBuf.slice(idx + 1);
+                    processLine(line);
+                    idx = this.lineBuf.indexOf('\n');
+                }
+            });
+            child.stderr?.on('data', (chunk) => {
+                if (this.stderrTail.length < 8192) {
+                    this.stderrTail += chunk.toString('utf8');
+                }
+            });
+            child.once('error', err => {
+                failReady(err, null);
+                this.handleTransportClosed(err instanceof Error ? err.message : String(err), null);
+            });
+            child.once('close', code => {
+                if (!settled) {
+                    failReady(new Error(`EXIT_${code ?? 'null'}`), code);
+                }
+                this.handleTransportClosed(`SSH_MUX_CLOSED:${code ?? 'null'}`, code);
+            });
+        });
+        this.bumpIdleTimer();
+    }
+    handleTransportClosed(reason, code) {
+        if (this.closed)
+            return;
+        this.closed = true;
+        if (this.idleTimer) {
+            clearTimeout(this.idleTimer);
+            this.idleTimer = undefined;
+        }
+        this.onEvict();
+        const active = this.currentReq;
+        if (active) {
+            this.currentReq = undefined;
+            clearTimeout(active.timer);
+            const err = Object.assign(new Error(reason), {
+                muxTransportError: true,
+                code: code ?? undefined,
+                stderr: this.stderrTail.trim(),
+            });
+            active.reject(err);
+        }
+        void this.cleanup();
+    }
+    bumpIdleTimer() {
+        if (this.idleTimer)
+            clearTimeout(this.idleTimer);
+        this.idleTimer = setTimeout(() => {
+            void this.close();
+        }, MUX_IDLE_TTL_MS);
+        this.idleTimer.unref?.();
+    }
+    async cleanup() {
+        this.revokeAskpassFn?.();
+        const fn = this.cleanupFn;
+        this.cleanupFn = undefined;
+        await fn?.().catch(() => undefined);
+    }
+    exec(script, options = {}) {
+        const runTask = async () => {
+            await this.readyPromise;
+            if (this.closed || !this.child?.stdin?.writable) {
+                throw Object.assign(this.fatalError ?? new Error('SSH_MUX_UNAVAILABLE'), { muxTransportError: true });
+            }
+            this.bumpIdleTimer();
+            this.requestCount++;
+            const rid = `r${++this.reqSeq}`;
+            const sb64 = Buffer.from(script, 'utf8').toString('base64');
+            const inb64 = options.stdinBuffer && options.stdinBuffer.length > 0
+                ? options.stdinBuffer.toString('base64')
+                : '-';
+            const maxStdoutBytes = options.maxStdoutBytes ?? DEFAULT_READ_MAX_BYTES;
+            const timeoutMs = options.timeoutMs ?? 15_000;
+            return await new Promise((resolveReq, rejectReq) => {
+                const timer = setTimeout(() => {
+                    if (this.currentReq?.id === rid) {
+                        this.currentReq = undefined;
+                    }
+                    rejectReq(Object.assign(new Error('OPS_PROBE_TIMEOUT'), { killed: true, muxTransportError: true }));
+                    void this.close();
+                }, timeoutMs);
+                timer.unref?.();
+                this.currentReq = {
+                    id: rid,
+                    maxStdoutBytes,
+                    collecting: false,
+                    overflow: false,
+                    payloadParts: [],
+                    payloadChars: 0,
+                    resolve: resolveReq,
+                    reject: rejectReq,
+                    timer,
+                };
+                this.child.stdin.write(`${rid} ${sb64} ${inb64}\n`, err => {
+                    if (err && this.currentReq?.id === rid) {
+                        clearTimeout(timer);
+                        this.currentReq = undefined;
+                        rejectReq(Object.assign(err, { muxTransportError: true }));
+                        void this.close();
+                    }
+                });
+            });
+        };
+        const queued = this.queue.catch(() => undefined).then(runTask);
+        this.queue = queued.catch(() => undefined);
+        return queued;
+    }
+    async close() {
+        if (this.closed)
+            return;
+        this.closed = true;
+        if (this.idleTimer) {
+            clearTimeout(this.idleTimer);
+            this.idleTimer = undefined;
+        }
+        this.onEvict();
+        const active = this.currentReq;
+        if (active) {
+            this.currentReq = undefined;
+            clearTimeout(active.timer);
+            active.reject(Object.assign(new Error('SSH_MUX_CLOSED'), { muxTransportError: true }));
+        }
+        try {
+            this.child?.stdin?.destroy();
+            this.child?.kill('SIGTERM');
+        }
+        catch {
+            // ignore
+        }
+        await this.cleanup();
+    }
+}
 export function runBinaryProbe(command, args, options) {
     return new Promise((resolvePromise, reject) => {
         let settled = false;
@@ -165,10 +451,148 @@ export class TerminalOpsService {
     prevLocalCpu = new Map();
     prevRemoteCpu = new Map();
     prevNet = new Map();
+    sshMuxes = new Map();
+    muxSpawnCounts = new Map();
     clearSession(termSessionId) {
         this.prevLocalCpu.delete(termSessionId);
         this.prevRemoteCpu.delete(termSessionId);
         this.prevNet.delete(termSessionId);
+        const mux = this.sshMuxes.get(termSessionId);
+        if (mux) {
+            this.sshMuxes.delete(termSessionId);
+            void mux.close();
+        }
+    }
+    async disposeAll() {
+        const workers = [...this.sshMuxes.values()];
+        this.sshMuxes.clear();
+        this.prevLocalCpu.clear();
+        this.prevRemoteCpu.clear();
+        this.prevNet.clear();
+        await Promise.all(workers.map(w => w.close()));
+    }
+    getMuxStats(termSessionId) {
+        const mux = this.sshMuxes.get(termSessionId);
+        return {
+            active: Boolean(mux && !mux.closed),
+            spawnCount: this.muxSpawnCounts.get(termSessionId) ?? 0,
+            requestCount: mux?.requestCount ?? 0,
+        };
+    }
+    async prepareSshInvocation(target, keepAlive) {
+        const profile = target.profile;
+        if (!profile.host || !profile.username) {
+            throw new Error('SSH_PROFILE_INCOMPLETE');
+        }
+        if (!target.vault)
+            throw new Error('TERMINAL_VAULT_NOT_READY');
+        const secrets = target.vault.getSecrets(profile.id);
+        const authType = profile.authType ?? (secrets.password ? 'password' : 'privateKey');
+        let keyCleanup;
+        let askpass;
+        try {
+            let keyPath = authType === 'privateKey' ? profile.privateKeyPath : undefined;
+            if (authType === 'privateKey' && !keyPath && secrets.privateKeyContent) {
+                const mat = await target.vault.materializePrivateKey(secrets.privateKeyContent);
+                keyPath = mat.path;
+                keyCleanup = mat.cleanup;
+            }
+            const hasExplicitKey = Boolean(keyPath);
+            askpass = await target.vault.issueAskpassEnv({
+                password: authType === 'password' ? secrets.password : undefined,
+                passphrase: authType === 'privateKey' ? secrets.passphrase : undefined,
+            });
+            const authArgs = authType === 'password'
+                ? [
+                    '-o', 'PreferredAuthentications=keyboard-interactive,password',
+                    '-o', 'PubkeyAuthentication=no',
+                    '-o', 'NumberOfPasswordPrompts=1',
+                ]
+                : authType === 'privateKey'
+                    ? [
+                        ...(secrets.passphrase ? ['-o', 'NumberOfPasswordPrompts=1'] : ['-o', 'BatchMode=yes']),
+                        '-o', 'PasswordAuthentication=no',
+                        '-o', 'KbdInteractiveAuthentication=no',
+                        ...(keyPath ? ['-i', keyPath, '-o', 'IdentitiesOnly=yes'] : []),
+                    ]
+                    : [
+                        '-o', 'BatchMode=yes',
+                        '-o', 'PasswordAuthentication=no',
+                        '-o', 'KbdInteractiveAuthentication=no',
+                    ];
+            const baseArgs = [
+                '-T',
+                ...(keepAlive ? ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=3'] : []),
+                '-o', 'ConnectTimeout=10',
+                '-o', `StrictHostKeyChecking=${profile.strictHostKeyChecking ?? 'accept-new'}`,
+                ...authArgs,
+                ...(profile.jumpHost ? ['-J', profile.jumpHost] : []),
+                '-p', String(profile.port ?? 22),
+                '-l', profile.username,
+                '--',
+                profile.host,
+            ];
+            return {
+                sshExecutable: target.sshExecutable,
+                baseArgs,
+                env: { ...process.env, ...askpass.env },
+                authType,
+                hasExplicitKey,
+                signature: `${profile.host}:${profile.port ?? 22}:${profile.username}:${profile.authType ?? ''}:${profile.jumpHost ?? ''}:${profile.strictHostKeyChecking ?? ''}`,
+                revokeAskpass: () => {
+                    askpass?.revoke();
+                    askpass = undefined;
+                },
+                cleanup: async () => {
+                    askpass?.revoke();
+                    askpass = undefined;
+                    await keyCleanup?.();
+                    keyCleanup = undefined;
+                },
+            };
+        }
+        catch (err) {
+            askpass?.revoke();
+            await keyCleanup?.().catch(() => undefined);
+            throw err;
+        }
+    }
+    getOrCreateMux(target) {
+        const p = target.profile;
+        const expectedSig = `${p.host ?? ''}:${p.port ?? 22}:${p.username ?? ''}:${p.authType ?? ''}:${p.jumpHost ?? ''}:${p.strictHostKeyChecking ?? ''}`;
+        const existing = this.sshMuxes.get(target.termSessionId);
+        if (existing && !existing.closed && existing.signature === expectedSig) {
+            return existing;
+        }
+        if (existing) {
+            this.sshMuxes.delete(target.termSessionId);
+            void existing.close();
+        }
+        const prevSpawns = this.muxSpawnCounts.get(target.termSessionId) ?? 0;
+        this.muxSpawnCounts.set(target.termSessionId, prevSpawns + 1);
+        const worker = new SshMuxWorker(target, (t, keepAlive) => this.prepareSshInvocation(t, keepAlive), () => {
+            if (this.sshMuxes.get(target.termSessionId) === worker) {
+                this.sshMuxes.delete(target.termSessionId);
+            }
+        });
+        this.sshMuxes.set(target.termSessionId, worker);
+        return worker;
+    }
+    mapRemoteShellError(err, target, authType, hasExplicitKey) {
+        const code = err.code;
+        const stderr = String(err.stderr ?? '');
+        if (code === 44)
+            return new Error('PATH_NOT_FOUND');
+        if (code === 45)
+            return new Error('FILE_TOO_LARGE');
+        if (code === 46)
+            return new Error('CANNOT_DELETE_PROTECTED_PATH');
+        if (code === 255 || /permission denied|connection |host key|could not resolve|timed out|passphrase/i.test(stderr)) {
+            const msg = target.formatSshError?.(err, authType, hasExplicitKey);
+            if (msg)
+                return new Error(msg);
+        }
+        return new Error(stderr || (err instanceof Error ? err.message : String(err)));
     }
     async runRemoteShell(target, script, args, options = {}) {
         const profile = target.profile;
@@ -192,87 +616,43 @@ export class TerminalOpsService {
         if (profile.kind !== 'ssh') {
             throw new Error('UNSUPPORTED_REMOTE_KIND');
         }
-        if (!profile.host || !profile.username) {
-            throw new Error('SSH_PROFILE_INCOMPLETE');
-        }
-        if (!target.vault)
-            throw new Error('TERMINAL_VAULT_NOT_READY');
-        const secrets = target.vault.getSecrets(profile.id);
-        const authType = profile.authType ?? (secrets.password ? 'password' : 'privateKey');
-        let keyCleanup;
-        let askpass;
-        let hasExplicitKey = false;
-        try {
-            let keyPath = authType === 'privateKey' ? profile.privateKeyPath : undefined;
-            if (authType === 'privateKey' && !keyPath && secrets.privateKeyContent) {
-                const mat = await target.vault.materializePrivateKey(secrets.privateKeyContent);
-                keyPath = mat.path;
-                keyCleanup = mat.cleanup;
+        const canUseMux = args.length === 0
+            && (options.stdinBuffer?.length ?? 0) <= MUX_MAX_STDIN_BYTES
+            && (options.maxStdoutBytes ?? DEFAULT_READ_MAX_BYTES) <= MUX_MAX_STDOUT_BYTES;
+        const authType = profile.authType
+            ?? (target.vault?.getSecrets(profile.id).password ? 'password' : 'privateKey');
+        const hasExplicitKey = Boolean(profile.privateKeyPath);
+        if (canUseMux) {
+            try {
+                const mux = this.getOrCreateMux(target);
+                return await mux.exec(script, options);
             }
-            hasExplicitKey = Boolean(keyPath);
-            askpass = await target.vault.issueAskpassEnv({
-                password: authType === 'password' ? secrets.password : undefined,
-                passphrase: authType === 'privateKey' ? secrets.passphrase : undefined,
-            });
-            const authArgs = authType === 'password'
-                ? [
-                    '-o', 'PreferredAuthentications=keyboard-interactive,password',
-                    '-o', 'PubkeyAuthentication=no',
-                    '-o', 'NumberOfPasswordPrompts=1',
-                ]
-                : authType === 'privateKey'
-                    ? [
-                        ...(secrets.passphrase ? ['-o', 'NumberOfPasswordPrompts=1'] : ['-o', 'BatchMode=yes']),
-                        '-o', 'PasswordAuthentication=no',
-                        '-o', 'KbdInteractiveAuthentication=no',
-                        ...(keyPath ? ['-i', keyPath, '-o', 'IdentitiesOnly=yes'] : []),
-                    ]
-                    : [
-                        '-o', 'BatchMode=yes',
-                        '-o', 'PasswordAuthentication=no',
-                        '-o', 'KbdInteractiveAuthentication=no',
-                    ];
+            catch (err) {
+                const isTransportDrop = Boolean(err.muxTransportError);
+                const code = err.code;
+                if (!isTransportDrop || code === 255) {
+                    throw this.mapRemoteShellError(err, target, authType, hasExplicitKey);
+                }
+                // Single one-shot fallback if the persistent channel dropped mid-request
+            }
+        }
+        const prep = await this.prepareSshInvocation(target, false);
+        try {
             // Encode the inline script + positional args as base64 so any remote login shell (bash/zsh/fish/sh) works safely.
             const encodedArgs = args.map(a => `'${b64(a)}'`).join(' ');
             const remoteCmd = `sh -c 's=$(printf %s "$0" | base64 -d 2>/dev/null || printf %s "$0" | base64 -D); exec sh -c "$s" sessivra-ops "$@"' '${b64(script)}' ${encodedArgs}`.trim();
-            const sshArgs = [
-                '-T',
-                '-o', 'ConnectTimeout=10',
-                '-o', `StrictHostKeyChecking=${profile.strictHostKeyChecking ?? 'accept-new'}`,
-                ...authArgs,
-                ...(profile.jumpHost ? ['-J', profile.jumpHost] : []),
-                '-p', String(profile.port ?? 22),
-                '-l', profile.username,
-                '--',
-                profile.host,
-                remoteCmd,
-            ];
-            return await runBinaryProbe(target.sshExecutable, sshArgs, {
-                env: { ...process.env, ...askpass.env },
+            return await runBinaryProbe(prep.sshExecutable, [...prep.baseArgs, remoteCmd], {
+                env: prep.env,
                 timeoutMs: options.timeoutMs ?? 15_000,
                 stdinBuffer: options.stdinBuffer,
                 maxStdoutBytes: options.maxStdoutBytes,
             });
         }
         catch (err) {
-            const code = err.code;
-            const stderr = String(err.stderr ?? '');
-            if (code === 44)
-                throw new Error('PATH_NOT_FOUND');
-            if (code === 45)
-                throw new Error('FILE_TOO_LARGE');
-            if (code === 46)
-                throw new Error('CANNOT_DELETE_PROTECTED_PATH');
-            if (code === 255 || /permission denied|connection |host key|could not resolve|timed out|passphrase/i.test(stderr)) {
-                const msg = target.formatSshError?.(err, authType, hasExplicitKey);
-                if (msg)
-                    throw new Error(msg);
-            }
-            throw new Error(stderr || (err instanceof Error ? err.message : String(err)));
+            throw this.mapRemoteShellError(err, target, prep.authType, prep.hasExplicitKey);
         }
         finally {
-            askpass?.revoke();
-            await keyCleanup?.();
+            await prep.cleanup();
         }
     }
     computeNetRate(key, rxBytes, txBytes, nowMs) {
@@ -415,7 +795,7 @@ export class TerminalOpsService {
             'set +e',
             `T_B64="${cwdB64}"`,
             `T_DIR=${posixB64DecodeExpr('T_B64')}`,
-            '[ -z "$T_DIR" ] || [ "$T_DIR" = "~" ] && T_DIR="$HOME"',
+            'case "$T_DIR" in ""|"~") T_DIR="$HOME" ;; "~/"*) T_DIR="$HOME/${T_DIR#~/}" ;; esac',
             '[ ! -d "$T_DIR" ] && T_DIR="$HOME"',
             'echo "===CPU1==="',
             'head -n 1 /proc/stat 2>/dev/null',
@@ -586,7 +966,7 @@ export class TerminalOpsService {
             `T_B64="${pathB64}"`,
             `TARGET=""`,
             `if [ -n "$T_B64" ]; then TARGET=$(printf '%s' "$T_B64" | base64 -d 2>/dev/null || printf '%s' "$T_B64" | base64 -D 2>/dev/null); fi`,
-            'if [ -z "$TARGET" ] || [ "$TARGET" = "~" ]; then TARGET="$HOME"; fi',
+            'case "$TARGET" in ""|"~") TARGET="$HOME" ;; "~/"*) TARGET="$HOME/${TARGET#~/}" ;; esac',
             'if [ ! -d "$TARGET" ]; then exit 44; fi',
             'cd "$TARGET"',
             'CUR=$(pwd)',

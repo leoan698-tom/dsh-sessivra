@@ -120,37 +120,70 @@ export function createTerminalStore(api: TerminalRemoteApi) {
     slice: TerminalRawOutputSlice,
   ): Record<string, TerminalRawStreamState> => {
     const existing = rawStreams[termSessionId];
+    const incoming = slice.chunks
+      ? slice.chunks.filter(c => c.data.length > 0)
+      : slice.data
+        ? [{ seq: slice.seq, data: slice.data }]
+        : [];
+    const trimChunks = (list: Array<{ seq: number; data: string }>, initChars: number) => {
+      let totalChars = initChars;
+      const chunks = [...list];
+      while (totalChars > RAW_STREAM_MAX_CHARS && chunks.length > 1) {
+        const removed = chunks.shift()!;
+        totalChars -= removed.data.length;
+      }
+      return { chunks, totalChars };
+    };
+
     if (!existing) {
+      const initChars = incoming.reduce((acc, c) => acc + c.data.length, 0);
+      const { chunks, totalChars } = trimChunks(incoming, initChars);
       return {
         ...rawStreams,
         [termSessionId]: {
           seq: slice.seq,
           generation: 1,
-          totalChars: slice.data.length,
-          chunks: slice.data ? [{ seq: slice.seq, data: slice.data }] : [],
+          totalChars,
+          chunks,
         },
       };
     }
     if (slice.reset) {
+      const initChars = incoming.reduce((acc, c) => acc + c.data.length, 0);
+      const { chunks, totalChars } = trimChunks(incoming, initChars);
       return {
         ...rawStreams,
         [termSessionId]: {
           seq: slice.seq,
           generation: existing.generation + 1,
-          totalChars: slice.data.length,
-          chunks: slice.data ? [{ seq: slice.seq, data: slice.data }] : [],
+          totalChars,
+          chunks,
         },
       };
     }
     if (slice.seq <= existing.seq) return rawStreams;
-    const chunks = slice.data
-      ? [...existing.chunks, { seq: slice.seq, data: slice.data }]
-      : existing.chunks;
-    let totalChars = existing.totalChars + slice.data.length;
-    while (totalChars > RAW_STREAM_MAX_CHARS && chunks.length > 1) {
-      const removed = chunks.shift()!;
-      totalChars -= removed.data.length;
+    if (!slice.chunks && slice.fromSeq !== undefined && slice.fromSeq < existing.seq) {
+      if (slice.fromSeq === 0) {
+        const initChars = incoming.reduce((acc, c) => acc + c.data.length, 0);
+        const { chunks, totalChars } = trimChunks(incoming, initChars);
+        return {
+          ...rawStreams,
+          [termSessionId]: {
+            seq: slice.seq,
+            generation: existing.generation + 1,
+            totalChars,
+            chunks,
+          },
+        };
+      }
+      return rawStreams;
     }
+    const delta = slice.chunks ? incoming.filter(c => c.seq > existing.seq) : incoming;
+    const addedChars = delta.reduce((acc, c) => acc + c.data.length, 0);
+    const { chunks, totalChars } = trimChunks(
+      delta.length > 0 ? [...existing.chunks, ...delta] : existing.chunks,
+      existing.totalChars + addedChars,
+    );
     return {
       ...rawStreams,
       [termSessionId]: {

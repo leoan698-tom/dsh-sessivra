@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { createServer as createTcpServer } from 'node:net';
 import { PassThrough } from 'node:stream';
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
@@ -16,6 +18,7 @@ import { evaluateTerminalCommand, splitCompoundCommands } from '../dist/terminal
 import { TerminalBuffer } from '../dist/terminal-buffer.js';
 import { TerminalVault } from '../dist/terminal-vault.js';
 import { formatSshProbeError, resolveDraftSecrets, TerminalManager, WAITING_INPUT_RE, wrapCommandWithSentinels } from '../dist/terminal-engine.js';
+import { REMOTE_MUX_BOOTSTRAP } from '../dist/terminal-ops.js';
 import { MCP_ALLOWED_TOOLS } from '../dist/cli-mcp-server.js';
 import { createTerminalStore } from '../dist/terminal-store.js';
 import { TerminalHostsPage } from '../dist/terminal-hosts-page.js';
@@ -2114,4 +2117,304 @@ test('TerminalManager strips soft-wrapped and chunk-split sentinel echo while st
   assert.equal(raw.includes('printf'), false, `raw stream leaked sentinel printf: ${JSON.stringify(raw)}`);
   assert.equal(raw.includes('__sv_ec'), false, `raw stream leaked __sv_ec: ${JSON.stringify(raw)}`);
   assert.equal(raw.includes(':%d:%s'), false, `raw stream leaked format string: ${JSON.stringify(raw)}`);
+});
+
+test('TerminalStore deduplicates concurrent overlapping readRawOutput slices and TerminalManager syncs interactive CWD', async () => {
+  const manager = new TerminalManager();
+  const fakeBuffer = new TerminalBuffer();
+  const fakeSession = {
+    termSessionId: 'term-dedup-1',
+    profileId: 'ssh-1',
+    profileName: 'wgkj_local',
+    kind: 'ssh',
+    shellDialect: 'bash',
+    elevated: false,
+    isPty: true,
+    title: 'wgkj_local',
+    cwd: '/home/wgkj',
+    remoteHome: '/home/wgkj',
+    state: 'running',
+    controlMode: 'shared',
+    waitingInput: false,
+    lastExitCode: null,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    lastOutputAt: Date.now(),
+    cols: 80,
+    rows: 24,
+    rawChunks: [],
+    rawBytes: 0,
+    rawBaseSeq: 1,
+    rawSeq: 0,
+    buffer: fakeBuffer,
+    exitWaiters: new Set(),
+  };
+  fakeBuffer.onChange(() => {
+    manager.syncInteractivePromptCwd(fakeSession);
+  });
+  manager.sessions.set(fakeSession.termSessionId, fakeSession);
+
+  // Feed Welcome banner across chunks and simulate overlapping afterSeq=0 reads
+  manager.appendRawOutput(fakeSession, 'Welcome to Ubuntu 24.04\r\n', false);
+  manager.appendRawOutput(fakeSession, 'wgkj@host:~$ ', false);
+  const firstRead = manager.readRawOutput(fakeSession.termSessionId, 0);
+  manager.appendRawOutput(fakeSession, 'ls\r\n', false);
+  const concurrentZeroRead = manager.readRawOutput(fakeSession.termSessionId, 0);
+
+  let readCall = 0;
+  const store = createTerminalStore({
+    listProfiles: async () => ({ ok: true, value: { profiles: [] } }),
+    upsertProfile: async () => ({ ok: false, error: { code: 'UNUSED', message: 'unused' } }),
+    deleteProfile: async () => ({ ok: true, value: { deleted: true } }),
+    testConnection: async () => ({ ok: true, value: { ok: true, latencyMs: 1, message: 'ok' } }),
+    addAllowRule: async () => ({ ok: false, error: { code: 'UNUSED', message: 'unused' } }),
+    removeAllowRule: async () => ({ ok: false, error: { code: 'UNUSED', message: 'unused' } }),
+    listSessions: async () => ({ ok: true, value: { sessions: [firstRead.session], approvals: [], controlModes: ['shared', 'agent-busy', 'user-locked'] } }),
+    openSession: async () => ({ ok: true, value: { session: firstRead.session } }),
+    readScreen: async () => ({ ok: true, value: { session: firstRead.session, revision: 1, totalLines: 1, fromLine: 1, lines: [] } }),
+    readRawOutput: async () => {
+      readCall++;
+      return { ok: true, value: readCall === 1 ? firstRead : concurrentZeroRead };
+    },
+    writeInput: async () => ({ ok: true, value: { ok: true } }),
+    runUserCommand: async () => ({ ok: true, value: { ok: true } }),
+    setControlMode: async () => ({ ok: true, value: { session: firstRead.session } }),
+    interruptSession: async () => ({ ok: true, value: { session: firstRead.session } }),
+    resizeSession: async () => ({ ok: true, value: { ok: true } }),
+    closeSession: async () => ({ ok: true, value: { closed: true } }),
+    decideApproval: async () => ({ ok: true, value: { resolved: true } }),
+  });
+
+  try {
+    await store.refreshRawOutput(fakeSession.termSessionId);
+    await store.refreshRawOutput(fakeSession.termSessionId);
+    const stream = store.getSnapshot().rawStreams[fakeSession.termSessionId];
+    const combined = stream.chunks.map(c => c.data).join('');
+    assert.equal(combined, 'Welcome to Ubuntu 24.04\r\nwgkj@host:~$ ls\r\n');
+    assert.equal(combined.split('Welcome to Ubuntu').length - 1, 1, 'banner must not duplicate on concurrent afterSeq=0 reads');
+  } finally {
+    store.dispose();
+  }
+
+  // Interactive user cd via prompt and OSC 7 updates session.cwd even with no active AI command
+  fakeBuffer.append('cd /var/log\r\nwgkj@wgkj-System-Product-Name:/var/log$ ');
+  assert.equal(fakeSession.cwd, '/var/log');
+
+  manager.appendRawOutput(fakeSession, '\x1b]7;file://wgkj-host/srv/www\x07', false);
+  assert.equal(fakeSession.cwd, '/srv/www');
+
+  fakeBuffer.append('cd ~\r\nwgkj@wgkj-System-Product-Name:~$ ');
+  assert.equal(fakeSession.cwd, '/home/wgkj');
+});
+
+test('MonitorBar uses container query for MEM + full NET display and TerminalHostsPage enforces two-step delete', async () => {
+  assert.ok(terminalStyles.includes('@container (inline-size < 460px)'));
+  assert.ok(terminalStyles.includes('.sessivra-term-btn-danger-confirm'));
+
+  const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', {
+    url: 'http://localhost/',
+    virtualConsole: new VirtualConsole(),
+  });
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    HTMLElement: globalThis.HTMLElement,
+    Node: globalThis.Node,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+  };
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const sampleProfile = {
+    id: 'ssh-prod',
+    name: 'wgkj_local',
+    group: '远程服务器',
+    kind: 'ssh',
+    shellDialect: 'bash',
+    host: '192.168.31.92',
+    port: 22,
+    username: 'wgkj',
+    authType: 'password',
+    strictHostKeyChecking: 'accept-new',
+    elevated: false,
+    builtin: false,
+    securityPolicy: { level: 'guard-destructive', allowlist: [] },
+    hasPassword: true,
+    hasPrivateKeyContent: false,
+    hasPassphrase: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  const mockSession = {
+    termSessionId: 't-pol-1',
+    profileId: 'ssh-prod',
+    profileName: 'wgkj_local',
+    kind: 'ssh',
+    shellDialect: 'bash',
+    elevated: false,
+    isPty: true,
+    title: 'wgkj_local',
+    cwd: '/home/wgkj',
+    state: 'running',
+    controlMode: 'shared',
+    waitingInput: false,
+    lastExitCode: null,
+    revision: 1,
+    totalLines: 1,
+    securityPolicy: { level: 'guard-destructive', allowlist: [] },
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  const deletedIds = [];
+  const store = createTerminalStore({
+    listProfiles: async () => ({ ok: true, value: { profiles: [sampleProfile] } }),
+    upsertProfile: async () => ({ ok: false, error: { code: 'UNUSED', message: 'unused' } }),
+    deleteProfile: async input => {
+      deletedIds.push(input.profileId);
+      return { ok: true, value: { deleted: true } };
+    },
+    testConnection: async () => ({ ok: true, value: { ok: true, latencyMs: 12, message: 'ok' } }),
+    addAllowRule: async () => ({ ok: false, error: { code: 'UNUSED', message: 'unused' } }),
+    removeAllowRule: async () => ({ ok: false, error: { code: 'UNUSED', message: 'unused' } }),
+    listSessions: async () => ({ ok: true, value: { sessions: [mockSession], approvals: [], controlModes: ['shared', 'agent-busy', 'user-locked'] } }),
+    openSession: async () => ({ ok: true, value: { session: mockSession } }),
+    readScreen: async () => ({ ok: true, value: { session: mockSession, revision: 1, totalLines: 1, fromLine: 1, lines: [] } }),
+    writeInput: async () => ({ ok: true, value: { ok: true } }),
+    runUserCommand: async () => ({ ok: true, value: { ok: true } }),
+    setControlMode: async () => ({ ok: true, value: { session: mockSession } }),
+    interruptSession: async () => ({ ok: true, value: { session: mockSession } }),
+    resizeSession: async () => ({ ok: true, value: { ok: true } }),
+    closeSession: async () => ({ ok: true, value: { closed: true } }),
+    decideApproval: async () => ({ ok: true, value: { resolved: true } }),
+    sampleMetrics: async () => ({
+      ok: true,
+      value: {
+        sampledAt: Date.now(),
+        cpuPercent: 4.6,
+        memUsedBytes: 49.4 * 1024 ** 3,
+        memTotalBytes: 62.6 * 1024 ** 3,
+        memPercent: 78.9,
+        diskPercent: 50,
+        rxBytesPerSec: 40 * 1024,
+        txBytesPerSec: 213 * 1024,
+        topProcesses: [],
+      },
+    }),
+  });
+
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('app'));
+  try {
+    await act(async () => {
+      store.setOpen(true);
+      await store.refreshAll();
+      root.render(React.createElement(TerminalWorkbench, {
+        store,
+        style: { top: 0, right: 0, bottom: 0, width: 420 },
+        onOpenHostManager: () => {},
+      }));
+      await sleep(25);
+    });
+    await act(async () => {
+      dom.window.document.querySelector('#sessivra-term-workbench-monitor').click();
+      await sleep(30);
+    });
+    const monBar = dom.window.document.querySelector('#sessivra-term-monitor-bar');
+    assert.ok(monBar.querySelector('.sessivra-term-mem-long'));
+    const memShort = monBar.querySelector('.sessivra-term-mem-short');
+    assert.ok(memShort);
+    assert.equal(memShort.getAttribute('aria-hidden'), 'true');
+    assert.match(monBar.textContent, /↑213K\/s ↓40K\/s/);
+
+    await act(async () => {
+      root.render(React.createElement(TerminalHostsPage, {
+        store,
+        onOpenWorkbench: () => {},
+      }));
+      await sleep(25);
+    });
+    const delBtn1 = dom.window.document.querySelector('#sessivra-term-card-delete-ssh-prod');
+    assert.ok(delBtn1);
+    assert.equal(delBtn1.textContent.trim(), '删除');
+
+    await act(async () => {
+      delBtn1.click();
+    });
+    assert.equal(deletedIds.length, 0, 'first delete click must only arm confirmation');
+    const confirmBtn = dom.window.document.querySelector('#sessivra-term-card-delete-ssh-prod');
+    const cancelBtn = dom.window.document.querySelector('#sessivra-term-card-delete-cancel-ssh-prod');
+    assert.equal(confirmBtn.textContent.trim(), '确认删除');
+    assert.equal(cancelBtn.textContent.trim(), '取消');
+
+    await act(async () => {
+      cancelBtn.click();
+    });
+    assert.equal(deletedIds.length, 0);
+    assert.equal(dom.window.document.querySelector('#sessivra-term-card-delete-ssh-prod').textContent.trim(), '删除');
+
+    await act(async () => {
+      dom.window.document.querySelector('#sessivra-term-card-delete-ssh-prod').click();
+    });
+    await act(async () => {
+      dom.window.document.querySelector('#sessivra-term-card-delete-ssh-prod').click();
+    });
+    assert.deepEqual(deletedIds, ['ssh-prod']);
+  } finally {
+    store.dispose();
+    await act(async () => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, previous);
+  }
+});
+
+test('REMOTE_MUX_BOOTSTRAP passes POSIX sh -n syntax check and round-trips framed requests', async () => {
+  assert.equal(/\bdo\s*;/.test(REMOTE_MUX_BOOTSTRAP), false, 'mux script must not emit invalid do;');
+  const shExe = process.platform === 'win32'
+    ? (existsSync('C:\\Program Files\\Git\\bin\\sh.exe') ? 'C:\\Program Files\\Git\\bin\\sh.exe' : null)
+    : '/bin/sh';
+  if (!shExe) return;
+
+  await new Promise((resolveCheck, rejectCheck) => {
+    const syntaxChild = execFile(shExe, ['-n', '-c', REMOTE_MUX_BOOTSTRAP], (err, _stdout, stderr) => {
+      if (err) rejectCheck(new Error(`sh -n failed: ${stderr || err.message}`));
+      else resolveCheck();
+    });
+    syntaxChild.stdin?.end();
+  });
+
+  const muxB64 = Buffer.from(REMOTE_MUX_BOOTSTRAP, 'utf8').toString('base64');
+  const outer = `s=$(printf %s "$0" | base64 -d 2>/dev/null || printf %s "$0" | base64 -D); exec sh -c "$s"`;
+  const child = spawn(shExe, ['-c', outer, muxB64], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+
+  let output = '';
+  child.stdout.on('data', chunk => {
+    output += chunk.toString('utf8');
+  });
+
+  const sb64 = Buffer.from('echo "MUX_OK:$(cat)"', 'utf8').toString('base64');
+  const inb64 = Buffer.from('hello-stdin', 'utf8').toString('base64');
+  child.stdin.write(`r1 ${sb64} ${inb64}\n`);
+  child.stdin.end();
+
+  await new Promise((resolveDone, rejectDone) => {
+    child.once('error', rejectDone);
+    child.once('close', code => {
+      if (code === 0) resolveDone();
+      else rejectDone(new Error(`mux child exited ${code}: ${output}`));
+    });
+  });
+
+  assert.ok(output.includes('__SV_MUX_READY__'));
+  const m = /__SV_MUX_B__ r1\r?\n([A-Za-z0-9+/=]+)\r?\n__SV_MUX_E__ r1 0/.exec(output);
+  assert.ok(m, `unexpected mux frame output: ${JSON.stringify(output)}`);
+  const decoded = Buffer.from(m[1], 'base64').toString('utf8').trim();
+  assert.equal(decoded, 'MUX_OK:hello-stdin');
 });

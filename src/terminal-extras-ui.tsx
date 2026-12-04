@@ -24,6 +24,16 @@ function formatRate(bytesPerSec: number): string {
   return `${formatBytes(bytesPerSec)}/s`;
 }
 
+function formatCompactRate(bytesPerSec: number): string {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '0B/s';
+  if (bytesPerSec < 1024) return `${Math.round(bytesPerSec)}B/s`;
+  const kb = bytesPerSec / 1024;
+  if (kb < 1024) return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)}K/s`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)}M/s`;
+  return `${(mb / 1024).toFixed(1)}G/s`;
+}
+
 function splitNameStemExt(name: string): { stem: string; ext: string } {
   const dot = name.lastIndexOf('.');
   if (dot <= 0 || dot === name.length - 1) return { stem: name, ext: '' };
@@ -168,31 +178,57 @@ export function TerminalMonitorBar({
       <div className="sessivra-term-monitor-metrics">
         {metrics ? (
           <>
-            <span className="sessivra-term-metric" data-warn={cpu >= 85}>
-              <span className="sessivra-term-metric-k">CPU</span>
-              <span className="sessivra-term-metric-bar" aria-hidden="true">
-                <span className="sessivra-term-metric-fill" style={{ width: `${Math.min(100, cpu)}%` }} />
+            <TermTooltip label={`CPU 使用率 ${cpu.toFixed(1)}%`} side="bottom">
+              <span className="sessivra-term-metric" data-warn={cpu >= 85}>
+                <span className="sessivra-term-metric-k">CPU</span>
+                <span className="sessivra-term-metric-bar" aria-hidden="true">
+                  <span className="sessivra-term-metric-fill" style={{ width: `${Math.min(100, cpu)}%` }} />
+                </span>
+                <span className="sessivra-term-metric-v">{cpu.toFixed(1)}%</span>
               </span>
-              <span className="sessivra-term-metric-v">{cpu.toFixed(1)}%</span>
-            </span>
-            <span className="sessivra-term-metric" data-warn={memPct >= 88}>
-              <span className="sessivra-term-metric-k">MEM</span>
-              <span className="sessivra-term-metric-v">
-                {formatBytes(metrics.memUsedBytes)}/{formatBytes(metrics.memTotalBytes)} ({Math.round(memPct)}%)
+            </TermTooltip>
+            <TermTooltip
+              label={`内存已用 ${formatBytes(metrics.memUsedBytes)} / 总计 ${formatBytes(metrics.memTotalBytes)} (${memPct.toFixed(1)}%)`}
+              side="bottom"
+            >
+              <span className="sessivra-term-metric sessivra-term-metric-mem" data-warn={memPct >= 88}>
+                <span className="sessivra-term-metric-k">MEM</span>
+                <span className="sessivra-term-metric-v">
+                  <span className="sessivra-term-mem-long">
+                    {formatBytes(metrics.memUsedBytes)}/{formatBytes(metrics.memTotalBytes)} ({Math.round(memPct)}%)
+                  </span>
+                  <span className="sessivra-term-mem-short" aria-hidden="true">
+                    {Math.round(memPct)}%
+                  </span>
+                </span>
               </span>
-            </span>
+            </TermTooltip>
             {diskPct !== undefined && (
-              <span className="sessivra-term-metric" data-warn={diskPct >= 90}>
-                <span className="sessivra-term-metric-k">DISK</span>
-                <span className="sessivra-term-metric-v">{Math.round(diskPct)}%</span>
-              </span>
+              <TermTooltip
+                label={`磁盘 ${metrics.diskMount ? `(${metrics.diskMount}) ` : ''}${
+                  metrics.diskUsedBytes !== undefined && metrics.diskTotalBytes !== undefined
+                    ? `${formatBytes(metrics.diskUsedBytes)} / ${formatBytes(metrics.diskTotalBytes)} · `
+                    : ''
+                }${Math.round(diskPct)}%`}
+                side="bottom"
+              >
+                <span className="sessivra-term-metric" data-warn={diskPct >= 90}>
+                  <span className="sessivra-term-metric-k">DISK</span>
+                  <span className="sessivra-term-metric-v">{Math.round(diskPct)}%</span>
+                </span>
+              </TermTooltip>
             )}
-            <span className="sessivra-term-metric">
-              <span className="sessivra-term-metric-k">NET</span>
-              <span className="sessivra-term-metric-v">
-                ↑{formatRate(metrics.txBytesPerSec)} ↓{formatRate(metrics.rxBytesPerSec)}
+            <TermTooltip
+              label={`网络上行 ${formatRate(metrics.txBytesPerSec)} · 下行 ${formatRate(metrics.rxBytesPerSec)}`}
+              side="bottom"
+            >
+              <span className="sessivra-term-metric sessivra-term-metric-net">
+                <span className="sessivra-term-metric-k">NET</span>
+                <span className="sessivra-term-metric-v">
+                  ↑{formatCompactRate(metrics.txBytesPerSec)} ↓{formatCompactRate(metrics.rxBytesPerSec)}
+                </span>
               </span>
-            </span>
+            </TermTooltip>
           </>
         ) : (
           <span className="sessivra-term-monitor-placeholder">

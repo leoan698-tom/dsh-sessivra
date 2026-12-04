@@ -187,9 +187,11 @@ export interface TerminalScreenSnapshot {
 
 export interface TerminalRawOutputSlice {
   session: TerminalSessionSummary;
+  fromSeq?: number;
   seq: number;
   reset: boolean;
   data: string;
+  chunks?: Array<{ seq: number; data: string }>;
 }
 
 export interface PendingTerminalApproval {

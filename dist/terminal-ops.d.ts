@@ -12,6 +12,7 @@ interface BinaryProbeResult {
     stdout: Buffer;
     stderr: string;
 }
+export declare const REMOTE_MUX_BOOTSTRAP: string;
 export declare function runBinaryProbe(command: string, args: string[], options: {
     env?: NodeJS.ProcessEnv;
     timeoutMs: number;
@@ -22,7 +23,18 @@ export declare class TerminalOpsService {
     private readonly prevLocalCpu;
     private readonly prevRemoteCpu;
     private readonly prevNet;
+    private readonly sshMuxes;
+    private readonly muxSpawnCounts;
     clearSession(termSessionId: string): void;
+    disposeAll(): Promise<void>;
+    getMuxStats(termSessionId: string): {
+        active: boolean;
+        spawnCount: number;
+        requestCount: number;
+    };
+    private prepareSshInvocation;
+    private getOrCreateMux;
+    private mapRemoteShellError;
     private runRemoteShell;
     private computeNetRate;
     sampleMetrics(target: TerminalOpsTarget): Promise<TerminalMetricsSnapshot>;

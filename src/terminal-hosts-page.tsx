@@ -158,6 +158,7 @@ export function TerminalHostsPage({
   const draftTestReqIdRef = useRef(0);
   const [testingId, setTestingId] = useState<string>();
   const [testResults, setTestResults] = useState<Record<string, TerminalConnectionTestResult>>({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ tone: 'info' | 'warn' | 'error'; text: string } | null>(null);
 
   const resetDraftTestState = () => {
@@ -193,6 +194,16 @@ export function TerminalHostsPage({
   useEffect(() => {
     void store.refreshAll();
   }, [store]);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+  }, [tab]);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const timer = setTimeout(() => setConfirmDeleteId(null), 4500);
+    return () => clearTimeout(timer);
+  }, [confirmDeleteId]);
 
   useEffect(() => {
     if (!showAdvanced) return;
@@ -516,15 +527,42 @@ export function TerminalHostsPage({
                       策略与配置
                     </TermButton>
                     {!profile.builtin && (
-                      <TermButton
-                        id={`sessivra-term-card-delete-${profile.id}`}
-                        aria-label={`删除 ${profile.name}`}
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void store.deleteProfile(profile.id)}
-                      >
-                        删除
-                      </TermButton>
+                      confirmDeleteId === profile.id ? (
+                        <>
+                          <TermButton
+                            id={`sessivra-term-card-delete-${profile.id}`}
+                            aria-label={`确认删除 ${profile.name}`}
+                            size="sm"
+                            variant="outline"
+                            className="sessivra-term-btn-danger-confirm"
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              void store.deleteProfile(profile.id);
+                            }}
+                          >
+                            确认删除
+                          </TermButton>
+                          <TermButton
+                            id={`sessivra-term-card-delete-cancel-${profile.id}`}
+                            aria-label={`取消删除 ${profile.name}`}
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            取消
+                          </TermButton>
+                        </>
+                      ) : (
+                        <TermButton
+                          id={`sessivra-term-card-delete-${profile.id}`}
+                          aria-label={`删除 ${profile.name}`}
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setConfirmDeleteId(profile.id)}
+                        >
+                          删除
+                        </TermButton>
+                      )
                     )}
                   </div>
                   <TermButton
