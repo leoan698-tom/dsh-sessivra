@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-dev.63
+
+- Refresh the npm README with version-pinned DSH installation, direct downloads, and guides to session collaboration, documents and terminals. The plugin runtime matches dev.62.
+
 ## 0.3.0-dev.62
 
 - Manage local and SSH terminals from DSH. This release fixes duplicate terminal output, reuses SSH connections, tracks working directory changes and guards deletion of hosts with active sessions.
