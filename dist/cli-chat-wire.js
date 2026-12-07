@@ -426,8 +426,8 @@ async function openCodexSession(exe, cwd, previous, signal, openOptions = {}) {
                 },
             });
             const onAbort = () => {
-                wire.markTainted();
                 wire.notify('turn/interrupt', { threadId: tid, ...(turnId ? { turnId } : {}) });
+                void wire.shutdown(true);
                 failTurn?.(new Error('Codex 回合已停止或超时。'));
             };
             turnSignal.addEventListener('abort', onAbort, { once: true });
@@ -777,8 +777,8 @@ async function openAcpSession(exe, args, cwd, previous, signal, spec, openOption
                 abortTurn = reject;
             });
             const onAbort = () => {
-                wire.markTainted();
                 wire.notify('session/cancel', { sessionId: sid });
+                void wire.shutdown(true);
                 abortTurn?.(new Error(`${spec.name} 回合已停止或超时。`));
             };
             turnSignal.addEventListener('abort', onAbort, { once: true });
