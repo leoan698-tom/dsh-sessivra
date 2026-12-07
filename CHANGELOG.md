@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-dev.62
+
+- Manage local and SSH terminals from DSH. This release fixes duplicate terminal output, reuses SSH connections, tracks working directory changes and guards deletion of hosts with active sessions.
+- Find peer sessions from @ mentions, read shared context and watch for an idle peer. Owners can configure which incoming messages to accept.
+- Work with documents, sheets and whiteboards in the same panel. Convert between tab types, review suggested sheet edits and synchronize diagrams with Mermaid or SVG.
+
 ## 0.3.0-dev.31
 
 - Add a Task Center page for local CLI detection and official login. Reuse the last detection across desktop restarts and distinguish an unconfirmed probe from a confirmed logout.

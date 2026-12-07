@@ -857,7 +857,8 @@ test('TerminalManager integrates with DSH SubprocessTerminalHandle PTY contract,
     await rm(rootDir, { recursive: true, force: true });
   });
 
-  const opened = await manager.openSession({ profileId: 'builtin-local-cmd', cwd: rootDir, reuseExisting: false });
+  const profile = await manager.upsertProfile({ name: 'Mock CMD', kind: 'local-shell', shellDialect: 'cmd', executable: 'cmd.exe' });
+  const opened = await manager.openSession({ profileId: profile.id, cwd: rootDir, reuseExisting: false });
   assert.equal(opened.isPty, true);
   assert.ok(written.some(w => w.includes('\x1b[?1;2c')), 'TerminalBuffer must reply DA1 to unblock ConPTY');
 

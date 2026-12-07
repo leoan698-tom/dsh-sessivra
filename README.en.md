@@ -8,7 +8,7 @@ Sessivra is an unofficial session collaboration plugin for [DeepSeek Harness](ht
 
 ## Quick start
 
-Requires **DSH 0.2.1-rc.5 or 0.2.2-rc.1 and Node.js 24+**. Sessions that collaborate must use the same Host/profile.
+Requires **DSH 0.2.1-rc.5, 0.2.2-rc.1 or 0.2.2-rc.5 and Node.js 24+**. Sessions that collaborate must use the same Host/profile.
 
 1. In DSH, open **Plugins → Add plugin** and select the official npm source.
 2. Enter `dsh-plugin-sessivra` in the package field. For a pinned install, copy the versioned package name from the installation guide.

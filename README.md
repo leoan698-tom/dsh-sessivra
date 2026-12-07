@@ -8,7 +8,7 @@ Sessivra 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
 ## 开始使用
 
-需要 **DSH 0.2.1-rc.5 或 0.2.2-rc.1、Node.js 24+**。跨会话协作限同一 Host/profile。
+需要 **DSH 0.2.1-rc.5、0.2.2-rc.1 或 0.2.2-rc.5，Node.js 24+**。跨会话协作限同一 Host/profile。
 
 1. 打开 DSH「插件 → 添加插件」，选择 npm 官方源。
 2. 在包名输入框填入 `dsh-plugin-sessivra`。若要指定当前公开版，从安装手册复制带版本的包名。
