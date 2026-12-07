@@ -1,6 +1,6 @@
 # npm 包名安装与发布
 
-包名：`dsh-plugin-sessivra`。版本：`0.3.0-dev.62`，兼容 DSH `0.2.1-rc.5` 、`0.2.2-rc.1` 或 `0.2.2-rc.5` / Node.js 24+。
+包名：`dsh-plugin-sessivra`。版本：`0.3.0-dev.62`，兼容 DSH `0.2.1-rc.5`、`0.2.2-rc.1` 或 `0.2.2-rc.5` / Node.js 24+。
 
 npm 公开版本以 [registry 元数据](https://registry.npmjs.org/dsh-plugin-sessivra/latest) 和 [npm 包页面](https://www.npmjs.com/package/dsh-plugin-sessivra) 为准。[验证记录](https://github.com/leoan698-tom/dsh-sessivra/releases/tag/v0.3.0-dev.62)区分本地包检查与实际公开安装结果。
 
