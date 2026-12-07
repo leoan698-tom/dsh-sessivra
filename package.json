@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-sessivra",
   "version": "0.3.0-dev.62",
-  "description": "DSH Sessivra: session messaging, managed task coordination with shared decisions and acceptance, context references and conversation trees.",
+  "description": "DeepSeek Harness collaboration plugin for cross-session messaging and tasks, shared documents, sheets and whiteboards, and local or SSH terminals.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -10,6 +10,8 @@
     "session-messaging",
     "sessivra",
     "task-coordination",
+    "collaborative-documents",
+    "ssh-terminal",
     "session-reference",
     "会话通信"
   ],
