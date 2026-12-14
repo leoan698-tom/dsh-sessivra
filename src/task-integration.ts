@@ -15,6 +15,7 @@ import { Tasks, taskIdFor } from './tasks.js';
 import { TaskTransport } from './task-transport.js';
 import { persistWithContentionRetry } from './storage-write.js';
 import { installSessionMemory } from './session-memory.js';
+import type { installSkillGovernance } from './skill-governance.js';
 
 const id = z.string().trim().min(1).max(160);
 const text = z.string().trim().min(1).max(8000);
@@ -45,11 +46,14 @@ export async function installTasks(
   localCli: LocalCli,
   cliChat?: CliChatController,
   sessionMemory?: Awaited<ReturnType<typeof installSessionMemory>>,
+  skillGovernance?: Awaited<ReturnType<typeof installSkillGovernance>>,
 ) {
   const domain = await ctx.storageDomain.open(taskDomainSpec);
   const history = await ctx.storageDomain.open(archiveDomainSpec).catch(async error => { await domain.close(); throw error; });
   const tasks = new Tasks({ read: () => domain.global.get(), write: state => persistWithContentionRetry(() => domain.global.set(state)) }, new TaskTransport(ctx, messenger), Date.now, history.table('history'));
-  new SessivraPanel(ctx, tasks, collaboration, messenger, sessionMemory ?? await installSessionMemory(ctx), localCli, cliChat);
+  const memory = sessionMemory ?? await installSessionMemory(ctx);
+  tasks.onDecision = info => memory.onTaskDecision(info);
+  new SessivraPanel(ctx, tasks, collaboration, messenger, memory, localCli, cliChat, skillGovernance);
   await tasks.recover();
   ctx.effect(() => async () => { await tasks.close(); await history.close(); await domain.close(); });
   collaboration.taskSummary = id => tasks.treeSummary(id);
@@ -67,6 +71,15 @@ export async function installTasks(
     if (tasks.exists(agent.id, requestId)) await tasks.get(agent, taskIdFor(agent.id, requestId));
     return collaboration.createChild(agent, args, exec.signal, async target => {
       const task = await tasks.assign(agent, { requestId, target, title: args.label, goal: args.prompt, acceptance: args.acceptance, ...(args.scope ? { scope: args.scope } : {}), ...(args.resources ? { resources: args.resources } : {}), ...(args.requiredQuestions ? { requiredQuestions: args.requiredQuestions } : {}) });
+      await skillGovernance?.bindTaskContract({
+        taskId: task.id,
+        assigneeId: task.assignee.id,
+        cwd: task.assignee.cwd,
+        title: args.label,
+        goal: args.prompt,
+        resources: args.resources,
+        taskType: args.taskType,
+      }).catch(() => {});
       return { id: task.deliveries.find(event => event.kind === 'start')?.id ?? task.id, taskId: task.id, status: task.status, ...(task.reason ? { reason: task.reason } : {}) };
     });
   });
@@ -76,7 +89,16 @@ export async function installTasks(
     if (!tasks.exists(agent.id, args.requestId) && !await tasks.authorizeParticipant(agent, args.target, args.scope)) await references.prepareTask(agent, args.target, args.selectionRevision, exec.signal);
     const { selectionRevision: _selection, ...assignment } = args;
     void _selection;
-    return tasks.assign(agent, assignment);
+    const assigned = await tasks.assign(agent, assignment);
+    await skillGovernance?.bindTaskContract({
+      taskId: assigned.id,
+      assigneeId: assigned.assignee.id,
+      cwd: assigned.assignee.cwd,
+      title: args.title,
+      goal: args.goal,
+      resources: args.resources,
+    }).catch(() => {});
+    return assigned;
   });
   register('session_task_get', 'Read one task and its checkpoint, current/applied revisions, shared questions and decisions, evidence and bounded delivery history. This never wakes or dispatches work. Use latest revisions after a conflict. Coordinator acceptance is distinct from transport and child assertions.', z.object({ taskId: id }).strict(), (args, exec) => tasks.get(caller(exec.agent), args.taskId));
   register('session_task_list', 'Read this conversation\'s managed tasks with pagination. Does not activate another session or send work. Unknown/unavailable is not completed.', z.object({ offset: z.number().int().min(0).optional() }).strict(), (args, exec) => tasks.list(caller(exec.agent), args.offset));

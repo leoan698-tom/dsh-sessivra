@@ -60,6 +60,18 @@ export declare class Tasks {
     private activeExecution;
     private admittedUserMessage;
     lastBackgroundError?: string;
+    onDecision?: (info: {
+        coordinatorId: string;
+        scopeId: string;
+        questionId: string;
+        mergedQuestionIds: string[];
+        topic: string;
+        context: string;
+        answer: string;
+        version: number;
+        authority: 'coordinator' | 'user';
+        taskId?: string;
+    }) => unknown;
     constructor(store: TaskStore, transport: TaskTransport, clock?: () => number, archive?: TaskArchive | undefined);
     private serial;
     private state;

@@ -22,6 +22,7 @@ export class Tasks {
     activeExecution = new WeakMap();
     admittedUserMessage = new WeakMap();
     lastBackgroundError;
+    onDecision;
     constructor(store, transport, clock = Date.now, archive) {
         this.store = store;
         this.transport = transport;
@@ -575,6 +576,23 @@ export class Tasks {
             }
             await this.save(state);
             await this.pump();
+            if (this.onDecision) {
+                const mergedQuestionIds = Object.values(state.questions)
+                    .filter(q => q.mergedInto === question.id)
+                    .map(q => q.id);
+                void Promise.resolve(this.onDecision({
+                    coordinatorId: question.coordinator,
+                    scopeId: question.scopeId,
+                    questionId: question.id,
+                    mergedQuestionIds,
+                    topic: question.topic,
+                    context: question.context,
+                    answer: question.decision.answer,
+                    version: question.version,
+                    authority: question.decision.authority,
+                    taskId: question.taskIds[0],
+                })).catch(() => { });
+            }
             return { question, reused: false, decisionRevision };
         });
     }
@@ -816,7 +834,7 @@ export class Tasks {
         });
     }
     guard(agent, name) {
-        if (name.startsWith('session_task_') || name === 'session_progress' || name === 'session_list_peers' || name === 'session_peer_read')
+        if (name.startsWith('session_task_') || name === 'session_progress' || name === 'session_list_peers' || name === 'session_peer_read' || name === 'session_memory_list' || name === 'session_memory_read')
             return;
         if (this.manual.has(agent))
             return;

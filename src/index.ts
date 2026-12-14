@@ -19,6 +19,7 @@ import { ReferenceTargets } from './reference-target.js';
 import { installTasks } from './task-integration.js';
 import { installDocs } from './doc-integration.js';
 import { installTerminals } from './terminal-integration.js';
+import { installGroupChat } from './group-chat.js';
 import { SessionImport } from './import-service.js';
 import { runSsh, sshActionsSchema } from './remote-ssh.js';
 import { cliTaskCategory, externalCliSchema, externalProviders, externalTaskSchema, externalWorkspace } from './external-cli.js';
@@ -27,6 +28,9 @@ import { installCliChat } from './cli-chat.js';
 import { readBoundedSessionHistory } from './cli-context.js';
 import { CliMcpHub } from './cli-mcp-server.js';
 import { installSessionMemory } from './session-memory.js';
+import { installSkillGovernance } from './skill-governance.js';
+import { deriveMemoryTitle, matchesScopePaths } from './memory-guard.js';
+import { MEMORY_INLINE_ENTRY_MAX_CHARS, memoryKind, memoryScopePaths, memoryText } from './session-memory-contract.js';
 import { liveRootAgents } from './session-ownership.js';
 import { installPeerTools, listPeersInput, peerReadInput, watchIdleInput } from './peer-tools.js';
 
@@ -108,6 +112,23 @@ export async function apply(ctx: Context, config: Partial<Limits> & {
   const mcpHub = new CliMcpHub(ctx);
   cliChat.setMcpProvider(mcpHub);
   ctx.effect(() => () => mcpHub.close());
+  const skillTasksRef: { current?: Awaited<ReturnType<typeof installTasks>> } = {};
+  const skillGovernance = await installSkillGovernance(ctx, {
+    localCli,
+    sessionMemory,
+    isForeign: agent => Boolean(skillTasksRef.current?.transport.foreign(agent)),
+    isExternalCliSession: id => Boolean(cliChat.sessionConfigView(id).activeProvider),
+    rejectedSessions: () => {
+      const rejected = new Set<string>();
+      for (const row of skillTasksRef.current?.panelTasks() ?? []) {
+        if (row.review && !row.review.accepted) rejected.add(row.assignee.id);
+      }
+      return rejected;
+    },
+  });
+  cliChat.setSkillContractReader(input => skillGovernance.buildCliContract(input));
+  cliChat.setSkillCommandFilter(name => skillGovernance.isCommandAllowed(name));
+  cliChat.setPostTurnSkillAuditor(info => skillGovernance.auditCliTurn(info));
   collaboration.prepareChild = async (sessionId, cliProvider, reasoningEffort, hint) => {
     let resolvedProvider: CliProvider;
     let routeReason: string | undefined;
@@ -134,11 +155,13 @@ export async function apply(ctx: Context, config: Partial<Limits> & {
       ...(cliProvider === 'auto' ? { routedFrom: 'auto' as const, ...(routeReason ? { routeReason } : {}) } : {}),
     };
   };
-  const tasks = await installTasks(ctx, messenger, collaboration, referenceTargets, localCli, cliChat, sessionMemory);
+  const tasks = await installTasks(ctx, messenger, collaboration, referenceTargets, localCli, cliChat, sessionMemory, skillGovernance);
+  skillTasksRef.current = tasks;
   const peerTools = installPeerTools(ctx, messenger, collaboration, referenceTargets, cliChat, agent => tasks.transport.foreign(agent));
   cliChat.setForeignChecker(agent => tasks.transport.foreign(agent));
   await installDocs(ctx, agent => tasks.transport.foreign(agent));
   await installTerminals(ctx, agent => tasks.transport.foreign(agent));
+  await installGroupChat(ctx, localCli, cliChat);
   cliChat.setTaskSnapshot(agent => tasks.snapshot(agent));
   new SessionImport(ctx, (id, parentId, title) => collaboration.linkImported(id, parentId, title), cliChat);
   ctx.inject(['typert'], c => { c.typert.register(hostContribution); });
@@ -311,31 +334,51 @@ export async function apply(ctx: Context, config: Partial<Limits> & {
   );
   register(
     'session_memory_list',
-    'Read user-confirmed session and project memory entries applicable to the current DSH conversation. Read-only and strictly scoped to the current session and its workspace project. Use query or includeDisabled to inspect specific memory records.',
+    'Read user-confirmed session and project memory entries applicable to the current DSH conversation. Read-only and strictly scoped to the current session and its workspace project. Use query, kind, path, compact, or includeDisabled to inspect specific memory records.',
     {
       type: 'object',
       properties: {
         includeDisabled: { type: 'boolean', description: 'Include disabled memory entries (default false).' },
         query: { type: 'string', maxLength: 160, description: 'Optional case-insensitive substring filter.' },
+        kind: { type: 'string', enum: ['decision', 'fact', 'gotcha', 'preference'], description: 'Optional memory kind filter.' },
+        path: { type: 'string', maxLength: 160, description: 'Optional workspace relative path filter matching scopePaths.' },
+        compact: { type: 'boolean', description: 'Return compact summaries (200 chars max) instead of full text (default false).' },
       },
       additionalProperties: false,
     },
     z.object({
       includeDisabled: z.boolean().default(false),
       query: z.string().max(160).optional(),
+      kind: memoryKind.optional(),
+      path: z.string().max(160).optional(),
+      compact: z.boolean().default(false),
     }).strict(),
     async (args, exec) => {
       const agent = caller(exec.agent);
       const q = args.query?.trim().toLowerCase() ?? '';
       const raw = sessionMemory.activeFor(agent.id, args.includeDisabled);
-      const filtered = q ? raw.filter(entry => entry.text.toLowerCase().includes(q)) : raw;
+      const filtered = raw.filter(entry => {
+        if (args.kind && entry.kind !== args.kind) return false;
+        if (args.path && !matchesScopePaths(entry.scopePaths, [args.path])) return false;
+        if (q) {
+          const haystack = [entry.text, entry.title ?? '', ...(entry.scopePaths ?? [])].join('\n').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+      const textCap = args.compact ? 200 : 2000;
       const entries = filtered.slice(0, 32).map(entry => ({
         id: entry.id,
         scope: entry.scope?.kind === 'project' ? 'project' : 'session',
+        ...(entry.kind ? { kind: entry.kind } : {}),
+        title: deriveMemoryTitle(entry),
+        ...(entry.scopePaths?.length ? { scopePaths: entry.scopePaths } : {}),
+        ...(entry.stale ? { stale: entry.stale } : {}),
+        hasDetails: entry.text.length > MEMORY_INLINE_ENTRY_MAX_CHARS,
         enabled: entry.enabled,
         revision: entry.revision,
         updatedAt: entry.updatedAt,
-        text: entry.text.slice(0, 2000),
+        text: entry.text.slice(0, textCap),
       }));
       return {
         sessionId: agent.id,
@@ -344,6 +387,102 @@ export async function apply(ctx: Context, config: Partial<Limits> & {
         truncated: filtered.length > entries.length,
         entries,
       };
+    },
+  );
+  register(
+    'session_skill_contract',
+    'Inspect active Sessivra skill gates, local SKILL.md paths, and post-write capability rubrics matched to the current workspace, file path, or task category. Read-only.',
+    {
+      type: 'object',
+      properties: {
+        path: { type: 'string', maxLength: 240, description: 'Optional target workspace file path (e.g. src/panel.tsx).' },
+        taskType: { type: 'string', enum: ['coding', 'review', 'research', 'frontend', 'general'], description: 'Optional task category.' },
+        prompt: { type: 'string', maxLength: 2000, description: 'Optional short task summary.' },
+      },
+      additionalProperties: false,
+    },
+    z.object({
+      path: z.string().trim().max(240).optional(),
+      taskType: cliTaskCategory.optional(),
+      prompt: z.string().max(2000).optional(),
+    }).strict(),
+    async (args, exec) => {
+      const agent = caller(exec.agent);
+      return skillGovernance.contractToolPayload({
+        cwd: agent.session.header.cwd ?? undefined,
+        path: args.path,
+        taskType: args.taskType,
+        prompt: args.prompt,
+      });
+    },
+  );
+  register(
+    'session_memory_read',
+    'Read the full text and metadata of one user-confirmed memory entry by UUID within the current session or its project scope. Read-only. Use this to expand index-only or truncated memories.',
+    {
+      type: 'object',
+      properties: {
+        id: { type: 'string', format: 'uuid', description: 'Exact memory entry UUID from the memory index or session_memory_list.' },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    z.object({ id: z.string().uuid() }).strict(),
+    async (args, exec) => {
+      const agent = caller(exec.agent);
+      const entry = await sessionMemory.readForAgent(agent.id, args.id);
+      return {
+        id: entry.id,
+        scope: entry.scope?.kind === 'project' ? 'project' : 'session',
+        ...(entry.kind ? { kind: entry.kind } : {}),
+        title: deriveMemoryTitle(entry),
+        ...(entry.scopePaths?.length ? { scopePaths: entry.scopePaths } : {}),
+        ...(entry.stale ? { stale: entry.stale } : {}),
+        ...(entry.decisionAnchor ? { decisionAnchor: entry.decisionAnchor } : {}),
+        enabled: entry.enabled,
+        revision: entry.revision,
+        updatedAt: entry.updatedAt,
+        text: entry.text,
+      };
+    },
+  );
+  register(
+    'session_memory_propose',
+    'Propose a high-value durable memory (decision, fact, gotcha, or preference) for human confirmation. Never writes directly to active memory; the host owner confirms or edits in the UI. Do not propose temporary task progress or secrets. Max 2 proposals per turn.',
+    {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['decision', 'fact', 'gotcha', 'preference'], description: 'Category of durable memory.' },
+        title: { type: 'string', minLength: 1, maxLength: 120, description: 'Short descriptive title for index display.' },
+        text: { type: 'string', minLength: 1, maxLength: 2000, description: 'Concise, durable memory body (no secrets or temporary task progress).' },
+        scopePaths: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 160 }, maxItems: 16, description: 'Optional workspace-relative path prefixes where this memory applies.' },
+        suggestedScope: { type: 'string', enum: ['session', 'project'], description: 'Suggested scope (defaults to session).' },
+        rationale: { type: 'string', maxLength: 400, description: 'Brief reason why this is worth remembering.' },
+      },
+      required: ['kind', 'text'],
+      additionalProperties: false,
+    },
+    z.object({
+      kind: memoryKind,
+      title: z.string().trim().min(1).max(120).optional(),
+      text: memoryText,
+      scopePaths: memoryScopePaths.optional(),
+      suggestedScope: z.enum(['session', 'project']).optional(),
+      rationale: z.string().trim().max(400).optional(),
+    }).strict(),
+    async (args, exec) => {
+      if (!exec.agent) throw new Error('CALLER_REQUIRED');
+      const agent = exec.agent;
+      const events = agent.session.snapshotEvents();
+      let turn: number | undefined;
+      for (let i = events.length - 1; i >= 0; i--) {
+        const ev = events[i]!;
+        if (ev.type === 'turn/start' || ev.type === 'assistant/message') {
+          turn = ev.data.turn;
+          break;
+        }
+      }
+      return sessionMemory.propose(agent.id, { ...args, ...(turn !== undefined ? { turn } : {}), proposedBy: 'agent' });
     },
   );
   register('session_message_directory', 'List active independent root session IDs and opt-in aliases in this Host. No chat bodies or files.', { type: 'object', properties: {} }, z.object({}).passthrough(), async (_args, exec) => messenger.directory(caller(exec.agent)));

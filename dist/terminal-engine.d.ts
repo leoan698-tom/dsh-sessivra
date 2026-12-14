@@ -17,9 +17,9 @@ declare const profilesDomainSchema: z.ZodObject<{
         }>;
         shellDialect: z.ZodEnum<{
             cmd: "cmd";
+            bash: "bash";
             pwsh: "pwsh";
             powershell: "powershell";
-            bash: "bash";
             sh: "sh";
             zsh: "zsh";
         }>;
@@ -78,9 +78,9 @@ declare const profilesDomainSchema: z.ZodObject<{
         }>>;
         shellDialect: z.ZodOptional<z.ZodEnum<{
             cmd: "cmd";
+            bash: "bash";
             pwsh: "pwsh";
             powershell: "powershell";
-            bash: "bash";
             sh: "sh";
             zsh: "zsh";
         }>>;
@@ -147,9 +147,9 @@ export declare const terminalProfilesDomainSpec: {
                 }>;
                 shellDialect: z.ZodEnum<{
                     cmd: "cmd";
+                    bash: "bash";
                     pwsh: "pwsh";
                     powershell: "powershell";
-                    bash: "bash";
                     sh: "sh";
                     zsh: "zsh";
                 }>;
@@ -208,9 +208,9 @@ export declare const terminalProfilesDomainSpec: {
                 }>>;
                 shellDialect: z.ZodOptional<z.ZodEnum<{
                     cmd: "cmd";
+                    bash: "bash";
                     pwsh: "pwsh";
                     powershell: "powershell";
-                    bash: "bash";
                     sh: "sh";
                     zsh: "zsh";
                 }>>;

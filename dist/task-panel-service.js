@@ -42,7 +42,7 @@ import { workspace } from './core.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
-import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+import { memoryEdit, memoryEntryEdit, memoryProposalDecision, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
 import { z } from 'zod';
 const cliSessionIdSchema = z.string().trim().min(1).max(256);
 const cliSettingsPatchSchema = z.object({
@@ -72,6 +72,27 @@ let SessivraPanel = (() => {
     let _listSessionMemories_decorators;
     let _saveMemoryEntry_decorators;
     let _changeMemoryState_decorators;
+    let _listMemoryProposals_decorators;
+    let _decideMemoryProposal_decorators;
+    let _hubLayoutView_decorators;
+    let _setHubTabPinned_decorators;
+    let _skillGovernanceView_decorators;
+    let _saveSkillPolicy_decorators;
+    let _setSkillBudget_decorators;
+    let _saveSkillBinding_decorators;
+    let _deleteSkillBinding_decorators;
+    let _checkSkillUpstream_decorators;
+    let _previewSkillUpstreamDiff_decorators;
+    let _syncSkillUpstream_decorators;
+    let _quarantineSkill_decorators;
+    let _restoreQuarantinedSkill_decorators;
+    let _compareDuplicateSkills_decorators;
+    let _extractSkillRubric_decorators;
+    let _divertSkillException_decorators;
+    let _skillRubricsForTask_decorators;
+    let _sessionSkillReceipts_decorators;
+    let _setSessionGateExemption_decorators;
+    let _setSessionProposalMute_decorators;
     let _cliStatus_decorators;
     let _refreshCliStatus_decorators;
     let _cliChatProviders_decorators;
@@ -103,6 +124,27 @@ let SessivraPanel = (() => {
             _listSessionMemories_decorators = [Remote];
             _saveMemoryEntry_decorators = [Remote];
             _changeMemoryState_decorators = [Remote];
+            _listMemoryProposals_decorators = [Remote];
+            _decideMemoryProposal_decorators = [Remote];
+            _hubLayoutView_decorators = [Remote];
+            _setHubTabPinned_decorators = [Remote];
+            _skillGovernanceView_decorators = [Remote];
+            _saveSkillPolicy_decorators = [Remote];
+            _setSkillBudget_decorators = [Remote];
+            _saveSkillBinding_decorators = [Remote];
+            _deleteSkillBinding_decorators = [Remote];
+            _checkSkillUpstream_decorators = [Remote];
+            _previewSkillUpstreamDiff_decorators = [Remote];
+            _syncSkillUpstream_decorators = [Remote];
+            _quarantineSkill_decorators = [Remote];
+            _restoreQuarantinedSkill_decorators = [Remote];
+            _compareDuplicateSkills_decorators = [Remote];
+            _extractSkillRubric_decorators = [Remote];
+            _divertSkillException_decorators = [Remote];
+            _skillRubricsForTask_decorators = [Remote];
+            _sessionSkillReceipts_decorators = [Remote];
+            _setSessionGateExemption_decorators = [Remote];
+            _setSessionProposalMute_decorators = [Remote];
             _cliStatus_decorators = [Remote];
             _refreshCliStatus_decorators = [Remote];
             _cliChatProviders_decorators = [Remote];
@@ -131,6 +173,27 @@ let SessivraPanel = (() => {
             __esDecorate(this, null, _listSessionMemories_decorators, { kind: "method", name: "listSessionMemories", static: false, private: false, access: { has: obj => "listSessionMemories" in obj, get: obj => obj.listSessionMemories }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _saveMemoryEntry_decorators, { kind: "method", name: "saveMemoryEntry", static: false, private: false, access: { has: obj => "saveMemoryEntry" in obj, get: obj => obj.saveMemoryEntry }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _changeMemoryState_decorators, { kind: "method", name: "changeMemoryState", static: false, private: false, access: { has: obj => "changeMemoryState" in obj, get: obj => obj.changeMemoryState }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _listMemoryProposals_decorators, { kind: "method", name: "listMemoryProposals", static: false, private: false, access: { has: obj => "listMemoryProposals" in obj, get: obj => obj.listMemoryProposals }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _decideMemoryProposal_decorators, { kind: "method", name: "decideMemoryProposal", static: false, private: false, access: { has: obj => "decideMemoryProposal" in obj, get: obj => obj.decideMemoryProposal }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _hubLayoutView_decorators, { kind: "method", name: "hubLayoutView", static: false, private: false, access: { has: obj => "hubLayoutView" in obj, get: obj => obj.hubLayoutView }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setHubTabPinned_decorators, { kind: "method", name: "setHubTabPinned", static: false, private: false, access: { has: obj => "setHubTabPinned" in obj, get: obj => obj.setHubTabPinned }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _skillGovernanceView_decorators, { kind: "method", name: "skillGovernanceView", static: false, private: false, access: { has: obj => "skillGovernanceView" in obj, get: obj => obj.skillGovernanceView }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _saveSkillPolicy_decorators, { kind: "method", name: "saveSkillPolicy", static: false, private: false, access: { has: obj => "saveSkillPolicy" in obj, get: obj => obj.saveSkillPolicy }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setSkillBudget_decorators, { kind: "method", name: "setSkillBudget", static: false, private: false, access: { has: obj => "setSkillBudget" in obj, get: obj => obj.setSkillBudget }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _saveSkillBinding_decorators, { kind: "method", name: "saveSkillBinding", static: false, private: false, access: { has: obj => "saveSkillBinding" in obj, get: obj => obj.saveSkillBinding }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _deleteSkillBinding_decorators, { kind: "method", name: "deleteSkillBinding", static: false, private: false, access: { has: obj => "deleteSkillBinding" in obj, get: obj => obj.deleteSkillBinding }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _checkSkillUpstream_decorators, { kind: "method", name: "checkSkillUpstream", static: false, private: false, access: { has: obj => "checkSkillUpstream" in obj, get: obj => obj.checkSkillUpstream }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _previewSkillUpstreamDiff_decorators, { kind: "method", name: "previewSkillUpstreamDiff", static: false, private: false, access: { has: obj => "previewSkillUpstreamDiff" in obj, get: obj => obj.previewSkillUpstreamDiff }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _syncSkillUpstream_decorators, { kind: "method", name: "syncSkillUpstream", static: false, private: false, access: { has: obj => "syncSkillUpstream" in obj, get: obj => obj.syncSkillUpstream }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _quarantineSkill_decorators, { kind: "method", name: "quarantineSkill", static: false, private: false, access: { has: obj => "quarantineSkill" in obj, get: obj => obj.quarantineSkill }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _restoreQuarantinedSkill_decorators, { kind: "method", name: "restoreQuarantinedSkill", static: false, private: false, access: { has: obj => "restoreQuarantinedSkill" in obj, get: obj => obj.restoreQuarantinedSkill }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _compareDuplicateSkills_decorators, { kind: "method", name: "compareDuplicateSkills", static: false, private: false, access: { has: obj => "compareDuplicateSkills" in obj, get: obj => obj.compareDuplicateSkills }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _extractSkillRubric_decorators, { kind: "method", name: "extractSkillRubric", static: false, private: false, access: { has: obj => "extractSkillRubric" in obj, get: obj => obj.extractSkillRubric }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _divertSkillException_decorators, { kind: "method", name: "divertSkillException", static: false, private: false, access: { has: obj => "divertSkillException" in obj, get: obj => obj.divertSkillException }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _skillRubricsForTask_decorators, { kind: "method", name: "skillRubricsForTask", static: false, private: false, access: { has: obj => "skillRubricsForTask" in obj, get: obj => obj.skillRubricsForTask }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _sessionSkillReceipts_decorators, { kind: "method", name: "sessionSkillReceipts", static: false, private: false, access: { has: obj => "sessionSkillReceipts" in obj, get: obj => obj.sessionSkillReceipts }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setSessionGateExemption_decorators, { kind: "method", name: "setSessionGateExemption", static: false, private: false, access: { has: obj => "setSessionGateExemption" in obj, get: obj => obj.setSessionGateExemption }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _setSessionProposalMute_decorators, { kind: "method", name: "setSessionProposalMute", static: false, private: false, access: { has: obj => "setSessionProposalMute" in obj, get: obj => obj.setSessionProposalMute }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliStatus_decorators, { kind: "method", name: "cliStatus", static: false, private: false, access: { has: obj => "cliStatus" in obj, get: obj => obj.cliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _refreshCliStatus_decorators, { kind: "method", name: "refreshCliStatus", static: false, private: false, access: { has: obj => "refreshCliStatus" in obj, get: obj => obj.refreshCliStatus }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _cliChatProviders_decorators, { kind: "method", name: "cliChatProviders", static: false, private: false, access: { has: obj => "cliChatProviders" in obj, get: obj => obj.cliChatProviders }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -162,8 +225,9 @@ let SessivraPanel = (() => {
         memory;
         localCli;
         cliChat;
+        skillGovernance;
         history;
-        constructor(ctx, tasks, collaboration, messenger, memory, localCli, cliChat) {
+        constructor(ctx, tasks, collaboration, messenger, memory, localCli, cliChat, skillGovernance) {
             super(ctx, 'sessivraTaskPanel');
             this.tasks = tasks;
             this.collaboration = collaboration;
@@ -171,6 +235,7 @@ let SessivraPanel = (() => {
             this.memory = memory;
             this.localCli = localCli;
             this.cliChat = cliChat;
+            this.skillGovernance = skillGovernance;
             this.history = new MessageHistory(ctx);
             ctx.effect(() => () => this.history.close());
         }
@@ -197,6 +262,95 @@ let SessivraPanel = (() => {
         async changeMemoryState(sessionId, input) {
             this.owner();
             return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+        }
+        async listMemoryProposals() {
+            this.owner();
+            return this.memory.listProposals();
+        }
+        async decideMemoryProposal(input) {
+            this.owner();
+            return this.memory.decideProposal(memoryProposalDecision.parse(input));
+        }
+        governance() {
+            if (!this.skillGovernance)
+                throw new Error('SKILL_GOVERNANCE_UNAVAILABLE');
+            return this.skillGovernance;
+        }
+        async hubLayoutView() {
+            this.owner();
+            return this.governance().hubLayoutView();
+        }
+        async setHubTabPinned(input) {
+            this.owner();
+            return this.governance().setHubTabPinned(input);
+        }
+        async skillGovernanceView(query) {
+            this.owner();
+            return this.governance().view(query);
+        }
+        async saveSkillPolicy(input) {
+            this.owner();
+            return this.governance().savePolicy(input);
+        }
+        async setSkillBudget(input) {
+            this.owner();
+            return this.governance().setBudget(input);
+        }
+        async saveSkillBinding(input) {
+            this.owner();
+            return this.governance().saveBinding(input);
+        }
+        async deleteSkillBinding(input) {
+            this.owner();
+            return this.governance().deleteBinding(input);
+        }
+        async checkSkillUpstream(skillName) {
+            this.owner();
+            return this.governance().checkUpstream(skillName);
+        }
+        async previewSkillUpstreamDiff(skillName) {
+            this.owner();
+            return this.governance().previewUpstreamDiff(skillName);
+        }
+        async syncSkillUpstream(input) {
+            this.owner();
+            return this.governance().syncUpstream(input);
+        }
+        async quarantineSkill(input) {
+            this.owner();
+            return this.governance().quarantineSkill(input);
+        }
+        async restoreQuarantinedSkill(input) {
+            this.owner();
+            return this.governance().restoreQuarantinedSkill(input);
+        }
+        async compareDuplicateSkills(input) {
+            this.owner();
+            return this.governance().compareDuplicateSkills(input);
+        }
+        async extractSkillRubric(input) {
+            this.owner();
+            return this.governance().extractRubric(input);
+        }
+        async divertSkillException(input) {
+            this.owner();
+            return this.governance().divertException(input);
+        }
+        async skillRubricsForTask(query) {
+            this.owner();
+            return this.governance().rubricsForTask(query);
+        }
+        async sessionSkillReceipts(query) {
+            this.owner();
+            return this.governance().sessionSkillReceipts(query);
+        }
+        async setSessionGateExemption(input) {
+            this.owner();
+            return this.governance().setSessionGateExemption(input);
+        }
+        async setSessionProposalMute(input) {
+            this.owner();
+            return this.governance().setSessionProposalMute(input);
         }
         async cliStatus() {
             this.owner();
@@ -452,11 +606,15 @@ let SessivraPanel = (() => {
                 await handle.close();
             }
         }
-        detail(id) {
+        async detail(id) {
             this.owner();
             const live = this.tasks.panelDetail(id);
-            if (live)
-                return live;
+            if (live) {
+                const skillVerification = this.skillGovernance
+                    ? await this.skillGovernance.verifyTaskContract(live).catch(() => undefined)
+                    : undefined;
+                return skillVerification ? { ...live, skillVerification } : live;
+            }
             const archive = this.tasks.archivedTask(id);
             if (!archive)
                 throw new Error('TASK_NOT_FOUND');
@@ -530,17 +688,29 @@ let SessivraPanel = (() => {
             }
             const owner = await this.coordinator(coordinatorId);
             this.tasks.transport.caller(owner);
-            const assign = (target) => this.tasks.assign(owner, {
-                requestId,
-                target,
-                title: c.title,
-                goal: c.goal,
-                acceptance: c.acceptance,
-                scope: c.scope ?? requestId,
-                resources: c.resources,
-                requiredQuestions: c.requiredQuestions,
-                ...(c.origin ? { origin: c.origin } : {}),
-            }, { scopeLabel: c.scopeLabel, fingerprint });
+            const assign = async (target) => {
+                const assigned = await this.tasks.assign(owner, {
+                    requestId,
+                    target,
+                    title: c.title,
+                    goal: c.goal,
+                    acceptance: c.acceptance,
+                    scope: c.scope ?? requestId,
+                    resources: c.resources,
+                    requiredQuestions: c.requiredQuestions,
+                    ...(c.origin ? { origin: c.origin } : {}),
+                }, { scopeLabel: c.scopeLabel, fingerprint });
+                await this.skillGovernance?.bindTaskContract({
+                    taskId: assigned.id,
+                    assigneeId: assigned.assignee.id,
+                    cwd: assigned.assignee.cwd,
+                    title: c.title,
+                    goal: c.goal,
+                    resources: c.resources,
+                    taskType: c.taskType,
+                }).catch(() => { });
+                return assigned;
+            };
             if (c.assignee) {
                 await this.messenger.selectRecipient(owner, c.assignee, c.title, requestId, false);
                 await assign(c.assignee);

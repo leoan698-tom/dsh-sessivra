@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { TaskPanelApi } from './task-panel.js';
+import { cliPageCss, dshTokensCss } from './task-panel-styles.js';
 import type { CliProvider, CliRoutingPolicy, CliTaskCategory, LocalCliDetail, LocalCliStatus } from './local-cli.js';
 import type { CliRuntimeStats } from './cli-pool.js';
 
 const names = { claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', agy: 'Antigravity' };
 const commands = { claude: 'claude auth login', codex: 'codex login', grok: 'grok login --oauth', agy: 'agy acp --login' };
 const taskCategories: readonly { id: CliTaskCategory; label: string }[] = [
-  { id: 'coding', label: '代码实现 (coding)' },
-  { id: 'review', label: '代码审查 (review)' },
-  { id: 'research', label: '调研检索 (research)' },
-  { id: 'frontend', label: '前端界面 (frontend)' },
-  { id: 'general', label: '通用任务 (general)' },
+  { id: 'coding', label: '代码实现' },
+  { id: 'review', label: '代码审查' },
+  { id: 'research', label: '调研检索' },
+  { id: 'frontend', label: '前端界面' },
+  { id: 'general', label: '通用任务' },
 ];
 const allProviders: readonly CliProvider[] = ['claude', 'codex', 'grok', 'agy'];
 
@@ -185,7 +186,7 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
       if (!res.ok) throw new Error(res.error.message);
       setRoutingPolicy(res.value.policy);
       setRuntimeStats(res.value.runtime);
-      setRoutingNote('已保存自动路由与并发策略');
+      setRoutingNote('已保存');
     } catch (e) {
       setRoutingNote(e instanceof Error ? e.message : '保存路由策略失败');
     } finally {
@@ -196,14 +197,15 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
   const canEnableAll = Boolean(api.enableInstalledClis && rows?.some(row => row.installed && !row.dispatchConfigured));
 
   return <section className="st-cli" aria-labelledby="st-cli-title" aria-busy={checking}>
+    <style>{dshTokensCss + cliPageCss}</style>
     <div className="st-cli-head">
       <h3 id="st-cli-title">本机 CLI</h3>
       <div className="st-actions">
         {runtimeStats && <span className="st-cli-runtime" id="st-cli-runtime-summary">
-          常驻连接池：{runtimeStats.poolSize} · 目录写锁：{runtimeStats.cwdLocks.length}
+          连接池 {runtimeStats.poolSize} · 写锁 {runtimeStats.cwdLocks.length}
         </span>}
         {canEnableAll && <button type="button" className="st-primary" disabled={!!updating || checking} onClick={() => void enableAll()}>
-          {updating === 'all' ? '启用中…' : '一键启用已安装 CLI'}
+          {updating === 'all' ? '启用中…' : '全部启用'}
         </button>}
         <button type="button" onClick={() => void refresh(true)} disabled={checking}>{checking ? '检测中…' : '重新检测'}</button>
       </div>
@@ -263,13 +265,13 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
     })}</ul>}
     {routingPolicy && api.setCliRoutingPolicy && <section className="st-cli-routing" aria-labelledby="st-cli-routing-title">
       <div className="st-cli-head">
-        <h4 id="st-cli-routing-title">自动路由、限流降级与并发上限</h4>
+        <h4 id="st-cli-routing-title">自动路由与并发</h4>
       </div>
       <form id="st-cli-routing-panel" aria-labelledby="st-cli-routing-title"
         key={JSON.stringify(routingPolicy)}
         onSubmit={e => { e.preventDefault(); void saveRouting(new FormData(e.currentTarget)); }}>
         <fieldset>
-          <legend>任务类型默认路由器与并发限制</legend>
+          <legend>默认分配</legend>
           <div className="st-cli-routing-grid">
             {taskCategories.map(cat => <div className="st-cli-field" key={cat.id}>
               <label htmlFor={`st-cli-route-${cat.id}`}>{cat.label}</label>
@@ -278,20 +280,20 @@ export function LocalCliPage({ api }: { api: CliPageApi }) {
               </select>
             </div>)}
             <div className="st-cli-field">
-              <label htmlFor="st-cli-max-concurrent">单 CLI 并发上限 (1-16)</label>
+              <label htmlFor="st-cli-max-concurrent">单 CLI 并发上限</label>
               <input id="st-cli-max-concurrent" name="maxConcurrentPerCli" type="number" min={1} max={16}
                 defaultValue={routingPolicy.maxConcurrentPerCli}/>
             </div>
             <div className="st-cli-field">
-              <label htmlFor="st-cli-fallback-order">限流降级顺序（逗号分隔）</label>
-              <input id="st-cli-fallback-order" name="fallbackOrder"
+              <label htmlFor="st-cli-fallback-order">限流备选顺序</label>
+              <input id="st-cli-fallback-order" name="fallbackOrder" placeholder="如 claude, codex"
                 defaultValue={routingPolicy.fallbackOrder.join(', ')}/>
             </div>
           </div>
         </fieldset>
         <div className="st-actions">
           <button type="submit" id="st-cli-save-routing" className="st-primary" disabled={savingRouting}>
-            {savingRouting ? '保存中…' : '保存路由策略'}
+            {savingRouting ? '保存中…' : '保存'}
           </button>
           {routingNote && <span role="status" aria-live="polite" className="st-cli-note">{routingNote}</span>}
         </div>

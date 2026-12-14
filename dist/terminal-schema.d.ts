@@ -8,9 +8,9 @@ export declare const terminalKindSchema: z.ZodEnum<{
 export type TerminalKind = z.infer<typeof terminalKindSchema>;
 export declare const shellDialectSchema: z.ZodEnum<{
     cmd: "cmd";
+    bash: "bash";
     pwsh: "pwsh";
     powershell: "powershell";
-    bash: "bash";
     sh: "sh";
     zsh: "zsh";
 }>;
@@ -82,9 +82,9 @@ export declare const storedTerminalProfileSchema: z.ZodObject<{
     }>;
     shellDialect: z.ZodEnum<{
         cmd: "cmd";
+        bash: "bash";
         pwsh: "pwsh";
         powershell: "powershell";
-        bash: "bash";
         sh: "sh";
         zsh: "zsh";
     }>;
@@ -150,9 +150,9 @@ export declare const terminalProfileSchema: z.ZodObject<{
     }>;
     shellDialect: z.ZodEnum<{
         cmd: "cmd";
+        bash: "bash";
         pwsh: "pwsh";
         powershell: "powershell";
-        bash: "bash";
         sh: "sh";
         zsh: "zsh";
     }>;

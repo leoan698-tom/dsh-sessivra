@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { taskHost, until } from './support/tasks-host.mjs';
+import { value } from './fixture.mjs';
 
 test('project memory follows durable workspace membership and preserves receipts after narrowing', async t => {
   const h = await taskHost(t);
@@ -209,4 +210,190 @@ test('memory library migrates one old entry and manages multiple versions withou
   assert.deepEqual((await list()).map(item => item.id).sort(), [fromReply.id, fromLibrary.id].sort());
   assert.deepEqual((await rpc('sessionMemory', { sessionId: id, turns: [1] })).snapshots[1], [old]);
   console.log('MEMORY_LIBRARY_ROUND_TRIP_PASS');
+});
+
+test('progressive disclosure breaks the 12-entry cap and serves full bodies via session_memory_read', async t => {
+  const h = await taskHost(t);
+  const { agent } = await h.create(randomUUID());
+  const { agent: other } = await h.create(randomUUID());
+  const rpc = (method, args = {}) => h.ctx.typertGateway.invoke({
+    namespace: 'sessivraTaskPanel', method, args, peer: h.peer,
+  });
+
+  // Create 15 enabled entries (previously capped at 12): 3 short rules + 12 long/path-scoped entries.
+  const created = [];
+  for (let i = 0; i < 3; i++) {
+    created.push(await rpc('saveMemoryEntry', {
+      sessionId: agent.id,
+      input: { revision: 0, kind: 'preference', text: `Short preference #${i}: use vitest.` },
+    }));
+  }
+  for (let i = 0; i < 12; i++) {
+    created.push(await rpc('saveMemoryEntry', {
+      sessionId: agent.id,
+      input: {
+        revision: 0,
+        kind: 'gotcha',
+        title: `Long gotcha #${i}`,
+        scopePaths: [i % 2 === 0 ? 'src/cli-chat.ts' : 'docs/other.md'],
+        text: `Gotcha detail #${i}: ` + 'context-payload-'.repeat(25),
+      },
+    }));
+  }
+  assert.equal(created.length, 15);
+
+  await agent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Check memory injection.' }] }));
+  await until(() => agent.session.snapshotEvents().some(e => e.type === 'turn/end' && e.data.turn === 1), 'DSH did not end turn 1');
+
+  const memoryMsgs = h.adapter.calls.at(-1).messages.filter(m => m.source.kind === 'sessivra-session-memory');
+  assert.equal(memoryMsgs.length, 15);
+  const inlineMsgs = memoryMsgs.filter(m => m.source.display === 'inline');
+  const indexMsgs = memoryMsgs.filter(m => m.source.display === 'index');
+  assert.equal(inlineMsgs.length, 3);
+  assert.equal(indexMsgs.length, 12);
+  assert.match(indexMsgs[0].content[0].text, /session_memory_read/);
+  assert.doesNotMatch(indexMsgs[0].content[0].text, /context-payload-context-payload-/);
+
+  const listed = value(await h.tool(agent, 'session_memory_list', { kind: 'gotcha', path: 'src/cli-chat.ts', compact: true }));
+  assert.equal(listed.entries.length, 6);
+  assert.equal(listed.entries[0].hasDetails, true);
+
+  const full = value(await h.tool(agent, 'session_memory_read', { id: created[3].id }));
+  assert.equal(full.id, created[3].id);
+  assert.match(full.text, /Gotcha detail #0:/);
+  assert.match(full.text, /context-payload-/);
+
+  const crossSession = await h.tool(other, 'session_memory_read', { id: created[3].id });
+  assert.equal(crossSession.isError, true);
+});
+
+test('memory proposals stay uninjected until confirmed and auto-stale when linked task decision changes', async t => {
+  const h = await taskHost(t);
+  const { agent: coord } = await h.create(randomUUID());
+  const rpc = (method, args = {}) => h.ctx.typertGateway.invoke({
+    namespace: 'sessivraTaskPanel', method, args, peer: h.peer,
+  });
+
+  // Start Turn 1 so proposal turn rate-limiting can be tested deterministically.
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Initial message' }] }));
+  await until(() => coord.session.snapshotEvents().some(e => e.type === 'turn/end' && e.data.turn === 1), 'Turn 1 did not end');
+
+  // Secrets are rejected by proposal tool.
+  const secretAttempt = await h.tool(coord, 'session_memory_propose', {
+    kind: 'gotcha',
+    text: 'Do not leak sk-proj-abcdefghijklmnopqrstuvwxyz123456',
+  });
+  assert.equal(secretAttempt.isError, true);
+
+  // Agent proposes two memories; neither enters active injection until confirmed.
+  const p1 = value(await h.tool(coord, 'session_memory_propose', {
+    kind: 'gotcha',
+    title: 'Windows lock retry',
+    text: 'Always retry EBUSY file locks on Windows.',
+    scopePaths: ['src/storage-write.ts'],
+    rationale: 'Observed lock contention during tests',
+  }));
+  assert.equal(p1.status, 'created');
+  const p2 = value(await h.tool(coord, 'session_memory_propose', {
+    kind: 'fact',
+    title: 'Temporary dismiss test',
+    text: 'Candidate to dismiss.',
+  }));
+  assert.equal(p2.status, 'created');
+  const rateLimited = await h.tool(coord, 'session_memory_propose', {
+    kind: 'fact',
+    text: 'Third proposal in same turn should fail.',
+  });
+  assert.equal(rateLimited.isError, true);
+
+  // Confirm pending proposals do NOT inject before approval.
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Turn 2 check' }] }));
+  await until(() => coord.session.snapshotEvents().some(e => e.type === 'turn/end' && e.data.turn === 2), 'Turn 2 did not end');
+  assert.equal(h.adapter.calls.at(-1).messages.filter(m => m.source.kind === 'sessivra-session-memory').length, 0);
+
+  // Dismiss p2 -> re-proposing same fingerprint reports dismissed_previously.
+  await rpc('decideMemoryProposal', { input: { proposalId: p2.proposal.id, action: 'dismiss' } });
+  const reproposed = value(await h.tool(coord, 'session_memory_propose', {
+    kind: 'fact',
+    title: 'Temporary dismiss test',
+    text: 'Candidate to dismiss.',
+  }));
+  assert.equal(reproposed.status, 'dismissed_previously');
+
+  // Managed task decision v1 creates a decision proposal; accepting activates it; v2 marks it stale!
+  const childRes = value(await h.tool(coord, 'session_task_create_child', {
+    requestId: 'mem-link-child',
+    label: 'Worker',
+    prompt: 'Wait for DB decision',
+    acceptance: ['Done'],
+    requiredQuestions: [{
+      topic: 'database-engine',
+      context: 'service-v1',
+      question: 'Which DB?',
+      options: ['PostgreSQL', 'SQLite'],
+    }],
+  }));
+  const taskView = value(await h.tool(coord, 'session_task_get', { taskId: childRes.taskId }));
+  const q = taskView.questions[0];
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Use SQLite for v1.' }] }));
+  await coord.whenIdle();
+  const userMsg1 = coord.session.deriveMessages().findLast(m => m.role === 'user' && m.source.kind === 'user');
+  value(await h.tool(coord, 'session_task_decide', {
+    questionId: q.id,
+    version: 1,
+    answer: 'SQLite',
+    authority: 'user',
+    userMessageId: userMsg1.id,
+    userQuote: 'Use SQLite for v1.',
+  }));
+
+  await until(async () => (await rpc('listMemoryProposals')).some(p => p.decisionAnchor?.questionId === q.id), 'Decision proposal was not created');
+  const proposals = await rpc('listMemoryProposals');
+  const decisionProp = proposals.find(p => p.decisionAnchor?.questionId === q.id);
+  const accepted = await rpc('decideMemoryProposal', { input: { proposalId: decisionProp.id, action: 'accept' } });
+  assert.equal(accepted.entry.decisionAnchor.version, 1);
+
+  // Turn with active decision v1 memory.
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Check active decision memory' }] }));
+  await coord.whenIdle();
+  const activeWithV1 = h.adapter.calls.at(-1).messages.filter(m => m.source.kind === 'sessivra-session-memory');
+  assert.equal(activeWithV1.length, 1);
+  assert.match(activeWithV1[0].content[0].text, /SQLite/);
+
+  // Update the managed task decision to v2 -> linked memory becomes stale!
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Switch to PostgreSQL for v2.' }] }));
+  await coord.whenIdle();
+  const userMsg2 = coord.session.deriveMessages().findLast(m => m.role === 'user' && m.source.kind === 'user');
+  value(await h.tool(coord, 'session_task_decide', {
+    questionId: q.id,
+    version: 1,
+    answer: 'PostgreSQL',
+    authority: 'user',
+    userMessageId: userMsg2.id,
+    userQuote: 'Switch to PostgreSQL for v2.',
+  }));
+
+  await until(async () => (await rpc('listSessionMemories')).some(e => e.id === accepted.entry.id && e.stale), 'Linked memory was not marked stale');
+  const staleList = await rpc('listSessionMemories');
+  const staleEntry = staleList.find(e => e.id === accepted.entry.id);
+  assert.equal(staleEntry.stale.supersededByVersion, 2);
+
+  // Stale memory is retired from authoritative inline injection and surfaced in runtime-context stale notice.
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Turn after decision v2' }] }));
+  await coord.whenIdle();
+  const lastCall = h.adapter.calls.at(-1);
+  assert.equal(lastCall.messages.filter(m => m.source.kind === 'sessivra-session-memory').length, 0);
+  const staleCtx = lastCall.messages.findLast(m => m.source?.kind === 'runtime-context' && m.source.sections?.some(s => s.name === 'sessivra-memory-stale'));
+  assert.ok(staleCtx);
+  assert.match(staleCtx.source.sections.find(s => s.name === 'sessivra-memory-stale').text, /flagged as STALE/);
+
+  // Mark fresh clears stale and restores injection.
+  const refreshed = await rpc('changeMemoryState', {
+    sessionId: coord.id,
+    input: { id: staleEntry.id, revision: staleEntry.revision, action: 'mark_fresh' },
+  });
+  assert.equal(refreshed.stale, undefined);
+  await coord.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Turn after mark_fresh' }] }));
+  await coord.whenIdle();
+  assert.equal(h.adapter.calls.at(-1).messages.filter(m => m.source.kind === 'sessivra-session-memory').length, 1);
 });

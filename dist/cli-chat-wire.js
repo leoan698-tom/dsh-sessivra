@@ -246,6 +246,7 @@ async function openCodexSession(exe, cwd, previous, signal, openOptions = {}) {
     signal.throwIfAborted();
     const wire = rpc(exe, [...(exe.toLowerCase().includes('codex') ? codexMcpArgs(openOptions.mcp) : []), 'app-server', '--listen', 'stdio://'], cwd);
     let threadId;
+    let defaultModel;
     let skillMap = new Map();
     const onOpenAbort = () => { void wire.shutdown(true); };
     signal.addEventListener('abort', onOpenAbort, { once: true });
@@ -286,9 +287,20 @@ async function openCodexSession(exe, cwd, previous, signal, openOptions = {}) {
             } : {}),
             ...(previous ? { threadId: previous, excludeTurns: true } : {}),
         });
+        defaultModel = text(reply.model) || text(record(reply.thread).model) || undefined;
         threadId = text(record(reply.thread).id);
         if (!threadId || (previous && threadId !== previous)) {
             throw makeWireError('Codex 会话身份无法确认。', 1);
+        }
+        if (!defaultModel && !openOptions.subModel && openOptions.mode === 'plan') {
+            let modelsTimer;
+            const modelsResp = await Promise.race([
+                wire.request('model/list', {}),
+                new Promise(resolve => { modelsTimer = setTimeout(() => resolve(null), 250); modelsTimer.unref?.(); }),
+            ]).catch(() => null).finally(() => { clearTimeout(modelsTimer); });
+            const models = rows(modelsResp?.data);
+            const row = models.find(m => m.isDefault === true) ?? models[0];
+            defaultModel = text(row?.model) || undefined;
         }
     }
     catch (error) {
@@ -462,6 +474,7 @@ async function openCodexSession(exe, cwd, previous, signal, openOptions = {}) {
                         inputItems.push({ type: 'skill', name: options.codexAction.name, ...(path ? { path } : {}) });
                     }
                     inputItems.push({ type: 'text', text: prompt, text_elements: [] });
+                    const planModel = options.subModel || openOptions.subModel || defaultModel;
                     const turnReply = await wire.request('turn/start', {
                         threadId: tid,
                         input: inputItems,
@@ -471,7 +484,7 @@ async function openCodexSession(exe, cwd, previous, signal, openOptions = {}) {
                             collaborationMode: {
                                 mode: 'plan',
                                 settings: {
-                                    model: options.subModel ?? null,
+                                    model: planModel ?? null,
                                     reasoning_effort: options.effort ?? null,
                                     developer_instructions: null,
                                 },
@@ -1206,7 +1219,9 @@ function startupFingerprint(provider, exe, cwd, options) {
         ? [options?.subModel ?? '', options?.effort ?? '']
         : provider === 'claude'
             ? [options?.subModel ?? '', options?.effort ?? '', options?.mode ?? '']
-            : [];
+            : provider === 'codex'
+                ? [options?.subModel ?? '', options?.mode ?? '']
+                : [];
     return JSON.stringify({
         exe: normalize(exe),
         cwd: normalizeWorkspaceLockKey(cwd),

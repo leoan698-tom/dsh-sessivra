@@ -283,7 +283,7 @@ export function ImportPanel({ api, open, archiveId, back, catalog, pickDirectory
 
   return <main className="sessivra-import"><style>{importPanelStyles}</style>
     <div className="import-frame">
-      <header className="import-header">
+      <header className="import-header" data-archive={archiveId ? 'true' : undefined}>
         <div>
           <h1>{archiveId ? '会话原始归档' : '导入会话'}</h1>
           <p className="muted">{archiveId ? '查看并下载原始会话与记忆。' : '从 Codex、Claude Code、Grok 或 Antigravity 导入会话，在 DSH 查看完整记录并原地续聊。'}</p>

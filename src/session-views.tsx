@@ -21,6 +21,8 @@ import { terminalStyles } from './terminal-styles.js';
 import { mountTurnBookmarks } from './turn-bookmarks.js';
 import { mountSessionMemory } from './session-memory-card.js';
 import type { SessionMemoryApi } from './session-memory-contract.js';
+import { mountSkillTurnReceipts } from './skill-turn-card.js';
+import type { SkillGovernanceApi } from './skill-governance-contract.js';
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
@@ -83,7 +85,9 @@ type ViewProps = PropsRuntime<'shell.overlay'> & PropsRenderSlots<'sessivra.conv
   openTermHosts?: () => void;
   sendToSession?: (sessionId: string, prompt: string) => Promise<boolean>;
   fish?: Parameters<typeof mountTurnBookmarks>[1];
-  memoryApi?: SessionMemoryApi;
+  memoryApi?: SessionMemoryApi & Partial<Pick<SkillGovernanceApi, 'setSessionProposalMute'>>;
+  skillApi?: Partial<SkillGovernanceApi>;
+  openSkillGovernance?: () => void;
 };
 const noopSubscribe = () => () => {};
 const emptyDocState: DocPaneState | undefined = undefined;
@@ -147,9 +151,18 @@ export function SessionViews(props: ViewProps) {
   });
   const panel = props.usePanelInfo(info => info.activePanelId);
   const [host, setHost] = useState<HTMLElement>();
-  const { fish, memoryApi } = props;
+  const { fish, memoryApi, skillApi, openSkillGovernance, sendToSession } = props;
   useEffect(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : undefined, [host, fish, panel]);
   useEffect(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : undefined, [host, memoryApi, panel]);
+  useEffect(
+    () => host && skillApi && panel === null
+      ? mountSkillTurnReceipts(host, skillApi, {
+          onOpenGovernance: openSkillGovernance,
+          onRequestFix: sendToSession ? (sid, text) => { void sendToSession(sid, text); } : undefined,
+        })
+      : undefined,
+    [host, skillApi, openSkillGovernance, sendToSession, panel],
+  );
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0, x: 0, y: 0, header: 0 });
   const [layout, setLayout] = useState<SplitLayout>(mainLayout);

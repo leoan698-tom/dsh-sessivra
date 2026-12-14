@@ -1,8 +1,13 @@
 import { cliChatNames, cliPrompt } from './cli-mention.js';
+import { deriveMemoryTitle, matchesScopePaths } from './memory-guard.js';
+import { MEMORY_INLINE_BUDGET_CHARS, MEMORY_INLINE_ENTRY_MAX_CHARS, MEMORY_INLINE_MAX_COUNT, memoryKindLabels, } from './session-memory-contract.js';
 const cliProviders = new Set(['claude', 'codex', 'grok', 'agy']);
 const skippedUserSources = new Set([
     'sessivra-session-memory',
     'sessivra-session-memory-cleared',
+    'sessivra-skill-rubric',
+    'skill-catalog',
+    'skill-invocation',
     'session-reference',
 ]);
 function stripCliBanner(text) {
@@ -31,7 +36,13 @@ export function extractChangedFiles(text) {
         if (first && !first.startsWith('---') && !first.startsWith('+++') && !first.startsWith('@@'))
             add(first);
     }
-    return [...files].slice(0, 32);
+    for (const match of text.matchAll(/\*\*[^*\r\n]+·\s*工作区快照\*\*[^\r\n]*\r?\n((?:-\s+`[^`\r\n]+`[^\r\n]*\r?\n?)+)/gmu)) {
+        const block = match[1] ?? '';
+        for (const item of block.matchAll(/^-\s+`([^`\r\n]+)`/gmu)) {
+            add(item[1]);
+        }
+    }
+    return [...files].slice(0, 64);
 }
 export function extractSessionEntries(events, excludeUserMessageIds) {
     const entries = [];
@@ -199,35 +210,91 @@ export function memorySignature(entries) {
     if (!entries.length)
         return '';
     return entries
-        .map(entry => `${entry.id}:${entry.revision}`)
+        .map(entry => [
+        entry.id,
+        entry.revision,
+        entry.kind ?? '',
+        entry.title ?? '',
+        (entry.scopePaths ?? []).join('|'),
+        entry.stale ? `stale${entry.stale.supersededByVersion ?? ''}` : 'ok',
+    ].join(':'))
         .sort()
         .join(',');
 }
-export function formatMemoryBlock(entries, maxChars = 4000) {
+export function formatMemoryBlock(entries, maxChars = 4000, options) {
     if (!entries.length)
         return '';
-    const lines = [];
-    let remaining = maxChars;
+    const inlineBudget = Math.min(MEMORY_INLINE_BUDGET_CHARS, Math.floor(maxChars * 0.65));
+    const inlineLines = [];
+    const indexEntries = [];
+    let inlineChars = 0;
     for (const entry of entries) {
-        const scopeLabel = entry.scope?.kind === 'project' ? '项目记忆' : '会话记忆';
         const text = entry.text.trim();
         if (!text)
             continue;
-        const line = `- [${scopeLabel} v${entry.revision}] ${text.slice(0, Math.min(text.length, remaining))}`;
-        if (lines.length > 0 && line.length > remaining)
-            break;
-        lines.push(line);
-        remaining -= line.length + 1;
-        if (remaining <= 0)
-            break;
+        const scopeLabel = entry.scope?.kind === 'project' ? '项目记忆' : '会话记忆';
+        const kindLabel = entry.kind ? `·${memoryKindLabels[entry.kind]}` : '';
+        const canInline = !entry.stale
+            && (!entry.scopePaths?.length || matchesScopePaths(entry.scopePaths, options?.activePaths))
+            && text.length <= MEMORY_INLINE_ENTRY_MAX_CHARS
+            && inlineLines.length < MEMORY_INLINE_MAX_COUNT;
+        if (canInline) {
+            const line = `- [${scopeLabel}${kindLabel} v${entry.revision}] ${text}`;
+            if (inlineChars + line.length + 1 <= inlineBudget || (inlineLines.length === 0 && entries.length === 1 && line.length <= maxChars - 180)) {
+                inlineLines.push(line);
+                inlineChars += line.length + 1;
+                continue;
+            }
+        }
+        indexEntries.push(entry);
     }
-    if (!lines.length)
+    const indexLines = indexEntries.map(entry => {
+        const scopeLabel = entry.scope?.kind === 'project' ? '项目记忆' : '会话记忆';
+        const kindLabel = entry.kind ? `·${memoryKindLabels[entry.kind]}` : '';
+        const pathsSuffix = entry.scopePaths?.length ? ` | paths=${entry.scopePaths.join(', ')}` : '';
+        const staleSuffix = entry.stale ? ` | STALE: ${entry.stale.reason.slice(0, 60)} (verify before use)` : '';
+        return `- [${scopeLabel}${kindLabel} v${entry.revision} | id=${entry.id}${pathsSuffix}${staleSuffix}] ${deriveMemoryTitle(entry)} (+ details)`;
+    });
+    const header = '[Active User-Confirmed Session/Project Memory (apply these facts over older assumptions; call MCP tool `session_memory_list` or `session_memory_read` to inspect full details. Current user request and tool permissions still apply.)]';
+    const footer = '---';
+    const overflowReserve = 140;
+    let remaining = Math.max(200, maxChars - header.length - footer.length - overflowReserve);
+    const emitted = [];
+    let omitted = 0;
+    for (const line of inlineLines) {
+        if (emitted.length > 0 && line.length + 1 > remaining) {
+            omitted += 1;
+            continue;
+        }
+        const clipped = line.slice(0, Math.min(line.length, remaining));
+        emitted.push(clipped);
+        remaining -= clipped.length + 1;
+    }
+    if (indexLines.length) {
+        const indexHeader = '[Memory Index — call MCP tool `session_memory_read` with {"id":"<uuid>"} for full details when working on matching topics/paths]';
+        if (remaining > indexHeader.length + 2) {
+            emitted.push(indexHeader);
+            remaining -= indexHeader.length + 1;
+            for (const line of indexLines) {
+                if (emitted.length > 0 && line.length + 1 > remaining) {
+                    omitted += 1;
+                    continue;
+                }
+                const clipped = line.slice(0, Math.min(line.length, remaining));
+                emitted.push(clipped);
+                remaining -= clipped.length + 1;
+            }
+        }
+        else {
+            omitted += indexLines.length;
+        }
+    }
+    if (!emitted.length)
         return '';
-    return [
-        '[Active User-Confirmed Session/Project Memory (apply these facts over older assumptions; call MCP tool `session_memory_list` to inspect full memory library. Current user request and tool permissions still apply.)]',
-        ...lines,
-        '---',
-    ].join('\n');
+    if (omitted > 0) {
+        emitted.push(`（另有 ${omitted} 条已启用记忆因长度预算未展开，请调用 MCP 工具 \`session_memory_list\` 与 \`session_memory_read\` 按需读取）`);
+    }
+    return [header, ...emitted, footer].join('\n');
 }
 const DEFAULT_COOLDOWN_MS = 5 * 60_000;
 const MIN_COOLDOWN_MS = 15_000;

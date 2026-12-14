@@ -9,6 +9,7 @@ import type { DocStore } from './doc-store.js';
 import type { TerminalStore } from './terminal-store.js';
 import { mountTurnBookmarks } from './turn-bookmarks.js';
 import type { SessionMemoryApi } from './session-memory-contract.js';
+import type { SkillGovernanceApi } from './skill-governance-contract.js';
 declare module '@deepseek-ai/dsh-client-ui-slots' {
     interface SlotMap {
         'sessivra.conversation.pane': {
@@ -54,7 +55,9 @@ type ViewProps = PropsRuntime<'shell.overlay'> & PropsRenderSlots<'sessivra.conv
     openTermHosts?: () => void;
     sendToSession?: (sessionId: string, prompt: string) => Promise<boolean>;
     fish?: Parameters<typeof mountTurnBookmarks>[1];
-    memoryApi?: SessionMemoryApi;
+    memoryApi?: SessionMemoryApi & Partial<Pick<SkillGovernanceApi, 'setSessionProposalMute'>>;
+    skillApi?: Partial<SkillGovernanceApi>;
+    openSkillGovernance?: () => void;
 };
 export declare function SessionViews(props: ViewProps): React.ReactPortal | null;
 export {};

@@ -2,7 +2,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { LlmCallConfig } from '@deepseek-ai/dsh-llm';
 import type { SessionEvent } from '@deepseek-ai/dsh-session';
 import { type CliChatProvider } from './cli-mention.js';
-import type { MemoryEntry } from './session-memory-contract.js';
+import { type MemoryEntry } from './session-memory-contract.js';
 export interface SessionTranscriptEntry {
     seq: number;
     role: 'user' | 'assistant';
@@ -34,7 +34,9 @@ export declare function buildHandoffDeltaBlock(ctx: Context, entries: readonly S
     compressed: boolean;
 }>;
 export declare function memorySignature(entries: readonly MemoryEntry[]): string;
-export declare function formatMemoryBlock(entries: readonly MemoryEntry[], maxChars?: number): string;
+export declare function formatMemoryBlock(entries: readonly MemoryEntry[], maxChars?: number, options?: {
+    activePaths?: readonly string[];
+}): string;
 export interface RateLimitDetection {
     isRateLimit: boolean;
     retryAfterMs: number;

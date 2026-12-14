@@ -180,8 +180,8 @@ export declare const docBoardPatchInput: z.ZodObject<{
         to: z.ZodString;
         label: z.ZodOptional<z.ZodString>;
         style: z.ZodOptional<z.ZodEnum<{
-            solid: "solid";
             dashed: "dashed";
+            solid: "solid";
         }>>;
         curve: z.ZodOptional<z.ZodEnum<{
             bezier: "bezier";

@@ -12,9 +12,28 @@ import type { Tasks } from './tasks.js';
 import { taskIdFor } from './tasks.js';
 import { panelCommand, panelQuery, type PanelCommand } from './panel-contract.js';
 import { isRepositoryAgent, managedBySuperagent, requireSessivraSession } from './session-ownership.js';
-import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns,
-  type MemoryEdit, type MemoryEntryEdit, type MemoryStateChange } from './session-memory-contract.js';
+import { memoryEdit, memoryEntryEdit, memoryProposalDecision, memorySessionId, memoryStateChange, memoryTurns,
+  type MemoryEdit, type MemoryEntryEdit, type MemoryProposalDecision, type MemoryStateChange } from './session-memory-contract.js';
 import type { installSessionMemory } from './session-memory.js';
+import type { installSkillGovernance } from './skill-governance.js';
+import type {
+  CompareDuplicateSkillsInput,
+  DivertSkillExceptionInput,
+  ExtractSkillRubricInput,
+  HubTabPinInput,
+  QuarantineSkillInput,
+  RestoreQuarantinedSkillInput,
+  SessionGateExemptionInput,
+  SessionProposalMuteInput,
+  SessionSkillReceiptsQuery,
+  SkillActionBindingDelete,
+  SkillActionBindingInput,
+  SkillBudgetPatch,
+  SkillGovernanceQuery,
+  SkillPolicyPatch,
+  SkillTaskRubricQuery,
+  SyncSkillUpstreamInput,
+} from './skill-governance-contract.js';
 import { cliPreferenceInput, cliRoutingPolicyPatchSchema, type LocalCli, type LocalCliStatus } from './local-cli.js';
 import type { CliChatController } from './cli-chat.js';
 import { z } from 'zod';
@@ -51,6 +70,7 @@ export class SessivraPanel extends TypertRemoteService {
     private memory: Awaited<ReturnType<typeof installSessionMemory>>,
     private localCli: LocalCli,
     private cliChat?: CliChatController,
+    private skillGovernance?: Awaited<ReturnType<typeof installSkillGovernance>>,
   ) {
     super(ctx, 'sessivraTaskPanel');
     this.history = new MessageHistory(ctx);
@@ -78,6 +98,94 @@ export class SessivraPanel extends TypertRemoteService {
   @Remote async changeMemoryState(sessionId: string, input: MemoryStateChange) {
     this.owner();
     return this.memory.change(memorySessionId.parse(sessionId), memoryStateChange.parse(input));
+  }
+  @Remote async listMemoryProposals() {
+    this.owner();
+    return this.memory.listProposals();
+  }
+  @Remote async decideMemoryProposal(input: MemoryProposalDecision) {
+    this.owner();
+    return this.memory.decideProposal(memoryProposalDecision.parse(input));
+  }
+  private governance() {
+    if (!this.skillGovernance) throw new Error('SKILL_GOVERNANCE_UNAVAILABLE');
+    return this.skillGovernance;
+  }
+  @Remote async hubLayoutView() {
+    this.owner();
+    return this.governance().hubLayoutView();
+  }
+  @Remote async setHubTabPinned(input: HubTabPinInput) {
+    this.owner();
+    return this.governance().setHubTabPinned(input);
+  }
+  @Remote async skillGovernanceView(query?: SkillGovernanceQuery) {
+    this.owner();
+    return this.governance().view(query);
+  }
+  @Remote async saveSkillPolicy(input: SkillPolicyPatch) {
+    this.owner();
+    return this.governance().savePolicy(input);
+  }
+  @Remote async setSkillBudget(input: SkillBudgetPatch) {
+    this.owner();
+    return this.governance().setBudget(input);
+  }
+  @Remote async saveSkillBinding(input: SkillActionBindingInput) {
+    this.owner();
+    return this.governance().saveBinding(input);
+  }
+  @Remote async deleteSkillBinding(input: SkillActionBindingDelete) {
+    this.owner();
+    return this.governance().deleteBinding(input);
+  }
+  @Remote async checkSkillUpstream(skillName: string) {
+    this.owner();
+    return this.governance().checkUpstream(skillName);
+  }
+  @Remote async previewSkillUpstreamDiff(skillName: string) {
+    this.owner();
+    return this.governance().previewUpstreamDiff(skillName);
+  }
+  @Remote async syncSkillUpstream(input: SyncSkillUpstreamInput) {
+    this.owner();
+    return this.governance().syncUpstream(input);
+  }
+  @Remote async quarantineSkill(input: QuarantineSkillInput) {
+    this.owner();
+    return this.governance().quarantineSkill(input);
+  }
+  @Remote async restoreQuarantinedSkill(input: RestoreQuarantinedSkillInput) {
+    this.owner();
+    return this.governance().restoreQuarantinedSkill(input);
+  }
+  @Remote async compareDuplicateSkills(input: CompareDuplicateSkillsInput) {
+    this.owner();
+    return this.governance().compareDuplicateSkills(input);
+  }
+  @Remote async extractSkillRubric(input: ExtractSkillRubricInput) {
+    this.owner();
+    return this.governance().extractRubric(input);
+  }
+  @Remote async divertSkillException(input: DivertSkillExceptionInput) {
+    this.owner();
+    return this.governance().divertException(input);
+  }
+  @Remote async skillRubricsForTask(query?: SkillTaskRubricQuery) {
+    this.owner();
+    return this.governance().rubricsForTask(query);
+  }
+  @Remote async sessionSkillReceipts(query: SessionSkillReceiptsQuery) {
+    this.owner();
+    return this.governance().sessionSkillReceipts(query);
+  }
+  @Remote async setSessionGateExemption(input: SessionGateExemptionInput) {
+    this.owner();
+    return this.governance().setSessionGateExemption(input);
+  }
+  @Remote async setSessionProposalMute(input: SessionProposalMuteInput) {
+    this.owner();
+    return this.governance().setSessionProposalMute(input);
   }
   @Remote async cliStatus() {
     this.owner();
@@ -332,10 +440,15 @@ export class SessivraPanel extends TypertRemoteService {
       await handle.close();
     }
   }
-  @Remote detail(id: string) {
+  @Remote async detail(id: string) {
     this.owner();
     const live = this.tasks.panelDetail(id);
-    if (live) return live;
+    if (live) {
+      const skillVerification = this.skillGovernance
+        ? await this.skillGovernance.verifyTaskContract(live).catch(() => undefined)
+        : undefined;
+      return skillVerification ? { ...live, skillVerification } : live;
+    }
     const archive = this.tasks.archivedTask(id);
     if (!archive) throw new Error('TASK_NOT_FOUND');
     return {
@@ -397,8 +510,8 @@ export class SessivraPanel extends TypertRemoteService {
     }
     const owner = await this.coordinator(coordinatorId);
     this.tasks.transport.caller(owner);
-    const assign = (target: string) =>
-      this.tasks.assign(
+    const assign = async (target: string) => {
+      const assigned = await this.tasks.assign(
         owner,
         {
           requestId,
@@ -413,6 +526,17 @@ export class SessivraPanel extends TypertRemoteService {
         },
         { scopeLabel: c.scopeLabel, fingerprint },
       );
+      await this.skillGovernance?.bindTaskContract({
+        taskId: assigned.id,
+        assigneeId: assigned.assignee.id,
+        cwd: assigned.assignee.cwd,
+        title: c.title,
+        goal: c.goal,
+        resources: c.resources,
+        taskType: c.taskType,
+      }).catch(() => {});
+      return assigned;
+    };
     if (c.assignee) {
       await this.messenger.selectRecipient(owner, c.assignee, c.title, requestId, false);
       await assign(c.assignee);

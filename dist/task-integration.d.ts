@@ -6,4 +6,5 @@ import type { LocalCli } from './local-cli.js';
 import type { CliChatController } from './cli-chat.js';
 import { Tasks } from './tasks.js';
 import { installSessionMemory } from './session-memory.js';
-export declare function installTasks(ctx: Context, messenger: Messenger, collaboration: Collaboration, references: ReferenceTargets, localCli: LocalCli, cliChat?: CliChatController, sessionMemory?: Awaited<ReturnType<typeof installSessionMemory>>): Promise<Tasks>;
+import type { installSkillGovernance } from './skill-governance.js';
+export declare function installTasks(ctx: Context, messenger: Messenger, collaboration: Collaboration, references: ReferenceTargets, localCli: LocalCli, cliChat?: CliChatController, sessionMemory?: Awaited<ReturnType<typeof installSessionMemory>>, skillGovernance?: Awaited<ReturnType<typeof installSkillGovernance>>): Promise<Tasks>;

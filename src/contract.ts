@@ -1,6 +1,21 @@
 import { z } from 'zod';
 import type { InvocationDescriptor } from '@deepseek-ai/dsh-typert-protocol';
 import {
+  groupCatalogQuery,
+  groupGetRoomInput,
+  groupCreateRoomInput,
+  groupUpdateRoomInput,
+  groupDeleteRoomInput,
+  groupAddMemberInput,
+  groupUpdateMemberInput,
+  groupRemoveMemberInput,
+  groupSendMessageInput,
+  groupContinueInput,
+  groupSummarizeInput,
+  groupRecallMessageInput,
+  groupStopInput,
+} from './group-chat-contract.js';
+import {
   docAddCommentInput,
   docAddSuggestionInput,
   docBoardPatchInput,
@@ -22,7 +37,26 @@ import { panelCommand, panelQuery } from './panel-contract.js';
 import { policyInput } from './validation.js';
 import { importBrowse, importedId, importFileChoice, importQuery, importSelection, importToken } from './import-contract.js';
 import { bookmarkedTurn, bookmarkedTurnNumbers, legacyBookmarkQuote, messageLocation, messageOrigin } from './message-history.js';
-import { memoryEdit, memoryEntryEdit, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+import { memoryEdit, memoryEntryEdit, memoryProposalDecision, memorySessionId, memoryStateChange, memoryTurns } from './session-memory-contract.js';
+import {
+  compareDuplicateSkillsInput,
+  divertSkillExceptionInput,
+  extractSkillRubricInput,
+  hubTabPinInput,
+  quarantineSkillInput,
+  restoreQuarantinedSkillInput,
+  sessionGateExemptionInput,
+  sessionProposalMuteInput,
+  sessionSkillReceiptsQuery,
+  skillActionBindingDelete,
+  skillActionBindingInput,
+  skillBudgetPatch,
+  skillGovernanceQuery,
+  skillNameInput,
+  skillPolicyPatch,
+  skillTaskRubricQuery,
+  syncSkillUpstreamInput,
+} from './skill-governance-contract.js';
 import {
   terminalAddAllowRuleInput,
   terminalDecideApprovalInput,
@@ -94,6 +128,28 @@ const endpoints = [
 ];
 export const descriptors: InvocationDescriptor[] = [
   ...[
+    { method: 'catalog', parameters: [parameter('query', groupCatalogQuery.optional())] },
+    { method: 'enableClis', parameters: [] },
+    { method: 'listRooms', parameters: [] },
+    { method: 'getRoom', parameters: [parameter('input', groupGetRoomInput)] },
+    { method: 'createRoom', parameters: [parameter('input', groupCreateRoomInput)] },
+    { method: 'updateRoom', parameters: [parameter('input', groupUpdateRoomInput)] },
+    { method: 'deleteRoom', parameters: [parameter('input', groupDeleteRoomInput)] },
+    { method: 'clearMessages', parameters: [parameter('input', groupDeleteRoomInput)] },
+    { method: 'addMember', parameters: [parameter('input', groupAddMemberInput)] },
+    { method: 'updateMember', parameters: [parameter('input', groupUpdateMemberInput)] },
+    { method: 'removeMember', parameters: [parameter('input', groupRemoveMemberInput)] },
+    { method: 'sendMessage', parameters: [parameter('input', groupSendMessageInput)] },
+    { method: 'continueDiscussion', parameters: [parameter('input', groupContinueInput)] },
+    { method: 'summarize', parameters: [parameter('input', groupSummarizeInput)] },
+    { method: 'recallMessage', parameters: [parameter('input', groupRecallMessageInput)] },
+    { method: 'stop', parameters: [parameter('input', groupStopInput)] },
+  ].map(e => ({
+    ...e, id: 'dsh-plugin-sessivra#sessivraGroupChat/' + e.method,
+    service: 'sessivraGroupChat', namespace: 'sessivraGroupChat',
+    invocation: { kind: 'direct' as const }, result: codec('group-chat-result', z.json()),
+  })),
+  ...[
     { method: 'list', parameters: [parameter('query', docListQuery)] },
     { method: 'get', parameters: [parameter('docId', z.string().min(1).max(160))] },
     { method: 'create', parameters: [parameter('input', docCreateInput)] },
@@ -154,6 +210,27 @@ export const descriptors: InvocationDescriptor[] = [
     {method:'listSessionMemories',parameters:[]},
     {method:'saveMemoryEntry',parameters:[parameter('sessionId',memorySessionId),parameter('input',memoryEntryEdit)]},
     {method:'changeMemoryState',parameters:[parameter('sessionId',memorySessionId),parameter('input',memoryStateChange)]},
+    {method:'listMemoryProposals',parameters:[]},
+    {method:'decideMemoryProposal',parameters:[parameter('input',memoryProposalDecision)]},
+    {method:'hubLayoutView',parameters:[]},
+    {method:'setHubTabPinned',parameters:[parameter('input',hubTabPinInput)]},
+    {method:'skillGovernanceView',parameters:[parameter('query',skillGovernanceQuery.optional())]},
+    {method:'saveSkillPolicy',parameters:[parameter('input',skillPolicyPatch)]},
+    {method:'setSkillBudget',parameters:[parameter('input',skillBudgetPatch)]},
+    {method:'saveSkillBinding',parameters:[parameter('input',skillActionBindingInput)]},
+    {method:'deleteSkillBinding',parameters:[parameter('input',skillActionBindingDelete)]},
+    {method:'checkSkillUpstream',parameters:[parameter('skillName',skillNameInput)]},
+    {method:'previewSkillUpstreamDiff',parameters:[parameter('skillName',skillNameInput)]},
+    {method:'syncSkillUpstream',parameters:[parameter('input',syncSkillUpstreamInput)]},
+    {method:'quarantineSkill',parameters:[parameter('input',quarantineSkillInput)]},
+    {method:'restoreQuarantinedSkill',parameters:[parameter('input',restoreQuarantinedSkillInput)]},
+    {method:'compareDuplicateSkills',parameters:[parameter('input',compareDuplicateSkillsInput)]},
+    {method:'extractSkillRubric',parameters:[parameter('input',extractSkillRubricInput)]},
+    {method:'divertSkillException',parameters:[parameter('input',divertSkillExceptionInput)]},
+    {method:'skillRubricsForTask',parameters:[parameter('query',skillTaskRubricQuery.optional())]},
+    {method:'sessionSkillReceipts',parameters:[parameter('query',sessionSkillReceiptsQuery)]},
+    {method:'setSessionGateExemption',parameters:[parameter('input',sessionGateExemptionInput)]},
+    {method:'setSessionProposalMute',parameters:[parameter('input',sessionProposalMuteInput)]},
   ].map(e => ({...e,id:'dsh-plugin-sessivra#sessivraTaskPanel/'+e.method,service:'sessivraTaskPanel',namespace:'sessivraTaskPanel',invocation:{kind:'direct' as const},result:codec('panel-result',z.json())})),
   ...[
     { method: 'listProfiles', parameters: [parameter('input', terminalListProfilesInput)] },

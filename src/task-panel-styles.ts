@@ -1,20 +1,190 @@
 /* Keep the manager in the same theme and scale as DSH's TaskManagerPage. */
-export const css = `
-.sessivra-tasks {
+const selectChevron = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' stroke='%23888' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
+
+export const dshTokensCss = `
+:where(.sessivra-tasks, .eh-root, .eh-pinned, .sg-root, .st-cli, .gc-root, .gc-dialog) {
   --paper: var(--dsw-alias-bg-base, Canvas);
+  --layer-1: var(--dsw-alias-bg-layer-1, color-mix(in srgb, CanvasText 2.5%, Canvas));
+  --layer-2: var(--dsw-alias-bg-layer-2, Canvas);
+  --module-bg: var(--dsw-alias-bg-module-platform, color-mix(in srgb, CanvasText 5%, transparent));
+  --card-fill: var(--dsw-alias-card-fill, color-mix(in srgb, CanvasText 2%, transparent));
+  --card-fill-hover: var(--dsw-alias-card-fill-hover, color-mix(in srgb, CanvasText 4%, transparent));
   --text: var(--dsw-alias-label-primary, CanvasText);
-  --secondary: var(--dsw-alias-label-secondary, var(--text));
+  --secondary: var(--dsw-alias-label-secondary, color-mix(in srgb, CanvasText 68%, transparent));
   --muted: var(--dsw-alias-label-tertiary, GrayText);
   --caption: var(--dsw-alias-label-caption, var(--muted));
-  --stroke: var(--dsw-alias-border-l3, color-mix(in srgb, CanvasText 18%, transparent));
-  --divider: var(--dsw-alias-border-l4, var(--stroke));
+  --stroke: var(--dsw-alias-border-l3, color-mix(in srgb, CanvasText 16%, transparent));
+  --divider: var(--dsw-alias-border-l2, color-mix(in srgb, CanvasText 10%, transparent));
   --hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, CanvasText 6%, transparent));
+  --active: var(--dsw-alias-interactive-bg-active, color-mix(in srgb, CanvasText 10%, transparent));
   --fill: var(--dsw-alias-button-primary-fill, CanvasText);
+  --fill-hover: var(--dsw-alias-button-primary-hover, color-mix(in srgb, CanvasText 84%, Canvas));
   --on-fill: var(--dsw-alias-label-primary-foreground, Canvas);
-  --focus: var(--dsw-focus-ring-color, Highlight);
-  --success: var(--dsw-alias-state-success-primary, var(--secondary));
-  --warning: var(--dsw-alias-state-warn-label, var(--secondary));
+  --focus: var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, Highlight));
+  --success: var(--dsw-alias-state-success-primary, #16a34a);
+  --warning: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary, #b45309));
+  --danger: var(--dsw-alias-state-error-primary, #c62828);
+  --info: var(--dsw-alias-state-business-primary, #2563eb);
   --radius: var(--dsw-radius-md, 10px);
+  --radius-sm: var(--dsw-radius-sm, 8px);
+  --radius-lg: var(--dsw-radius-lg, 12px);
+}
+`;
+
+export const cliPageCss = `
+.st-cli {
+  max-width: 100%;
+  display: grid;
+  gap: 14px;
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.st-cli *, .st-cli *::before, .st-cli *::after { box-sizing: border-box; }
+.st-cli :is(h3, h4, p, ul) { margin: 0; }
+.st-cli :is(input, textarea, select, button) {
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+}
+.st-cli :where(input:not([type=checkbox]), textarea, select) {
+  height: 32px;
+  border: 0.5px solid var(--dsw-alias-border-l4, var(--stroke));
+  border-radius: var(--radius-sm);
+  background-color: var(--layer-1);
+  padding: 0 10px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.st-cli textarea { height: auto; padding: 7px 10px; resize: vertical; }
+.st-cli select {
+  appearance: none;
+  padding-inline-end: 28px;
+  background-image: ${selectChevron};
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  text-overflow: ellipsis;
+}
+.st-cli input[type=checkbox] { accent-color: var(--fill); width: 15px; height: 15px; }
+.st-cli button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0.5px solid var(--stroke);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+.st-cli button:hover:not(:disabled) { background: var(--hover); }
+.st-cli button:disabled { cursor: not-allowed; opacity: 0.45; }
+.st-cli :is(.st-primary, button[type=submit]) {
+  border-color: transparent;
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.st-cli :is(.st-primary, button[type=submit]):hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+.st-cli :is(button, summary, input, textarea, select):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.st-cli .st-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.st-cli-head, .st-cli-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.st-cli-head { margin: 2px 0 4px; }
+.st-cli-head h3 { font-size: 15px; font-weight: 500; line-height: 22px; }
+.st-cli-list {
+  list-style: none;
+  border: 0.5px solid var(--stroke);
+  border-radius: var(--radius-lg);
+  background: var(--card-fill);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.st-cli-list li { padding: 14px 16px; }
+.st-cli-list li + li { border-top: 0.5px solid var(--divider); }
+.st-cli-row > div { flex: 1 0 140px; display: grid; gap: 3px; }
+.st-cli-row strong { font-weight: 500; color: var(--text); }
+.st-cli-state, .st-cli-note, .st-cli-row small { font-size: 12.5px; color: var(--secondary); }
+.st-cli-state {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: var(--module-bg);
+}
+.st-cli-state[data-ready=true] {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+}
+.st-cli-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--secondary);
+  cursor: pointer;
+}
+.st-cli-note { margin-top: 8px; }
+.st-cli-runtime {
+  font-size: 12px;
+  color: var(--secondary);
+  padding: 3px 10px;
+  border: 0.5px solid var(--stroke);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.st-cli-advanced { margin-top: 8px; }
+.st-cli-advanced summary { font-size: 12px; color: var(--secondary); cursor: pointer; }
+.st-cli-advanced form {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 0.5px solid var(--divider);
+  background: var(--paper);
+}
+.st-cli-advanced label { display: grid; gap: 4px; font-size: 12px; color: var(--secondary); flex: 1 1 180px; }
+.st-cli-routing { margin-top: 6px; display: grid; gap: 10px; }
+.st-cli-routing h4 { font-size: 14px; font-weight: 500; }
+.st-cli-routing form { display: grid; gap: 12px; }
+.st-cli-routing fieldset {
+  margin: 0;
+  padding: 14px;
+  border: 0.5px solid var(--stroke);
+  border-radius: var(--radius-lg);
+  background: var(--card-fill);
+}
+.st-cli-routing legend { padding-inline: 6px; color: var(--secondary); font-size: 12px; }
+.st-cli-routing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.st-cli-field { display: grid; gap: 5px; }
+.st-cli-field label { font-size: 12px; color: var(--secondary); }
+`;
+
+export const css = `
+${dshTokensCss}
+.sessivra-tasks {
   box-sizing: border-box;
   display: flex;
   container-type: inline-size;

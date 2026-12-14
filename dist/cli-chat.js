@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { cliChatNames, cliPrompt } from './cli-mention.js';
 import { candidatesForCli, resolveCliSlashCommand } from './cli-commands.js';
 import { createCliConnectionPool } from './cli-chat-wire.js';
-import { buildHandoffDeltaBlock, collectDeltaEntries, detectRateLimitError, formatMemoryBlock, memorySignature } from './cli-context.js';
+import { buildHandoffDeltaBlock, collectDeltaEntries, detectRateLimitError, extractChangedFiles, formatMemoryBlock, memorySignature } from './cli-context.js';
+import { captureWorkspaceTree, finalizeTurnSnapshot } from './git-turn-snapshot.js';
 import { CliConcurrencyGate, CwdWriteMutex } from './cli-pool.js';
 import { externalWorkspace } from './external-cli.js';
 import { cliLoginCommands } from './local-cli.js';
@@ -31,6 +32,7 @@ const entry = z.object({
     lastSelfWriteAt: z.number().optional(),
     lastSyncedSeq: z.number().int().min(-1).optional(),
     lastMemorySignature: z.string().max(4000).optional(),
+    lastSkillContractSignature: z.string().max(256).optional(),
 });
 const sessionSettingsSchema = z.object({
     subModel: z.string().min(1).max(160).optional(),
@@ -133,20 +135,6 @@ async function extractAttachments(ctx, imageBlocks, fileBlocks, signal) {
     return { images, fileNotes };
 }
 const MODE_B_OUTPUT_LIMIT = 64 * 1024;
-function extractChangedFiles(text) {
-    const files = new Set();
-    for (const match of text.matchAll(/^\+\+\+\s+(?:b\/)?([^\r\n]+)$/gm)) {
-        const p = match[1]?.trim();
-        if (p && p !== '/dev/null')
-            files.add(p);
-    }
-    for (const match of text.matchAll(/^\*\*[^*]*·\s*文件改动\*\*\s*\r?\n+([^\r\n~]+)$/gm)) {
-        const p = match[1]?.trim();
-        if (p)
-            files.add(p);
-    }
-    return [...files].slice(0, 32);
-}
 async function buildPromptWithLedger(ctx, agent, targetProvider, rawPrompt, opts) {
     const eventsSnapshot = agent.session.snapshotEvents();
     const maxSeenSeq = eventsSnapshot.length ? Number(eventsSnapshot[eventsSnapshot.length - 1].seq) : -1;
@@ -175,6 +163,23 @@ async function buildPromptWithLedger(ctx, agent, targetProvider, rawPrompt, opts
         if (handoffDelta.block)
             prefixBlocks.push(handoffDelta.block);
     }
+    const previousSkillSig = opts.resumeId ? (opts.previous?.lastSkillContractSignature ?? '') : '';
+    let currentSkillContractSig = previousSkillSig;
+    if (opts.skillContractReader) {
+        const contract = await opts.skillContractReader({
+            cwd: opts.cwd,
+            prompt: rawPrompt,
+            changedFiles: delta.changedFiles,
+            taskType: opts.taskType,
+        }).catch(() => ({ block: '', signature: '' }));
+        if (contract.block && contract.signature !== previousSkillSig) {
+            prefixBlocks.push(contract.block);
+            currentSkillContractSig = contract.signature;
+        }
+        else if (contract.signature) {
+            currentSkillContractSig = contract.signature;
+        }
+    }
     if (opts.handoff?.partialText.trim()) {
         prefixBlocks.push(`[Partial Output Already Produced by ${cliChatNames[opts.handoff.from]} Before Rate Limit (continue from here without repeating completed work)]\n`
             + `${opts.handoff.partialText.trim().slice(0, 4000)}\n---`);
@@ -183,6 +188,7 @@ async function buildPromptWithLedger(ctx, agent, targetProvider, rawPrompt, opts
         effectivePrompt: prefixBlocks.length ? [...prefixBlocks, rawPrompt].filter(Boolean).join('\n\n') : rawPrompt,
         maxSeenSeq,
         currentMemorySig,
+        currentSkillContractSig,
     };
 }
 function buildCliBridgeHandlers(ctx, agent, opts) {
@@ -262,12 +268,14 @@ class CliChatAdapter extends LlmAdapter {
     concurrencyGate;
     getMcp;
     getMemory;
+    getSkillContract;
+    getPostTurnAuditor;
     onTurnSucceeded;
     activeSteers;
     take;
     state;
     update;
-    constructor(ctx, localCli, pool, cwdMutex, concurrencyGate, getMcp, getMemory, onTurnSucceeded, activeSteers, take, state, update) {
+    constructor(ctx, localCli, pool, cwdMutex, concurrencyGate, getMcp, getMemory, getSkillContract, getPostTurnAuditor, onTurnSucceeded, activeSteers, take, state, update) {
         super();
         this.ctx = ctx;
         this.localCli = localCli;
@@ -276,6 +284,8 @@ class CliChatAdapter extends LlmAdapter {
         this.concurrencyGate = concurrencyGate;
         this.getMcp = getMcp;
         this.getMemory = getMemory;
+        this.getSkillContract = getSkillContract;
+        this.getPostTurnAuditor = getPostTurnAuditor;
         this.onTurnSucceeded = onTurnSucceeded;
         this.activeSteers = activeSteers;
         this.take = take;
@@ -564,6 +574,7 @@ class CliChatAdapter extends LlmAdapter {
                 let maxSeenSeq = eventsSnapshot.length ? Number(eventsSnapshot[eventsSnapshot.length - 1].seq) : -1;
                 const activeMemories = this.getMemory()?.(agent.session.id) ?? [];
                 let currentMemorySig = memorySignature(activeMemories);
+                let currentSkillContractSig = resumeId ? (previous?.lastSkillContractSignature ?? '') : '';
                 if (!slashHandled && !isSlashPrompt && codexAction?.kind !== 'compact') {
                     const built = await buildPromptWithLedger(this.ctx, agent, activeProvider, effectivePrompt, {
                         resumeId,
@@ -573,10 +584,13 @@ class CliChatAdapter extends LlmAdapter {
                         signal: executionSignal,
                         excludeUserMessageIds: route.userMessageIds,
                         handoff,
+                        cwd,
+                        skillContractReader: this.getSkillContract(),
                     });
                     effectivePrompt = built.effectivePrompt;
                     maxSeenSeq = built.maxSeenSeq;
                     currentMemorySig = built.currentMemorySig;
+                    currentSkillContractSig = built.currentSkillContractSig;
                 }
                 const mcpHub = this.getMcp();
                 const releaseConcurrency = await this.concurrencyGate.acquire(activeProvider, agent.session.id, executionSignal);
@@ -610,6 +624,7 @@ class CliChatAdapter extends LlmAdapter {
                     });
                     mcpHub?.onTurnStart(agent.session.id);
                     mcpTurnStarted = true;
+                    const preSnap = await captureWorkspaceTree(cwd, executionSignal);
                     const effectiveEffort = currentSettings.effort ?? (typeof options.reasoningEffort === 'string' ? options.reasoningEffort : undefined);
                     const handlers = buildCliBridgeHandlers(this.ctx, agent, {
                         dispatchApproval: cli.dispatchApproval,
@@ -620,6 +635,8 @@ class CliChatAdapter extends LlmAdapter {
                         onNotice: writeTurn,
                         unattendedRejections,
                     });
+                    let streamedOutput = '';
+                    const turnNumber = eventsSnapshot.filter(e => e.type === 'turn/start').length || 1;
                     await this.pool.runTurn({
                         dshSessionId: agent.session.id,
                         provider: activeProvider,
@@ -645,13 +662,18 @@ class CliChatAdapter extends LlmAdapter {
                                                 ...(resumeId && previous?.sourceFile ? { sourceFile: previous.sourceFile } : {}),
                                                 ...(sameSession && existing.lastSyncedSeq !== undefined ? { lastSyncedSeq: existing.lastSyncedSeq } : {}),
                                                 ...(sameSession && existing.lastMemorySignature !== undefined ? { lastMemorySignature: existing.lastMemorySignature } : {}),
+                                                ...(sameSession && existing.lastSkillContractSignature !== undefined ? { lastSkillContractSignature: existing.lastSkillContractSignature } : {}),
                                                 lastSelfWriteAt: Date.now(),
                                             },
                                         },
                                     };
                                 });
                             },
-                            write: writeTurn,
+                            write: chunk => {
+                                if (streamedOutput.length < 32_000)
+                                    streamedOutput += chunk;
+                                writeTurn(chunk);
+                            },
                             reasoning: writeReasoning,
                             ...handlers,
                         },
@@ -675,6 +697,24 @@ class CliChatAdapter extends LlmAdapter {
                     if (unattendedRejections.length) {
                         writeTurn('\n\n**无人值守被拒绝的审批请求**\n' + unattendedRejections.map(item => `- ${item}`).join('\n') + '\n');
                     }
+                    const turnSnap = await finalizeTurnSnapshot(preSnap, {
+                        sessionId: agent.session.id,
+                        provider: activeProvider,
+                        turnKey: `${activeProvider}-${Date.now()}`,
+                        signal: executionSignal,
+                    });
+                    if (turnSnap?.changed && turnSnap.changedFiles.length) {
+                        writeTurn(`\n\n**${cliChatNames[activeProvider]} · 工作区快照**（\`${turnSnap.ref}\`）\n${turnSnap.changedFiles.map(file => `- \`${file}\``).join('\n')}\n`);
+                    }
+                    const changedFilesForAudit = [...new Set([...(turnSnap?.changedFiles ?? []), ...extractChangedFiles(streamedOutput)])].slice(0, 64);
+                    await this.getPostTurnAuditor()?.({
+                        sessionId: agent.session.id,
+                        provider: activeProvider,
+                        turn: turnNumber,
+                        cwd,
+                        changedFiles: changedFilesForAudit,
+                        outputText: streamedOutput,
+                    }).catch(() => { });
                     this.localCli.clearRateLimit(activeProvider);
                     await this.update(state => {
                         const cur = state.sessions[key];
@@ -689,6 +729,7 @@ class CliChatAdapter extends LlmAdapter {
                                     lastSelfWriteAt: Date.now(),
                                     lastSyncedSeq: Math.max(cur.lastSyncedSeq ?? -1, maxSeenSeq),
                                     lastMemorySignature: currentMemorySig,
+                                    ...(currentSkillContractSig ? { lastSkillContractSignature: currentSkillContractSig } : {}),
                                 },
                             },
                         };
@@ -857,6 +898,9 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
     let mcpProvider;
     let taskSnapshot;
     let memoryReader;
+    let skillContractReader;
+    let skillCommandFilter;
+    let postTurnSkillAuditor;
     let isForeignAgent;
     const pool = createCliConnectionPool();
     const cwdMutex = new CwdWriteMutex();
@@ -910,7 +954,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         };
     };
     const requests = new Map();
-    const adapter = new CliChatAdapter(ctx, localCli, pool, cwdMutex, concurrencyGate, () => mcpProvider, () => memoryReader, (sessionId, provider) => { pendingWatermarkSync.set(sessionId, provider); }, activeSteers, id => {
+    const adapter = new CliChatAdapter(ctx, localCli, pool, cwdMutex, concurrencyGate, () => mcpProvider, () => memoryReader, () => skillContractReader, () => postTurnSkillAuditor, (sessionId, provider) => { pendingWatermarkSync.set(sessionId, provider); }, activeSteers, id => {
         const request = requests.get(id);
         requests.delete(id);
         return request;
@@ -1246,11 +1290,13 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         const providerKey = JSON.stringify([dshSessionId, activeProvider]);
         const settings = { ...fallbackSettings, ...ownGet(state().settings, providerKey) };
         const capabilities = localCli.capabilitiesFor(activeProvider);
+        const allCommands = candidatesForCli(activeProvider, capabilities);
+        const commands = skillCommandFilter ? allCommands.filter(cmd => skillCommandFilter(cmd.name)) : allCommands;
         return {
             activeProvider,
             settings,
             capabilities,
-            commands: candidatesForCli(activeProvider, capabilities),
+            commands,
         };
     };
     return {
@@ -1263,10 +1309,117 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
         setMemoryReader(reader) {
             memoryReader = reader;
         },
+        setSkillContractReader(reader) {
+            skillContractReader = reader;
+        },
+        setSkillCommandFilter(filter) {
+            skillCommandFilter = filter;
+        },
+        setPostTurnSkillAuditor(auditor) {
+            postTurnSkillAuditor = auditor;
+        },
         setForeignChecker(checker) {
             isForeignAgent = checker;
         },
         runtimeStats,
+        evictGroupMember(poolKey, provider) {
+            return pool.evict(poolKey, provider);
+        },
+        async runGroupMemberTurn(input, signal) {
+            const cli = localCli.effectiveConfig(input.provider);
+            if (!cli)
+                throw new Error('EXTERNAL_CLI_NOT_CONFIGURED');
+            let timedOut = false;
+            const timeoutCtrl = new AbortController();
+            const executionSignal = AbortSignal.any([signal, timeoutCtrl.signal]);
+            const timer = setTimeout(() => {
+                timedOut = true;
+                timeoutCtrl.abort();
+            }, cli.timeoutSeconds * 1000);
+            let releaseConcurrency;
+            let releaseCwd;
+            let preSnap = null;
+            let resolvedSessionId = input.previousSessionId;
+            let combinedOutput = '';
+            const finishSnapshot = (snapshotSignal) => finalizeTurnSnapshot(preSnap, {
+                sessionId: input.poolKey,
+                provider: input.provider,
+                turnKey: 'group-' + input.provider + '-' + Date.now(),
+                signal: snapshotSignal,
+            });
+            try {
+                releaseConcurrency = await concurrencyGate.acquire(input.provider, input.poolKey, executionSignal);
+                if (input.allowWrite) {
+                    releaseCwd = await cwdMutex.acquire(input.cwd, { sessionId: input.poolKey, provider: input.provider }, executionSignal);
+                    preSnap = await captureWorkspaceTree(input.cwd, executionSignal);
+                }
+                executionSignal.throwIfAborted();
+                const result = await pool.runTurn({
+                    dshSessionId: input.poolKey,
+                    provider: input.provider,
+                    exe: cli.executable,
+                    cwd: input.cwd,
+                    previous: input.previousSessionId,
+                    prompt: input.prompt,
+                    signal: executionSignal,
+                    bridge: {
+                        session: async (id) => {
+                            resolvedSessionId = id;
+                            await input.onSessionId?.(id);
+                        },
+                        write: chunk => {
+                            const remaining = 256 * 1024 - combinedOutput.length;
+                            if (remaining > 0)
+                                combinedOutput += chunk.slice(0, remaining);
+                            input.onTextDelta(chunk);
+                        },
+                        reasoning: chunk => input.onReasoningDelta?.(chunk),
+                        approve: async () => input.allowWrite && !executionSignal.aborted,
+                        ask: async () => ({}),
+                    },
+                    options: {
+                        subModel: input.subModel,
+                        mode: input.allowWrite ? undefined : 'plan',
+                        effort: input.effort,
+                        onCapabilities: caps => localCli.recordCapabilities(input.provider, caps),
+                    },
+                });
+                executionSignal.throwIfAborted();
+                localCli.clearRateLimit(input.provider);
+                const snapshot = input.allowWrite ? await finishSnapshot(executionSignal) : null;
+                const changedFiles = input.allowWrite
+                    ? [...new Set([...(snapshot?.changedFiles ?? []), ...extractChangedFiles(combinedOutput)])]
+                    : [];
+                return {
+                    status: 'completed',
+                    sessionId: result.sessionId ?? resolvedSessionId,
+                    pooled: result.pooled,
+                    ...(changedFiles.length ? { changedFiles } : {}),
+                };
+            }
+            catch (error) {
+                clearTimeout(timer);
+                // Preserve partial edits even if the turn's signal has already fired.
+                if (preSnap)
+                    await finishSnapshot();
+                const base = { sessionId: resolvedSessionId, pooled: false };
+                if (signal.aborted)
+                    return { ...base, status: 'aborted' };
+                if (timedOut)
+                    return { ...base, status: 'timed_out', error: 'Timed out after ' + cli.timeoutSeconds + 's' };
+                const wireErr = error;
+                const message = error instanceof Error ? error.message : String(error);
+                const rateLimit = detectRateLimitError(message);
+                if (rateLimit.isRateLimit)
+                    localCli.markRateLimited(input.provider, rateLimit.reason, rateLimit.retryAfterMs);
+                return { ...base, status: 'failed', error: (wireErr?.stderr || message).slice(0, 2000) };
+            }
+            finally {
+                clearTimeout(timer);
+                releaseCwd?.();
+                releaseConcurrency?.();
+            }
+        },
         async delegateTurn(agent, input, signal) {
             const cwd = await externalWorkspace(agent.session.header.cwd);
             const tried = new Set();
@@ -1333,6 +1486,9 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                     baseline,
                     signal: executionSignal,
                     handoff,
+                    cwd,
+                    taskType: input.taskType,
+                    skillContractReader,
                 });
                 let partialForTurn = '';
                 let resolvedSessionId = resumeId;
@@ -1340,10 +1496,12 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                 const releaseConcurrency = await concurrencyGate.acquire(currentProvider, agent.session.id, executionSignal);
                 let releaseCwd;
                 let mcpTurnStarted = false;
+                let preSnap = null;
                 try {
                     releaseCwd = await cwdMutex.acquire(cwd, { sessionId: agent.session.id, provider: currentProvider }, executionSignal);
                     mcpProvider?.onTurnStart(agent.session.id);
                     mcpTurnStarted = true;
+                    preSnap = await captureWorkspaceTree(cwd, executionSignal);
                     const handlers = buildCliBridgeHandlers(ctx, agent, {
                         dispatchApproval: cli.dispatchApproval,
                         approvalTimeoutSeconds: cli.approvalTimeoutSeconds ?? 300,
@@ -1379,6 +1537,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                                                     cwd,
                                                     ...(same && existing.lastSyncedSeq !== undefined ? { lastSyncedSeq: existing.lastSyncedSeq } : {}),
                                                     ...(same && existing.lastMemorySignature !== undefined ? { lastMemorySignature: existing.lastMemorySignature } : {}),
+                                                    ...(same && existing.lastSkillContractSignature !== undefined ? { lastSkillContractSignature: existing.lastSkillContractSignature } : {}),
                                                     lastSelfWriteAt: Date.now(),
                                                 },
                                             },
@@ -1416,12 +1575,28 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                                         lastSelfWriteAt: Date.now(),
                                         lastSyncedSeq: Math.max(cur.lastSyncedSeq ?? -1, built.maxSeenSeq),
                                         lastMemorySignature: built.currentMemorySig,
+                                        ...(built.currentSkillContractSig ? { lastSkillContractSignature: built.currentSkillContractSig } : {}),
                                     },
                                 },
                             };
                         });
                     }
-                    const changedFiles = extractChangedFiles(combinedOutput);
+                    const turnSnap = await finalizeTurnSnapshot(preSnap, {
+                        sessionId: agent.session.id,
+                        provider: currentProvider,
+                        turnKey: `delegate-${currentProvider}-${Date.now()}`,
+                        signal: executionSignal,
+                    });
+                    const changedFiles = [...new Set([...(turnSnap?.changedFiles ?? []), ...extractChangedFiles(combinedOutput)])].slice(0, 64);
+                    const turnNum = agent.session.snapshotEvents().filter(e => e.type === 'turn/start').length || 1;
+                    await postTurnSkillAuditor?.({
+                        sessionId: agent.session.id,
+                        provider: currentProvider,
+                        turn: turnNum,
+                        cwd,
+                        changedFiles,
+                        outputText: combinedOutput,
+                    }).catch(() => { });
                     return {
                         provider: currentProvider,
                         ...(routedFromAuto ? { routedFrom: 'auto', ...(routeReason ? { routeReason } : {}) } : {}),
@@ -1433,6 +1608,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                         output: combinedOutput,
                         outputTruncated: truncated,
                         ...(changedFiles.length ? { changedFiles } : {}),
+                        ...(turnSnap?.ref ? { turnRef: turnSnap.ref } : {}),
                     };
                 }
                 catch (error) {
@@ -1470,7 +1646,12 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                             }
                         }
                     }
-                    const changedFiles = extractChangedFiles(combinedOutput);
+                    const turnSnap = await finalizeTurnSnapshot(preSnap, {
+                        sessionId: agent.session.id,
+                        provider: currentProvider,
+                        turnKey: `delegate-${currentProvider}-${Date.now()}`,
+                    });
+                    const changedFiles = [...new Set([...(turnSnap?.changedFiles ?? []), ...extractChangedFiles(combinedOutput)])].slice(0, 64);
                     if (timedOut) {
                         return {
                             provider: currentProvider,
@@ -1483,6 +1664,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                             output: combinedOutput,
                             outputTruncated: truncated,
                             ...(changedFiles.length ? { changedFiles } : {}),
+                            ...(turnSnap?.ref ? { turnRef: turnSnap.ref } : {}),
                             diagnostic: `Timed out after ${cli.timeoutSeconds}s`,
                         };
                     }
@@ -1498,6 +1680,7 @@ export async function installCliChat(ctx, localCli, chatOptions = {}) {
                         output: combinedOutput,
                         outputTruncated: truncated,
                         ...(changedFiles.length ? { changedFiles } : {}),
+                        ...(turnSnap?.ref ? { turnRef: turnSnap.ref } : {}),
                         diagnostic: (wireErr.stderr || message).slice(0, 4000),
                     };
                 }

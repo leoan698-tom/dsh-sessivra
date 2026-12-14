@@ -23,8 +23,8 @@ export declare const boardColorSchema: z.ZodEnum<{
 }>;
 export type BoardColor = z.infer<typeof boardColorSchema>;
 export declare const boardEdgeStyleSchema: z.ZodEnum<{
-    solid: "solid";
     dashed: "dashed";
+    solid: "solid";
 }>;
 export type BoardEdgeStyle = z.infer<typeof boardEdgeStyleSchema>;
 export declare const boardEdgeCurveSchema: z.ZodEnum<{
@@ -72,8 +72,8 @@ export declare const boardEdgeSchema: z.ZodObject<{
     to: z.ZodString;
     label: z.ZodOptional<z.ZodString>;
     style: z.ZodOptional<z.ZodEnum<{
-        solid: "solid";
         dashed: "dashed";
+        solid: "solid";
     }>>;
     curve: z.ZodOptional<z.ZodEnum<{
         bezier: "bezier";
@@ -115,8 +115,8 @@ export declare const boardDataSchema: z.ZodObject<{
         to: z.ZodString;
         label: z.ZodOptional<z.ZodString>;
         style: z.ZodOptional<z.ZodEnum<{
-            solid: "solid";
             dashed: "dashed";
+            solid: "solid";
         }>>;
         curve: z.ZodOptional<z.ZodEnum<{
             bezier: "bezier";

@@ -1,19 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { css } from './task-panel-styles.js';
 import { Icon, Pill, when } from './task-panel-visual.js';
 import { fileName, taskFiles } from './task-files.js';
 import { resultOverview } from './task-result-overview.js';
-import { LocalCliPage } from './local-cli-page.js';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessivraPanel } from './task-panel-service.js';
 import type { PanelCommand, PanelQuery } from './panel-contract.js';
 import type { MessageOrigin, ResolvedMessage } from './message-history.js';
+import type { SkillGovernanceApi, SkillTaskCategory, TaskSkillCheckStatus, TaskSkillVerificationView } from './skill-governance-contract.js';
 
 type RemoteApi = {
   [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliChatStatuses' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliRoutingView' | 'setCliRoutingPolicy' | 'cliSessionConfig' | 'setCliSessionConfig']: (
     ...args: Parameters<SessivraPanel[K]>
   ) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;
-};
+} & Partial<SkillGovernanceApi>;
 export type TaskPanelApi = RemoteApi;
 export type TaskHistoryApi = {
   [K in 'searchHistory' | 'locateMessage' | 'bookmarkedTurns' | 'bookmarkReference' | 'locateLegacyBookmark']: (
@@ -184,8 +184,10 @@ export function TaskPanel({
     [executor, setExecutor] = useState(''),
     [tick, reload] = useState(0);
   const [filtersOpen, showFilters] = useState(false);
-  const [showCli, setShowCli] = useState(false);
   const [enabledClis, setEnabledClis] = useState<string[]>([]);
+  const [matchedRubrics, setMatchedRubrics] = useState<string[]>([]);
+  const [checkedRubrics, setCheckedRubrics] = useState<Record<string, boolean>>({});
+  const actionFormRef = useRef<HTMLFormElement>(null);
   const panel = useRef<HTMLElement>(null);
   const autoPick = useRef(false);
   const pendingKey = 'sessivra-task-panel/pending-operation';
@@ -307,6 +309,8 @@ export function TaskPanel({
     if (mode === 'create') {
       const prerequisite = str(f, 'prerequisite'),
         group = str(f, 'group');
+      const manualAcceptance = lines(f, 'acceptance');
+      const checkedAuto = matchedRubrics.filter(item => checkedRubrics[item] !== false && !manualAcceptance.includes(item));
       body = {
         action: 'create',
         coordinator: owner === 'new' ? undefined : owner,
@@ -314,7 +318,7 @@ export function TaskPanel({
         assignee: executor || undefined,
         title: str(f, 'title'),
         goal: str(f, 'goal'),
-        acceptance: lines(f, 'acceptance'),
+        acceptance: [...manualAcceptance, ...checkedAuto].slice(0, 32),
         resources: lines(f, 'resources'),
         scope: group || undefined,
         scopeLabel: group ? page?.groups.find((g) => g.id === group)?.label : str(f, 'groupLabel') || undefined,
@@ -429,8 +433,56 @@ export function TaskPanel({
   const chips = (['workspace','status','coordinator','assignee','scope'] as const).filter(k=>query[k]);
   const clearFilters=()=>{ setQuery({view:query.view}); choose(''); };
   const labelFor = (k: typeof chips[number]) => { const v=query[k] ?? ''; return k==='workspace'?fileName(v):k==='status'?(statusNames[v]??v):k==='scope'?(page?.groups.find(g=>g.id===v)?.label??'协作组'):name(v); };
+  const fetchMatchedSkillRubrics = useCallback(async () => {
+    if (typeof api.skillRubricsForTask !== 'function') return [];
+    const form = actionFormRef.current;
+    const f = form ? new FormData(form) : null;
+    const goalText = f ? str(f, 'goal') : (source?.excerpt ?? '');
+    const resources = f ? lines(f, 'resources') : [];
+    const taskType = ((f ? str(f, 'taskType') : '') as SkillTaskCategory | '') || undefined;
+    const cwd = (f ? str(f, 'cwd') : '') || sessions.find(s => s.id === owner)?.workspace || query.workspace || undefined;
+    const res = await api.skillRubricsForTask({
+      ...(cwd ? { cwd } : {}),
+      ...(taskType ? { taskType } : {}),
+      ...(resources.length ? { resources } : {}),
+      ...(goalText ? { prompt: goalText } : {}),
+    });
+    if (!res.ok) throw new Error(res.error.message);
+    setMatchedRubrics(res.value.acceptanceItems);
+    setCheckedRubrics(prev => {
+      const next: Record<string, boolean> = {};
+      for (const item of res.value.acceptanceItems) next[item] = prev[item] ?? true;
+      return next;
+    });
+    return res.value.acceptanceItems;
+  }, [api, owner, query.workspace, sessions, source?.excerpt]);
+
+  useEffect(() => {
+    if (mode !== 'create') return;
+    void fetchMatchedSkillRubrics().catch(() => {});
+  }, [mode, fetchMatchedSkillRubrics]);
+
+  const pullSkillRubrics = async () => {
+    if (!actionFormRef.current) return;
+    try {
+      const items = await fetchMatchedSkillRubrics();
+      const area = actionFormRef.current.elements.namedItem('acceptance') as HTMLTextAreaElement | null;
+      if (!area) return;
+      const existing = area.value.split(/\r?\n/u).map(s => s.trim()).filter(Boolean);
+      const merged = [...existing];
+      for (const item of items) {
+        if (checkedRubrics[item] !== false && !merged.includes(item)) merged.push(item);
+      }
+      area.value = merged.join('\n');
+    } catch (err) {
+      fail(problem(err));
+    }
+  };
+  const checkedAutoCount = mode === 'create'
+    ? matchedRubrics.filter(item => checkedRubrics[item] !== false).length
+    : 0;
   const actionForm = (
-    <form onSubmit={submit} key={mode + question} aria-label={actions[mode] ?? '新建任务'}>
+    <form ref={actionFormRef} onSubmit={submit} key={mode + question} aria-label={actions[mode] ?? '新建任务'}>
       <h3>{actions[mode] ?? '新建任务'}</h3>
       {mode === 'create' && source && <p className="st-question">来源 · {source.title}</p>}
       {(mode === 'create' || mode === 'update') && (
@@ -448,9 +500,29 @@ export function TaskPanel({
           <Notes
             label="验收条件（每行一项）"
             name="acceptance"
-            required
+            required={checkedAutoCount === 0}
             value={mode === 'update' ? base.current?.acceptance.join('\n') : ''}
           />
+          {mode === 'create' && matchedRubrics.length > 0 && (
+            <fieldset>
+              <legend>建议检查项</legend>
+              {matchedRubrics.map((item, idx) => (
+                <label className="st-check" key={`${idx}-${item}`}>
+                  <input
+                    type="checkbox"
+                    checked={checkedRubrics[item] !== false}
+                    onChange={e => setCheckedRubrics(prev => ({ ...prev, [item]: e.target.checked }))}
+                  />
+                  {item}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {typeof api.skillRubricsForTask === 'function' && (
+            <div className="st-actions">
+              <button type="button" onClick={() => void pullSkillRubrics()}>填入技能检查项</button>
+            </div>
+          )}
         </>
       )}
       {mode === 'create' && (
@@ -525,7 +597,7 @@ export function TaskPanel({
                 <select name="cliProvider" defaultValue="">
                   <option value="">DSH 默认模型</option>
                   {enabledClis.length > 0 && (
-                    <option value="auto">智能匹配本机 CLI（按任务类型与额度自动路由）</option>
+                    <option value="auto">自动选择本机 CLI</option>
                   )}
                   {enabledClis.map(p => (
                     <option key={p} value={p}>
@@ -536,14 +608,14 @@ export function TaskPanel({
               </label>
               {enabledClis.length > 0 && (
                 <label>
-                  任务类型（智能匹配提示，可选）
+                  任务类型
                   <select name="taskType" defaultValue="">
-                    <option value="">按任务描述自动识别</option>
-                    <option value="coding">代码实现 (coding)</option>
-                    <option value="review">代码审查 (review)</option>
-                    <option value="research">调研检索 (research)</option>
-                    <option value="frontend">前端界面 (frontend)</option>
-                    <option value="general">通用任务 (general)</option>
+                    <option value="">自动识别</option>
+                    <option value="coding">代码实现</option>
+                    <option value="review">代码审查</option>
+                    <option value="research">调研检索</option>
+                    <option value="frontend">前端界面</option>
+                    <option value="general">通用任务</option>
                   </select>
                 </label>
               )}
@@ -645,26 +717,32 @@ export function TaskPanel({
       </div>
     </form>
   );
-  const showDetail = !!selected && mode !== 'create' && !showCli;
+  const showDetail = !!selected && mode !== 'create';
   const feedback = <>
     {error && <p role="alert">{error}</p>}
     {pending && !busy && <button onClick={() => void checkPending()}>回查上次提交</button>}
   </>;
+  const skillStatusLabel: Record<TaskSkillCheckStatus, string> = {
+    verified: '已通过',
+    'missing-native': '未加载必读技能',
+    'external-unobserved': '待人工核对',
+  };
+  const skillVerification = (selected && 'skillVerification' in selected
+    ? (selected as { skillVerification?: TaskSkillVerificationView }).skillVerification
+    : undefined);
   return (
     <main className="sessivra-tasks" ref={panel} data-detail={showDetail || undefined}>
       <style>{css}</style>
       <div className="st-master"><div className="st-shell">
       <header className="st-head">
         <h2>{taskPanelTitle}</h2>
-        {mode !== 'create' && !showCli && <button className="st-primary" onClick={() => edit('create')}><Icon name="plus" size={14}/>新建任务</button>}
+        {mode !== 'create' && <button className="st-primary" onClick={() => edit('create')}><Icon name="plus" size={14}/>新建任务</button>}
       </header>
-      {!showDetail && !showCli && feedback}
+      {!showDetail && feedback}
       {mode === 'create' ? <div className="st-formpage">{actionForm}</div> : <>
       <nav aria-label="任务视图">{(['attention','all','history'] as const).map((v,i)=>
-        <button key={v} aria-pressed={!showCli && query.view===v} onClick={()=>{setShowCli(false); filter('view',v);}}>{['待处理','全部任务','历史'][i]}</button>)}
-        <button aria-pressed={showCli} onClick={()=>setShowCli(true)}>本机 CLI</button>
+        <button key={v} aria-pressed={query.view===v} onClick={()=>filter('view',v)}>{['待处理','全部任务','历史'][i]}</button>)}
       </nav>
-      {showCli ? <LocalCliPage api={api}/> : <>
       <div className="st-bar"><label className="st-search"><Icon name="search"/><input type="search" aria-label="搜索任务" placeholder="搜索任务" value={query.search??''} onChange={e=>filter('search',e.target.value)}/></label><button aria-expanded={filtersOpen} onClick={()=>showFilters(!filtersOpen)}><Icon name="filter"/>筛选{chips.length>0 && <span className="st-count">{chips.length}</span>}</button></div>
       {filtersOpen && <div className="st-filters">
         <label>工作目录<select
@@ -737,7 +815,7 @@ export function TaskPanel({
         {(query.view==='attention'?!page.attention.length:!page.items.length) && <div className="st-empty"><span className="st-emptyicon"><Icon name={query.view==='attention'?'inbox':query.view==='history'?'archive':'list'} size={24}/></span><h4>{chips.length||query.search?'没有符合条件的任务。':query.view==='attention'?'当前没有待处理的受管任务。':query.view==='history'?'还没有归档任务':'还没有任务'}</h4><p>{chips.length||query.search?'换个关键词，或清除筛选再查看。':query.view==='attention'?'共同问题、待验收结果和受阻任务会出现在这里。':query.view==='history'?'任务归档后，可以在这里回看决定和交付文件。':'创建任务后，可以在这里跟进执行和验收。'}</p>{chips.length||query.search?<button onClick={clearFilters}>清除筛选</button>:query.view==='attention'?<button onClick={()=>filter('view','all')}>查看全部任务</button>:query.view==='all'?<button onClick={()=>edit('create')}>创建第一项任务</button>:null}</div>}
         {(query.cursor||page.next)&&<div className="st-listfoot">{query.cursor && <button onClick={()=>setQuery(q=>({...q,cursor:undefined}))}>首页</button>}{page.next && <button onClick={()=>setQuery(q=>({...q,cursor:page.next!}))}>下一页</button>}</div>}
         </>}
-      </aside></>}</>}
+      </aside></>}
       </div></div>
 
       {showDetail && selected && <article className="st-detail" key={selected.id}>
@@ -754,6 +832,19 @@ export function TaskPanel({
         </header>
         <ResultHeader task={selected} name={name}/>
         {feedback}
+        {skillVerification && (skillVerification.items.length > 0 || skillVerification.rubricItems.length > 0) && (
+          <section className="st-question" aria-label="技能检查">
+            <div className="st-blocktitle"><h4>技能检查</h4></div>
+            {skillVerification.items.map(sv => (
+              <p key={sv.skillName}>
+                <strong>{sv.skillName}</strong> · <span className="st-answer">{skillStatusLabel[sv.status]}</span> {sv.detail}
+              </p>
+            ))}
+            {skillVerification.rubricItems.length > 0 && (
+              <RecordList title="检查项" items={skillVerification.rubricItems}/>
+            )}
+          </section>
+        )}
         {!!(selected.queueReason||selected.reason) && selected.runtime!=='历史' && <p>{readableReason(selected.queueReason||selected.reason||'')}</p>}
         {mode && <div>{actionForm}</div>}
         {!mode && selected.actions.some(a=>a!=='answer') && <div className="st-actions">{['review','resume','reconcile','archive','update','pause','cancel'].filter(a=>selected.actions.includes(a)).map(a=><button className={['review','resume','reconcile','archive'].includes(a)?'st-primary':undefined} key={a} onClick={()=>edit(a)}>{actions[a]}</button>)}</div>}

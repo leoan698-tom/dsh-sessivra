@@ -66,7 +66,7 @@ export declare function createTerminalStore(api: TerminalRemoteApi): {
         name: string;
         group: string;
         kind: "ssh" | "local-shell" | "wsl" | "local-admin";
-        shellDialect: "cmd" | "pwsh" | "powershell" | "bash" | "sh" | "zsh";
+        shellDialect: "cmd" | "bash" | "pwsh" | "powershell" | "sh" | "zsh";
         elevated: boolean;
         securityPolicy: {
             level: "unrestricted" | "guard-destructive" | "allowlist-only" | "confirm-all";
@@ -103,7 +103,7 @@ export declare function createTerminalStore(api: TerminalRemoteApi): {
         name: string;
         group: string;
         kind: "ssh" | "local-shell" | "wsl" | "local-admin";
-        shellDialect: "cmd" | "pwsh" | "powershell" | "bash" | "sh" | "zsh";
+        shellDialect: "cmd" | "bash" | "pwsh" | "powershell" | "sh" | "zsh";
         elevated: boolean;
         securityPolicy: {
             level: "unrestricted" | "guard-destructive" | "allowlist-only" | "confirm-all";
@@ -143,7 +143,7 @@ export declare function createTerminalStore(api: TerminalRemoteApi): {
         name: string;
         group: string;
         kind: "ssh" | "local-shell" | "wsl" | "local-admin";
-        shellDialect: "cmd" | "pwsh" | "powershell" | "bash" | "sh" | "zsh";
+        shellDialect: "cmd" | "bash" | "pwsh" | "powershell" | "sh" | "zsh";
         elevated: boolean;
         securityPolicy: {
             level: "unrestricted" | "guard-destructive" | "allowlist-only" | "confirm-all";
@@ -178,7 +178,7 @@ export declare function createTerminalStore(api: TerminalRemoteApi): {
         name: string;
         group: string;
         kind: "ssh" | "local-shell" | "wsl" | "local-admin";
-        shellDialect: "cmd" | "pwsh" | "powershell" | "bash" | "sh" | "zsh";
+        shellDialect: "cmd" | "bash" | "pwsh" | "powershell" | "sh" | "zsh";
         elevated: boolean;
         securityPolicy: {
             level: "unrestricted" | "guard-destructive" | "allowlist-only" | "confirm-all";

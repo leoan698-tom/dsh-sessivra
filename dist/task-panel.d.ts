@@ -2,9 +2,10 @@ import React from 'react';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessivraPanel } from './task-panel-service.js';
 import type { MessageOrigin, ResolvedMessage } from './message-history.js';
+import type { SkillGovernanceApi } from './skill-governance-contract.js';
 type RemoteApi = {
     [K in 'participants' | 'detail' | 'list' | 'command' | 'operation' | 'preview' | 'cliStatus' | 'refreshCliStatus' | 'cliLogin' | 'cliChatProviders' | 'cliChatStatuses' | 'cliDetails' | 'configureCli' | 'enableInstalledClis' | 'cliRoutingView' | 'setCliRoutingPolicy' | 'cliSessionConfig' | 'setCliSessionConfig']: (...args: Parameters<SessivraPanel[K]>) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;
-};
+} & Partial<SkillGovernanceApi>;
 export type TaskPanelApi = RemoteApi;
 export type TaskHistoryApi = {
     [K in 'searchHistory' | 'locateMessage' | 'bookmarkedTurns' | 'bookmarkReference' | 'locateLegacyBookmark']: (...args: Parameters<SessivraPanel[K]>) => Promise<RemoteResult<Awaited<ReturnType<SessivraPanel[K]>>>>;

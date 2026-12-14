@@ -15,6 +15,8 @@ import {createWorkspaceArchiveSource,NativeTeamSearch,searchTeamMembers,selectPa
 import {TaskPanel} from '../dist/task-panel.js';
 import {installCliToolOutput} from '../dist/cli-tool-output.js';
 import {createMessageNavigator,MessageJumpNotice} from '../dist/message-navigation.js';
+import { MemoryLibrary } from '../dist/memory-library.js';
+import { mountSessionMemory } from '../dist/session-memory-card.js';
 
 test('CLI tool output stays collapsed until opened and retains its original text', async () => {
   const dom = new JSDOM('<main></main>');
@@ -139,11 +141,21 @@ test('task creation preview waits for session names and explains when work can s
   }
 });
 
-test('the task center CLI page detects status and rechecks after official login', async () => {
+test('TaskPanel stays focused on tasks while ExtensionHub hosts LocalCliPage with status, login & pin/unpin', async () => {
   const dom = new JSDOM('<div id="app"></div>', {virtualConsole: new VirtualConsole()});
+  dom.window.PointerEvent ??= class PointerEvent extends dom.window.MouseEvent {
+    constructor(type, init = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+    }
+  };
   const previous = {window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT};
+  const previousPointerEvent = Object.getOwnPropertyDescriptor(globalThis, 'PointerEvent');
+  globalThis.PointerEvent ??= dom.window.PointerEvent;
   Object.assign(globalThis, {window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true});
   const root = createRoot(document.getElementById('app'));
+  const {ExtensionHubPanel, PinnedModuleShell, installSidebarPinInteractions} = await import('../dist/extension-hub.js');
+  const {LocalCliPage} = await import('../dist/local-cli-page.js');
   const calls = [];
   const statusCalls = [];
   let auth = 'signed-out';
@@ -163,7 +175,21 @@ test('the task center CLI page detects status and rechecks after official login'
   };
   try {
     await act(async () => root.render(React.createElement(TaskPanel, {api})));
-    await act(async () => [...document.querySelectorAll('nav button')].find(button => button.textContent === '本机 CLI').click());
+    const taskNavLabels = [...document.querySelectorAll('nav button')].map(b => b.textContent);
+    assert.deepEqual(taskNavLabels, ['待处理', '全部任务', '历史']);
+
+    const pins = [];
+    let pinnedTabs = [];
+    const renderCli = () => React.createElement(ExtensionHubPanel, {
+      pinnedTabs,
+      requestedTab: 'cli',
+      onPinChange: (tab, pinned) => {
+        pins.push([tab, pinned]);
+        pinnedTabs = pinned ? [...pinnedTabs, tab] : pinnedTabs.filter(t => t !== tab);
+      },
+      renderModule: tab => tab === 'cli' ? React.createElement(LocalCliPage, {api}) : null,
+    });
+    await act(async () => root.render(renderCli()));
     const page = document.querySelector('.st-cli');
     assert.match(page.textContent, /Claude Code.*未登录/);
     assert.match(page.textContent, /Grok Build.*登录状态待确认/);
@@ -178,9 +204,110 @@ test('the task center CLI page detects status and rechecks after official login'
     assert.deepEqual(statusCalls, [false, true, false]);
     assert.match(page.textContent, /Claude Code.*已登录/);
     assert.equal(page.querySelector('button[aria-label]'), null);
+
+    const findTab = label => [...document.querySelectorAll('[role="tab"]')].find(t => t.textContent === label);
+    const assertNoActions = () => assert.equal([...document.querySelectorAll('button')].some(
+      b => ['移至左侧栏', '收回至扩展中心'].includes(b.textContent.trim()),
+    ), false);
+    const pointer = (target, type, clientX, pointerId = 1) => target.dispatchEvent(
+      new dom.window.PointerEvent(type, {bubbles: true, cancelable: true, button: 0, pointerId, clientX, clientY: 80}),
+    );
+    const escape = () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    const selectMenu = async (target, label) => {
+      await act(async () => target.dispatchEvent(new dom.window.MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 120, clientY: 80,
+      })));
+      const item = document.querySelector('[role="menu"] [role="menuitem"]');
+      assert.equal(item.textContent, label);
+      await act(async () => item.click());
+      assert.equal(document.querySelector('.eh-context-menu'), null);
+    };
+    assertNoActions();
+    const cli = findTab('本机 CLI');
+    const memory = findTab('记忆库');
+    await act(async () => {
+      pointer(memory, 'pointerdown', 300);
+      pointer(document, 'pointermove', 294);
+      pointer(document, 'pointerup', 294);
+      memory.click();
+    });
+    assert.equal(cli.getAttribute('aria-selected'), 'true');
+    await act(async () => memory.click());
+    assert.equal(memory.getAttribute('aria-selected'), 'true');
+    await act(async () => {
+      pointer(cli, 'pointerdown', 300);
+      pointer(document, 'pointermove', 295);
+      pointer(document, 'pointermove', 24, 2);
+      assert.equal(document.querySelector('.eh-drag-ghost'), null);
+      pointer(document, 'pointermove', 24);
+      assert.ok(document.querySelector('.eh-drag-ghost'));
+      assert.ok(document.querySelector('.eh-drop-zone'));
+      escape();
+      pointer(document, 'pointerup', 24);
+    });
+    assert.equal(document.querySelector('.eh-drag-ghost, .eh-drop-zone'), null);
+    assert.equal(document.documentElement.dataset.ehDragging, undefined);
+    assert.equal(document.querySelector('.eh-sr-only').textContent, '已取消拖动「本机 CLI」');
+    assert.deepEqual(pins, []);
+    await act(async () => {
+      pointer(cli, 'pointerdown', 300);
+      pointer(document, 'pointermove', 24);
+      pointer(document, 'pointerup', 24);
+    });
+    assert.deepEqual(pins, [['cli', true]]);
+    await act(async () => root.render(renderCli()));
+    assert.equal(findTab('本机 CLI'), undefined);
+    await act(async () => memory.dispatchEvent(new dom.window.KeyboardEvent('keydown', {
+      key: 'F10', shiftKey: true, bubbles: true, cancelable: true,
+    })));
+    assert.equal(document.activeElement.getAttribute('role'), 'menuitem');
+    await act(async () => escape());
+    assert.equal(document.activeElement, memory);
+    await selectMenu(memory, '移至左侧栏');
+    assert.deepEqual(pins, [['cli', true], ['memory', true]]);
+
+    const unpins = [];
+    const onUnpin = tab => unpins.push(tab);
+    await act(async () => root.render(React.createElement(PinnedModuleShell, {
+      tab: 'cli', onUnpin,
+    }, React.createElement('div', null, 'cli-pinned'))));
+    assertNoActions();
+    const handle = document.querySelector('.eh-pinned-handle');
+    await act(async () => {
+      pointer(handle, 'pointerdown', 100);
+      pointer(document, 'pointermove', 140);
+      pointer(document, 'pointerup', 140);
+    });
+    assert.deepEqual(unpins, ['cli']);
+    await selectMenu(handle, '收回至扩展中心');
+    assert.deepEqual(unpins, ['cli', 'cli']);
+
+    const sidebar = document.createElement('aside');
+    sidebar.dataset.ehSidebar = '';
+    sidebar.innerHTML = '<button data-eh-pinned-tab="cli">本机 CLI</button><button aria-label="从侧边栏取消固定本机 CLI"></button>';
+    sidebar.getBoundingClientRect = () => ({right: 220});
+    document.body.append(sidebar);
+    const dispose = installSidebarPinInteractions({doc: document, getPinnedTabs: () => ['cli'], onUnpin});
+    try {
+      const [row, native] = sidebar.querySelectorAll('button');
+      pointer(row, 'pointerdown', 100);
+      pointer(document, 'pointermove', 360);
+      assert.ok(document.querySelector('.eh-drop-zone'));
+      pointer(document, 'pointerup', 360);
+      assert.deepEqual(unpins, ['cli', 'cli', 'cli']);
+      native.click();
+      assert.deepEqual(unpins, ['cli', 'cli', 'cli', 'cli']);
+      await selectMenu(row, '收回至扩展中心');
+      assert.equal(unpins.length, 5);
+    } finally {
+      dispose();
+      sidebar.remove();
+    }
   } finally {
     await act(async () => root.unmount());
     dom.window.close();
+    if (previousPointerEvent) Object.defineProperty(globalThis, 'PointerEvent', previousPointerEvent);
+    else delete globalThis.PointerEvent;
     Object.assign(globalThis, previous);
   }
 });
@@ -689,4 +816,173 @@ test('ordinary child management handles rename, pin, failure and archive confirm
     await render({...ordinary('child'),running:true});await click('···');assert.equal([...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent==='归档').disabled,true);
     await render({...ordinary('member'),subagent:true});assert.equal(document.querySelector('button'),null);
   }finally{await act(async()=>env.root.unmount());env.restore();}
+});
+
+test('MemoryLibrary and mountSessionMemory render proposals, stale badges, accessible controls, and path validation', async () => {
+  const dom = new JSDOM('<div id="app"></div><div id="chat-host"><div data-conversation-content data-conversation-session="s1"><div data-turn-tail="1" data-actions-reveal></div></div></div>', { pretendToBeVisual: true });
+  dom.window.HTMLElement.prototype.attachEvent = () => {};
+  dom.window.HTMLElement.prototype.detachEvent = () => {};
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    MutationObserver: globalThis.MutationObserver,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+  };
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    MutationObserver: dom.window.MutationObserver,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  const root = createRoot(dom.window.document.getElementById('app'));
+  const chatHost = dom.window.document.getElementById('chat-host');
+
+  const proposal = {
+    id: '00000000-0000-4000-8000-000000000101',
+    sessionId: 's1',
+    workspaceId: 'w1',
+    suggestedScope: 'session',
+    kind: 'gotcha',
+    title: 'Windows lock retry',
+    text: 'Retry EBUSY on Windows storage writes.',
+    scopePaths: ['src/storage-write.ts'],
+    rationale: 'Observed lock contention',
+    proposedBy: 'agent',
+    turn: 1,
+    fingerprint: 'a'.repeat(64),
+    status: 'pending',
+    createdAt: 1000,
+    sessionTitle: 'Main Session',
+    project: { id: 'w1', label: 'Repo' },
+    shareProject: { id: 'w1', label: 'Repo' },
+  };
+  const staleEntry = {
+    id: '00000000-0000-4000-8000-000000000102',
+    revision: 2,
+    text: 'Use SQLite for dev.',
+    updatedAt: 2000,
+    enabled: true,
+    source: 'proposal',
+    kind: 'decision',
+    title: 'Database engine',
+    stale: { reason: 'Updated to v2', at: 2500, supersededByVersion: 2 },
+    sessionId: 's1',
+    sessionTitle: 'Main Session',
+    project: { id: 'w1', label: 'Repo' },
+    shareProject: { id: 'w1', label: 'Repo' },
+    scopeSessionTitle: 'Main Session',
+    lastUsedAt: 2100,
+  };
+
+  const calls = [];
+  let proposalsList = [proposal];
+  const api = {
+    listSessionMemories: async () => ({ ok: true, value: [staleEntry] }),
+    listMemoryProposals: async () => ({ ok: true, value: proposalsList }),
+    decideMemoryProposal: async input => {
+      calls.push(['decideMemoryProposal', input]);
+      proposalsList = [];
+      return { ok: true, value: { proposal: { ...proposal, status: input.action === 'accept' ? 'accepted' : 'dismissed' }, entry: null } };
+    },
+    changeMemoryState: async (sessionId, input) => {
+      calls.push(['changeMemoryState', sessionId, input]);
+      return { ok: true, value: { ...staleEntry, stale: undefined, revision: 3 } };
+    },
+    saveMemoryEntry: async (sessionId, input) => {
+      calls.push(['saveMemoryEntry', sessionId, input]);
+      return { ok: true, value: staleEntry };
+    },
+    sessionMemory: async () => ({
+      ok: true,
+      value: {
+        current: null,
+        turns: {},
+        records: [staleEntry],
+        owners: { [staleEntry.id]: 's1' },
+        snapshots: { 1: [{ id: staleEntry.id, revision: staleEntry.revision, text: staleEntry.text, updatedAt: staleEntry.updatedAt }] },
+        proposals: [proposal],
+      },
+    }),
+    saveSessionMemory: async () => ({ ok: true, value: { id: staleEntry.id, revision: 1, text: 'x', updatedAt: 1 } }),
+  };
+
+  let unmountCard;
+  try {
+    await act(async () => {
+      root.render(React.createElement(MemoryLibrary, {
+        api,
+        sessions: async () => [{ id: 's1', label: 'Main Session', workspace: '/repo', projectId: 'w1' }],
+        open: () => {},
+        jump: () => {},
+      }));
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+
+    const app = dom.window.document.getElementById('app');
+    assert.ok(app.querySelector('search.memory-filters[aria-label="筛选记忆"]'));
+    assert.match(app.textContent, /\[待确认提案\]/);
+    assert.match(app.textContent, /\[待复核\]/);
+
+    const markFreshBtn = app.querySelector('button[aria-label="确认仍有效：Database engine"]');
+    assert.ok(markFreshBtn);
+    await act(async () => markFreshBtn.click());
+    assert.deepEqual(calls[0], ['changeMemoryState', 's1', { id: staleEntry.id, revision: 2, action: 'mark_fresh' }]);
+
+    const acceptBtn = app.querySelector('button[aria-label="确认保存：Windows lock retry"]');
+    assert.ok(acceptBtn);
+    await act(async () => acceptBtn.click());
+    assert.equal(calls[1][0], 'decideMemoryProposal');
+    assert.equal(calls[1][1].action, 'accept');
+
+    // Open create form and test invalid ../ path validation does not call saveMemoryEntry.
+    const addBtn = [...app.querySelectorAll('button')].find(b => b.textContent === '新增记忆');
+    await act(async () => { addBtn.click(); await new Promise(resolve => setTimeout(resolve, 20)); });
+    const pathsInput = app.querySelector('input[name="scopePaths"]');
+    const textArea = app.querySelector('textarea[name="text"]');
+    assert.equal(pathsInput.getAttribute('autocorrect'), 'off');
+    assert.equal(pathsInput.getAttribute('autocapitalize'), 'none');
+    assert.equal(pathsInput.getAttribute('spellcheck'), 'false');
+
+    const setValue = (el, val) => {
+      el.focus();
+      const proto = el.tagName === 'TEXTAREA' ? dom.window.HTMLTextAreaElement.prototype : dom.window.HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, val);
+      el.dispatchEvent(new dom.window.KeyboardEvent('keyup', { bubbles: true }));
+      el.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      el.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    };
+    await act(async () => {
+      setValue(pathsInput, '../outside');
+      setValue(textArea, 'Valid memory text');
+    });
+    const form = app.querySelector('form');
+    await act(async () => {
+      form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    });
+    assert.ok(app.querySelector('p[role="alert"]'));
+    assert.equal(calls.some(c => c[0] === 'saveMemoryEntry'), false);
+
+    // Mount session memory cards in chat host.
+    unmountCard = mountSessionMemory(chatHost, api);
+    const deadline = Date.now() + 1000;
+    while (chatHost.querySelectorAll('details.sessivra-memory').length < 2 && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 15));
+    }
+    const details = [...chatHost.querySelectorAll('details.sessivra-memory')];
+    const observedCard = details.find(d => !d.classList.contains('sessivra-memory-proposal'));
+    const proposalCardEl = details.find(d => d.classList.contains('sessivra-memory-proposal'));
+    assert.ok(observedCard);
+    assert.match(observedCard.querySelector('summary').textContent, /\[待复核\]/);
+    assert.ok(proposalCardEl);
+    assert.equal(proposalCardEl.firstElementChild.tagName, 'SUMMARY');
+    assert.equal(proposalCardEl.querySelector('summary button'), null);
+    proposalCardEl.querySelector('button[aria-label="确认保存：Windows lock retry"]').click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(calls.filter(c => c[0] === 'decideMemoryProposal').length, 2);
+  } finally {
+    unmountCard?.();
+    await act(async () => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, previous);
+  }
 });

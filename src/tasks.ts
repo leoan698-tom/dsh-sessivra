@@ -35,6 +35,18 @@ export class Tasks {
   private activeExecution = new WeakMap<Agent, string>();
   private admittedUserMessage = new WeakMap<Agent, string>();
   lastBackgroundError?: string;
+  onDecision?: (info: {
+    coordinatorId: string;
+    scopeId: string;
+    questionId: string;
+    mergedQuestionIds: string[];
+    topic: string;
+    context: string;
+    answer: string;
+    version: number;
+    authority: 'coordinator' | 'user';
+    taskId?: string;
+  }) => unknown;
   constructor(private store: TaskStore, readonly transport: TaskTransport, private clock = Date.now, private archive?: TaskArchive) {}
   private serial<T>(work: () => Promise<T>): Promise<T> {
     if (this.closed) return Promise.reject(new Error('TASK_SERVICE_CLOSED'));
@@ -419,7 +431,25 @@ export class Tasks {
         const origin = members.find(task => task.assignee.id === agent.id)!;
         this.event(state, origin, 'attention', question.coordinator, `The user answered shared question ${question.id} directly in a child conversation. The decision and its source are recorded; do not ask again.`, [question.id, question.version, input.userMessageId]);
       }
-      await this.save(state); await this.pump(); return { question, reused: false, decisionRevision };
+      await this.save(state); await this.pump();
+      if (this.onDecision) {
+        const mergedQuestionIds = Object.values(state.questions)
+          .filter(q => q.mergedInto === question.id)
+          .map(q => q.id);
+        void Promise.resolve(this.onDecision({
+          coordinatorId: question.coordinator,
+          scopeId: question.scopeId,
+          questionId: question.id,
+          mergedQuestionIds,
+          topic: question.topic,
+          context: question.context,
+          answer: question.decision.answer,
+          version: question.version,
+          authority: question.decision.authority,
+          taskId: question.taskIds[0],
+        })).catch(() => {});
+      }
+      return { question, reused: false, decisionRevision };
     });
   }
   review(agent: Agent, input: { taskId: string; revision: number; decisionRevision: number; accepted: boolean; explanation: string; evidence: string[]; remaining?: string[]; checked?:boolean[] }, op?: PanelAction) {
@@ -567,7 +597,7 @@ export class Tasks {
     });
   }
   guard(agent: Agent, name: string): string | undefined {
-    if (name.startsWith('session_task_') || name === 'session_progress' || name === 'session_list_peers' || name === 'session_peer_read') return;
+    if (name.startsWith('session_task_') || name === 'session_progress' || name === 'session_list_peers' || name === 'session_peer_read' || name === 'session_memory_list' || name === 'session_memory_read') return;
     if (this.manual.has(agent)) return;
     const task = this.lane(this.store.read(), agent.id);
     if (!task) return;

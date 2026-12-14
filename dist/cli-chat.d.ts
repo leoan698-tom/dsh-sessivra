@@ -17,6 +17,7 @@ declare const entry: z.ZodObject<{
     lastSelfWriteAt: z.ZodOptional<z.ZodNumber>;
     lastSyncedSeq: z.ZodOptional<z.ZodNumber>;
     lastMemorySignature: z.ZodOptional<z.ZodString>;
+    lastSkillContractSignature: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export type CliSessionBinding = z.infer<typeof entry>;
 export interface CliSessionStateView {
@@ -58,8 +59,26 @@ export interface CliDelegateResult {
     output: string;
     outputTruncated: boolean;
     changedFiles?: string[];
+    turnRef?: string;
     diagnostic?: string;
 }
+export type CliSkillContractReader = (input: {
+    cwd?: string;
+    prompt: string;
+    changedFiles?: readonly string[];
+    taskType?: CliTaskCategory;
+}) => Promise<{
+    block: string;
+    signature: string;
+}>;
+export type CliPostTurnSkillAuditor = (input: {
+    sessionId: string;
+    provider: CliChatProvider;
+    turn: number;
+    cwd: string;
+    changedFiles: readonly string[];
+    outputText?: string;
+}) => Promise<void>;
 export interface CliChatController {
     bindSession(dshSessionId: string, provider: CliChatProvider, binding: CliSessionBinding): Promise<void>;
     setPreferredProvider(dshSessionId: string, provider: CliChatProvider): Promise<void>;
@@ -77,8 +96,31 @@ export interface CliChatController {
     setMcpProvider(mcp: CliMcpProvider): void;
     setTaskSnapshot(reader: (agent: Agent) => string): void;
     setMemoryReader(reader: (sessionId: string) => MemoryEntry[]): void;
+    setSkillContractReader(reader: CliSkillContractReader): void;
+    setSkillCommandFilter(filter: (name: string) => boolean): void;
+    setPostTurnSkillAuditor(auditor: CliPostTurnSkillAuditor): void;
     setForeignChecker(checker: (agent: Agent) => boolean): void;
     delegateTurn(agent: Agent, input: CliDelegateInput, signal: AbortSignal): Promise<CliDelegateResult>;
+    runGroupMemberTurn(input: {
+        poolKey: string;
+        provider: CliChatProvider;
+        cwd: string;
+        previousSessionId?: string;
+        prompt: string;
+        subModel?: string;
+        effort?: string;
+        allowWrite: boolean;
+        onSessionId?: (externalId: string) => Promise<void> | void;
+        onTextDelta: (delta: string) => void;
+        onReasoningDelta?: (delta: string) => void;
+    }, signal: AbortSignal): Promise<{
+        status: 'completed' | 'failed' | 'timed_out' | 'aborted';
+        sessionId?: string;
+        pooled: boolean;
+        changedFiles?: string[];
+        error?: string;
+    }>;
+    evictGroupMember(poolKey: string, provider?: CliChatProvider): Promise<void>;
     runtimeStats(): CliRuntimeStats;
 }
 export declare function installCliChat(ctx: Context, localCli: LocalCli, chatOptions?: {

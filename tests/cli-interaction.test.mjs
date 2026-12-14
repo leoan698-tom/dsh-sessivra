@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -419,11 +421,11 @@ rl.on('line', line => {
     const seq = Number(fs.readFileSync(${JSON.stringify(seqFile)}, 'utf8')) + 1;
     fs.writeFileSync(${JSON.stringify(seqFile)}, String(seq));
     tid = 'codex-slash-' + seq;
-    send({ id: msg.id, result: { thread: { id: tid } } });
+    send({ id: msg.id, result: { thread: { id: tid }, model: 'gpt-6.3-astra' } });
   }
   if (msg.method === 'thread/resume') {
     tid = msg.params.threadId;
-    send({ id: msg.id, result: { thread: { id: tid } } });
+    send({ id: msg.id, result: { thread: { id: tid }, model: 'gpt-6.3-astra' } });
   }
   if (msg.method === 'thread/compact/start') {
     send({ id: msg.id, result: {} });
@@ -438,7 +440,8 @@ rl.on('line', line => {
     send({ id: msg.id, result: { turn: { id: 't1' } } });
     send({ method: 'item/agentMessage/delta', params: {
       threadId: tid,
-      delta: 'TID=' + tid + ';EFFORT=' + (msg.params.effort || '') + ';MODE=' + (msg.params.collaborationMode?.mode || '') + ';INPUT=' + JSON.stringify(msg.params.input),
+      delta: 'TID=' + tid + ';EFFORT=' + (msg.params.effort || '') + ';MODE=' + (msg.params.collaborationMode?.mode || '')
+        + ';PLAN_MODEL=' + (msg.params.collaborationMode?.settings?.model ?? 'null') + ';INPUT=' + JSON.stringify(msg.params.input),
     } });
     send({ method: 'turn/completed', params: { threadId: tid, turn: { status: 'completed' } } });
   }
@@ -475,6 +478,7 @@ rl.on('line', line => {
   assert.match(await userTurn(agent, '/effort high'), /推理强度已设为 \*\*high\*\*|high/i);
   const withSettings = await userTurn(agent, 'Apply plan');
   assert.match(withSettings, /EFFORT=high;MODE=plan/);
+  assert.match(withSettings, /;PLAN_MODEL=gpt-6\.3-astra;/);
 
   assert.match(await userTurn(agent, '/clear'), /全新的外部会话|已重置/);
   assert.match(await userTurn(agent, 'Fresh start'), /TID=codex-slash-2/);
@@ -2010,4 +2014,158 @@ rl.on('line', line => {
   assert.equal(spilloverRes.cliProvider, 'codex');
   assert.equal(spilloverRes.routedFrom, 'auto');
   assert.match(spilloverRes.routeReason ?? '', /冷却中.*codex/);
+});
+
+test('Git turn snapshots capture script-modified files via temp index without touching staged index and expose memory MCP tools', async t => {
+  const execFileAsync = promisify(execFile);
+  const git = (cwd, args) => execFileAsync('git', args, { cwd, encoding: 'utf8', windowsHide: true }).then(r => r.stdout.trim());
+
+  const repoDir = await mkdtemp(join(tmpdir(), 'sessivra-git-snap-'));
+  let h;
+  let hub;
+  let attached;
+  t.after(async () => {
+    attached?.release();
+    await hub?.close();
+    await h?.close();
+    await rm(repoDir, { recursive: true, force: true });
+  });
+  await git(repoDir, ['init']);
+  await git(repoDir, ['config', 'user.name', 'Test User']);
+  await git(repoDir, ['config', 'user.email', 'test@example.com']);
+  await writeFile(join(repoDir, '.gitignore'), 'app-server\nagent\ngrok-prompts.jsonl\n');
+  await writeFile(join(repoDir, 'tracked.txt'), 'v0\n');
+  await writeFile(join(repoDir, 'staged.txt'), 'initial\n');
+  await git(repoDir, ['add', '.gitignore', 'tracked.txt', 'staged.txt']);
+  await git(repoDir, ['commit', '-m', 'init']);
+
+  // Stage a user edit in the real .git/index and add a >600 KiB untracked file.
+  await writeFile(join(repoDir, 'staged.txt'), 'user-staged-change\n');
+  await git(repoDir, ['add', 'staged.txt']);
+  await writeFile(join(repoDir, 'large-artifact.bin'), Buffer.alloc(620 * 1024, 0x41));
+
+  const grokPromptsFile = join(repoDir, 'grok-prompts.jsonl');
+  h = await host(undefined, {
+    ...Plugin,
+    apply: ctx => Plugin.apply(ctx, {
+      externalCli: {
+        codex: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+        grok: { executable: process.execPath, timeoutSeconds: 15, dispatchApproval: 'direct' },
+      },
+    }),
+  });
+
+  await writeFile(join(repoDir, 'app-server'), `
+const fs = require('node:fs');
+const path = require('node:path');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+const tid = 'git-snap-codex';
+let count = 0;
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: {} });
+  if (msg.method === 'thread/start' || msg.method === 'thread/resume') send({ id: msg.id, result: { thread: { id: tid } } });
+  if (msg.method === 'turn/start') {
+    count += 1;
+    send({ id: msg.id, result: { turn: { id: 't-' + count } } });
+    if (count === 1) {
+      fs.writeFileSync(path.join(${JSON.stringify(repoDir)}, 'tracked.txt'), 'v1-mode-b\\n');
+      fs.writeFileSync(path.join(${JSON.stringify(repoDir)}, 'created.txt'), 'created-by-script\\n');
+    } else {
+      fs.writeFileSync(path.join(${JSON.stringify(repoDir)}, 'tracked.txt'), 'v2-mode-a\\n');
+    }
+    // Intentionally omit any diff text from stdout to prove Git tree snapshot captures real changes.
+    send({ method: 'item/agentMessage/delta', params: { threadId: tid, delta: 'SCRIPT_APPLIED_' + count } });
+    send({ method: 'turn/completed', params: { threadId: tid, turn: { status: 'completed' } } });
+  }
+});
+`);
+
+  await writeFile(join(repoDir, 'agent'), `
+const fs = require('node:fs');
+const readline = require('node:readline');
+const send = v => process.stdout.write(JSON.stringify(v) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', line => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') send({ id: msg.id, result: { authMethods: [{ id: 'cached_token' }], agentCapabilities: { loadSession: true } } });
+  if (msg.method === 'authenticate') send({ id: msg.id, result: {} });
+  if (msg.method === 'session/new' || msg.method === 'session/load') send({ id: msg.id, result: { sessionId: 'git-snap-grok' } });
+  if (msg.method === 'session/prompt') {
+    const prompt = msg.params.prompt.map(p => p.text).join('\\n');
+    fs.appendFileSync(${JSON.stringify(grokPromptsFile)}, JSON.stringify({ prompt }) + '\\n');
+    send({ method: 'session/update', params: { sessionId: 'git-snap-grok', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'GROK_SAW_SNAPSHOT' } } } });
+    send({ id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`);
+
+  const { agent } = await h.create('git-snap-session', repoDir);
+
+  // Mode B turn: script modifies tracked.txt and creates created.txt without printing diff text.
+  const r1 = value(await h.tool(agent, 'sessivra_external_cli', {
+    provider: 'codex',
+    prompt: 'Run silent script update',
+  }));
+  assert.equal(r1.status, 'completed', JSON.stringify(r1));
+  assert.ok(r1.turnRef?.startsWith('refs/sessivra/turns/'));
+  assert.ok(r1.changedFiles.includes('tracked.txt'));
+  assert.ok(r1.changedFiles.includes('created.txt'));
+  assert.equal(r1.changedFiles.includes('large-artifact.bin'), false);
+  assert.ok(await git(repoDir, ['rev-parse', '--verify', r1.turnRef]));
+  assert.equal(await git(repoDir, ['diff', '--cached', '--name-only']), 'staged.txt');
+
+  // Mode A turn: Codex modifies tracked.txt silently -> snapshot emitted -> Grok handoff sees tracked.txt in 涉及文件!
+  const modeAOut = await userTurn(agent, cliMarker('codex') + ' Second silent edit');
+  assert.match(modeAOut, /工作区快照/);
+  assert.match(modeAOut, /tracked\.txt/);
+  await userTurn(agent, cliMarker('grok') + ' Inspect Codex handoff');
+  const grokPrompt = JSON.parse((await readFile(grokPromptsFile, 'utf8')).trim()).prompt;
+  assert.match(grokPrompt, /涉及文件[\s\S]*tracked\.txt/);
+
+  // Verify new memory MCP tools (session_memory_propose & session_memory_read) via CliMcpHub.
+  const longMem = await panelInvoke(h, 'saveMemoryEntry', {
+    sessionId: agent.id,
+    input: { revision: 0, kind: 'gotcha', title: 'Repo snapshot rule', text: 'Long detail: ' + 'z'.repeat(320) },
+  });
+  hub = new CliMcpHub(h.ctx);
+  attached = await hub.attach(agent, 'codex');
+  const callMcp = (requests) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [stdioScriptPath], {
+      env: { ...process.env, ...attached.mount.env },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const out = [];
+    let buf = '';
+    child.stdout.on('data', chunk => {
+      buf += chunk.toString('utf8');
+      for (;;) {
+        const nl = buf.indexOf('\n');
+        if (nl === -1) break;
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (line) out.push(JSON.parse(line));
+      }
+      if (out.length >= requests.length) child.stdin.end();
+    });
+    child.on('error', reject);
+    child.on('close', () => resolve(out));
+    for (const req of requests) child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...req }) + '\n');
+  });
+
+  hub.onTurnStart(agent.id);
+  const mcpResults = await callMcp([
+    { id: 1, method: 'tools/list' },
+    { id: 2, method: 'tools/call', params: { name: 'session_memory_read', arguments: { id: longMem.id } } },
+    { id: 3, method: 'tools/call', params: { name: 'session_memory_propose', arguments: { kind: 'fact', title: 'MCP proposal', text: 'Proposed via MCP tool' } } },
+  ]);
+  hub.onTurnEnd(agent.id);
+
+  const toolNames = mcpResults[0].result.tools.map(item => item.name);
+  assert.ok(toolNames.includes('session_memory_read'));
+  assert.ok(toolNames.includes('session_memory_propose'));
+  assert.match(JSON.parse(mcpResults[1].result.content[0].text).text, /Long detail: z+/);
+  assert.equal(JSON.parse(mcpResults[2].result.content[0].text).status, 'created');
 });

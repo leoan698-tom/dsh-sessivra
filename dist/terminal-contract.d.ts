@@ -22,9 +22,9 @@ export declare const terminalUpsertProfileInput: z.ZodObject<{
     }>;
     shellDialect: z.ZodEnum<{
         cmd: "cmd";
+        bash: "bash";
         pwsh: "pwsh";
         powershell: "powershell";
-        bash: "bash";
         sh: "sh";
         zsh: "zsh";
     }>;
@@ -87,9 +87,9 @@ export declare const terminalTestDraftSchema: z.ZodObject<{
     }>;
     shellDialect: z.ZodEnum<{
         cmd: "cmd";
+        bash: "bash";
         pwsh: "pwsh";
         powershell: "powershell";
-        bash: "bash";
         sh: "sh";
         zsh: "zsh";
     }>;
@@ -131,9 +131,9 @@ export declare const terminalTestConnectionInput: z.ZodObject<{
         }>;
         shellDialect: z.ZodEnum<{
             cmd: "cmd";
+            bash: "bash";
             pwsh: "pwsh";
             powershell: "powershell";
-            bash: "bash";
             sh: "sh";
             zsh: "zsh";
         }>;

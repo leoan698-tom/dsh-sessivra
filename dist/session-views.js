@@ -10,6 +10,7 @@ import { TermIconButton, TermIcons } from './terminal-ui-primitives.js';
 import { terminalStyles } from './terminal-styles.js';
 import { mountTurnBookmarks } from './turn-bookmarks.js';
 import { mountSessionMemory } from './session-memory-card.js';
+import { mountSkillTurnReceipts } from './skill-turn-card.js';
 // Reuse the same content factory as the Host's embedded subagent chat. Each
 // occurrence inherits the explicit SessionProvider, including its composer.
 export function SessionViewContent(props) {
@@ -110,9 +111,15 @@ export function SessionViews(props) {
     });
     const panel = props.usePanelInfo(info => info.activePanelId);
     const [host, setHost] = useState();
-    const { fish, memoryApi } = props;
+    const { fish, memoryApi, skillApi, openSkillGovernance, sendToSession } = props;
     useEffect(() => host && fish && panel === null ? mountTurnBookmarks(host, fish) : undefined, [host, fish, panel]);
     useEffect(() => host && memoryApi && panel === null ? mountSessionMemory(host, memoryApi) : undefined, [host, memoryApi, panel]);
+    useEffect(() => host && skillApi && panel === null
+        ? mountSkillTurnReceipts(host, skillApi, {
+            onOpenGovernance: openSkillGovernance,
+            onRequestFix: sendToSession ? (sid, text) => { void sendToSession(sid, text); } : undefined,
+        })
+        : undefined, [host, skillApi, openSkillGovernance, sendToSession, panel]);
     const [canvas, setCanvas] = useState(null);
     const [size, setSize] = useState({ width: 0, height: 0, x: 0, y: 0, header: 0 });
     const [layout, setLayout] = useState(mainLayout);
