@@ -15,7 +15,7 @@ Sessivra is an unofficial collaboration plugin for [DeepSeek Harness](https://gi
 
 3. Install and reload DSH. Confirm that Sessivra is enabled and shows **0.3.0-dev.63**.
 
-Requires Node.js 24+ and DSH **0.2.1-rc.5**, **0.2.2-rc.1** or **0.2.2-rc.5**. Sessions that collaborate must share a Host/profile. On release day, DSH may still select an older version when given the package name alone. Use the full version above to install this release.
+Requires Node.js 24+ and DSH **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.5** or **0.3.0-rc.2**. Sessions that collaborate must share a Host/profile. On release day, DSH may still select an older version when given the package name alone. Use the full version above to install this release.
 
 [npm package](https://www.npmjs.com/package/dsh-plugin-sessivra) · [Download the plugin (.tgz)](https://github.com/leoan698-tom/dsh-sessivra/releases/download/v0.3.0-dev.63/dsh-plugin-sessivra-0.3.0-dev.63.tgz) · [Release notes and SHA-256 checksums](https://github.com/leoan698-tom/dsh-sessivra/releases/tag/v0.3.0-dev.63) · [CLI installation](https://github.com/leoan698-tom/dsh-sessivra/blob/v0.3.0-dev.63/docs/OPERATIONS.md#终端安装) · [Migrating from an older package](https://github.com/leoan698-tom/dsh-sessivra/blob/v0.3.0-dev.63/docs/RENAMING.md)
 

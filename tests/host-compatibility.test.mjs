@@ -4,11 +4,24 @@ import {readFile} from 'node:fs/promises';
 import semver from 'semver';
 test('manifest accepts validated hosts and rejects unvalidated releases', async()=>{
  const p=JSON.parse(await readFile(new URL('../package.json',import.meta.url)));
- for(const v of ['0.2.1-rc.5','0.2.2-rc.1','0.2.2-rc.5']) {
-  assert.ok(semver.satisfies(v,p.engines.dsh));
-  for(const [name,range] of Object.entries(p.peerDependencies))if(name.startsWith('@deepseek-ai/dsh-'))assert.ok(semver.satisfies(v,range),name);
+ for(const v of ['0.2.1-rc.5','0.2.2-rc.1','0.2.2-rc.5','0.3.0-rc.2']) {
+  assert.ok(semver.satisfies(v,p.engines.dsh),v);
+  for(const [name,range] of Object.entries(p.peerDependencies))if(name.startsWith('@deepseek-ai/dsh-'))assert.ok(semver.satisfies(v,range),`${name} @ ${v}`);
  }
- for(const v of ['0.2.1-rc.4','0.2.2-rc.2','0.2.2','0.3.0'])assert.equal(semver.satisfies(v,p.engines.dsh),false);
+ for(const v of ['0.2.1-rc.4','0.2.2-rc.2','0.2.2','0.3.0-rc.1','0.3.0'])assert.equal(semver.satisfies(v,p.engines.dsh),false,v);
+ assert.ok(semver.satisfies('4.1.0',p.peerDependencies['@deepseek-ai/cordis']));
+ assert.ok(semver.satisfies('4.2.0',p.peerDependencies['@deepseek-ai/cordis']));
+ assert.ok(semver.satisfies('18.3.1',p.peerDependencies.react));
+ assert.ok(semver.satisfies('19.3.1',p.peerDependencies.react));
+ assert.equal(p.exports['./locale/*.json'],'./locale/*.json');
+ assert.ok(p.files.includes('locale'));
+ for(const lang of ['en','zh']){
+  const loc=JSON.parse(await readFile(new URL(`../locale/${lang}.json`,import.meta.url),'utf8'));
+  assert.equal(typeof loc.meta?.title,'string');
+  assert.ok(loc.meta.title.trim().length>0);
+  assert.equal(typeof loc.meta?.description,'string');
+  assert.ok(loc.meta.description.trim().length>0);
+ }
 });
 
 import {taskHost} from './support/tasks-host.mjs';

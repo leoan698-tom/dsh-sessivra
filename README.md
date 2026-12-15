@@ -15,7 +15,7 @@ Sessivra 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
 3. 点击「安装」，按提示重载 DSH。在插件列表里确认 Sessivra 已启用，版本为 **0.3.0-dev.63**。
 
-需要 Node.js 24+，支持 DSH **0.2.1-rc.5**、**0.2.2-rc.1** 和 **0.2.2-rc.5**。跨会话协作需要使用同一个 Host/profile。新版发布首日，DSH 可能仍会选择较早的版本。填写完整包名和版本号即可指定本版。
+需要 Node.js 24+，支持 DSH **0.2.1-rc.5**、**0.2.2-rc.1**、**0.2.2-rc.5** 和 **0.3.0-rc.2**。跨会话协作需要使用同一个 Host/profile。新版发布首日，DSH 可能仍会选择较早的版本。填写完整包名和版本号即可指定本版。
 
 [npm 包页面](https://www.npmjs.com/package/dsh-plugin-sessivra) · [下载安装包（.tgz）](https://github.com/leoan698-tom/dsh-sessivra/releases/download/v0.3.0-dev.63/dsh-plugin-sessivra-0.3.0-dev.63.tgz) · [发布说明与 SHA-256 校验文件](https://github.com/leoan698-tom/dsh-sessivra/releases/tag/v0.3.0-dev.63) · [命令行安装](https://github.com/leoan698-tom/dsh-sessivra/blob/v0.3.0-dev.63/docs/OPERATIONS.md#终端安装) · [旧包迁移](https://github.com/leoan698-tom/dsh-sessivra/blob/v0.3.0-dev.63/docs/RENAMING.md)
 

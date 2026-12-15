@@ -2,7 +2,7 @@
 
 项目已采用 **DSH Sessivra / DSH Sessivra 协作空间** 名称。当前版本使用 `dsh-plugin-sessivra`，其安装和跨包名迁移见 [改名与迁移](RENAMING.md)。本文命令用于已发布的新包；已安装dev.19 scoped 包、原信使包或 Agent Hub 包时，先按迁移说明移除对应旧包。
 
-当前分发版本 0.3.0-dev.63，支持 DSH 0.2.1-rc.5、0.2.2-rc.1 或 0.2.2-rc.5。Node.js 24+；桌面版优先使用其安装目录下的 `resources/runtime/cli/bin/dsh.cmd`。先运行 `dsh --version` 核对；全局旧版 CLI 不应代替桌面程序自带的 CLI。
+当前分发版本 0.3.0-dev.63，支持 DSH 0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.5 或 0.3.0-rc.2。Node.js 24+；桌面版优先使用其安装目录下的 `resources/runtime/cli/bin/dsh.cmd`。先运行 `dsh --version` 核对；全局旧版 CLI 不应代替桌面程序自带的 CLI。
 
 ## 本机五种 CLI 统一接入、对话交互与跨工具通信
 
@@ -31,14 +31,14 @@ Sessivra 在本机 `127.0.0.1` 随机端口启动回环 MCP 桥接服务，每�
 
 ### 4. 与 DSH Desktop 共用插件能力的配合说明
 
-外部 CLI 在真实工作目录（`session.header.cwd`）读写文件，并通过 `LlmAdapter` 与 MCP 接入宿主，因此可直接复用 DSH Desktop（`0.2.2-rc.5`）自带插件能力：
+外部 CLI 在真实工作目录（`session.header.cwd`）读写文件，并通过 `LlmAdapter` 与 MCP 接入宿主，因此可直接复用 DSH Desktop（`0.2.2-rc.5` / `0.3.0-rc.2`）自带插件能力：
 
 - **Git Diff / Forge PR（`dsh-experimental-forge-bundle`）与 Git Worktree（`dsh-experimental-tool-worktree`）**：在 DSH「设置 → 插件」启用后，CLI 修改的文件实时体现在侧栏变更集与 PR 面板；切换 Worktree 会话即自动隔离 CLI 工作目录。
 - **定时任务（`0.2.2+` 内置 `dsh-schedule`，旧 `dsh-experimental-schedule-bundle` 已退役）**：对绑定了外部 CLI 的会话设置定时触发时，按无人值守策略运行——默认自动拒绝需人工确认的写/命令审批并在回合末汇总被拒项，问答请求自动取消；仅显式配置 `dispatchApproval: direct` 时自动放行。
 - **语音输入（`dsh-experimental-voice-input-bundle`）与内置终端（`dsh-experimental-terminal-bundle`）**：语音转写进入共享输入框后直接发送给当前选定 CLI；内置终端共享同一工作目录。
 - **与官方实验子智能体插件的区分**：DSH 自带的 `@deepseek-ai/dsh-subagent-codex` / `@deepseek-ai/dsh-subagent-claude-code`（及 `subagent_oar`）是供 DSH 主模型在单回合内部委派的无独立顶层聊天框子智能体；Sessivra 提供的是**顶层可视独立会话、四源历史导入续聊与跨 CLI 对等通信/受管任务**，二者互补不冲突。
 - **明确不纳入本插件范围的外部桌面专属能力**：Claude Cowork VM / Chrome 扩展、Codex 独立云端 Automations 后台、Antigravity IDE 专属编辑器侧栏面板，以及各 CLI 纯终端 TUI 快捷键界面。
-- **宿主版本差异**：`0.2.1-rc.5` 支持全部核心多 CLI 聊天、四源导入续聊与 MCP 跨会话通信/受管任务；Forge、内置 `dsh-schedule`、语音输入与内置终端面板需 DSH Desktop `0.2.2-rc.1` / `0.2.2-rc.5`。
+- **宿主版本差异**：`0.2.1-rc.5` 支持全部核心多 CLI 聊天、四源导入续聊与 MCP 跨会话通信/受管任务；Forge、内置 `dsh-schedule`、语音输入与内置终端面板需 DSH Desktop `0.2.2-rc.1` / `0.2.2-rc.5` / `0.3.0-rc.2`。
 
 ### 5. 操作员配置文件覆盖（可选）
 
