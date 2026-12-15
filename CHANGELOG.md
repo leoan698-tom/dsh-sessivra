@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-dev.64
+
+- Publish the extension hub with drag-to-pin, skill governance, layered memory and group chat.
+- Support DSH 0.3.0-rc.2 engines and peer dependencies, and ship locale metadata.
+
 ## 0.3.0-dev.63
 
 - Refresh the npm README with version-pinned DSH installation, direct downloads, and guides to session collaboration, documents and terminals. The plugin runtime matches dev.62.
