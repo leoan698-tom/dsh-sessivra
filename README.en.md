@@ -4,7 +4,7 @@
 
 Sessivra is an unofficial collaboration plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Hand work to another session and review its reply, keep a document, sheet or whiteboard beside the conversation, and run commands in a local or SSH terminal.
 
-## Install dev.63
+## Install
 
 1. In DSH, open **Plugins → Add plugin** and select the official npm registry.
 2. Paste this exact package name into the package field.

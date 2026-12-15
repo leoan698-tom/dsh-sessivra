@@ -4,7 +4,7 @@
 
 Sessivra 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的非官方协作插件。你可以把任务交给另一个会话并验收结果，在聊天旁和 AI 一起改文档、表格或白板，也可以打开本机或 SSH 终端执行命令、查看输出。
 
-## 安装 dev.63
+## 安装
 
 1. 打开 DSH「插件 → 添加插件」，选择 npm 官方源。
 2. 在包名输入框粘贴下面这一行。
